@@ -503,8 +503,15 @@ func _run_tests() -> void:
 	var restored_alloy := float(restored_resources.get("alloy", -1.0))
 	print("SAVE/LOAD ECONOMY DEBUG: expected=%.3f persisted=%.3f restored=%.3f status=%s" % [saved_alloy, persisted_alloy, restored_alloy, String(game.get("hud_status").text)])
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
+	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 6, "The operations/navigation build must write save schema version six.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 7, "The theatre deployment build must write save schema version seven.")
+	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
+	var saved_starting_structure_offsets := 0
+	for saved_structure in saved_payload.get("structures", []):
+		if bool(saved_structure.get("has_map_start_offset", false)):
+			saved_starting_structure_offsets += 1
+	_expect(saved_starting_structure_offsets >= 2, "Local save/load must preserve the starting offsets for both bases.")
 	_expect(String(saved_payload.get("mission_key", "")) == "relay_belt", "The save must preserve the operation profile.")
 	_expect(float(game.call("_calculate_match_score", 1)) > 0.0, "The timeout scoring system must value territory and surviving forces.")
 	var restored_groups: Dictionary = game.get("control_groups")

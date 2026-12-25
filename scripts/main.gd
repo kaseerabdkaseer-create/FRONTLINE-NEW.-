@@ -517,7 +517,7 @@ func _apply_faction_accent() -> void:
 			pending.append(child)
 
 
-func _apply_map_layout(map_id: String) -> void:
+func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> void:
 	var catalog := load("res://scripts/frontline_map_catalog.gd").new() as RefCounted
 	var layout: Dictionary = catalog.call("get_map", map_id)
 	var site_positions: Array = layout.get("sites", [])
@@ -525,41 +525,41 @@ func _apply_map_layout(map_id: String) -> void:
 	var player_start: Vector3 = layout.get("player_start", Vector3(-24.0, 0.0, 0.0))
 	var rival_start: Vector3 = layout.get("rival_start", Vector3(24.0, 0.0, 0.0))
 
-	for building in structures:
-		if not building.has("map_start_offset"):
-			continue
-		var building_node := building.get("node") as Node3D
-		if not is_instance_valid(building_node):
-			continue
-		var team_start: Vector3 = player_start if int(building.get("team", -1)) == 1 else rival_start
-		var building_offset: Vector3 = building.get("map_start_offset", Vector3.ZERO)
-		building_node.position = team_start + building_offset
+	if move_starting_forces:
+		for building in structures:
+			if not building.has("map_start_offset"):
+				continue
+			var building_node := building.get("node") as Node3D
+			if not is_instance_valid(building_node):
+				continue
+			var team_start: Vector3 = player_start if int(building.get("team", -1)) == 1 else rival_start
+			var building_offset: Vector3 = building.get("map_start_offset", Vector3.ZERO)
+			building_node.position = team_start + building_offset
 
-	for actor in units:
-		if not actor.has("map_start_offset"):
-			continue
-		var actor_node := actor.get("node") as Node3D
-		if not is_instance_valid(actor_node):
-			continue
-		var team_start: Vector3 = player_start if int(actor.get("team", -1)) == 1 else rival_start
-		var actor_offset: Vector3 = actor.get("map_start_offset", Vector3.ZERO)
-		actor_node.position = team_start + actor_offset
-		actor["goal"] = actor_node.position
-		actor["attack_move_goal"] = actor_node.position
-		actor["navigation_path"] = []
-		actor["navigation_index"] = 0
-		actor["navigation_target"] = Vector3(INF, 0.0, INF)
-		actor["navigation_revision"] = -1
+		for actor in units:
+			if not actor.has("map_start_offset"):
+				continue
+			var actor_node := actor.get("node") as Node3D
+			if not is_instance_valid(actor_node):
+				continue
+			var team_start: Vector3 = player_start if int(actor.get("team", -1)) == 1 else rival_start
+			var actor_offset: Vector3 = actor.get("map_start_offset", Vector3.ZERO)
+			actor_node.position = team_start + actor_offset
+			actor["goal"] = actor_node.position
+			actor["attack_move_goal"] = actor_node.position
+			actor["navigation_path"] = []
+			actor["navigation_index"] = 0
+			actor["navigation_target"] = Vector3(INF, 0.0, INF)
+			actor["navigation_revision"] = -1
 
-	player_rally_point = player_start + Vector3(17.0, 0.0, -10.5)
-	if is_instance_valid(rally_marker):
-		rally_marker.position = player_rally_point
+		player_rally_point = player_start + Vector3(17.0, 0.0, -10.5)
+		if is_instance_valid(rally_marker):
+			rally_marker.position = player_rally_point
 
 	for index in range(mini(sites.size(), site_positions.size())):
 		var site_node := sites[index].get("node") as Node3D
 		if is_instance_valid(site_node):
-			var site_position: Vector3 = site_positions[index]
-			site_node.position = site_position
+			site_node.position = site_positions[index]
 
 	for index in range(mini(resource_deposits.size(), deposit_positions.size())):
 		var deposit_position: Vector3 = deposit_positions[index]
@@ -2711,7 +2711,9 @@ func _save_game() -> void:
 			"goal": _vec3_to_array(actor["goal"]),
 			"hp": float(actor["hp"]),
 			"xp": float(actor.get("xp", 0.0)),
-			"rank": int(actor.get("rank", 0))
+			"rank": int(actor.get("rank", 0)),
+			"has_map_start_offset": actor.has("map_start_offset"),
+			"map_start_offset": _vec3_to_array(actor.get("map_start_offset", Vector3.ZERO))
 		})
 
 	var saved_structures: Array[Dictionary] = []
@@ -2726,7 +2728,9 @@ func _save_game() -> void:
 			"queue": building["queue"].duplicate(),
 			"production_timer": float(building["production_timer"]),
 			"hp": float(building["hp"]),
-			"deposit_index": int(building.get("deposit_index", -1))
+			"deposit_index": int(building.get("deposit_index", -1)),
+			"has_map_start_offset": building.has("map_start_offset"),
+			"map_start_offset": _vec3_to_array(building.get("map_start_offset", Vector3.ZERO))
 		})
 
 	var saved_sites: Array[Dictionary] = []
@@ -2747,7 +2751,8 @@ func _save_game() -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 6,
+		"version": 7,
+		"map_id": selected_map_id,
 		"resources": resources.duplicate(),
 		"enemy_resources": enemy_resources,
 		"player_rally_point": _vec3_to_array(player_rally_point),
@@ -2792,9 +2797,12 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 6:
+	if version < 1 or version > 7:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
+	var saved_map_id := String(parsed.get("map_id", selected_map_id))
+	if ["relay_plateau", "frostline", "redstone", "greenbelt"].has(saved_map_id):
+		selected_map_id = saved_map_id
 
 	_clear_selection()
 	for shot in projectiles:
@@ -2839,6 +2847,8 @@ func _load_game() -> void:
 			created["production_timer"] = float(entry.get("production_timer", 0.0))
 			created["hp"] = clampf(float(entry.get("hp", created["max_hp"])), 0.0, float(created["max_hp"]))
 			created["deposit_index"] = int(entry.get("deposit_index", -1))
+			if bool(entry.get("has_map_start_offset", false)):
+				created["map_start_offset"] = _vec3_from_array(entry.get("map_start_offset", []), Vector3.ZERO)
 			created["health_show_timer"] = 1.0
 			_update_health_display(created)
 
@@ -2857,6 +2867,8 @@ func _load_game() -> void:
 			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
 			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
 			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
+			if bool(entry.get("has_map_start_offset", false)):
+				created_unit["map_start_offset"] = _vec3_from_array(entry.get("map_start_offset", []), Vector3.ZERO)
 			created_unit["health_show_timer"] = 1.0
 			created_unit["target_unit_id"] = 0
 			created_unit["target_structure_id"] = 0
@@ -2887,6 +2899,10 @@ func _load_game() -> void:
 			sites[i]["owner"] = int(saved_sites[i].get("owner", 0))
 			sites[i]["progress"] = clampf(float(saved_sites[i].get("progress", 0.5)), 0.0, 1.0)
 			_update_site_visual(sites[i])
+
+	if parsed.has("map_id"):
+		_apply_map_visuals(selected_map_id)
+		_apply_map_layout(selected_map_id, false)
 
 	general_rank = clampi(int(parsed.get("general_rank", 1)), 1, 3)
 	command_points_cap = maxi(3, int(parsed.get("command_points_cap", 2 + general_rank)))
