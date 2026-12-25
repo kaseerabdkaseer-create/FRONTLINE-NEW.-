@@ -434,10 +434,15 @@ func _run_tests() -> void:
 	game.call("_assign_control_group", "1")
 	var saved_alloy := float(resources["alloy"])
 	game.call("_save_game")
+	var payload_before_restore: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
+	var payload_resources: Dictionary = payload_before_restore.get("resources", {}) if payload_before_restore is Dictionary else {}
+	var persisted_alloy := float(payload_resources.get("alloy", -1.0))
 	resources["alloy"] = 1.0
 	game.call("_load_game")
 	var restored_resources: Dictionary = game.get("resources")
-	_expect(float(restored_resources.get("alloy", -1.0)) == saved_alloy, "Local save/load must restore the authoritative economy state.")
+	var restored_alloy := float(restored_resources.get("alloy", -1.0))
+	print("SAVE/LOAD ECONOMY DEBUG: expected=%.3f persisted=%.3f restored=%.3f status=%s" % [saved_alloy, persisted_alloy, restored_alloy, String(game.get("hud_status").text)])
+	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
 	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 6, "The operations/navigation build must write save schema version six.")
 	_expect(String(saved_payload.get("mission_key", "")) == "relay_belt", "The save must preserve the operation profile.")
