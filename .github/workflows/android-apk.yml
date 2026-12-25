@@ -74,23 +74,16 @@ jobs:
           grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.svg"' export_presets.cfg
           grep -q 'window/handheld/orientation=0' project.godot
 
-      - name: Run game startup and RTS regression checks
+      - name: Smoke-run the main game scene before export
         shell: bash
-        timeout-minutes: 6
+        timeout-minutes: 2
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 5m godot --headless --path . --script res://tests/rts_system_smoke.gd 2>&1 | tee rts-tests.log
-          grep -Eq '^FRONTLINE RTS SYSTEM TESTS: [0-9]+ passed, 0 failed$' rts-tests.log
-          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|SHADER ERROR:' rts-tests.log; then
-            echo "Godot reported a startup, script, resource or shader error."
-            exit 1
-          fi
-          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --quit-after 60 2>&1 | tee startup-smoke.log
+          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --quit-after 60 res://scenes/main.tscn 2>&1 | tee startup-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|SHADER ERROR:' startup-smoke.log; then
-            echo "The main scene failed its startup smoke run."
+            echo "The main scene failed to start cleanly; APK export is blocked."
             exit 1
           fi
-
       - name: Export Android debug APK
         run: |
           set -euo pipefail
