@@ -18,6 +18,12 @@ var _menu_stream: AudioStreamWAV
 var _field_stream: AudioStreamWAV
 var _confirm_stream: AudioStreamWAV
 var _back_stream: AudioStreamWAV
+var _selection_stream: AudioStreamWAV
+var _order_stream: AudioStreamWAV
+var _warning_stream: AudioStreamWAV
+var _capture_stream: AudioStreamWAV
+var _victory_stream: AudioStreamWAV
+var _defeat_stream: AudioStreamWAV
 var _vehicle_stream: AudioStreamWAV
 
 
@@ -29,6 +35,12 @@ func _ready() -> void:
 	_field_stream = _make_ambient_stream(true)
 	_confirm_stream = _make_tone_stream([660.0, 880.0], 0.24, 0.16)
 	_back_stream = _make_tone_stream([520.0, 390.0], 0.19, 0.12)
+	_selection_stream = _make_tone_stream([720.0, 980.0], 0.14, 0.095)
+	_order_stream = _make_tone_stream([520.0, 650.0, 780.0], 0.22, 0.12)
+	_warning_stream = _make_tone_stream([245.0, 185.0, 245.0], 0.42, 0.17)
+	_capture_stream = _make_tone_stream([440.0, 660.0, 880.0], 0.38, 0.12)
+	_victory_stream = _make_tone_stream([523.0, 659.0, 784.0, 1046.0], 0.72, 0.13)
+	_defeat_stream = _make_tone_stream([392.0, 330.0, 262.0], 0.62, 0.12)
 	_vehicle_stream = _make_vehicle_stream()
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
@@ -196,6 +208,37 @@ func play_ui_back() -> void:
 	_play_ui_stream(_back_stream, -10.0)
 
 
+func play_selection() -> void:
+	_play_ui_stream(_selection_stream, -12.0)
+
+
+func play_order_issued() -> void:
+	_play_ui_stream(_order_stream, -9.0)
+
+
+func play_objective_alert() -> void:
+	_play_ui_stream(_warning_stream, -7.5)
+
+
+func play_capture() -> void:
+	_play_ui_stream(_capture_stream, -8.5)
+
+
+func play_match_result(player_won: bool) -> void:
+	_play_ui_stream(_victory_stream if player_won else _defeat_stream, -6.5)
+
+
+func has_event_cues() -> bool:
+	return (
+		_selection_stream != null
+		and _order_stream != null
+		and _warning_stream != null
+		and _capture_stream != null
+		and _victory_stream != null
+		and _defeat_stream != null
+	)
+
+
 func play_vehicle_presence(world_position: Vector3 = Vector3.ZERO) -> void:
 	if not _enabled or _vehicle_stream == null:
 		return
@@ -292,7 +335,7 @@ func _make_vehicle_stream() -> AudioStreamWAV:
 
 
 func has_audio_streams() -> bool:
-	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null
+	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null and has_event_cues()
 
 
 func shutdown_audio() -> void:
