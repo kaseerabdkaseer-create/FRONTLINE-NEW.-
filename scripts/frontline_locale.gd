@@ -246,6 +246,22 @@ const STRINGS := {
 	"structure.bastion": {"en": "BASTION", "ar": "حصن"},
 	"structure.research_lab": {"en": "RESEARCH LAB", "ar": "مختبر أبحاث"},
 	"structure.hangar": {"en": "HANGAR", "ar": "حظيرة"},
+	"menu.map_select": {"en": "SELECT BATTLEFIELD", "ar": "اختر ساحة اللعب"},
+	"menu.map_overview": {"en": "BATTLEFIELD OVERVIEW", "ar": "نظرة عامة على الساحة"},
+	"menu.map_preview_hint": {"en": "Choose a theatre. Each battlefield has its own visual identity while preserving the same fair operation rules.", "ar": "اختر ساحة قتال بطابع بصري مستقل، مع الحفاظ على قواعد العمليات وتوازنها."},
+	"menu.exit": {"en": "EXIT GAME", "ar": "خروج من اللعبة"},
+	"map.relay_plateau.title": {"en": "01 / RELAY PLATEAU", "ar": "٠١ / هضبة الإرسال"},
+	"map.relay_plateau.description": {"en": "Industrial service roads, weathered facilities and a broad mineral plateau.", "ar": "طرق صناعية ومنشآت متقادمة وهضبة معدنية واسعة."},
+	"map.frostline.title": {"en": "02 / FROSTLINE BASIN", "ar": "٠٢ / حوض الصقيع"},
+	"map.frostline.description": {"en": "A cold basin of pale rock, frozen ground and distant ice ridges.", "ar": "حوض بارد من الصخور الفاتحة والأرض المتجمدة والحواف الجليدية البعيدة."},
+	"map.redstone.title": {"en": "03 / REDSTONE EXPANSE", "ar": "٠٣ / امتداد الحجر الأحمر"},
+	"map.redstone.description": {"en": "A warm redstone landscape with broad mesas and weathered industrial remains.", "ar": "أرض دافئة من الحجر الأحمر وتشكيلات صخرية واسعة وبقايا صناعية متقادمة."},
+	"hud.map": {"en": "THEATRE MAP", "ar": "خريطة الساحة"},
+	"hud.selection_header": {"en": "FIELD INTELLIGENCE", "ar": "معلومات الميدان"},
+	"hud.selection_hint": {"en": "Select a friendly unit to inspect its field status.", "ar": "حدد وحدة صديقة لعرض حالتها الميدانية."},
+	"pause.main_menu": {"en": "RETURN TO BRIEFING", "ar": "العودة إلى موجز العملية"},
+	"pause.quit": {"en": "QUIT GAME", "ar": "خروج من اللعبة"},
+	"end.quit": {"en": "QUIT GAME", "ar": "خروج من اللعبة"}
 }
 
 

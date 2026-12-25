@@ -1,6 +1,6 @@
 extends Control
 
-signal deploy_requested(mission_id: String)
+signal deploy_requested(mission_id: String, map_id: String)
 signal sound_changed(enabled: bool)
 signal ui_sound_requested
 
@@ -10,10 +10,14 @@ var _sound_enabled := true
 var _manual_panel: PanelContainer
 var _main_panel: PanelContainer
 var _mission_selector: OptionButton
+var _map_selector: OptionButton
+var _map_description: Label
+var _map_preview: Control
 var _mission_briefing: Label
 var _mission_objective: Label
 var _status_dot: ColorRect
 var _mission_ids := ["relay_belt", "blackout_protocol", "supply_line"]
+var _map_ids := ["relay_plateau", "frostline", "redstone"]
 
 
 func _ready() -> void:
@@ -85,17 +89,17 @@ func _build_screen() -> void:
 	_main_panel.add_child(main_scroll)
 
 	var margins := MarginContainer.new()
-	margins.add_theme_constant_override("margin_left", 28)
-	margins.add_theme_constant_override("margin_right", 28)
-	margins.add_theme_constant_override("margin_top", 22)
-	margins.add_theme_constant_override("margin_bottom", 20)
+	margins.add_theme_constant_override("margin_left", 34)
+	margins.add_theme_constant_override("margin_right", 34)
+	margins.add_theme_constant_override("margin_top", 26)
+	margins.add_theme_constant_override("margin_bottom", 24)
 	margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_scroll.add_child(margins)
 
 	var content := VBoxContainer.new()
 	content.name = "MenuContent"
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 14)
+	content.add_theme_constant_override("separation", 17)
 	margins.add_child(content)
 
 	# Brand header
@@ -108,20 +112,20 @@ func _build_screen() -> void:
 	brand_column.add_theme_constant_override("separation", 1)
 	header.add_child(brand_column)
 
-	var eyebrow := _label("menu.eyebrow", 11, Color(0.43, 0.82, 0.83))
+	var eyebrow := _label("menu.eyebrow", 14, Color(0.43, 0.82, 0.83))
 	brand_column.add_child(eyebrow)
 
-	var title := _label("menu.title", 52, Color(0.92, 0.97, 0.95))
+	var title := _label("menu.title", 64, Color(0.92, 0.97, 0.95))
 	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
 	title.add_theme_constant_override("shadow_offset_x", 2)
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	brand_column.add_child(title)
 
-	var subtitle := _label("menu.subtitle", 13, Color(0.65, 0.83, 0.82))
+	var subtitle := _label("menu.subtitle", 16, Color(0.65, 0.83, 0.82))
 	brand_column.add_child(subtitle)
 
 	var signal_card := PanelContainer.new()
-	signal_card.custom_minimum_size = Vector2(188.0, 60.0)
+	signal_card.custom_minimum_size = Vector2(210.0, 72.0)
 	signal_card.add_theme_stylebox_override(
 		"panel", _panel_style(Color(0.025, 0.075, 0.080, 0.96), 12, Color(0.16, 0.48, 0.50, 0.65))
 	)
@@ -138,7 +142,7 @@ func _build_screen() -> void:
 	_status_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	signal_row.add_child(_status_dot)
 
-	var status_label := _label("menu.network_status", 10, Color(0.73, 0.91, 0.85))
+	var status_label := _label("menu.network_status", 13, Color(0.73, 0.91, 0.85))
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.custom_minimum_size = Vector2(138.0, 34.0)
 	signal_row.add_child(status_label)
@@ -171,12 +175,12 @@ func _build_screen() -> void:
 	mission_column.add_theme_constant_override("separation", 9)
 	mission_panel.add_child(mission_column)
 
-	var mission_heading := _label("menu.operation_select", 12, Color(0.44, 0.85, 0.84))
+	var mission_heading := _label("menu.operation_select", 15, Color(0.44, 0.85, 0.84))
 	mission_column.add_child(mission_heading)
 
 	_mission_selector = OptionButton.new()
 	_mission_selector.name = "MissionSelector"
-	_mission_selector.custom_minimum_size = Vector2(0.0, 48.0)
+	_mission_selector.custom_minimum_size = Vector2(0.0, 54.0)
 	_mission_selector.focus_mode = Control.FOCUS_ALL
 	_mission_selector.add_theme_font_size_override("font_size", 15)
 	_mission_selector.add_theme_color_override("font_color", Color(0.94, 0.98, 0.96))
@@ -192,10 +196,31 @@ func _build_screen() -> void:
 	_mission_selector.item_selected.connect(_on_mission_selected)
 	mission_column.add_child(_mission_selector)
 
-	_mission_briefing = _label("menu.briefing", 14, Color(0.86, 0.92, 0.89))
+	var map_heading := _label("menu.map_select", 15, Color(0.44, 0.85, 0.84))
+	mission_column.add_child(map_heading)
+	_map_selector = OptionButton.new()
+	_map_selector.name = "MapSelector"
+	_map_selector.custom_minimum_size = Vector2(0.0, 54.0)
+	_map_selector.focus_mode = Control.FOCUS_ALL
+	_map_selector.add_theme_font_size_override("font_size", 17)
+	_map_selector.add_theme_color_override("font_color", Color(0.94, 0.98, 0.96))
+	_map_selector.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.15, 0.99), 10, Color(0.22, 0.63, 0.64, 0.82)))
+	_map_selector.add_theme_stylebox_override("hover", _panel_style(Color(0.065, 0.19, 0.20, 1.0), 10, Color(0.34, 0.76, 0.75, 0.92)))
+	for map_id in _map_ids:
+		_map_selector.add_item(FrontlineLocale.text_for("map." + map_id + ".title"))
+	_map_selector.select(0)
+	_map_selector.item_selected.connect(_on_map_selected)
+	mission_column.add_child(_map_selector)
+
+	_map_description = _label("map.relay_plateau.description", 14, Color(0.73, 0.84, 0.82))
+	_map_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_map_description.custom_minimum_size = Vector2(0.0, 42.0)
+	mission_column.add_child(_map_description)
+
+	_mission_briefing = _label("menu.briefing", 16, Color(0.86, 0.92, 0.89))
 	_mission_briefing.name = "MissionBriefing"
 	_mission_briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mission_briefing.custom_minimum_size = Vector2(0.0, 58.0)
+	_mission_briefing.custom_minimum_size = Vector2(0.0, 72.0)
 	mission_column.add_child(_mission_briefing)
 
 	var objective_card := PanelContainer.new()
@@ -208,10 +233,10 @@ func _build_screen() -> void:
 	objective_column.add_theme_constant_override("separation", 4)
 	objective_card.add_child(objective_column)
 
-	var objective_heading := _label("menu.objective_heading", 10, Color(0.90, 0.68, 0.40))
+	var objective_heading := _label("menu.objective_heading", 13, Color(0.90, 0.68, 0.40))
 	objective_column.add_child(objective_heading)
 
-	_mission_objective = _label("menu.objective", 12, Color(0.94, 0.90, 0.79))
+	_mission_objective = _label("menu.objective", 15, Color(0.94, 0.90, 0.79))
 	_mission_objective.name = "MissionObjective"
 	_mission_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	objective_column.add_child(_mission_objective)
@@ -235,10 +260,17 @@ func _build_screen() -> void:
 	intel_column.add_theme_constant_override("separation", 9)
 	intelligence_panel.add_child(intel_column)
 
-	var intel_heading := _label("menu.command_title", 12, Color(0.43, 0.82, 0.86))
+	var intel_heading := _label("menu.map_overview", 15, Color(0.43, 0.82, 0.86))
 	intel_column.add_child(intel_heading)
 
-	var intel_body := _label("menu.command_body", 13, Color(0.76, 0.87, 0.86))
+	var preview_script = load("res://scripts/frontline_map_preview.gd")
+	_map_preview = preview_script.new() as Control
+	_map_preview.name = "MapPreview"
+	_map_preview.custom_minimum_size = Vector2(0.0, 194.0)
+	_map_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intel_column.add_child(_map_preview)
+
+	var intel_body := _label("menu.map_preview_hint", 14, Color(0.76, 0.87, 0.86))
 	intel_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intel_column.add_child(intel_body)
 
@@ -252,7 +284,7 @@ func _build_screen() -> void:
 	_add_intel_row(intel_column, "menu.intel_two")
 	_add_intel_row(intel_column, "menu.intel_three")
 
-	var footer_hint := _label("menu.theatre", 10, Color(0.47, 0.69, 0.69))
+	var footer_hint := _label("menu.theatre", 13, Color(0.47, 0.69, 0.69))
 	footer_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intel_column.add_child(footer_hint)
 
@@ -262,7 +294,7 @@ func _build_screen() -> void:
 	deploy.custom_minimum_size = Vector2(0.0, 56.0)
 	deploy.pressed.connect(func():
 		ui_sound_requested.emit()
-		deploy_requested.emit(_selected_mission_id())
+		deploy_requested.emit(_selected_mission_id(), _selected_map_id())
 	)
 	content.add_child(deploy)
 
@@ -306,7 +338,12 @@ func _build_screen() -> void:
 	arabic_button.pressed.connect(func(): FrontlineLocale.set_language("ar"))
 	utility_row.add_child(arabic_button)
 
-	var build_label := _label("menu.preview", 10, Color(0.43, 0.62, 0.63))
+	var exit_button := _button("menu.exit", false)
+	exit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exit_button.pressed.connect(func(): get_tree().quit())
+	utility_row.add_child(exit_button)
+
+	var build_label := _label("menu.preview", 12, Color(0.43, 0.62, 0.63))
 	build_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(build_label)
 
@@ -353,7 +390,7 @@ func _add_stat_card(parent: Container, value: String, key: String) -> void:
 	var metric := _label(value, 23, Color(0.88, 0.96, 0.92))
 	metric.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(metric)
-	var caption := _label(key, 9, Color(0.52, 0.74, 0.73))
+	var caption := _label(key, 12, Color(0.52, 0.74, 0.73))
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(caption)
@@ -368,7 +405,7 @@ func _add_intel_row(parent: Container, key: String) -> void:
 	marker.color = Color(0.28, 0.79, 0.79)
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(marker)
-	var copy := _label(key, 11, Color(0.79, 0.88, 0.85))
+	var copy := _label(key, 13, Color(0.79, 0.88, 0.85))
 	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(copy)
@@ -405,11 +442,11 @@ func _build_manual() -> void:
 	column.add_theme_constant_override("separation", 13)
 	margins.add_child(column)
 
-	var heading := _label("menu.manual", 26, Color(0.45, 0.85, 0.86))
+	var heading := _label("menu.manual", 32, Color(0.45, 0.85, 0.86))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
 
-	var body := _label("menu.manual_body", 14, Color(0.85, 0.92, 0.90))
+	var body := _label("menu.manual_body", 16, Color(0.85, 0.92, 0.90))
 	body.name = "ManualBody"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -431,6 +468,28 @@ func _selected_mission_id() -> String:
 	if _mission_ids.is_empty() or not is_instance_valid(_mission_selector):
 		return "relay_belt"
 	return _mission_ids[clampi(_mission_selector.selected, 0, _mission_ids.size() - 1)]
+
+
+func _selected_map_id() -> String:
+	if _map_ids.is_empty() or not is_instance_valid(_map_selector):
+		return "relay_plateau"
+	return _map_ids[clampi(_map_selector.selected, 0, _map_ids.size() - 1)]
+
+
+func _on_map_selected(_index: int) -> void:
+	_refresh_map_copy()
+
+
+func _refresh_map_copy() -> void:
+	if not is_instance_valid(_map_selector):
+		return
+	var selected_id := _selected_map_id()
+	for index in range(_map_ids.size()):
+		_map_selector.set_item_text(index, FrontlineLocale.text_for("map." + _map_ids[index] + ".title"))
+	if is_instance_valid(_map_description):
+		_map_description.text = FrontlineLocale.text_for("map." + selected_id + ".description")
+	if is_instance_valid(_map_preview):
+		_map_preview.call("set_map", selected_id)
 
 
 func _on_mission_selected(_index: int) -> void:
@@ -470,8 +529,8 @@ func _button(value: String, primary: bool) -> Button:
 	else:
 		button.text = value
 	button.focus_mode = Control.FOCUS_ALL
-	button.custom_minimum_size = Vector2(0.0, 44.0)
-	button.add_theme_font_size_override("font_size", 14 if primary else 11)
+	button.custom_minimum_size = Vector2(0.0, 52.0)
+	button.add_theme_font_size_override("font_size", 17 if primary else 14)
 	button.add_theme_color_override("font_color", Color(0.94, 0.98, 0.96))
 	button.add_theme_stylebox_override(
 		"normal",
@@ -514,16 +573,16 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 func _resize_layout() -> void:
 	var viewport_size := get_viewport_rect().size
 	if is_instance_valid(_main_panel):
-		var main_width := maxf(320.0, minf(980.0, viewport_size.x - 28.0))
-		var main_height := maxf(300.0, minf(740.0, viewport_size.y - 28.0))
+		var main_width := maxf(320.0, minf(1160.0, viewport_size.x - 32.0))
+		var main_height := maxf(300.0, minf(680.0, viewport_size.y - 32.0))
 		_main_panel.offset_left = -main_width * 0.5
 		_main_panel.offset_right = main_width * 0.5
 		_main_panel.offset_top = -main_height * 0.5
 		_main_panel.offset_bottom = main_height * 0.5
 		_main_panel.custom_minimum_size = Vector2(main_width, main_height)
 	if is_instance_valid(_manual_panel):
-		var manual_width := maxf(280.0, minf(700.0, viewport_size.x - 32.0))
-		var manual_height := maxf(250.0, minf(600.0, viewport_size.y - 28.0))
+		var manual_width := maxf(280.0, minf(780.0, viewport_size.x - 36.0))
+		var manual_height := maxf(250.0, minf(640.0, viewport_size.y - 36.0))
 		_manual_panel.offset_left = -manual_width * 0.5
 		_manual_panel.offset_right = manual_width * 0.5
 		_manual_panel.offset_top = -manual_height * 0.5
@@ -535,6 +594,7 @@ func _apply_language(_language: String = "") -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
 	_apply_localized_controls(self)
 	_refresh_mission_copy()
+	_refresh_map_copy()
 
 
 func _apply_localized_controls(parent: Node) -> void:
