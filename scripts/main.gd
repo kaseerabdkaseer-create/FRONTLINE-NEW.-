@@ -877,10 +877,10 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 			wheel.rotation.z = PI / 2.0
 			road_wheels.append(wheel)
 			_add_cylinder(node, 0.12, 0.20, accent, Vector3(side * 1.40, 0.48, -1.18 + float(wheel_index) * 0.58)).rotation.z = PI / 2.0
-	node.set_meta("road_wheels", road_wheels)
 		_add_box(detail_root, Vector3(0.15, 0.18, 2.82), accent, Vector3(side * 1.38, 0.91, 0.0))
 		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, -0.86))
 		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, 0.86))
+	node.set_meta("road_wheels", road_wheels)
 
 	_add_box(node, Vector3(2.12, 0.72, 3.55), hull, Vector3(0.0, 0.78, 0.0))
 	_add_box(node, Vector3(1.92, 0.18, 1.12), accent, Vector3(0.0, 1.20, -1.10))
