@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 70.0
+const MAP_LIMIT := 82.0
 
 func generate(map_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -38,6 +38,77 @@ func generate(map_id: String) -> void:
 	else:
 		_build_redstone(rock_a, rock_b, metal, accent, rng)
 	_build_forests(map_id, rng)
+	_build_asset_dressing(map_id, rng)
+
+
+var _asset_scene_cache: Dictionary = {}
+
+
+func _build_asset_dressing(map_id: String, rng: RandomNumberGenerator) -> void:
+	# Licensed decorative assets are kept on outer shoulders to preserve open lanes.
+	if map_id == "harbor_district":
+		var buildings := [
+			"res://assets/environment/city/building-type-a.glb",
+			"res://assets/environment/city/building-type-b.glb",
+			"res://assets/environment/city/building-type-c.glb",
+			"res://assets/environment/city/building-type-d.glb",
+			"res://assets/environment/city/house-a.glb",
+			"res://assets/environment/city/house-b.glb",
+			"res://assets/environment/city/tower-a.glb",
+			"res://assets/environment/city/tower-c.glb"
+		]
+		var positions := [
+			Vector3(-66.0, 0.0, -43.0), Vector3(-68.0, 0.0, -12.0),
+			Vector3(-66.0, 0.0, 20.0), Vector3(-63.0, 0.0, 47.0),
+			Vector3(66.0, 0.0, -43.0), Vector3(68.0, 0.0, -12.0),
+			Vector3(66.0, 0.0, 20.0), Vector3(63.0, 0.0, 47.0)
+		]
+		for index in range(buildings.size()):
+			_add_imported_asset(buildings[index], positions[index], rng.randf_range(1.0, 1.35), rng.randf_range(-PI, PI))
+		for side in [-1.0, 1.0]:
+			for z in [-34.0, -1.0, 32.0]:
+				_add_imported_asset("res://assets/environment/city/tree-small.glb", Vector3(side * 58.0, 0.0, z), rng.randf_range(1.2, 1.8), rng.randf_range(-PI, PI))
+	elif map_id == "pine_valley":
+		for side in [-1.0, 1.0]:
+			for index in range(7):
+				var at := Vector3(side * rng.randf_range(50.0, 74.0), 0.0, rng.randf_range(-64.0, 64.0))
+				var path := "res://assets/environment/nature/pine.glb" if index % 3 != 0 else "res://assets/environment/nature/tree.glb"
+				_add_imported_asset(path, at, rng.randf_range(1.7, 2.45), rng.randf_range(-PI, PI))
+				if index % 2 == 0:
+					_add_imported_asset("res://assets/environment/nature/bush.glb", at + Vector3(side * 3.1, 0.0, 1.8), rng.randf_range(0.9, 1.35), rng.randf_range(-PI, PI))
+			for index in range(3):
+				_add_imported_asset("res://assets/environment/nature/fern.glb", Vector3(side * rng.randf_range(42.0, 52.0), 0.0, rng.randf_range(-52.0, 52.0)), rng.randf_range(0.75, 1.15), rng.randf_range(-PI, PI))
+	else:
+		for side in [-1.0, 1.0]:
+			for index in range(2):
+				var at := Vector3(side * rng.randf_range(61.0, 75.0), 0.0, rng.randf_range(-61.0, 61.0))
+				var model := "res://assets/environment/nature/tree.glb"
+				if map_id == "frostline":
+					model = "res://assets/environment/nature/pine.glb"
+				elif map_id == "redstone":
+					model = "res://assets/environment/nature/dead-tree.glb"
+				_add_imported_asset(model, at, rng.randf_range(1.35, 1.9), rng.randf_range(-PI, PI))
+				if index == 0:
+					_add_imported_asset("res://assets/environment/nature/bush.glb", at + Vector3(side * 2.2, 0.0, -1.2), 0.85, rng.randf_range(-PI, PI))
+
+
+func _add_imported_asset(path: String, at: Vector3, scale_value: float, yaw: float) -> void:
+	if not _asset_scene_cache.has(path):
+		_asset_scene_cache[path] = load(path) as PackedScene
+	var packed := _asset_scene_cache[path] as PackedScene
+	if packed == null:
+		push_warning("FRONTLINE environment asset could not be loaded: " + path)
+		return
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("FRONTLINE environment asset root is not Node3D: " + path)
+		return
+	instance.position = at
+	instance.rotation.y = yaw
+	instance.scale = Vector3.ONE * scale_value
+	instance.name = path.get_file().get_basename().replace("-", "_")
+	add_child(instance)
+
 
 func _build_forests(map_id: String, rng: RandomNumberGenerator) -> void:
 	var trunk_material := _material(Color(0.20, 0.15, 0.11), 0.0, 1.0)

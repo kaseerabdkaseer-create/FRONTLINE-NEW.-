@@ -26,7 +26,7 @@ var _difficulty_ids := ["easy", "standard", "advanced"]
 var _mission_objective: Label
 var _status_dot: ColorRect
 var _mission_ids := ["relay_belt", "blackout_protocol", "supply_line"]
-var _map_ids := ["relay_plateau", "frostline", "redstone"]
+var _map_ids := ["relay_plateau", "frostline", "redstone", "harbor_district", "pine_valley"]
 
 
 func _ready() -> void:
