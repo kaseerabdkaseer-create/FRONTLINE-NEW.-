@@ -104,9 +104,9 @@ func _run_tests() -> void:
 	_expect(deployment_menu != null and deployment_menu.visible and not start_screen.visible, "Starting a skirmish must open the existing deployment briefing.")
 	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
 	var mission_selector := deployment_menu.find_child("MissionSelector", true, false) as OptionButton
-	_expect(mission_selector != null and mission_selector.get_item_count() == 4, "Deployment must expose all four operation profiles.")
+	_expect(mission_selector != null and mission_selector.get_item_count() == 5, "Deployment must expose all five operation profiles.")
 	var map_selector := deployment_menu.find_child("MapSelector", true, false) as OptionButton
-	_expect(map_selector != null and map_selector.get_item_count() == 5, "Deployment must expose exactly four supported tactical theatres.")
+	_expect(map_selector != null and map_selector.get_item_count() == 5, "Deployment must expose all five supported tactical theatres.")
 	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
 	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
 	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion army profile.")
@@ -264,21 +264,24 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
 	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_RTL, "Arabic must switch the game HUD to right-to-left layout.")
-	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "status.relay_owner", "structure.workshop", "unit.vanguard"]:
+	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "status.relay_owner", "structure.workshop", "structure.warehouse", "unit.vanguard"]:
 		_expect(locale_node.call("text_for", key) != key, "Arabic gameplay translation is missing: " + key)
 	_expect(game.call("_unit_display_name", "vanguard") == "فانغارد", "Unit labels must use the active language.")
 	_expect(game.call("_structure_display_name", "workshop") == "ورشة", "Structure labels must use the active language.")
+	_expect(game.call("_structure_display_name", "warehouse") == "مستودع", "Warehouse labels must be localized in Arabic.")
 	locale_node.call("set_language", "en")
 	_expect(locale_node.call("text_for", "menu.title") == "FRONTLINE", "The English interface dictionary must resolve.")
 	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_LTR, "English must switch the game HUD to left-to-right layout.")
 	_expect(int(operation_snapshot.get("extractors", -1)) == 1 and int(operation_snapshot.get("field_units", -1)) == 5, "Operations progress must reflect the starting economy and field roster.")
 	var terrain_ground := game.get("world_root").get_node_or_null("TerrainGround") as MeshInstance3D
 	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
+	var terrain_mesh := terrain_ground.mesh as PlaneMesh if is_instance_valid(terrain_ground) else null
+	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(200.0, 200.0)) < 0.1, "The playable terrain plane must cover the expanded 200-metre field.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")
 	_expect(game.get("battle_fx") != null, "Combat effects and audio director must be initialized.")
@@ -521,8 +524,9 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 7, "The theatre deployment build must write save schema version seven.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 8, "The exploration and construction build must write save schema version eight.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
+	_expect((saved_payload.get("fog_explored", []) as Array).size() == 256, "Local save/load must preserve the 16x16 exploration state.")
 	var saved_starting_structure_offsets := 0
 	for saved_structure in saved_payload.get("structures", []):
 		if bool(saved_structure.get("has_map_start_offset", false)):
@@ -570,6 +574,53 @@ func _run_tests() -> void:
 		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
 			rival_economic_buildings_after += 1
 	_expect(rival_economic_buildings_after > rival_economic_buildings_before, "The rival AI must actually build economic infrastructure when its reserve allows expansion.")
+	game.call("_start_operation", "frontier_survey", "relay_plateau", "atlas_logistics", "standard")
+	_expect(String(game.get("mission_key")) == "frontier_survey", "Frontier Survey must deploy as a separate long-form operation.")
+	_expect(is_equal_approx(float(game.get("mission_opening_seconds")), 420.0) and is_equal_approx(float(game.get("match_time_limit")), 2700.0), "Frontier Survey must have a seven-minute opening and a 45-minute operation limit.")
+	var survey_units: Array = game.get("units")
+	var survey_player_units := 0
+	var survey_surveyors := 0
+	var survey_engineers := 0
+	for actor in survey_units:
+		if int(actor.get("team", 0)) != 1:
+			continue
+		survey_player_units += 1
+		if String(actor.get("kind", "")) == "surveyor":
+			survey_surveyors += 1
+		elif String(actor.get("kind", "")) == "engineer":
+			survey_engineers += 1
+	_expect(survey_player_units == 3 and survey_surveyors == 2 and survey_engineers == 1, "Frontier Survey must begin with two Surveyors and one Engineer, not a combat army.")
+	var survey_structures: Array = game.get("structures")
+	var survey_initial_types: Dictionary = {}
+	for building in survey_structures:
+		if int(building.get("team", 0)) == 1:
+			survey_initial_types[String(building.get("kind", ""))] = true
+	_expect(survey_initial_types.has("command") and survey_initial_types.has("workshop") and survey_initial_types.size() == 2, "Frontier Survey must start only with a Command Post and Workshop.")
+	var fog_tiles: Array = game.get("fog_explored_tiles")
+	_expect(fog_tiles.size() == 256, "Frontier Survey must create a persistent 16x16 exploration field.")
+	_expect(bool(game.call("_has_been_explored", Vector3(-24.0, 0.0, 0.0))) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
+	var economy_building_count := 0
+	for building in survey_structures:
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
+			economy_building_count += 1
+	game.set("enemy_resources", 1800.0)
+	game.set("ai_production_tick", 0.0)
+	game.call("_update_rival_ai", 0.1)
+	var economy_building_count_during_opening := 0
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
+			economy_building_count_during_opening += 1
+	_expect(economy_building_count_during_opening == economy_building_count, "The rival AI must remain inactive during the seven-minute survey opening.")
+	game.call("_create_structure", 1, "warehouse", Vector3(-23.0, 0.0, 14.0))
+	var warehouse_building: Dictionary = game.get("structures")[-1]
+	game.call("_begin_structure_construction", warehouse_building, 6.0)
+	_expect(is_equal_approx(float(game.call("_resource_storage_capacity", 1)), 5000.0), "An unfinished Warehouse must not increase storage.")
+	game.call("_update_construction", 2.0)
+	var first_construction_progress := float(warehouse_building.get("construction_progress", 0.0))
+	_expect(first_construction_progress > 0.0 and first_construction_progress < 1.0, "A new Warehouse must visibly progress through a construction phase.")
+	game.call("_update_construction", 2.0)
+	_expect(float(warehouse_building.get("construction_progress", 0.0)) >= 0.999 and is_equal_approx(float(game.call("_resource_storage_capacity", 1)), 6600.0), "A completed Warehouse must increase Alloy and Energy storage by 1,600.")
+
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")

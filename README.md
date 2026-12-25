@@ -2,18 +2,20 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.8.0**  
+**Android handoff milestone: 1.9.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
 
-- Four operations with distinct objectives, time limits and starting conditions, including an 18-minute Frontier Hold operation.
+- Five operations with distinct objectives and starting conditions, including the 45-minute Frontier Survey exploration/economy operation and the 18-minute Frontier Hold operation.
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
-- Alloy and Energy economy, finite resource deposits, income from controlled Relays, unit/building energy upkeep, Supply Convoys and Relay capture.
+- Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
-- Grid-based navigation around blocked structures, rival composition adaptation and fog of war.
+- Grid-based navigation, a persistent exploration shroud on the battlefield and minimap, rival economy adaptation, and expanded terrain bounds.
 - Victory, defeat, timeout scoring and a match report.
 - Five distinct gameplay theatres: Relay Plateau, Frostline, Redstone, Greenbelt and the fully playable Harbor District; every theatre has its own base, Relay and resource-deposit layout.
+- Warehouse facilities increase both Alloy and Energy storage by 1,600 each; unfinished facilities contribute no income or upkeep.
+- Engineers accelerate nearby construction, with each build state preserved in local saves.
 - Rival strategy can invest in unclaimed deposits and generator infrastructure when its reserve can support expansion.
 - Original synthesized tactical event cues cover unit selection, issued orders, low-energy alerts, Relay captures and match results.
 - Arabic RTL and English LTR interface localization.

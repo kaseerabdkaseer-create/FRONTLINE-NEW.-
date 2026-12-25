@@ -57,6 +57,20 @@ func generate() -> void:
 			var crate := _box(Vector3(1.0, 0.82, 0.92), concrete, at + Vector3(-0.85, 0.42, -0.45))
 			crate.rotation.y = rng.randf_range(-0.3, 0.3)
 
+	# Distant shoulders add scale and visual landmarks without blocking central navigation lanes.
+	for index in range(34):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var x := side * rng.randf_range(60.0, 84.0)
+		var z := rng.randf_range(-82.0, 82.0)
+		var size := rng.randf_range(0.48, 2.15)
+		_rock(Vector3(x, size * 0.24, z), size, rock_dark if index % 3 == 0 else rock_warm, rng)
+	for index in range(18):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var x := side * rng.randf_range(48.0, 70.0)
+		var z := rng.randf_range(-76.0, 76.0)
+		var gravel := _box(Vector3(rng.randf_range(1.0, 2.8), 0.035, rng.randf_range(1.0, 3.1)), concrete, Vector3(x, 0.025, z))
+		gravel.rotation.y = rng.randf_range(-0.45, 0.45)
+
 	# A handful of snapped pylons and broken barriers strengthen the industrial silhouette.
 	for side in [-1.0, 1.0]:
 		for i in range(4):

@@ -7,8 +7,11 @@ var structure_points: Array = []
 var site_points: Array = []
 var camera_focus := Vector2.ZERO
 var camera_half_extents := Vector2(12.0, 8.0)
+var explored_cells: Array = []
 
-const LIMIT := 70.0
+const LIMIT := 92.0
+const FOG_GRID_COUNT := 16
+const FOG_CELL_SIZE := 11.5
 const PLAYER := Color(0.12, 0.76, 0.92)
 const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
@@ -21,12 +24,13 @@ func _on_language_changed(_language: String) -> void:
 	queue_redraw()
 
 
-func set_world_state(units: Array, structures: Array, sites: Array, focus: Vector2 = Vector2.ZERO, half_extents: Vector2 = Vector2(12.0, 8.0)) -> void:
+func set_world_state(units: Array, structures: Array, sites: Array, focus: Vector2 = Vector2.ZERO, half_extents: Vector2 = Vector2(12.0, 8.0), fog_mask: Array = []) -> void:
 	unit_points = units
 	structure_points = structures
 	site_points = sites
 	camera_focus = focus
 	camera_half_extents = half_extents
+	explored_cells = fog_mask
 	queue_redraw()
 
 
@@ -77,6 +81,19 @@ func _draw() -> void:
 			draw_circle(point + offset, 2.7, grove_color)
 	draw_line(_map(Vector2(-27.0, 0.0)), _map(Vector2(27.0, 0.0)), Color(0.76, 0.72, 0.58, 0.42), 3.0)
 	draw_line(_map(Vector2(-24.0, 0.0)), _map(Vector2(24.0, 0.0)), Color(0.65, 0.70, 0.62, 0.22), 1.2)
+
+	# Hide undiscovered sectors on the tactical map as well as on the battlefield.
+	if explored_cells.size() == FOG_GRID_COUNT * FOG_GRID_COUNT:
+		for cell_x in range(FOG_GRID_COUNT):
+			for cell_z in range(FOG_GRID_COUNT):
+				var fog_index := cell_x * FOG_GRID_COUNT + cell_z
+				if bool(explored_cells[fog_index]):
+					continue
+				var world_top_left := Vector2(-LIMIT + float(cell_x) * FOG_CELL_SIZE, -LIMIT + float(cell_z) * FOG_CELL_SIZE)
+				var world_bottom_right := world_top_left + Vector2(FOG_CELL_SIZE, FOG_CELL_SIZE)
+				var screen_top_left := _map(world_top_left)
+				var screen_bottom_right := _map(world_bottom_right)
+				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.008, 0.016, 0.020, 0.96), true)
 
 	for site in site_points:
 		var point := _map(Vector2(float(site.get("x", 0.0)), float(site.get("z", 0.0))))

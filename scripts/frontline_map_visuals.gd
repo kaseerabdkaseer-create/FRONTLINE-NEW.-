@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 82.0
+const MAP_LIMIT := 92.0
 
 func generate(map_id: String) -> void:
 	var rng := RandomNumberGenerator.new()

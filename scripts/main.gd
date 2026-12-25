@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 70.0
+const MAP_LIMIT := 92.0
 const SITE_RADIUS := 5.6
 const WIN_HOLD_SECONDS := 65.0
 
@@ -62,6 +62,11 @@ var rival_ai_interval := 17.0
 var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
+var fog_shroud_nodes: Array[MeshInstance3D] = []
+var fog_explored_tiles: Array[bool] = []
+var fog_unknown_material: StandardMaterial3D
+var fog_explored_material: StandardMaterial3D
+var mission_opening_seconds := 300.0
 var formation_mode := "LINE"
 var signal_surge_timer := 0.0
 var signal_surge_cooldown := 0.0
@@ -165,12 +170,13 @@ const STRUCTURE_RULES := {
 	"relay": {"hp": 520.0, "vision": 12.0},
 	"bastion": {"hp": 760.0, "vision": 12.0},
 	"research_lab": {"hp": 620.0, "vision": 13.0},
-	"hangar": {"hp": 900.0, "vision": 14.0}
+	"hangar": {"hp": 900.0, "vision": 14.0},
+	"warehouse": {"hp": 780.0, "vision": 8.0}
 }
 
 const STRUCTURE_UPKEEP := {
 	"command": 0.20, "workshop": 0.70, "generator": 0.12, "extractor": 0.42,
-	"relay": 0.18, "bastion": 0.65, "research_lab": 0.72, "hangar": 0.95
+	"relay": 0.18, "bastion": 0.65, "research_lab": 0.72, "hangar": 0.95, "warehouse": 0.28
 }
 
 func _ready() -> void:
@@ -282,7 +288,7 @@ func _apply_graphics_quality(quality: String) -> void:
 		_:
 			if is_instance_valid(main_sun):
 				main_sun.shadow_enabled = true
-				main_sun.directional_shadow_max_distance = 112.0
+				main_sun.directional_shadow_max_distance = 148.0
 			if is_instance_valid(world_environment):
 				world_environment.fog_enabled = true
 				world_environment.fog_depth_end = 148.0
@@ -329,6 +335,7 @@ func _process(delta: float) -> void:
 	_update_building_defense(delta)
 	_update_units(delta)
 	_update_support_actions(delta)
+	_update_construction(delta)
 	_update_capture(delta)
 	_update_economy(delta)
 	_update_production(delta)
@@ -378,8 +385,8 @@ func _build_world() -> void:
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color(0.29, 0.37, 0.37)
 	environment.fog_light_energy = 0.72
-	environment.fog_depth_begin = 56.0
-	environment.fog_depth_end = 148.0
+	environment.fog_depth_begin = 62.0
+	environment.fog_depth_end = 188.0
 	environment.fog_depth_curve = 1.25
 	environment.fog_sky_affect = 0.72
 	environment_node.environment = environment
@@ -403,7 +410,7 @@ func _build_world() -> void:
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "WorldBackdrop"
 	var backdrop_mesh := PlaneMesh.new()
-	backdrop_mesh.size = Vector2(220.0, 220.0)
+	backdrop_mesh.size = Vector2(260.0, 260.0)
 	backdrop.mesh = backdrop_mesh
 	backdrop.position.y = -0.24
 	backdrop_material = StandardMaterial3D.new()
@@ -414,9 +421,9 @@ func _build_world() -> void:
 
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(156.0, 156.0)
-	ground_mesh.subdivide_width = 48
-	ground_mesh.subdivide_depth = 48
+	ground_mesh.size = Vector2(200.0, 200.0)
+	ground_mesh.subdivide_width = 64
+	ground_mesh.subdivide_depth = 64
 	ground.name = "TerrainGround"
 	ground.mesh = ground_mesh
 	var terrain_shader := load("res://shaders/industrial_terrain.gdshader") as Shader
@@ -425,7 +432,7 @@ func _build_world() -> void:
 	terrain_material.set_shader_parameter("base_tone", Color(0.22, 0.27, 0.25))
 	terrain_material.set_shader_parameter("mineral_tone", Color(0.34, 0.32, 0.26))
 	terrain_material.set_shader_parameter("dark_tone", Color(0.13, 0.18, 0.17))
-	terrain_material.set_shader_parameter("surface_scale", 1.0)
+	terrain_material.set_shader_parameter("surface_scale", 1.22)
 	terrain_surface_material = terrain_material
 	ground.material_override = terrain_material
 	world_root.add_child(ground)
@@ -946,6 +953,21 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		_add_torus(node, 1.05, 0.88, trim, Vector3(0.0, 2.0, 0.0))
 		_add_cylinder(node, 0.36, 1.05, glass, Vector3(0.0, 2.35, 0.0), 0.24)
 		_add_box(node, Vector3(2.6, 0.12, 0.16), trim, Vector3(0.0, 2.75, 0.0))
+	elif kind == "warehouse":
+		_add_box(node, Vector3(6.6, 0.28, 5.2), dark, Vector3(0.0, 0.14, 0.0))
+		_add_box(node, Vector3(5.8, 2.7, 4.5), hull, Vector3(0.0, 1.48, 0.0))
+		_add_box(node, Vector3(6.0, 0.20, 4.8), dark, Vector3(0.0, 2.92, 0.0))
+		for side in [-1.0, 1.0]:
+			_add_box(node, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, 1.85))
+			_add_box(node, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, -1.85))
+		_add_box(node, Vector3(3.9, 1.85, 0.14), glass, Vector3(0.0, 1.12, 2.34))
+		_add_box(node, Vector3(4.5, 0.16, 0.30), hazard, Vector3(0.0, 0.20, 2.70))
+		for crate_index in range(3):
+			var crate_x := -1.75 + float(crate_index) * 1.75
+			_add_box(node, Vector3(1.35, 0.58, 0.92), trim, Vector3(crate_x, 0.54, -3.1))
+			_add_box(node, Vector3(1.38, 0.08, 0.96), hazard, Vector3(crate_x, 0.86, -3.1))
+		_add_cylinder(node, 0.50, 2.7, glass, Vector3(-2.0, 1.42, -0.75), 0.50)
+		_add_cylinder(node, 0.50, 2.7, glass, Vector3(2.0, 1.42, -0.75), 0.50)
 	elif kind == "hangar":
 		_add_box(node, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
 		_add_box(node, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
@@ -985,7 +1007,12 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		"health_fill": health["fill"],
 		"health_show_timer": 0.0,
 		"attack_timer": 0.70 if kind == "bastion" else 0.0,
-		"deposit_index": -1
+		"deposit_index": -1,
+		"construction_progress": 1.0,
+		"construction_duration": 0.0,
+		"construction_elapsed": 0.0,
+		"construction_visual": null,
+		"construction_label": null
 	})
 
 
@@ -1848,7 +1875,121 @@ func _team_can_see_position(team: int, point: Vector3) -> bool:
 
 
 
+func _create_fog_shroud() -> void:
+	if not fog_shroud_nodes.is_empty():
+		return
+	var grid_count := 16
+	var cell_size := 11.5
+	fog_unknown_material = StandardMaterial3D.new()
+	fog_unknown_material.albedo_color = Color(0.012, 0.020, 0.024, 0.965)
+	fog_unknown_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fog_unknown_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fog_unknown_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fog_explored_material = StandardMaterial3D.new()
+	fog_explored_material.albedo_color = Color(0.025, 0.040, 0.046, 0.58)
+	fog_explored_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fog_explored_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fog_explored_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tile_mesh := PlaneMesh.new()
+	tile_mesh.size = Vector2(cell_size + 0.06, cell_size + 0.06)
+	for x in range(grid_count):
+		for z in range(grid_count):
+			var tile := MeshInstance3D.new()
+			tile.name = "FogCell_%02d_%02d" % [x, z]
+			tile.mesh = tile_mesh
+			tile.position = Vector3(-MAP_LIMIT + (float(x) + 0.5) * cell_size, 0.105, -MAP_LIMIT + (float(z) + 0.5) * cell_size)
+			tile.material_override = fog_unknown_material
+			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			world_root.add_child(tile)
+			fog_shroud_nodes.append(tile)
+			fog_explored_tiles.append(false)
+
+
+func _reset_fog_exploration() -> void:
+	for index in range(fog_explored_tiles.size()):
+		fog_explored_tiles[index] = false
+	for tile in fog_shroud_nodes:
+		if is_instance_valid(tile):
+			tile.visible = true
+			tile.material_override = fog_unknown_material
+
+
+func _fog_cell_index_for(point: Vector3) -> int:
+	var grid_count := 16
+	var cell_size := 11.5
+	var x := int(floor((point.x + MAP_LIMIT) / cell_size))
+	var z := int(floor((point.z + MAP_LIMIT) / cell_size))
+	if x < 0 or z < 0 or x >= grid_count or z >= grid_count:
+		return -1
+	return x * grid_count + z
+
+
+func _has_been_explored(point: Vector3) -> bool:
+	if scan_timer > 0.0 or fog_explored_tiles.is_empty():
+		return _player_can_see_position(point)
+	var index := _fog_cell_index_for(point)
+	return index >= 0 and index < fog_explored_tiles.size() and (fog_explored_tiles[index] or _player_can_see_position(point))
+
+
+func _prepare_frontier_survey() -> void:
+	# Leave one Command Post, one Workshop, two Surveyors and one Engineer.
+	# The player rebuilds power and extraction before scaling the base.
+	var kept_command := false
+	var kept_workshop := false
+	for index in range(structures.size() - 1, -1, -1):
+		var building: Dictionary = structures[index]
+		if int(building.get("team", 0)) != 1:
+			continue
+		var kind := String(building.get("kind", ""))
+		if kind == "command" and not kept_command:
+			kept_command = true
+			continue
+		if kind == "workshop" and not kept_workshop:
+			kept_workshop = true
+			continue
+		var building_node := building.get("node") as Node3D
+		if is_instance_valid(building_node):
+			building_node.queue_free()
+		structures.remove_at(index)
+	var kept_surveyors := 0
+	var kept_engineer := false
+	for index in range(units.size() - 1, -1, -1):
+		var actor: Dictionary = units[index]
+		if int(actor.get("team", 0)) != 1:
+			continue
+		var kind := String(actor.get("kind", ""))
+		if kind == "surveyor" and kept_surveyors < 2:
+			kept_surveyors += 1
+			continue
+		if kind == "engineer" and not kept_engineer:
+			kept_engineer = true
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if is_instance_valid(actor_node):
+			actor_node.queue_free()
+		units.remove_at(index)
+	resources["alloy"] = 450.0
+	resources["energy"] = 270.0
+	_clear_selection()
+
+
 func _update_fog_of_war() -> void:
+	if not fog_shroud_nodes.is_empty():
+		var grid_count := 16
+		var cell_size := 11.5
+		for x in range(grid_count):
+			for z in range(grid_count):
+				var index := x * grid_count + z
+				if index >= fog_shroud_nodes.size() or index >= fog_explored_tiles.size():
+					continue
+				var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * cell_size, 0.0, -MAP_LIMIT + (float(z) + 0.5) * cell_size)
+				var tile := fog_shroud_nodes[index]
+				if _player_can_see_position(center):
+					fog_explored_tiles[index] = true
+					tile.visible = false
+				else:
+					tile.visible = true
+					tile.material_override = fog_explored_material if fog_explored_tiles[index] else fog_unknown_material
 	for actor in units:
 		if int(actor["team"]) == 1:
 			continue
@@ -1861,6 +2002,14 @@ func _update_fog_of_war() -> void:
 		var node := building["node"] as Node3D
 		if is_instance_valid(node):
 			node.visible = _player_can_see_position(node.position)
+	for site in sites:
+		var site_node := site.get("node") as Node3D
+		if is_instance_valid(site_node):
+			site_node.visible = int(site.get("owner", 0)) == 1 or _has_been_explored(site_node.position)
+	for deposit in deposit_stock:
+		var deposit_node := deposit.get("node") as Node3D
+		if is_instance_valid(deposit_node):
+			deposit_node.visible = _has_been_explored(deposit_node.position)
 
 
 func _perform_research(upgrade: String) -> void:
@@ -2148,9 +2297,10 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 			rival_income_multiplier = 1.0
 			rival_ai_interval = 17.0
 	ai_production_tick = rival_ai_interval
-	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line", "frontier_hold"].has(selected_mission) else "relay_belt"
+	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line", "frontier_hold", "frontier_survey"].has(selected_mission) else "relay_belt"
 	mission_objective_mode = String(profile.get("objective", "network"))
 	win_hold_seconds = float(profile.get("hold_seconds", WIN_HOLD_SECONDS))
+	mission_opening_seconds = float(profile.get("opening_seconds", 300.0))
 	match_time_limit = float(profile.get("time_limit", 420.0))
 	match_elapsed = 0.0
 	player_units_lost = 0
@@ -2160,6 +2310,8 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	resources["alloy"] = float(profile.get("player_alloy", 620.0))
 	resources["energy"] = float(profile.get("player_energy", 360.0))
 	enemy_resources = float(profile.get("rival_resources", 420.0))
+	if mission_key == "frontier_survey":
+		_prepare_frontier_survey()
 	if is_instance_valid(hud_hold):
 		hud_hold.max_value = win_hold_seconds
 	var player_bonus_index := 0
@@ -2176,7 +2328,10 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 		if not objective.is_empty():
 			_assign_rival_objective(new_unit, objective)
 		rival_bonus_index += 1
+	_create_fog_shroud()
+	_reset_fog_exploration()
 	_rebuild_navigation()
+	_update_fog_of_war()
 	_set_paused(false)
 	FrontlineAudio.play_field_ambience()
 	hud_status.text = FrontlineLocale.text_for("status.operation_start")
@@ -2328,6 +2483,7 @@ func _build_hud() -> void:
 	_add_action_button(build_tab, "action.bastion", func(): _begin_placement("bastion"))
 	_add_action_button(build_tab, "action.research_lab", func(): _begin_placement("research_lab"))
 	_add_action_button(build_tab, "action.hangar", func(): _begin_placement("hangar"))
+	_add_action_button(build_tab, "action.warehouse", func(): _begin_placement("warehouse"))
 
 	var infantry_tab := _create_command_grid_tab("INFANTRY", 3)
 	_add_action_button(infantry_tab, "action.surveyor", func(): _queue_unit("surveyor"))
@@ -2740,6 +2896,9 @@ func _save_game() -> void:
 			"production_timer": float(building["production_timer"]),
 			"hp": float(building["hp"]),
 			"deposit_index": int(building.get("deposit_index", -1)),
+			"construction_progress": float(building.get("construction_progress", 1.0)),
+			"construction_duration": float(building.get("construction_duration", 0.0)),
+			"construction_elapsed": float(building.get("construction_elapsed", 0.0)),
 			"has_map_start_offset": building.has("map_start_offset"),
 			"map_start_offset": _vec3_to_array(building.get("map_start_offset", Vector3.ZERO))
 		})
@@ -2762,8 +2921,9 @@ func _save_game() -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 7,
+		"version": 8,
 		"map_id": selected_map_id,
+		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
 		"enemy_resources": enemy_resources,
 		"player_rally_point": _vec3_to_array(player_rally_point),
@@ -2808,7 +2968,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 7:
+	if version < 1 or version > 8:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -2858,6 +3018,9 @@ func _load_game() -> void:
 			created["production_timer"] = float(entry.get("production_timer", 0.0))
 			created["hp"] = clampf(float(entry.get("hp", created["max_hp"])), 0.0, float(created["max_hp"]))
 			created["deposit_index"] = int(entry.get("deposit_index", -1))
+			var saved_construction_progress := clampf(float(entry.get("construction_progress", 1.0)), 0.0, 1.0)
+			if saved_construction_progress < 0.999:
+				_begin_structure_construction(created, float(entry.get("construction_duration", 8.0)), saved_construction_progress)
 			if bool(entry.get("has_map_start_offset", false)):
 				created["map_start_offset"] = _vec3_from_array(entry.get("map_start_offset", []), Vector3.ZERO)
 			created["health_show_timer"] = 1.0
@@ -2937,6 +3100,7 @@ func _load_game() -> void:
 	var loaded_mission: Dictionary = mission_director.call("get_mission", mission_key)
 	mission_objective_mode = String(loaded_mission.get("objective", "network"))
 	win_hold_seconds = float(loaded_mission.get("hold_seconds", WIN_HOLD_SECONDS))
+	mission_opening_seconds = float(loaded_mission.get("opening_seconds", 300.0))
 	match_time_limit = float(loaded_mission.get("time_limit", 420.0))
 	match_elapsed = clampf(float(parsed.get("match_elapsed", 0.0)), 0.0, match_time_limit)
 	player_units_lost = maxi(0, int(parsed.get("player_units_lost", 0)))
@@ -2949,7 +3113,13 @@ func _load_game() -> void:
 	camera.position = _vec3_from_array(parsed.get("camera_position", []), camera.position)
 	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 36.0, 78.0)
 	last_tapped_unit_id = 0
+	_create_fog_shroud()
+	var saved_fog: Variant = parsed.get("fog_explored", [])
+	if saved_fog is Array and saved_fog.size() == fog_explored_tiles.size():
+		for fog_index in range(fog_explored_tiles.size()):
+			fog_explored_tiles[fog_index] = bool(saved_fog[fog_index])
 	_rebuild_navigation()
+	_update_fog_of_war()
 	if is_instance_valid(formation_button):
 		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
 	hud_status.text = FrontlineLocale.text_for("status.restored")
@@ -3052,10 +3222,11 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
-	hud_alloy.text = "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), alloy_income_rate]
+	var storage_capacity := int(_resource_storage_capacity(1))
+	hud_alloy.text = "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
 	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
-	hud_energy.text = "%s  %d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
+	hud_energy.text = "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
 	var player_sites := 0
 	var rival_sites := 0
 	for site in sites:
@@ -3175,12 +3346,14 @@ func _update_minimap() -> void:
 		structure_points.append({"x": node.position.x, "z": node.position.z, "team": int(building["team"])})
 	for site in sites:
 		var node: Node3D = site["node"]
+		if not _has_been_explored(node.position):
+			continue
 		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
 	var viewport_size := get_viewport().get_visible_rect().size
 	var camera_focus := _screen_to_ground(viewport_size * 0.5)
 	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
 	var half_extents := Vector2(camera.size * aspect * 0.52, camera.size * 0.62)
-	minimap.call("set_world_state", unit_points, structure_points, site_points, Vector2(camera_focus.x, camera_focus.z), half_extents)
+	minimap.call("set_world_state", unit_points, structure_points, site_points, Vector2(camera_focus.x, camera_focus.z), half_extents, fog_explored_tiles)
 
 
 
@@ -3250,7 +3423,8 @@ func _place_structure(at: Vector3) -> void:
 		"relay": [100.0, 125.0],
 		"bastion": [230.0, 150.0],
 		"research_lab": [210.0, 135.0],
-		"hangar": [265.0, 170.0]
+		"hangar": [265.0, 170.0],
+		"warehouse": [190.0, 95.0]
 	}
 	var cost: Array = costs.get(kind, [9999.0, 9999.0])
 	var alloy_cost := float(cost[0]) * doctrine_build_cost_multiplier
@@ -3304,6 +3478,17 @@ func _place_structure(at: Vector3) -> void:
 	_rebuild_navigation()
 	if kind == "extractor":
 		structures[structures.size() - 1]["deposit_index"] = deposit_index
+	var build_duration := 8.0
+	match kind:
+		"generator", "extractor":
+			build_duration = 9.0
+		"warehouse":
+			build_duration = 13.0
+		"hangar", "research_lab":
+			build_duration = 15.0
+		"bastion":
+			build_duration = 11.0
+	_begin_structure_construction(structures[structures.size() - 1], build_duration)
 	placement_mode = ""
 	hud_status.text = FrontlineLocale.text_for("status.construction_site") % _structure_display_name(kind)
 	_refresh_hud()
@@ -3315,7 +3500,7 @@ func _calculate_upkeep(team: int) -> float:
 			var unit_rules := _unit_rules(String(actor.get("kind", "surveyor")))
 			total += float(unit_rules.get("upkeep", 0.0))
 	for building in structures:
-		if int(building.get("team", 0)) == team:
+		if int(building.get("team", 0)) == team and float(building.get("construction_progress", 1.0)) >= 0.999:
 			total += float(STRUCTURE_UPKEEP.get(String(building.get("kind", "")), 0.0))
 	return total
 
@@ -3332,6 +3517,8 @@ func _update_economy(delta: float) -> void:
 	var rival_rate := 2.5
 
 	for building in structures:
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
 		var team := int(building["team"])
 		if String(building["kind"]) == "extractor":
 			var index := int(building.get("deposit_index", -1))
@@ -3372,8 +3559,9 @@ func _update_economy(delta: float) -> void:
 	rival_upkeep_rate = _calculate_upkeep(-1) * 0.45
 	alloy_income_rate = alloy_rate
 	energy_income_rate = energy_rate - energy_upkeep_rate
-	resources["alloy"] = minf(5000.0, float(resources["alloy"]) + alloy_rate * seconds)
-	resources["energy"] = clampf(float(resources["energy"]) + energy_income_rate * seconds, 0.0, 5000.0)
+	var storage_capacity := _resource_storage_capacity(1)
+	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_rate * seconds)
+	resources["energy"] = clampf(float(resources["energy"]) + energy_income_rate * seconds, 0.0, storage_capacity)
 	enemy_resources = clampf(enemy_resources + (rival_rate - rival_upkeep_rate) * seconds, 0.0, 4500.0)
 	if energy_income_rate < -0.5 and float(resources["energy"]) < 90.0 and economy_alert_cooldown <= 0.0:
 		FrontlineAudio.play_objective_alert()
@@ -3381,8 +3569,86 @@ func _update_economy(delta: float) -> void:
 
 
 
+func _resource_storage_capacity(team: int) -> float:
+	var capacity := 5000.0
+	for building in structures:
+		if int(building.get("team", 0)) != team or String(building.get("kind", "")) != "warehouse":
+			continue
+		if float(building.get("construction_progress", 1.0)) >= 0.999:
+			capacity += 1600.0
+	return capacity
+
+
+func _begin_structure_construction(building: Dictionary, duration: float, progress: float = 0.0) -> void:
+	var node := building.get("node") as Node3D
+	if not is_instance_valid(node):
+		return
+	var safe_duration := maxf(1.0, duration)
+	var safe_progress := clampf(progress, 0.0, 1.0)
+	building["construction_duration"] = safe_duration
+	building["construction_progress"] = safe_progress
+	building["construction_elapsed"] = safe_duration * safe_progress
+	if safe_progress >= 0.999:
+		node.scale = Vector3.ONE
+		return
+	node.scale = Vector3(1.0, lerpf(0.12, 1.0, safe_progress), 1.0)
+	var site := Node3D.new()
+	site.name = "ConstructionSite_%s" % String(building.get("kind", "facility"))
+	site.position = node.position
+	world_root.add_child(site)
+	var marker_material := _make_material(Color(0.88, 0.60, 0.23), 0.12, 0.76, Color(0.18, 0.085, 0.018))
+	_add_torus(site, 3.2, 3.05, marker_material, Vector3(0.0, 0.16, 0.0))
+	var label := Label3D.new()
+	label.text = "BUILDING  %d%%" % int(safe_progress * 100.0)
+	label.position = Vector3(0.0, 5.8, 0.0)
+	label.font_size = 22
+	label.pixel_size = 0.008
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = Color(0.95, 0.77, 0.44)
+	site.add_child(label)
+	building["construction_visual"] = site
+	building["construction_label"] = label
+
+
+func _update_construction(delta: float) -> void:
+	for building in structures:
+		var progress := float(building.get("construction_progress", 1.0))
+		if progress >= 0.999:
+			continue
+		var node := building.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		var build_rate := 1.0
+		if int(building.get("team", 0)) == 1:
+			for actor in units:
+				if int(actor.get("team", 0)) != 1 or String(actor.get("kind", "")) != "engineer":
+					continue
+				var engineer_node := actor.get("node") as Node3D
+				if is_instance_valid(engineer_node) and engineer_node.position.distance_to(node.position) <= 11.0:
+					build_rate = 1.65
+					break
+		var duration := maxf(1.0, float(building.get("construction_duration", 8.0)))
+		var elapsed := minf(duration, float(building.get("construction_elapsed", 0.0)) + delta * build_rate)
+		var next_progress := clampf(elapsed / duration, 0.0, 1.0)
+		building["construction_elapsed"] = elapsed
+		building["construction_progress"] = next_progress
+		node.scale = Vector3(1.0, lerpf(0.12, 1.0, next_progress), 1.0)
+		var label := building.get("construction_label") as Label3D
+		if is_instance_valid(label):
+			label.text = "BUILDING  %d%%" % int(next_progress * 100.0)
+		if next_progress >= 0.999:
+			node.scale = Vector3.ONE
+			var visual := building.get("construction_visual") as Node3D
+			if is_instance_valid(visual):
+				visual.queue_free()
+			building["construction_visual"] = null
+			building["construction_label"] = null
+
+
 func _update_production(delta: float) -> void:
 	for building in structures:
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
 		var production_kind := String(building["kind"])
 		if production_kind != "workshop" and production_kind != "hangar":
 			continue
@@ -3667,8 +3933,9 @@ func _use_supply_convoy() -> void:
 		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
 		return
 	command_points -= 1
-	resources["alloy"] = minf(5000.0, float(resources["alloy"]) + 150.0)
-	resources["energy"] = minf(5000.0, float(resources["energy"]) + 100.0)
+	var storage_capacity := _resource_storage_capacity(1)
+	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + 150.0)
+	resources["energy"] = minf(storage_capacity, float(resources["energy"]) + 100.0)
 	hud_status.text = FrontlineLocale.text_for("general.supply_received")
 	_refresh_hud()
 
@@ -3735,6 +4002,8 @@ func _update_site_visual(site: Dictionary) -> void:
 
 
 func _update_rival_ai(delta: float) -> void:
+	if mission_key == "frontier_survey" and match_elapsed < mission_opening_seconds:
+		return
 	ai_tick += delta
 	ai_production_tick -= delta
 	if ai_tick >= 2.4:
@@ -4094,9 +4363,9 @@ func _update_match_state(delta: float) -> void:
 	else:
 		player_hold = player_hold + delta if player_sites >= 2 else 0.0
 		rival_hold = rival_hold + delta if rival_sites >= 2 else 0.0
-	if match_elapsed >= 300.0 and player_hold >= win_hold_seconds:
+	if match_elapsed >= mission_opening_seconds and player_hold >= win_hold_seconds:
 		_finish_match(true, "relay")
-	elif match_elapsed >= 300.0 and rival_hold >= win_hold_seconds:
+	elif match_elapsed >= mission_opening_seconds and rival_hold >= win_hold_seconds:
 		_finish_match(false, "relay")
 	elif match_elapsed >= match_time_limit:
 		var player_score := _calculate_match_score(1)

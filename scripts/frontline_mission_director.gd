@@ -20,6 +20,11 @@ const MISSIONS := {
 		"objective": "network", "hold_seconds": 90.0, "time_limit": 1080.0,
 		"player_alloy": 900.0, "player_energy": 620.0, "rival_resources": 820.0,
 		"player_bonus_units": ["engineer", "sentinel"], "rival_bonus_units": ["engineer", "sentinel"]
+	},
+	"frontier_survey": {
+		"objective": "network", "hold_seconds": 180.0, "opening_seconds": 420.0, "time_limit": 2700.0,
+		"player_alloy": 450.0, "player_energy": 270.0, "rival_resources": 760.0,
+		"player_bonus_units": [], "rival_bonus_units": []
 	}
 }
 

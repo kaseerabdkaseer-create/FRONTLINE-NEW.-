@@ -26,7 +26,7 @@ var _selected_doctrine_id := "atlas_logistics"
 var _difficulty_ids := ["easy", "standard", "advanced"]
 var _mission_objective: Label
 var _status_dot: ColorRect
-var _mission_ids := ["relay_belt", "blackout_protocol", "supply_line", "frontier_hold"]
+var _mission_ids := ["frontier_survey", "relay_belt", "blackout_protocol", "supply_line", "frontier_hold"]
 var _map_ids := ["relay_plateau", "frostline", "redstone", "greenbelt", "harbor_district"]
 
 

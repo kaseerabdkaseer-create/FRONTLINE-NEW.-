@@ -1,6 +1,7 @@
 extends ScrollContainer
 
 var _summary: Label
+var _economy_help: Label
 var _tasks: Dictionary = {}
 var _snapshot: Dictionary = {}
 
@@ -20,6 +21,12 @@ func _ready() -> void:
 	_summary.add_theme_color_override("font_color", Color(0.55, 0.86, 0.85))
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_summary)
+	_economy_help = Label.new()
+	_economy_help.text = FrontlineLocale.text_for("ops.economy_help")
+	_economy_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_economy_help.add_theme_font_size_override("font_size", 11)
+	_economy_help.add_theme_color_override("font_color", Color(0.70, 0.82, 0.79))
+	content.add_child(_economy_help)
 	_add_task(content, "relay_control", "ops.primary", 2.0, Color(0.18, 0.78, 0.82))
 	_add_task(content, "extractors", "ops.industry", 2.0, Color(0.85, 0.67, 0.34))
 	_add_task(content, "research_labs", "ops.technology", 1.0, Color(0.64, 0.77, 0.94))
@@ -147,6 +154,8 @@ func _card_style() -> StyleBoxFlat:
 
 func _apply_language(_language: String = "") -> void:
 	_summary.text = FrontlineLocale.text_for("ops.summary")
+	if is_instance_valid(_economy_help):
+		_economy_help.text = FrontlineLocale.text_for("ops.economy_help")
 	for key in _tasks.keys():
 		var task: Dictionary = _tasks[key]
 		var title_label := task.get("title") as Label
