@@ -80,41 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 5m godot --headless --path . --script res://tests/rts_system_smoke.gd 2>&1 | tee rts-tests.log
-          grep -Eq '^FRONTLINE RTS SYSTEM TESTS: [0-9]+ passed, 0 failed
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          godot --headless --path . --export-debug "Android" build/FRONTLINE-1.0.0-debug.apk
-          test -s build/FRONTLINE-1.0.0-debug.apk
-          unzip -t build/FRONTLINE-1.0.0-debug.apk >/dev/null
-          sha256sum build/FRONTLINE-1.0.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
-          ls -lh build/FRONTLINE-1.0.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: FRONTLINE-1.0.0-Android-APK
-          path: build/FRONTLINE-1.0.0-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish Android handoff release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="frontline-1.0.0"
-          APK="build/FRONTLINE-1.0.0-debug.apk"
-          TITLE="FRONTLINE 1.0.0 — Android Handoff"
-          NOTES="FRONTLINE 1.0.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import and APK archive validation run before publication. Physical-device touch, performance and thermal testing remain separate."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
-          else
-            gh release create "$TAG" "$APK" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
-          fi
-          gh release view "$TAG" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"
- rts-tests.log
+          grep -Eq '^FRONTLINE RTS SYSTEM TESTS: [0-9]+ passed, 0 failed$' rts-tests.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|SHADER ERROR:' rts-tests.log; then
             echo "Godot reported a startup, script, resource or shader error."
             exit 1
@@ -151,7 +117,7 @@ jobs:
           TAG="frontline-1.0.0"
           APK="build/FRONTLINE-1.0.0-debug.apk"
           TITLE="FRONTLINE 1.0.0 — Android Handoff"
-          NOTES="FRONTLINE 1.0.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import and APK archive validation run before publication. Physical-device touch, performance and thermal testing remain separate."
+          NOTES="FRONTLINE 1.0.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import, the RTS regression suite and main-scene startup smoke checks run before publication. Physical-device touch, performance and thermal testing remain separate."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
