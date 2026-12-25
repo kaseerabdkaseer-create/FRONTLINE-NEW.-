@@ -2,7 +2,7 @@
 
 **Document version:** 2  
 **Last updated:** 26 December 2026  
-**Scope:** the offline, single-player Android/desktop preview 1.6.0.
+**Scope:** the offline, single-player Android/desktop preview 1.7.0.
 
 ## 1. Privacy notice
 
