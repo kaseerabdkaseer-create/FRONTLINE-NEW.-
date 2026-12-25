@@ -50,7 +50,7 @@ func _run_tests() -> void:
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
-	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")), "The audio director must initialize its original UI, ambience and vehicle cues.")
+	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
 		_expect(AudioServer.get_bus_index(bus_name) >= 0, "Missing audio mixer bus: " + bus_name)
 	if splash_screen != null:
@@ -106,7 +106,7 @@ func _run_tests() -> void:
 	var mission_selector := deployment_menu.find_child("MissionSelector", true, false) as OptionButton
 	_expect(mission_selector != null and mission_selector.get_item_count() == 4, "Deployment must expose all four operation profiles.")
 	var map_selector := deployment_menu.find_child("MapSelector", true, false) as OptionButton
-	_expect(map_selector != null and map_selector.get_item_count() == 4, "Deployment must expose exactly four supported tactical theatres.")
+	_expect(map_selector != null and map_selector.get_item_count() == 5, "Deployment must expose exactly four supported tactical theatres.")
 	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
 	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
 	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion army profile.")
@@ -146,8 +146,21 @@ func _run_tests() -> void:
 	_expect(greenbelt_art.find_child("Greenbelt_Understory", true, false) is MultiMeshInstance3D, "Greenbelt must use instanced understory geometry.")
 	greenbelt_art.free()
 
+	var harbor_layout: Dictionary = map_catalog.call("get_map", "harbor_district")
+	_expect((harbor_layout.get("sites", []) as Array).size() == 3 and (harbor_layout.get("deposits", []) as Array).size() == 3, "Harbor District must preserve three Relays and three finite resource deposits.")
+	var harbor_player_start: Vector3 = harbor_layout.get("player_start", Vector3.ZERO)
+	var harbor_rival_start: Vector3 = harbor_layout.get("rival_start", Vector3.ZERO)
+	_expect(harbor_player_start.distance_to(harbor_rival_start) >= 45.0, "Harbor District must provide separated command-base deployment zones.")
+	var harbor_art = load("res://scripts/frontline_map_visuals.gd").new() as Node3D
+	harbor_art.call("generate", "harbor_district")
+	_expect(harbor_art.find_child("Harbor_Water_Left", true, false) is MeshInstance3D, "Harbor must render a navigable shoreline water strip.")
+	_expect(harbor_art.find_child("Harbor_Quay_Right", true, false) is MeshInstance3D, "Harbor must render a distinct quay on both map edges.")
+	_expect(harbor_art.find_child("Harbor_Crane_L_00_Top", true, false) is MeshInstance3D, "Harbor must include large cargo cranes as scenery.")
+	_expect(harbor_art.find_child("Harbor_Cargo_Vessel_Hull", true, false) is MeshInstance3D, "Harbor must include a distant cargo vessel landmark.")
+	harbor_art.free()
+
 	var rival_tactics = load("res://scripts/frontline_rival_tactics.gd").new()
-	var theatre_ids := ["relay_plateau", "frostline", "redstone", "greenbelt"]
+	var theatre_ids := ["relay_plateau", "frostline", "redstone", "greenbelt", "harbor_district"]
 	var theatre_signatures: Array[String] = []
 	for theatre_id in theatre_ids:
 		var theatre: Dictionary = map_catalog.call("get_map", theatre_id)
@@ -158,7 +171,7 @@ func _run_tests() -> void:
 		_expect(theatre_sites.size() == 3 and theatre_deposits.size() == 3, theatre_id + " must have three Relay sites and three finite resource deposits.")
 		_expect(player_start.distance_to(rival_start) >= 45.0, theatre_id + " must give both command bases distinct, playable starts.")
 		theatre_signatures.append("%s|%s|%s" % [str(theatre_sites[0]), str(theatre_deposits[0]), str(player_start)])
-	_expect(theatre_signatures.size() == 4 and theatre_signatures[0] != theatre_signatures[1] and theatre_signatures[1] != theatre_signatures[2] and theatre_signatures[2] != theatre_signatures[3], "All four supported theatres must use distinct objective/resource/base layouts.")
+	_expect(theatre_signatures.size() == 5 and theatre_signatures[0] != theatre_signatures[1] and theatre_signatures[1] != theatre_signatures[2] and theatre_signatures[2] != theatre_signatures[3] and theatre_signatures[3] != theatre_signatures[4], "All five supported theatres must use distinct objective/resource/base layouts.")
 	_expect(String(rival_tactics.call("role_for_unit", "engineer", 2.0, 0.0)) == "capture", "Engineers must be assigned the capture role.")
 	_expect(String(rival_tactics.call("role_for_unit", "aegis", 0.45, 0.0)) == "support", "Aegis must be assigned the support role.")
 	_expect(String(rival_tactics.call("role_for_unit", "skyguard", 0.0, 0.0)) == "air_defense", "Skyguard must receive an air-defence role.")
@@ -173,6 +186,9 @@ func _run_tests() -> void:
 	_expect(bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 1}, "escort", false)), "A pressured owned Relay must keep its assigned defenders.")
 	_expect(not bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 0}, "capture", false)), "A captured quiet Relay should release surplus capture units.")
 	_expect(bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 0}, "escort", true)), "A captured quiet Relay must retain its selected guard.")
+	_expect(String(rival_tactics.call("choose_economy_action", {"bank": 1100.0, "extractors": 1, "generators": 1, "free_deposits": 2})) == "extractor", "A well-funded rival should expand to an unclaimed resource deposit.")
+	_expect(String(rival_tactics.call("choose_economy_action", {"bank": 900.0, "extractors": 2, "generators": 1, "free_deposits": 0})) == "generator", "A rival with no free deposits should invest in power infrastructure.")
+	_expect(String(rival_tactics.call("choose_economy_action", {"bank": 200.0, "extractors": 1, "generators": 1, "free_deposits": 2})) == "none", "A low-reserve rival must preserve its economy instead of attempting an unaffordable build.")
 
 	game.call("_start_operation")
 	await process_frame
@@ -248,7 +264,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "map.greenbelt.title", "map.greenbelt.description", "hud.upkeep"]:
+	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -542,6 +558,18 @@ func _run_tests() -> void:
 	_expect(greenbelt_rival_command.distance_to(Vector3(32.0, 0.0, 3.0)) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
 	var greenbelt_visuals := game.get("map_visuals") as Node3D
 	_expect(greenbelt_visuals != null and greenbelt_visuals.get_node_or_null("Greenbelt_Dense_Canopy") is MultiMeshInstance3D, "Greenbelt must render its instanced forest canopy.")
+	var rival_economic_buildings_before := 0
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
+			rival_economic_buildings_before += 1
+	game.set("enemy_resources", 1800.0)
+	game.set("ai_production_tick", 0.0)
+	game.call("_update_rival_ai", 0.1)
+	var rival_economic_buildings_after := 0
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
+			rival_economic_buildings_after += 1
+	_expect(rival_economic_buildings_after > rival_economic_buildings_before, "The rival AI must actually build economic infrastructure when its reserve allows expansion.")
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")
