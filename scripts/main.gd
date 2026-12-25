@@ -14,6 +14,9 @@ var active_touch_positions: Dictionary = {}
 var pinch_last_distance := 0.0
 var pinch_last_center := Vector2.ZERO
 var multi_touch_active := false
+var touch_started_at_msec := 0
+var touch_long_press_ready := false
+var touch_marquee_active := false
 var world_root: Node3D
 var unit_root: Node3D
 var structure_root: Node3D
@@ -57,6 +60,7 @@ var general_supply_info_label: Label
 var general_promote_button: Button
 var supply_convoy_button: Button
 var selection_rect: Panel
+var quick_command_grid: GridContainer
 var right_drag_origin := Vector2.ZERO
 var right_drag_moved := false
 
@@ -167,6 +171,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if match_finished or get_tree().paused:
 		return
+	if active_touch_positions.size() == 1 and not multi_touch_active and touch_started_at_msec > 0 and not touch_moved:
+		if Time.get_ticks_msec() - touch_started_at_msec >= 280:
+			touch_long_press_ready = true
 	scan_timer = maxf(0.0, scan_timer - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
@@ -1728,6 +1735,7 @@ func _issue_attack_order(target: Dictionary) -> void:
 		actor["goal"] = target_node.position
 		assigned += 1
 	if assigned > 0:
+		_show_order_marker(target_node.position, "ATTACK", Color(0.96, 0.25, 0.18))
 		hud_status.text = FrontlineLocale.text_for("status.attack_order") % assigned
 	else:
 		hud_status.text = FrontlineLocale.text_for("status.attack_no_target")
@@ -1753,6 +1761,7 @@ func _issue_structure_attack(target: Dictionary) -> void:
 		actor["goal"] = target_node.position
 		assigned += 1
 	if assigned > 0:
+		_show_order_marker(target_node.position, "STRUCTURE", Color(0.96, 0.25, 0.18))
 		hud_status.text = FrontlineLocale.text_for("status.structure_attack") % assigned
 	else:
 		hud_status.text = FrontlineLocale.text_for("status.combat_select")
@@ -1946,7 +1955,8 @@ func _build_hud() -> void:
 	minimap.offset_right = -18.0
 	minimap.offset_top = 94.0
 	minimap.offset_bottom = 184.0
-	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
+	minimap.connect("location_requested", _on_minimap_location_requested)
 	ui_root.add_child(minimap)
 
 	var camera_row := HBoxContainer.new()
@@ -1960,7 +1970,7 @@ func _build_hud() -> void:
 	ui_root.add_child(camera_row)
 	_add_action_button(camera_row, "action.zoom_in", func(): _zoom_camera(-1.0))
 	_add_action_button(camera_row, "action.zoom_out", func(): _zoom_camera(1.0))
-	_add_action_button(camera_row, "action.center", _center_camera)
+	_add_action_button(camera_row, "action.center", _center_camera_on_base)
 
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -2170,6 +2180,24 @@ func _rebuild_hud_command_deck() -> void:
 	hud_status.add_theme_font_size_override("font_size", 14)
 	hud_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selection_column.add_child(hud_status)
+
+	quick_command_grid = GridContainer.new()
+	quick_command_grid.name = "QuickCommandGrid"
+	quick_command_grid.columns = 3
+	quick_command_grid.add_theme_constant_override("h_separation", 4)
+	quick_command_grid.add_theme_constant_override("v_separation", 4)
+	selection_column.add_child(quick_command_grid)
+	_add_action_button(quick_command_grid, "quick.all", _select_all_player_units)
+	_add_action_button(quick_command_grid, "quick.adv", _issue_attack_move_order)
+	_add_action_button(quick_command_grid, "quick.stop", _issue_stop_order)
+	_add_action_button(quick_command_grid, "quick.hold", _issue_hold_order)
+	_add_action_button(quick_command_grid, "quick.base", _issue_return_to_base_order)
+	_add_action_button(quick_command_grid, "quick.clear", _cancel_current_command)
+	for quick_button in quick_command_grid.get_children():
+		if quick_button is Button:
+			quick_button.custom_minimum_size = Vector2(0.0, 40.0)
+			quick_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			quick_button.add_theme_font_size_override("font_size", 11)
 
 	var command_panel := PanelContainer.new()
 	command_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2734,7 +2762,11 @@ func _update_minimap() -> void:
 	for site in sites:
 		var node: Node3D = site["node"]
 		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
-	minimap.call("set_world_state", unit_points, structure_points, site_points)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var camera_focus := _screen_to_ground(viewport_size * 0.5)
+	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
+	var half_extents := Vector2(camera.size * aspect * 0.52, camera.size * 0.62)
+	minimap.call("set_world_state", unit_points, structure_points, site_points, Vector2(camera_focus.x, camera_focus.z), half_extents)
 
 
 
@@ -3702,18 +3734,88 @@ func _select_unit(unit: Dictionary, additive: bool = false) -> void:
 	_refresh_hud()
 
 
-func _select_units_of_type(kind: String) -> void:
+func _is_node_on_screen(node: Node3D) -> bool:
+	if not is_instance_valid(node) or not node.visible or camera.is_position_behind(node.global_position):
+		return false
+	return get_viewport().get_visible_rect().has_point(camera.unproject_position(node.global_position))
+
+
+func _select_units_of_type(kind: String, visible_only: bool = true) -> void:
 	_clear_selection()
 	for actor in units:
 		if int(actor["team"]) != 1 or String(actor["kind"]) != kind:
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node) or (visible_only and not _is_node_on_screen(node)):
 			continue
 		selected_units.append(actor)
 		actor["selected"] = true
 		var ring := actor["ring"] as MeshInstance3D
 		ring.visible = true
 		_update_health_display(actor)
-	hud_status.text = FrontlineLocale.text_for("status.type_selected") % [selected_units.size(), _unit_display_name(kind)]
 	_refresh_hud()
+	hud_status.text = FrontlineLocale.text_for("status.type_selected") % [selected_units.size(), _unit_display_name(kind)]
+
+
+func _select_all_player_units() -> void:
+	_clear_selection()
+	for actor in units:
+		if int(actor.get("team", -1)) != 1:
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		selected_units.append(actor)
+		actor["selected"] = true
+		var ring := actor["ring"] as MeshInstance3D
+		ring.visible = true
+		_update_health_display(actor)
+	_refresh_hud()
+	hud_status.text = FrontlineLocale.text_for("status.all_army_selected") % selected_units.size()
+
+
+func _select_combat_units_on_screen() -> void:
+	_clear_selection()
+	for actor in units:
+		if int(actor.get("team", -1)) != 1 or float(actor.get("damage", 0.0)) <= 0.0:
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node) or not _is_node_on_screen(node):
+			continue
+		selected_units.append(actor)
+		actor["selected"] = true
+		var ring := actor["ring"] as MeshInstance3D
+		ring.visible = true
+		_update_health_display(actor)
+	_refresh_hud()
+	hud_status.text = FrontlineLocale.text_for("status.selected_count") % selected_units.size()
+
+
+func _issue_return_to_base_order() -> void:
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.return_base_select")
+		return
+	var command_hub: Dictionary = {}
+	for building in structures:
+		if int(building.get("team", -1)) == 1 and String(building.get("kind", "")) == "command":
+			command_hub = building
+			break
+	if command_hub.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.return_base_missing")
+		return
+	var node := command_hub.get("node") as Node3D
+	if not is_instance_valid(node):
+		return
+	_issue_move_order(node.position + Vector3(6.0, 0.0, 6.0))
+	hud_status.text = FrontlineLocale.text_for("status.return_base") % selected_units.size()
+
+
+func _cancel_current_command() -> void:
+	placement_mode = ""
+	rally_mode = false
+	attack_move_mode = false
+	_clear_selection()
+	hud_status.text = FrontlineLocale.text_for("status.command_cancelled")
 
 func _assign_control_group(group_key: String) -> void:
 	if not control_groups.has(group_key):
@@ -3770,12 +3872,12 @@ func _formation_offset(index: int, count: int, mode: String, forward: Vector3) -
 	return lateral * (float(column) - float(row) * 0.5) * 2.0 - direction * float(row) * 2.0
 
 
-func _show_order_marker(destination: Vector3, marker_text: String) -> void:
+func _show_order_marker(destination: Vector3, marker_text: String, tint: Color = Color(0.22, 0.88, 0.42)) -> void:
 	var marker := Node3D.new()
 	marker.name = "OrderMarker"
 	marker.position = Vector3(destination.x, 0.0, destination.z)
 	world_root.add_child(marker)
-	var marker_material := _make_material(Color(0.18, 0.52, 1.0), 0.08, 0.30, Color(0.08, 0.30, 1.0))
+	var marker_material := _make_material(tint, 0.08, 0.30, tint * 0.72)
 	_add_torus(marker, 0.92, 0.80, marker_material, Vector3(0.0, 0.12, 0.0))
 	_add_cylinder(marker, 0.045, 0.72, marker_material, Vector3(0.0, 0.43, 0.0), 0.035)
 	var label := Label3D.new()
@@ -3784,7 +3886,7 @@ func _show_order_marker(destination: Vector3, marker_text: String) -> void:
 	label.font_size = 24
 	label.pixel_size = 0.008
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.modulate = Color(0.42, 0.70, 1.0)
+	label.modulate = tint.lightened(0.18)
 	marker.add_child(label)
 	get_tree().create_timer(1.35).timeout.connect(func():
 		if is_instance_valid(marker):
@@ -3817,7 +3919,7 @@ func _issue_move_order(point: Vector3) -> void:
 	placement_mode = ""
 	rally_mode = false
 	attack_move_mode = false
-	_show_order_marker(destination, "MOVE")
+	_show_order_marker(destination, "MOVE", Color(0.22, 0.90, 0.40))
 	hud_status.text = FrontlineLocale.text_for("status.moving") % [selected_units.size(), FrontlineLocale.text_for("formation." + formation_mode.to_lower())]
 	_refresh_hud()
 
@@ -3851,7 +3953,7 @@ func _assign_attack_move_order(point: Vector3) -> void:
 	placement_mode = ""
 	rally_mode = false
 	attack_move_mode = false
-	_show_order_marker(destination, "ADVANCE")
+	_show_order_marker(destination, "ADVANCE", Color(0.22, 0.90, 0.40))
 	hud_status.text = FrontlineLocale.text_for("status.attack_move_assigned") % assigned
 	_refresh_hud()
 
@@ -3866,6 +3968,15 @@ func _screen_to_ground(screen_point: Vector2) -> Vector3:
 		return Vector3.ZERO
 	var point := ray_origin + ray_direction * distance
 	return Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
+
+
+func _screen_hit_distance(node: Node3D, screen_point: Vector2, height_offset: float = 0.0) -> float:
+	if not is_instance_valid(node) or not node.visible:
+		return INF
+	var projected_position := node.global_position + Vector3(0.0, height_offset, 0.0)
+	if camera.is_position_behind(projected_position):
+		return INF
+	return camera.unproject_position(projected_position).distance_to(screen_point)
 
 
 func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additive: bool = false, is_mobile: bool = false) -> void:
@@ -3891,17 +4002,20 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			_place_structure(point)
 		return
 
+	var viewport_height := get_viewport().get_visible_rect().size.y
+	var pixels_per_world := viewport_height / maxf(camera.size, 1.0)
+	var unit_hit_radius := clampf(pixels_per_world * 1.85, 24.0, 48.0)
 	var nearest_unit: Dictionary = {}
-	var nearest_distance := 2.2
+	var nearest_unit_distance := unit_hit_radius
 	for actor in units:
-		var node := actor["node"] as Node3D
+		var node := actor.get("node") as Node3D
 		if not is_instance_valid(node):
 			continue
-		if int(actor["team"]) == -1 and not node.visible:
+		if int(actor.get("team", -1)) == -1 and not node.visible:
 			continue
-		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
-		if distance < nearest_distance:
-			nearest_distance = distance
+		var screen_distance := _screen_hit_distance(node, screen_point, 1.0)
+		if screen_distance < nearest_unit_distance:
+			nearest_unit_distance = screen_distance
 			nearest_unit = actor
 
 	if not nearest_unit.is_empty():
@@ -3911,8 +4025,8 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			var tapped_node := nearest_unit["node"] as Node3D
 			var tapped_id := int(tapped_node.get_instance_id())
 			var now := Time.get_ticks_msec()
-			if not additive and tapped_id == last_tapped_unit_id and now - last_tapped_unit_time <= 420:
-				_select_units_of_type(String(nearest_unit["kind"]))
+			if not additive and tapped_id == last_tapped_unit_id and now - last_tapped_unit_time <= 460:
+				_select_units_of_type(String(nearest_unit["kind"]), true)
 				last_tapped_unit_id = 0
 			else:
 				_select_unit(nearest_unit, additive)
@@ -3926,17 +4040,18 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			hud_status.text = FrontlineLocale.text_for("status.rival_hidden")
 		return
 
+	var structure_hit_radius := clampf(pixels_per_world * 2.45, 32.0, 62.0)
 	var nearest_structure: Dictionary = {}
-	var structure_distance := 3.8
+	var nearest_structure_distance := structure_hit_radius
 	for building in structures:
-		var node := building["node"] as Node3D
+		var node := building.get("node") as Node3D
 		if not is_instance_valid(node):
 			continue
-		if int(building["team"]) == -1 and not node.visible:
+		if int(building.get("team", -1)) == -1 and not node.visible:
 			continue
-		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
-		if distance < structure_distance:
-			structure_distance = distance
+		var screen_distance := _screen_hit_distance(node, screen_point, 1.6)
+		if screen_distance < nearest_structure_distance:
+			nearest_structure_distance = screen_distance
 			nearest_structure = building
 	if not nearest_structure.is_empty():
 		if int(nearest_structure["team"]) == 1:
@@ -3952,9 +4067,10 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			hud_status.text = FrontlineLocale.text_for("status.rival_structure_select")
 		return
 
+	var site_hit_radius := clampf(pixels_per_world * 2.35, 30.0, 58.0)
 	for site in sites:
-		var node: Node3D = site["node"]
-		if Vector2(node.position.x - point.x, node.position.z - point.z).length() < 3.4:
+		var node := site["node"] as Node3D
+		if _screen_hit_distance(node, screen_point, 1.7) <= site_hit_radius:
 			if not selected_units.is_empty() and command_click:
 				_issue_move_order(node.position)
 				hud_status.text = FrontlineLocale.text_for("status.capture_route") % String(site["name"])
@@ -3968,7 +4084,6 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 		_clear_selection()
 		hud_status.text = FrontlineLocale.text_for("status.no_selection_drag")
 		_refresh_hud()
-
 
 func _owner_name(owner: int) -> String:
 	if owner == 1:
@@ -3989,10 +4104,38 @@ func _update_camera_zoom(delta: float) -> void:
 
 
 func _center_camera() -> void:
-	camera.position = Vector3(0.0, 38.0, 32.0)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
-	camera_zoom_target = 47.0
+	_focus_camera_on(Vector3.ZERO, 47.0)
 
+
+func _center_camera_on_base() -> void:
+	for building in structures:
+		if int(building.get("team", -1)) != 1 or String(building.get("kind", "")) != "command":
+			continue
+		var node := building.get("node") as Node3D
+		if is_instance_valid(node):
+			_focus_camera_on(node.global_position, camera_zoom_target)
+			hud_status.text = FrontlineLocale.text_for("status.camera_base")
+			return
+
+
+func _on_minimap_location_requested(world_position: Vector2) -> void:
+	_focus_camera_on(Vector3(world_position.x, 0.0, world_position.y), camera_zoom_target)
+	hud_status.text = FrontlineLocale.text_for("status.minimap_jump")
+
+
+func _focus_camera_on(world_point: Vector3, zoom: float = -1.0) -> void:
+	if not is_instance_valid(camera):
+		return
+	var focus := Vector3(clampf(world_point.x, -42.0, 42.0), 0.0, clampf(world_point.z, -42.0, 42.0))
+	camera.global_position = focus + Vector3(0.0, 38.0, 32.0)
+	camera.look_at(focus, Vector3.UP)
+	if zoom > 0.0:
+		camera_zoom_target = clampf(zoom, 36.0, 78.0)
+
+
+func _clamp_camera_to_map() -> void:
+	camera.global_position.x = clampf(camera.global_position.x, -42.0, 42.0)
+	camera.global_position.z = clampf(camera.global_position.z, -42.0, 42.0)
 
 func _pan_camera(screen_delta: Vector2) -> void:
 	var right := camera.global_transform.basis.x
@@ -4002,8 +4145,7 @@ func _pan_camera(screen_delta: Vector2) -> void:
 	right = right.normalized()
 	forward = forward.normalized()
 	camera.global_position += (-right * screen_delta.x + forward * screen_delta.y) * camera.size * 0.00145
-	camera.global_position.x = clampf(camera.global_position.x, -42.0, 42.0)
-	camera.global_position.z = clampf(camera.global_position.z, -42.0, 42.0)
+	_clamp_camera_to_map()
 
 
 func _update_camera_keyboard(delta: float) -> void:
@@ -4018,8 +4160,7 @@ func _update_camera_keyboard(delta: float) -> void:
 		direction.z += 1.0
 	if direction.length() > 0.0:
 		camera.global_position += direction.normalized() * delta * camera.size * 0.72
-		camera.global_position.x = clampf(camera.global_position.x, -28.0, 28.0)
-		camera.global_position.z = clampf(camera.global_position.z, -30.0, 30.0)
+		_clamp_camera_to_map()
 
 
 func _select_units_in_rect(rect: Rect2, additive: bool = false) -> void:
@@ -4053,6 +4194,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.pressed and not key_event.echo:
+			if key_event.keycode == KEY_Q:
+				_select_combat_units_on_screen()
+				get_viewport().set_input_as_handled()
+				return
+			if key_event.keycode == KEY_E and not selected_units.is_empty():
+				_select_units_of_type(String(selected_units[0].get("kind", "")), true)
+				get_viewport().set_input_as_handled()
+				return
+			if key_event.keycode == KEY_H:
+				_center_camera_on_base()
+				get_viewport().set_input_as_handled()
+				return
 			var group_key := ""
 			if key_event.keycode == KEY_1:
 				group_key = "1"
@@ -4104,8 +4257,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				right_drag_moved = false
 		elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_camera(-1.0)
+			get_viewport().set_input_as_handled()
 		elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_camera(1.0)
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		if left_dragging and left_drag_origin.distance_to(motion.position) > 9.0:
@@ -4127,32 +4282,54 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_touch_positions.size() == 1:
 				touch_origin = touch_event.position
 				touch_moved = false
+				touch_started_at_msec = Time.get_ticks_msec()
+				touch_long_press_ready = false
+				touch_marquee_active = false
 				multi_touch_active = false
 			elif active_touch_positions.size() >= 2:
 				multi_touch_active = true
+				touch_long_press_ready = false
+				touch_marquee_active = false
+				if is_instance_valid(selection_rect):
+					selection_rect.visible = false
 				var points: Array = active_touch_positions.values()
 				pinch_last_center = (points[0] + points[1]) * 0.5
 				pinch_last_distance = points[0].distance_to(points[1])
+			get_viewport().set_input_as_handled()
 		else:
 			var had_multitouch := multi_touch_active or active_touch_positions.size() > 1
 			active_touch_positions.erase(touch_event.index)
-			if not had_multitouch and not touch_moved and not touch_event.canceled:
-				_handle_map_tap(touch_event.position, true, false, true)
+			if not had_multitouch and not touch_event.canceled:
+				if touch_marquee_active:
+					var touch_rect := Rect2(touch_origin, touch_event.position - touch_origin).abs()
+					_select_units_in_rect(touch_rect)
+				elif not touch_moved:
+					_handle_map_tap(touch_event.position, true, false, true)
 			if active_touch_positions.size() == 1:
 				var remaining: Vector2 = active_touch_positions.values()[0]
 				touch_origin = remaining
 				touch_moved = true
+				touch_started_at_msec = 0
+				touch_long_press_ready = false
+				touch_marquee_active = false
 				pinch_last_distance = 0.0
 			elif active_touch_positions.is_empty():
 				touch_moved = false
+				touch_started_at_msec = 0
+				touch_long_press_ready = false
+				touch_marquee_active = false
 				multi_touch_active = false
 				pinch_last_distance = 0.0
+			if is_instance_valid(selection_rect):
+				selection_rect.visible = false
+			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag_event := event as InputEventScreenDrag
 		if active_touch_positions.has(drag_event.index):
 			active_touch_positions[drag_event.index] = drag_event.position
 			if active_touch_positions.size() >= 2:
 				multi_touch_active = true
+				touch_long_press_ready = false
 				var points: Array = active_touch_positions.values()
 				var first_point: Vector2 = points[0]
 				var second_point: Vector2 = points[1]
@@ -4164,5 +4341,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				pinch_last_center = center
 				pinch_last_distance = distance
 			else:
-				touch_moved = true
-				_pan_camera(drag_event.relative)
+				var drag_distance := touch_origin.distance_to(drag_event.position)
+				if touch_long_press_ready and drag_distance > 10.0:
+					touch_marquee_active = true
+					touch_moved = true
+					if is_instance_valid(selection_rect):
+						var touch_box := Rect2(touch_origin, drag_event.position - touch_origin).abs()
+						selection_rect.position = touch_box.position
+						selection_rect.size = touch_box.size
+						selection_rect.visible = true
+				elif not touch_marquee_active:
+					touch_moved = true
+					_pan_camera(drag_event.relative)

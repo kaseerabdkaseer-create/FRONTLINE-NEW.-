@@ -14,6 +14,9 @@
 | Right-click damaged friendly structure with Engineers selected | Issue Repair |
 | Right-drag | Pan camera |
 | Mouse wheel | Zoom |
+| Q | Select visible combat units |
+| E | Select visible units of the selected type |
+| H | Center camera on own Command Hub |
 | Ctrl+1–4 / 1–4 | Store / recall one of four control groups |
 | Escape | Pause or resume |
 
@@ -21,7 +24,7 @@ A right-click is interpreted as a command when released without a pan gesture. R
 
 ## Android command model
 
-Tap a friendly unit to select it. Tap open ground to move the selected squad. Tap a visible opponent to issue the matching in-game attack order. Engineers can be selected and then directed to a damaged friendly structure. One-finger drag pans the camera; two-finger movement pans and zooms. Mobile controls stay independent of the desktop mouse gesture model.
+Tap a friendly unit to select it. Tap open ground to move the selected squad; tap a visible rival contact to issue the matching in-game order. Double-tap selects same-type friendly units visible on screen. A short one-finger drag pans the camera. Press and hold for roughly 280 ms, then drag to show the blue selection marquee and select a group. Two-finger pinch pans and zooms. Tap the minimap to move the camera, and use its viewport frame to read the current view. The permanent quick-command strip provides All, Attack-Move, Stop, Hold, Return to Base and Clear. UI controls take precedence over battlefield input.
 
 ## Formations
 

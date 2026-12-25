@@ -9,11 +9,14 @@ Win by holding two of the three Relays for 32 continuous seconds, or by disablin
 ## Android controls
 
 - Hold the phone in landscape orientation.
-- Tap a friendly unit to select it; double-tap to select friendly units of the same type.
-- Tap open ground to issue Move; tap a visible rival unit or building to issue the relevant attack order.
+- Tap a friendly unit to select it; double-tap selects friendly units of the same type currently visible on screen.
+- Tap open ground to issue Move; tap a visible rival unit or building to issue the matching in-game order.
+- A quick one-finger drag pans the camera. Press and hold for about 0.3 seconds, then drag to select a group with the blue marquee.
+- Pinch with two fingers to zoom and pan. Tap the minimap to move the camera; the white frame shows the current view.
+- The fixed command strip provides ALL, ATTACK-MOVE, STOP, HOLD, BASE and CLEAR.
 - Tap a visible rival building to issue Structure Attack.
 - Select Engineers, then tap a friendly damaged building to issue Repair.
-- Drag across the field to pan; use Zoom and Center controls for the camera.
+- A short one-finger drag pans the battlefield. Press and hold for about 0.3 seconds, then drag to select a group; two fingers pan and zoom. Tap the minimap to jump the camera.
 - Use the command panel tabs: BASE, UNITS, ORDERS, GROUPS, INTEL, OPERATIONS and GENERAL.
 - Switch the interface between English and Arabic using the language buttons in the deployment screen or GENERAL page.
 - OPERATIONS shows live progress for Relay ownership plus optional industry, research and field-roster milestones. Scroll inside the tab to see all cards.
@@ -22,7 +25,7 @@ Win by holding two of the three Relays for 32 continuous seconds, or by disablin
 
 ## Desktop controls
 
-- Left-click selects one friendly unit; double-click selects all friendly units of the same type.
+- Left-click selects one friendly unit; double-click selects friendly units of the same type currently visible on screen. Q selects visible combat units; E selects units of the selected type; H centers the camera on your base.
 - Left-drag draws the blue selection box; hold Shift to add/toggle units.
 - Right-click open ground issues Move; right-click a visible rival unit or building issues Attack/Structure Attack; right-click a damaged friendly structure with Engineers selected issues Repair.
 - Right-drag or WASD/arrow keys pan the camera.

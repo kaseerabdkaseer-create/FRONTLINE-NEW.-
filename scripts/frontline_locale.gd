@@ -109,6 +109,12 @@ const STRINGS := {
 	"action.zoom_in": {"en": "ZOOM +", "ar": "تكبير +"},
 	"action.zoom_out": {"en": "ZOOM -", "ar": "تصغير -"},
 	"action.center": {"en": "CENTER", "ar": "توسيط"},
+	"quick.all": {"en": "ALL", "ar": "الكل"},
+	"quick.adv": {"en": "A-MOVE", "ar": "تقدم"},
+	"quick.stop": {"en": "STOP", "ar": "توقف"},
+	"quick.hold": {"en": "HOLD", "ar": "دفاع"},
+	"quick.base": {"en": "BASE", "ar": "قاعدة"},
+	"quick.clear": {"en": "CLEAR", "ar": "إلغاء"},
 	"action.general_promote": {"en": "PROMOTE GENERAL", "ar": "ترقية الجنرال"},
 	"action.supply_convoy": {"en": "SUPPLY CONVOY  /  1 CP", "ar": "قافلة إمداد  /  ١ نقطة"},
 	"general.rank": {"en": "GENERAL RANK", "ar": "رتبة الجنرال"},
@@ -261,7 +267,14 @@ const STRINGS := {
 	"hud.selection_hint": {"en": "Select a friendly unit to inspect its field status.", "ar": "حدد وحدة صديقة لعرض حالتها الميدانية."},
 	"pause.main_menu": {"en": "RETURN TO BRIEFING", "ar": "العودة إلى موجز العملية"},
 	"pause.quit": {"en": "QUIT GAME", "ar": "خروج من اللعبة"},
-	"end.quit": {"en": "QUIT GAME", "ar": "خروج من اللعبة"}
+	"end.quit": {"en": "QUIT GAME", "ar": "خروج من اللعبة"},
+	"status.all_army_selected": {"en": "Selected all %d friendly units.", "ar": "تم تحديد الجيش بالكامل: %d وحدة."},
+	"status.return_base_select": {"en": "Select units before ordering them to base.", "ar": "حدد وحدات أولاً لإعادتها إلى القاعدة."},
+	"status.return_base_missing": {"en": "Your Command Hub is unavailable.", "ar": "مركز القيادة غير متاح."},
+	"status.return_base": {"en": "Returning %d units to base.", "ar": "تعود %d وحدة إلى القاعدة."},
+	"status.command_cancelled": {"en": "Command cancelled and selection cleared.", "ar": "تم إلغاء الأمر ومسح التحديد."},
+	"status.camera_base": {"en": "Camera centered on your base.", "ar": "تم توسيط الكاميرا على قاعدتك."},
+	"status.minimap_jump": {"en": "Camera moved to the selected map location.", "ar": "انتقلت الكاميرا إلى الموقع المحدد بالخريطة."}
 }
 
 

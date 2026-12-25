@@ -1,5 +1,18 @@
 extends Control
 
+signal location_requested(position: Vector2)
+
+var unit_points: Array = []
+var structure_points: Array = []
+var site_points: Array = []
+var camera_focus := Vector2.ZERO
+var camera_half_extents := Vector2(12.0, 8.0)
+
+const LIMIT := 48.0
+const PLAYER := Color(0.12, 0.76, 0.92)
+const RIVAL := Color(0.96, 0.38, 0.24)
+const NEUTRAL := Color(0.72, 0.75, 0.70)
+
 func _ready() -> void:
 	FrontlineLocale.language_changed.connect(_on_language_changed)
 
@@ -8,20 +21,37 @@ func _on_language_changed(_language: String) -> void:
 	queue_redraw()
 
 
-var unit_points: Array = []
-var structure_points: Array = []
-var site_points: Array = []
-
-const LIMIT := 48.0
-const PLAYER := Color(0.12, 0.76, 0.92)
-const RIVAL := Color(0.96, 0.38, 0.24)
-const NEUTRAL := Color(0.72, 0.75, 0.70)
-
-func set_world_state(units: Array, structures: Array, sites: Array) -> void:
+func set_world_state(units: Array, structures: Array, sites: Array, focus: Vector2 = Vector2.ZERO, half_extents: Vector2 = Vector2(12.0, 8.0)) -> void:
 	unit_points = units
 	structure_points = structures
 	site_points = sites
+	camera_focus = focus
+	camera_half_extents = half_extents
 	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			location_requested.emit(_world_from_local(mouse_event.position))
+			accept_event()
+	elif event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		if touch_event.pressed:
+			location_requested.emit(_world_from_local(touch_event.position))
+			accept_event()
+
+
+func _world_from_local(local_position: Vector2) -> Vector2:
+	var margin := Vector2(10.0, 10.0)
+	var usable := size - margin * 2.0
+	if usable.x <= 1.0 or usable.y <= 1.0:
+		return Vector2.ZERO
+	var normalized := (local_position - margin) / usable
+	normalized.x = clampf(normalized.x, 0.0, 1.0)
+	normalized.y = clampf(normalized.y, 0.0, 1.0)
+	return (normalized * 2.0 - Vector2.ONE) * LIMIT
 
 
 func _draw() -> void:
@@ -54,8 +84,13 @@ func _draw() -> void:
 	for unit in unit_points:
 		var point := _map(Vector2(float(unit.get("x", 0.0)), float(unit.get("z", 0.0))))
 		var tint := PLAYER if int(unit.get("team", 1)) == 1 else RIVAL
-		draw_circle(point, 2.0, tint)
+		draw_circle(point, 2.8 if int(unit.get("team", 1)) == 1 else 2.2, tint)
 
+	var viewport_min := _map(camera_focus - camera_half_extents)
+	var viewport_max := _map(camera_focus + camera_half_extents)
+	var viewport_rect := Rect2(viewport_min, viewport_max - viewport_min)
+	draw_rect(viewport_rect, Color(0.75, 0.95, 0.88, 0.06), true)
+	draw_rect(viewport_rect, Color(0.86, 0.96, 0.91, 0.90), false, 1.8)
 	draw_string(get_theme_default_font(), Vector2(9.0, 19.0), FrontlineLocale.text_for("minimap.field_map"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.83, 0.90, 0.87))
 
 

@@ -89,6 +89,13 @@ func _run_tests() -> void:
 	var structures: Array = game.get("structures")
 	var sites: Array = game.get("sites")
 	_expect(units.size() >= 10, "Both sides must start with a unit roster.")
+	var expected_player_units := 0
+	for actor in units:
+		if int(actor.get("team", -1)) == 1:
+			expected_player_units += 1
+	game.call("_select_all_player_units")
+	_expect((game.get("selected_units") as Array).size() == expected_player_units, "The ALL quick command must select every friendly unit on the map.")
+	game.call("_clear_selection")
 	_expect(structures.size() >= 10, "Both sides must have command infrastructure.")
 	_expect(sites.size() == 3, "The Relay Belt must contain three capture sites.")
 	_expect(game.get("world_root").get_node_or_null("IndustrialLandmarks") != null, "The world needs its industrial skyline landmarks.")
@@ -110,6 +117,14 @@ func _run_tests() -> void:
 				for action_button in page_grid.get_children():
 					_expect((action_button as Button).custom_minimum_size.y >= 42.0, "Every HUD action must keep a touch-sized hit target.")
 	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
+	var quick_grid := game.find_child("QuickCommandGrid", true, false) as GridContainer
+	_expect(quick_grid != null and quick_grid.get_child_count() == 6, "A permanent six-action command strip must be visible beside the selection panel.")
+	var minimap_control := game.get("minimap") as Control
+	_expect(minimap_control != null and minimap_control.mouse_filter == Control.MOUSE_FILTER_STOP, "The minimap must receive taps instead of ignoring touch input.")
+	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
+	if minimap_control != null:
+		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
+		_expect(map_corner.distance_to(Vector2(-48.0, -48.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
 	for menu_key in ["menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
