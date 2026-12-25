@@ -40,6 +40,22 @@ func should_hold_guard(context: Dictionary, distance_to_site: float, is_guard_ca
 	)
 
 
+func choose_economy_action(snapshot: Dictionary) -> String:
+	var bank := float(snapshot.get("bank", 0.0))
+	var extractor_count := int(snapshot.get("extractors", 0))
+	var generator_count := int(snapshot.get("generators", 0))
+	var free_deposits := int(snapshot.get("free_deposits", 0))
+	if free_deposits > 0 and extractor_count < 2 and bank >= 980.0:
+		return "extractor"
+	if free_deposits > 0 and extractor_count < 3 and bank >= 1500.0:
+		return "extractor"
+	if generator_count < 2 and bank >= 820.0:
+		return "generator"
+	if generator_count < 3 and bank >= 1450.0:
+		return "generator"
+	return "none"
+
+
 func score_objective(context: Dictionary, role: String) -> float:
 	var score := float(context.get("distance", 100.0))
 	var owner := int(context.get("owner", 0))
