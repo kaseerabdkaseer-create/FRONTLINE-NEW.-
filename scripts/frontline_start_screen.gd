@@ -8,6 +8,8 @@ signal profile_confirmed(display_name: String)
 
 const PROFILE_PATH := "user://frontline_player.cfg"
 const MAX_PROFILE_LENGTH := 22
+const PRIVACY_POLICY_VERSION := 2
+const TERMS_VERSION := 2
 
 var _profile_name := ""
 var _has_saved_profile := false
@@ -16,8 +18,11 @@ var _profile_panel: PanelContainer
 var _home_panel: PanelContainer
 var _profile_input: LineEdit
 var _profile_error: Label
+var _consent_check: CheckBox
 var _home_greeting: Label
 var _main_panel: PanelContainer
+var _navigation_bar: HBoxContainer
+var _settings_screen: Control
 var _modal_overlay: Control
 var _modal_panel: PanelContainer
 var _modal_content: VBoxContainer
@@ -51,22 +56,27 @@ func _load_profile() -> void:
 	var config := ConfigFile.new()
 	if config.load(PROFILE_PATH) == OK:
 		var saved := String(config.get_value("pilot", "display_name", "Commander")).strip_edges()
+		var privacy_version := int(config.get_value("pilot", "privacy_policy_version", 0))
+		var terms_version := int(config.get_value("pilot", "terms_version", 0))
 		if saved.length() >= 2:
 			_profile_name = saved.left(MAX_PROFILE_LENGTH)
-			_has_saved_profile = true
+			_has_saved_profile = privacy_version == PRIVACY_POLICY_VERSION and terms_version == TERMS_VERSION
 
 
 func _save_profile(value: String) -> void:
 	var config := ConfigFile.new()
 	config.set_value("pilot", "display_name", value)
-	config.set_value("pilot", "schema_version", 1)
+	config.set_value("pilot", "schema_version", 2)
+	config.set_value("pilot", "privacy_policy_version", PRIVACY_POLICY_VERSION)
+	config.set_value("pilot", "terms_version", TERMS_VERSION)
+	config.set_value("pilot", "accepted_at", Time.get_datetime_string_from_system())
 	config.save(PROFILE_PATH)
 
 
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color(0.012, 0.024, 0.034, 1.0)
+	background.color = Color(0.006, 0.015, 0.021, 0.46)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
@@ -83,7 +93,7 @@ func _build_screen() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "StartScreenPanel"
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.014, 0.034, 0.043, 0.97), 22, Color(0.19, 0.45, 0.49, 0.82)))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.008, 0.022, 0.030, 0.56), 18, Color(0.34, 0.59, 0.58, 0.56)))
 	add_child(panel)
 	_main_panel = panel
 
@@ -131,6 +141,37 @@ func _build_screen() -> void:
 	var local_badge := _label("start.offline_badge", 12, Color(0.83, 0.70, 0.45))
 	local_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	header.add_child(local_badge)
+
+	_navigation_bar = HBoxContainer.new()
+	_navigation_bar.name = "StartNavigationBar"
+	_navigation_bar.add_theme_constant_override("separation", 8)
+	content.add_child(_navigation_bar)
+	var operations_nav := _button("start.nav_operations", false)
+	operations_nav.name = "NavOperationsButton"
+	operations_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	operations_nav.pressed.connect(func():
+		ui_sound_requested.emit()
+		skirmish_requested.emit()
+	)
+	_navigation_bar.add_child(operations_nav)
+	var manual_nav := _button("start.nav_manual", false)
+	manual_nav.name = "NavManualButton"
+	manual_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	manual_nav.pressed.connect(func():
+		ui_sound_requested.emit()
+		training_requested.emit()
+	)
+	_navigation_bar.add_child(manual_nav)
+	var settings_nav := _button("start.nav_settings", false)
+	settings_nav.name = "NavSettingsButton"
+	settings_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_nav.pressed.connect(open_settings)
+	_navigation_bar.add_child(settings_nav)
+	var legal_nav := _button("start.nav_legal", false)
+	legal_nav.name = "NavLegalButton"
+	legal_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legal_nav.pressed.connect(open_legal)
+	_navigation_bar.add_child(legal_nav)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 1.0)
@@ -188,8 +229,14 @@ func _build_screen() -> void:
 	hero_column.add_child(_label("start.build_label", 11, Color(0.43, 0.60, 0.61)))
 
 	_build_modal()
+	_settings_screen = load("res://scripts/frontline_settings_screen.gd").new() as Control
+	_settings_screen.name = "FrontlineSettingsScreen"
+	add_child(_settings_screen)
+	_settings_screen.connect("sound_requested", func(): ui_sound_requested.emit())
+	_settings_screen.connect("legal_requested", open_legal)
 	_profile_panel.visible = not _has_saved_profile
 	_home_panel.visible = _has_saved_profile
+	_navigation_bar.visible = _has_saved_profile
 	if _has_saved_profile:
 		_home_greeting.text = FrontlineLocale.text_for("start.welcome") % _profile_name
 
@@ -232,6 +279,16 @@ func _build_profile_panel() -> void:
 	var legal_hint := _label("start.profile_legal_hint", 11, Color(0.48, 0.65, 0.66))
 	legal_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(legal_hint)
+
+	_consent_check = CheckBox.new()
+	_consent_check.name = "PolicyConsentCheckbox"
+	_consent_check.set_meta("frontline_translation_key", "start.consent")
+	_consent_check.text = FrontlineLocale.text_for("start.consent")
+	_consent_check.custom_minimum_size = Vector2(0.0, 48.0)
+	_consent_check.focus_mode = Control.FOCUS_ALL
+	_consent_check.add_theme_font_size_override("font_size", 12)
+	_consent_check.add_theme_color_override("font_color", Color(0.86, 0.92, 0.88))
+	column.add_child(_consent_check)
 
 	var legal_button := _button("start.privacy_terms", false)
 	legal_button.pressed.connect(open_legal)
@@ -308,12 +365,17 @@ func _build_home_panel() -> void:
 
 func _continue_profile() -> void:
 	var value := _profile_input.text.strip_edges()
+	if not is_instance_valid(_consent_check) or not _consent_check.button_pressed:
+		_profile_error.text = FrontlineLocale.text_for("start.consent_required")
+		_profile_error.add_theme_color_override("font_color", Color(0.96, 0.60, 0.43))
+		return
 	if value.length() < 2:
 		_profile_error.text = FrontlineLocale.text_for("start.profile_invalid")
 		_profile_error.add_theme_color_override("font_color", Color(0.96, 0.60, 0.43))
 		_profile_input.grab_focus()
 		return
 	_profile_name = value.left(MAX_PROFILE_LENGTH)
+	_has_saved_profile = true
 	_save_profile(_profile_name)
 	profile_confirmed.emit(_profile_name)
 	ui_sound_requested.emit()
@@ -322,6 +384,7 @@ func _continue_profile() -> void:
 	_home_greeting.text = FrontlineLocale.text_for("start.welcome") % _profile_name
 	_profile_panel.visible = false
 	_home_panel.visible = true
+	_navigation_bar.visible = true
 	var button := find_child("NewSkirmishButton", true, false) as Button
 	if is_instance_valid(button):
 		button.grab_focus()
@@ -365,36 +428,10 @@ func _build_modal() -> void:
 
 
 func open_settings() -> void:
-	_show_modal("start.settings_title")
-	var volume_title := _label("start.audio_heading", 14, Color(0.87, 0.69, 0.43))
-	_modal_content.add_child(volume_title)
-	_add_volume_slider("start.master_volume", FrontlineAudio.get_master_volume(), FrontlineAudio.set_master_volume)
-	_add_volume_slider("start.music_volume", FrontlineAudio.get_music_volume(), FrontlineAudio.set_music_volume)
-	_add_volume_slider("start.effects_volume", FrontlineAudio.get_effects_volume(), FrontlineAudio.set_effects_volume)
-
-	var sound_toggle := CheckButton.new()
-	sound_toggle.set_meta("frontline_translation_key", "start.sound_enabled")
-	sound_toggle.text = FrontlineLocale.text_for("start.sound_enabled")
-	sound_toggle.button_pressed = FrontlineAudio.is_enabled()
-	sound_toggle.focus_mode = Control.FOCUS_ALL
-	sound_toggle.toggled.connect(func(enabled: bool):
-		FrontlineAudio.set_enabled(enabled)
-		sound_changed.emit(enabled)
-	)
-	_modal_content.add_child(sound_toggle)
-
-	var language_row := HBoxContainer.new()
-	language_row.add_theme_constant_override("separation", 8)
-	_modal_content.add_child(language_row)
-	var english := _button("language.english", false)
-	english.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	english.pressed.connect(func(): FrontlineLocale.set_language("en"))
-	language_row.add_child(english)
-	var arabic := _button("language.arabic", false)
-	arabic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	arabic.pressed.connect(func(): FrontlineLocale.set_language("ar"))
-	language_row.add_child(arabic)
-	_add_modal_close()
+	if is_instance_valid(_modal_overlay):
+		_modal_overlay.visible = false
+	if is_instance_valid(_settings_screen):
+		_settings_screen.call("open_screen")
 
 
 func _add_volume_slider(key: String, current_value: float, setter: Callable) -> void:
@@ -415,6 +452,8 @@ func _add_volume_slider(key: String, current_value: float, setter: Callable) -> 
 
 
 func open_legal() -> void:
+	if is_instance_valid(_settings_screen):
+		_settings_screen.visible = false
 	_show_modal("start.privacy_terms")
 	var tabs := TabContainer.new()
 	tabs.name = "LegalTabs"
@@ -427,7 +466,7 @@ func open_legal() -> void:
 	privacy_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(privacy_scroll)
 	tabs.set_tab_title(0, FrontlineLocale.text_for("start.privacy_tab"))
-	var privacy_text := _label("start.privacy_body", 14, Color(0.83, 0.90, 0.87))
+	var privacy_text := _label("start.privacy_body_v2", 14, Color(0.83, 0.90, 0.87))
 	privacy_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	privacy_text.custom_minimum_size = Vector2(0.0, 480.0)
 	privacy_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -438,7 +477,7 @@ func open_legal() -> void:
 	terms_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(terms_scroll)
 	tabs.set_tab_title(1, FrontlineLocale.text_for("start.terms_tab"))
-	var terms_text := _label("start.terms_body", 14, Color(0.83, 0.90, 0.87))
+	var terms_text := _label("start.terms_body_v2", 14, Color(0.83, 0.90, 0.87))
 	terms_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	terms_text.custom_minimum_size = Vector2(0.0, 480.0)
 	terms_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -463,7 +502,7 @@ func _add_modal_close() -> void:
 	var close := _button("start.close", true)
 	close.pressed.connect(func():
 		ui_sound_requested.emit()
-		_modal_overlay.visible = false
+		close_modal()
 	)
 	_modal_content.add_child(close)
 	close.call_deferred("grab_focus")
@@ -471,6 +510,8 @@ func _add_modal_close() -> void:
 
 func close_modal() -> void:
 	_modal_overlay.visible = false
+	if is_instance_valid(_settings_screen):
+		_settings_screen.call("close_screen")
 
 
 func _apply_language(_language: String = "") -> void:
@@ -482,6 +523,8 @@ func _apply_language(_language: String = "") -> void:
 	if is_instance_valid(legal_tabs) and legal_tabs.get_tab_count() >= 2:
 		legal_tabs.set_tab_title(0, FrontlineLocale.text_for("start.privacy_tab"))
 		legal_tabs.set_tab_title(1, FrontlineLocale.text_for("start.terms_tab"))
+	if is_instance_valid(_navigation_bar):
+		_navigation_bar.visible = _has_saved_profile and get_viewport_rect().size.x >= 780.0
 
 
 func _apply_localized_controls(parent: Node) -> void:
@@ -553,6 +596,10 @@ func _resize_layout() -> void:
 		_modal_panel.custom_minimum_size = Vector2(modal_width, modal_height)
 	if is_instance_valid(_hero_panel):
 		_hero_panel.visible = viewport_size.x >= 900.0
+	if is_instance_valid(_navigation_bar):
+		_navigation_bar.visible = _has_saved_profile and viewport_size.x >= 780.0
+	if is_instance_valid(_settings_screen) and _settings_screen.visible:
+		_settings_screen.call("resize_to_viewport")
 	if is_instance_valid(_profile_panel):
 		_profile_panel.size_flags_stretch_ratio = 1.0 if viewport_size.x < 900.0 else 1.0
 	if is_instance_valid(_home_panel):

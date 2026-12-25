@@ -5,6 +5,10 @@ const SITE_RADIUS := 5.6
 const WIN_HOLD_SECONDS := 32.0
 
 var camera: Camera3D
+var menu_camera: Camera3D
+var main_sun: DirectionalLight3D
+var camera_speed_multiplier := 1.0
+var edge_scroll_enabled := true
 var world_environment: Environment
 var terrain_surface_material: ShaderMaterial
 var backdrop_material: StandardMaterial3D
@@ -66,6 +70,9 @@ var command_tabs: TabContainer
 var operations_board: ScrollContainer
 var general_board: ScrollContainer
 var general_rank_label: Label
+var general_rank_progress: ProgressBar
+var general_doctrine_label: Label
+var general_doctrine_description: Label
 var command_points_label: Label
 var general_passive_label: Label
 var general_supply_info_label: Label
@@ -174,6 +181,8 @@ func _ready() -> void:
 	_build_hud()
 	_build_main_menu()
 	_build_start_flow()
+	FrontlinePreferences.setting_changed.connect(_on_preference_changed)
+	_apply_all_preferences()
 	FrontlineLocale.language_changed.connect(_apply_localization)
 	_apply_localization(FrontlineLocale.current_language)
 	_refresh_hud()
@@ -209,6 +218,68 @@ func _on_splash_finished() -> void:
 	FrontlineAudio.play_menu_music()
 
 
+
+func _update_menu_camera(_delta: float) -> void:
+	if not is_instance_valid(menu_camera):
+		return
+	var menu_active := (
+		(is_instance_valid(start_screen) and start_screen.visible)
+		or (is_instance_valid(splash_screen) and splash_screen.visible)
+		or (is_instance_valid(menu_overlay) and menu_overlay.visible)
+	)
+	if not menu_active:
+		return
+	var elapsed := float(Time.get_ticks_msec()) * 0.001
+	menu_camera.position = Vector3(
+		sin(elapsed * 0.105) * 1.8,
+		29.0 + sin(elapsed * 0.075) * 0.4,
+		38.0 + cos(elapsed * 0.085) * 1.0
+	)
+	menu_camera.look_at(Vector3(0.0, 1.5, 0.0), Vector3.UP)
+
+
+func _apply_all_preferences() -> void:
+	camera_speed_multiplier = float(FrontlinePreferences.get_setting("camera_speed", 1.0))
+	edge_scroll_enabled = bool(FrontlinePreferences.get_setting("edge_scroll", true))
+	_apply_graphics_quality(String(FrontlinePreferences.get_setting("graphics_quality", "medium")))
+
+
+func _on_preference_changed(key: String, value: Variant) -> void:
+	match key:
+		"camera_speed":
+			camera_speed_multiplier = float(value)
+		"edge_scroll":
+			edge_scroll_enabled = bool(value)
+		"graphics_quality":
+			_apply_graphics_quality(String(value))
+
+
+func _apply_graphics_quality(quality: String) -> void:
+	var selected := quality if ["low", "medium", "high"].has(quality) else "medium"
+	match selected:
+		"low":
+			if is_instance_valid(main_sun):
+				main_sun.shadow_enabled = false
+			if is_instance_valid(world_environment):
+				world_environment.fog_enabled = false
+		"high":
+			if is_instance_valid(main_sun):
+				main_sun.shadow_enabled = true
+				main_sun.directional_shadow_max_distance = 148.0
+			if is_instance_valid(world_environment):
+				world_environment.fog_enabled = true
+				world_environment.fog_depth_end = 172.0
+				world_environment.ambient_light_energy = 0.64
+		_:
+			if is_instance_valid(main_sun):
+				main_sun.shadow_enabled = true
+				main_sun.directional_shadow_max_distance = 112.0
+			if is_instance_valid(world_environment):
+				world_environment.fog_enabled = true
+				world_environment.fog_depth_end = 148.0
+				world_environment.ambient_light_energy = 0.58
+
+
 func _on_profile_confirmed(display_name: String) -> void:
 	pilot_name = display_name.strip_edges().left(22)
 	if is_instance_valid(menu_overlay):
@@ -231,6 +302,7 @@ func _open_training_from_start() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_menu_camera(delta)
 	if match_finished or get_tree().paused:
 		return
 	if active_touch_positions.size() == 1 and not multi_touch_active and touch_started_at_msec > 0 and not touch_moved:
@@ -309,6 +381,7 @@ func _build_world() -> void:
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 112.0
+	main_sun = sun
 	world_root.add_child(sun)
 
 	var fill := OmniLight3D.new()
@@ -393,7 +466,15 @@ func _build_world() -> void:
 	camera.position = Vector3(0.0, 49.0, 40.0)
 	world_root.add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
-	camera.current = true
+	camera.current = false
+	menu_camera = Camera3D.new()
+	menu_camera.name = "FrontlineMenuCamera"
+	menu_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	menu_camera.fov = 48.0
+	menu_camera.position = Vector3(0.0, 29.0, 38.0)
+	world_root.add_child(menu_camera)
+	menu_camera.look_at(Vector3(0.0, 1.5, 0.0), Vector3.UP)
+	menu_camera.current = true
 
 	rally_marker = Node3D.new()
 	rally_marker.name = "PlayerRallyMarker"
@@ -1898,6 +1979,9 @@ func _build_main_menu() -> void:
 
 
 func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau", selected_doctrine: String = "atlas_logistics", selected_difficulty: String = "standard") -> void:
+	if is_instance_valid(menu_camera):
+		menu_camera.current = false
+	camera.current = true
 	if is_instance_valid(menu_overlay):
 		menu_overlay.queue_free()
 		menu_overlay = null
@@ -2161,8 +2245,35 @@ func _build_hud() -> void:
 	general_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	general_content.add_theme_constant_override("separation", 5)
 	general_board.add_child(general_content)
-	general_rank_label = _make_label("general.rank", 14, LIGHT_TEXT)
+	general_rank_label = _make_label("general.rank", 16, LIGHT_TEXT)
 	general_content.add_child(general_rank_label)
+	general_rank_progress = ProgressBar.new()
+	general_rank_progress.name = "GeneralRankProgress"
+	general_rank_progress.min_value = 0.0
+	general_rank_progress.max_value = 3.0
+	general_rank_progress.value = general_rank
+	general_rank_progress.show_percentage = false
+	general_rank_progress.custom_minimum_size = Vector2(0.0, 12.0)
+	var rank_track := StyleBoxFlat.new()
+	rank_track.bg_color = Color(0.07, 0.12, 0.14, 0.98)
+	rank_track.corner_radius_top_left = 5
+	rank_track.corner_radius_top_right = 5
+	rank_track.corner_radius_bottom_left = 5
+	rank_track.corner_radius_bottom_right = 5
+	general_rank_progress.add_theme_stylebox_override("background", rank_track)
+	var rank_fill := StyleBoxFlat.new()
+	rank_fill.bg_color = Color(0.34, 0.78, 0.73, 1.0)
+	rank_fill.corner_radius_top_left = 5
+	rank_fill.corner_radius_top_right = 5
+	rank_fill.corner_radius_bottom_left = 5
+	rank_fill.corner_radius_bottom_right = 5
+	general_rank_progress.add_theme_stylebox_override("fill", rank_fill)
+	general_content.add_child(general_rank_progress)
+	general_doctrine_label = _make_label("general.active_doctrine", 13, Color(0.90, 0.69, 0.42))
+	general_content.add_child(general_doctrine_label)
+	general_doctrine_description = _make_label("general.doctrine_description", 12, LIGHT_TEXT)
+	general_doctrine_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	general_content.add_child(general_doctrine_description)
 	command_points_label = _make_label("general.points", 13, Color(0.54, 0.85, 0.91))
 	general_content.add_child(command_points_label)
 	general_passive_label = _make_label("general.passive", 12, Color(0.70, 0.82, 0.74))
@@ -3385,6 +3496,9 @@ func _refresh_general_board() -> void:
 	if not is_instance_valid(general_rank_label):
 		return
 	general_rank_label.text = "%s  %d / 3" % [FrontlineLocale.text_for("general.rank"), general_rank]
+	general_rank_progress.value = float(general_rank)
+	general_doctrine_label.text = FrontlineLocale.text_for("doctrine." + active_command_profile + ".card").replace("\n", "  /  ")
+	general_doctrine_description.text = FrontlineLocale.text_for("doctrine." + active_command_profile + ".description")
 	command_points_label.text = "%s  %d / %d" % [FrontlineLocale.text_for("general.points"), command_points, command_points_cap]
 	general_passive_label.text = FrontlineLocale.text_for("general.passive") % [
 		int((general_rank - 1) * 10),
@@ -4353,6 +4467,18 @@ func _pan_camera(screen_delta: Vector2) -> void:
 
 func _update_camera_keyboard(delta: float) -> void:
 	var direction := Vector3.ZERO
+	if edge_scroll_enabled and not FrontlinePreferences.is_mobile_platform() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		var pointer := get_viewport().get_mouse_position()
+		var viewport_size := get_viewport().get_visible_rect().size
+		const EDGE := 18.0
+		if pointer.x <= EDGE:
+			direction.x -= 1.0
+		elif pointer.x >= viewport_size.x - EDGE:
+			direction.x += 1.0
+		if pointer.y <= EDGE:
+			direction.z -= 1.0
+		elif pointer.y >= viewport_size.y - EDGE:
+			direction.z += 1.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		direction.x -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
@@ -4362,7 +4488,7 @@ func _update_camera_keyboard(delta: float) -> void:
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		direction.z += 1.0
 	if direction.length() > 0.0:
-		camera.global_position += direction.normalized() * delta * camera.size * 0.72
+		camera.global_position += direction.normalized() * delta * camera.size * 0.72 * camera_speed_multiplier
 		_clamp_camera_to_map()
 
 

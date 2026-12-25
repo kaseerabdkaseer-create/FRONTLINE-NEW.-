@@ -14,7 +14,7 @@ func _ready() -> void:
 	_timer = Timer.new()
 	_timer.name = "SplashDuration"
 	_timer.one_shot = true
-	_timer.wait_time = 2.15
+	_timer.wait_time = 2.8
 	_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_timer)
 	_timer.timeout.connect(finish)
@@ -24,7 +24,7 @@ func _ready() -> void:
 func _build_splash() -> void:
 	var background := ColorRect.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color(0.012, 0.024, 0.035, 1.0)
+	background.color = Color(0.006, 0.014, 0.021, 0.52)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
@@ -95,6 +95,16 @@ func _build_splash() -> void:
 	status.add_theme_font_size_override("font_size", 11)
 	status.add_theme_color_override("font_color", Color(0.42, 0.56, 0.60))
 	column.add_child(status)
+
+	var signal_rule := ColorRect.new()
+	signal_rule.custom_minimum_size = Vector2(240.0, 2.0)
+	signal_rule.color = Color(0.22, 0.63, 0.62, 0.86)
+	signal_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	signal_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(signal_rule)
+	var signal_tween := create_tween().set_loops()
+	signal_tween.tween_property(signal_rule, "modulate:a", 0.38, 0.75)
+	signal_tween.tween_property(signal_rule, "modulate:a", 1.0, 0.75)
 
 	var skip := Button.new()
 	skip.text = FrontlineLocale.text_for("boot.tap_continue")
