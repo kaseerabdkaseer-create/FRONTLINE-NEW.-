@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.7.1**  
+**Android handoff milestone: 1.8.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -13,7 +13,9 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
 - Grid-based navigation around blocked structures, rival composition adaptation and fog of war.
 - Victory, defeat, timeout scoring and a match report.
-- Four distinct gameplay theatres: Relay Plateau, Frostline, Redstone and Greenbelt; each has its own Relay and resource-deposit layout.
+- Five distinct gameplay theatres: Relay Plateau, Frostline, Redstone, Greenbelt and the fully playable Harbor District; every theatre has its own base, Relay and resource-deposit layout.
+- Rival strategy can invest in unclaimed deposits and generator infrastructure when its reserve can support expansion.
+- Original synthesized tactical event cues cover unit selection, issued orders, low-energy alerts, Relay captures and match results.
 - Arabic RTL and English LTR interface localization.
 
 ## First launch and local profile
@@ -22,7 +24,7 @@ The first-run sequence uses a live 3D menu camera over the existing FRONTLINE ba
 
 The start menu provides compact navigation for operations, the field manual, settings and legal information. Settings use dedicated Audio, Display, Controls and Language pages. Master/music/effects levels, graphics quality, camera speed, desktop edge scrolling, fullscreen/VSync on desktop, and Arabic/English localization are saved locally and applied to their corresponding systems. The menu camera has a subtle cinematic drift; deployment switches back to the top-down RTS camera.
 
-The original interface tones, ambient beds and vehicle presence cues are synthesized in-project. This build does not claim licensed engine recordings or use realistic real-world weapon recordings.
+The original menu and field ambience, interface tones, tactical event cues and distant vehicle-presence cues are synthesized in-project. This build does not claim licensed engine recordings or use realistic real-world weapon recordings.
 
 ## Android build
 
