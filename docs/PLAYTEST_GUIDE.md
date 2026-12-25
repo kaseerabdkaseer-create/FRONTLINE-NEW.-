@@ -17,7 +17,7 @@ Win by holding two of the three Relays for 32 continuous seconds, or by disablin
 - Tap a visible rival building to issue Structure Attack.
 - Select Engineers, then tap a friendly damaged building to issue Repair.
 - A short one-finger drag pans the battlefield. Press and hold for about 0.3 seconds, then drag to select a group; two fingers pan and zoom. Tap the minimap to jump the camera.
-- Use the command panel tabs: BASE, UNITS, ORDERS, GROUPS, INTEL, OPERATIONS and GENERAL.
+- Use the command panel tabs: BASE, INFANTRY, VEHICLES, AIR, COMMAND, UPGRADES, OPERATIONS and GENERAL. Selecting a friendly facility or unit opens the most relevant page.
 - Switch the interface between English and Arabic using the language buttons in the deployment screen or GENERAL page.
 - OPERATIONS shows live progress for Relay ownership plus optional industry, research and field-roster milestones. Scroll inside the tab to see all cards.
 - In GROUPS, use Save/Load buttons to store four selected squads for quick recall.

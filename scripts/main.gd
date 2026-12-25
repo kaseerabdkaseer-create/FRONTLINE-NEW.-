@@ -42,6 +42,7 @@ var resource_deposits: Array[Vector3] = []
 var deposit_stock: Array[Dictionary] = []
 var cover_zones: Array[Dictionary] = []
 var selected_units: Array[Dictionary] = []
+var selected_structure: Dictionary = {}
 var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
@@ -87,6 +88,7 @@ var rival_hold := 0.0
 var hud_alloy: Label
 var hud_energy: Label
 var hud_network: Label
+var hud_force: Label
 var hud_status: Label
 var hud_selection: Label
 var hud_objective: Label
@@ -1899,6 +1901,8 @@ func _build_hud() -> void:
 	top_row.add_child(hud_energy)
 	hud_network = _make_label("hud.network", 14, Color(0.94, 0.79, 0.54))
 	top_row.add_child(hud_network)
+	hud_force = _make_label("hud.force", 14, Color(0.82, 0.85, 0.95))
+	top_row.add_child(hud_force)
 	hud_timer = _make_label("hud.time", 14, Color(0.70, 0.84, 0.83))
 	top_row.add_child(hud_timer)
 
@@ -2001,40 +2005,41 @@ func _build_hud() -> void:
 	_add_action_button(build_tab, "action.research_lab", func(): _begin_placement("research_lab"))
 	_add_action_button(build_tab, "action.hangar", func(): _begin_placement("hangar"))
 
-	var units_tab := _create_command_grid_tab("UNITS", 3)
-	_add_action_button(units_tab, "action.surveyor", func(): _queue_unit("surveyor"))
-	_add_action_button(units_tab, "action.engineer", func(): _queue_unit("engineer"))
-	_add_action_button(units_tab, "action.sentinel", func(): _queue_unit("sentinel"))
-	_add_action_button(units_tab, "action.bulwark", func(): _queue_unit("bulwark"))
-	_add_action_button(units_tab, "action.aegis", func(): _queue_unit("aegis"))
-	_add_action_button(units_tab, "action.vanguard", func(): _queue_unit("vanguard"))
-	_add_action_button(units_tab, "action.skyguard", func(): _queue_unit("skyguard"))
-	_add_action_button(units_tab, "action.wraith", func(): _queue_unit("wraith"))
+	var infantry_tab := _create_command_grid_tab("INFANTRY", 3)
+	_add_action_button(infantry_tab, "action.surveyor", func(): _queue_unit("surveyor"))
+	_add_action_button(infantry_tab, "action.engineer", func(): _queue_unit("engineer"))
+	_add_action_button(infantry_tab, "action.sentinel", func(): _queue_unit("sentinel"))
 
-	var orders_tab := _create_command_grid_tab("ORDERS", 3)
-	_add_action_button(orders_tab, "action.rally", func(): _begin_rally_order())
-	_add_action_button(orders_tab, "action.formation", _cycle_formation)
-	formation_button = orders_tab.get_child(1) as Button
-	_add_action_button(orders_tab, "action.attack_move", _issue_attack_move_order)
-	_add_action_button(orders_tab, "action.hold", _issue_hold_order)
-	_add_action_button(orders_tab, "action.stop", _issue_stop_order)
+	var vehicles_tab := _create_command_grid_tab("VEHICLES", 3)
+	_add_action_button(vehicles_tab, "action.bulwark", func(): _queue_unit("bulwark"))
+	_add_action_button(vehicles_tab, "action.aegis", func(): _queue_unit("aegis"))
+	_add_action_button(vehicles_tab, "action.vanguard", func(): _queue_unit("vanguard"))
+	_add_action_button(vehicles_tab, "action.skyguard", func(): _queue_unit("skyguard"))
 
-	var groups_tab := _create_command_grid_tab("GROUPS", 4)
-	_add_action_button(groups_tab, "group.save1", func(): _assign_control_group("1"))
-	_add_action_button(groups_tab, "group.load1", func(): _recall_control_group("1"))
-	_add_action_button(groups_tab, "group.save2", func(): _assign_control_group("2"))
-	_add_action_button(groups_tab, "group.load2", func(): _recall_control_group("2"))
-	_add_action_button(groups_tab, "group.save3", func(): _assign_control_group("3"))
-	_add_action_button(groups_tab, "group.load3", func(): _recall_control_group("3"))
-	_add_action_button(groups_tab, "group.save4", func(): _assign_control_group("4"))
-	_add_action_button(groups_tab, "group.load4", func(): _recall_control_group("4"))
+	var air_tab := _create_command_grid_tab("AIR", 3)
+	_add_action_button(air_tab, "action.wraith", func(): _queue_unit("wraith"))
 
-	var intel_tab := _create_command_grid_tab("INTEL", 3)
-	_add_action_button(intel_tab, "action.radar", _activate_scan_pulse)
-	_add_action_button(intel_tab, "action.signal", _activate_signal_surge)
-	_add_action_button(intel_tab, "action.armor", func(): _perform_research("armor"))
-	_add_action_button(intel_tab, "action.optics", func(): _perform_research("optics"))
-	_add_action_button(intel_tab, "action.logistics", func(): _perform_research("logistics"))
+	var command_tab := _create_command_grid_tab("COMMAND", 4)
+	_add_action_button(command_tab, "action.rally", _begin_rally_order)
+	_add_action_button(command_tab, "action.formation", _cycle_formation)
+	formation_button = command_tab.get_child(1) as Button
+	_add_action_button(command_tab, "action.hold", _issue_hold_order)
+	_add_action_button(command_tab, "action.stop", _issue_stop_order)
+	_add_action_button(command_tab, "group.save1", func(): _assign_control_group("1"))
+	_add_action_button(command_tab, "group.load1", func(): _recall_control_group("1"))
+	_add_action_button(command_tab, "group.save2", func(): _assign_control_group("2"))
+	_add_action_button(command_tab, "group.load2", func(): _recall_control_group("2"))
+	_add_action_button(command_tab, "group.save3", func(): _assign_control_group("3"))
+	_add_action_button(command_tab, "group.load3", func(): _recall_control_group("3"))
+	_add_action_button(command_tab, "group.save4", func(): _assign_control_group("4"))
+	_add_action_button(command_tab, "group.load4", func(): _recall_control_group("4"))
+
+	var upgrades_tab := _create_command_grid_tab("UPGRADES", 3)
+	_add_action_button(upgrades_tab, "action.armor", func(): _perform_research("armor"))
+	_add_action_button(upgrades_tab, "action.optics", func(): _perform_research("optics"))
+	_add_action_button(upgrades_tab, "action.logistics", func(): _perform_research("logistics"))
+	_add_action_button(upgrades_tab, "action.radar", _activate_scan_pulse)
+	_add_action_button(upgrades_tab, "action.signal", _activate_signal_surge)
 
 	operations_board = load("res://scripts/operations_board.gd").new() as ScrollContainer
 	operations_board.name = "OPERATIONS"
@@ -2066,6 +2071,7 @@ func _build_hud() -> void:
 	supply_convoy_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
 	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
+
 
 	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, Color(0.70, 0.81, 0.80))
 	hud_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -2205,7 +2211,14 @@ func _rebuild_hud_command_deck() -> void:
 	deck.add_child(command_panel)
 	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	command_tabs.add_theme_font_size_override("font_size", 15)
+	command_tabs.add_theme_font_size_override("font_size", 13)
+	command_tabs.add_theme_color_override("font_selected_color", Color(1.0, 0.78, 0.36))
+	command_tabs.add_theme_color_override("font_unselected_color", Color(0.70, 0.80, 0.82))
+	command_tabs.add_theme_color_override("font_hovered_color", Color(0.95, 0.96, 0.91))
+	command_tabs.add_theme_stylebox_override("tab_selected", _panel_style(Color(0.26, 0.12, 0.075, 0.98), 9))
+	command_tabs.add_theme_stylebox_override("tab_unselected", _panel_style(Color(0.045, 0.078, 0.090, 0.98), 9))
+	command_tabs.add_theme_stylebox_override("tab_hovered", _panel_style(Color(0.11, 0.16, 0.16, 0.98), 9))
+	command_tabs.add_theme_constant_override("h_separation", 3)
 	command_panel.add_child(command_tabs)
 
 
@@ -2629,17 +2642,38 @@ func _create_command_grid_tab(tab_name: String, columns: int) -> GridContainer:
 	return grid
 
 
+func _command_button_caption(title: String) -> String:
+	var label := FrontlineLocale.text_for(title)
+	var kind := title.get_slice(".", 1)
+	var building_costs := {
+		"extractor": [135, 45],
+		"generator": [115, 85],
+		"relay": [100, 125],
+		"bastion": [230, 150],
+		"research_lab": [210, 135],
+		"hangar": [265, 170]
+	}
+	if building_costs.has(kind):
+		var cost: Array = building_costs[kind]
+		return "%s\n$%d  •  ⚡%d" % [label, int(cost[0]), int(cost[1])]
+	var unit_kinds := ["surveyor", "engineer", "sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"]
+	if unit_kinds.has(kind):
+		var profile := _unit_rules(kind)
+		return "%s\n$%d  •  ⚡%d" % [label, int(profile.get("alloy", 0)), int(profile.get("energy", 0))]
+	return label
+
+
 func _add_action_button(parent: Container, title: String, action: Callable) -> void:
 	var button := Button.new()
 	if title.find(".") >= 0:
 		button.set_meta("frontline_translation_key", title)
-		button.text = FrontlineLocale.text_for(title)
+		button.text = _command_button_caption(title)
 	else:
 		button.text = title
-	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.custom_minimum_size = Vector2(0.0, 58.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_font_size_override("font_size", 11)
 	button.add_theme_color_override("font_color", Color(0.90, 0.95, 0.94))
 	button.add_theme_stylebox_override("normal", _panel_style(Color(0.08, 0.15, 0.17, 0.96), 10))
 	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.25, 0.27, 0.98), 10))
@@ -2661,12 +2695,18 @@ func _refresh_hud() -> void:
 		elif int(site["owner"]) == -1:
 			rival_sites += 1
 	hud_network.text = FrontlineLocale.text_for("hud.network_status") % [player_sites, rival_sites]
+	var friendly_force_count := 0
+	for actor in units:
+		if int(actor.get("team", -1)) == 1:
+			friendly_force_count += 1
+	if is_instance_valid(hud_force):
+		hud_force.text = FrontlineLocale.text_for("hud.force") % friendly_force_count
 	if is_instance_valid(hud_timer):
 		var remaining_time := maxi(0, ceili(match_time_limit - match_elapsed))
 		hud_timer.text = "%s  %02d:%02d" % [FrontlineLocale.text_for("hud.time"), int(remaining_time / 60), remaining_time % 60]
-	if selected_units.is_empty():
+	if selected_units.is_empty() and selected_structure.is_empty():
 		hud_selection.text = FrontlineLocale.text_for("hud.no_selection")
-	else:
+	elif not selected_units.is_empty():
 		var types: Array[String] = []
 		var total_hp := 0.0
 		var total_max_hp := 0.0
@@ -2678,12 +2718,18 @@ func _refresh_hud() -> void:
 			total_max_hp += float(actor["max_hp"])
 		var integrity := int(100.0 * total_hp / maxf(1.0, total_max_hp))
 		hud_selection.text = "%d UNIT(S)  /  %s  /  HULL %d%%" % [selected_units.size(), ", ".join(types), integrity]
+	else:
+		var structure_kind := String(selected_structure.get("kind", ""))
+		var structure_health := int(100.0 * float(selected_structure.get("hp", 0.0)) / maxf(1.0, float(selected_structure.get("max_hp", 1.0))))
+		hud_selection.text = "%s  /  %s  /  %d%%" % [FrontlineLocale.text_for("hud.structure_selected"), _structure_display_name(structure_kind), structure_health]
 	if placement_mode != "":
 		hud_status.text = FrontlineLocale.text_for("status.build_mode")
 	elif rally_mode:
 		hud_status.text = FrontlineLocale.text_for("status.rally_mode")
 	elif match_finished:
 		hud_status.text = FrontlineLocale.text_for("status.match_complete")
+	elif not selected_structure.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(String(selected_structure.get("kind", "")))
 	elif selected_units.size() > 0:
 		hud_status.text = FrontlineLocale.text_for("status.selected_squad_hint")
 	else:
@@ -3247,7 +3293,7 @@ func _apply_localization(_language: String = "") -> void:
 		ui_root.layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
 		_apply_localized_controls(ui_root)
 	if is_instance_valid(command_tabs):
-		var keys := ["tab.base", "tab.units", "tab.orders", "tab.groups", "tab.intel", "tab.operations", "tab.general"]
+		var keys := ["tab.base", "tab.infantry", "tab.vehicles", "tab.air", "tab.command", "tab.upgrades", "tab.operations", "tab.general"]
 		for index in range(mini(command_tabs.get_tab_count(), keys.size())):
 			command_tabs.set_tab_title(index, FrontlineLocale.text_for(keys[index]))
 	if is_instance_valid(pause_button):
@@ -3261,7 +3307,8 @@ func _apply_localized_controls(parent: Node) -> void:
 	for child in parent.get_children():
 		if child is Label or child is Button:
 			if child.has_meta("frontline_translation_key"):
-				child.text = FrontlineLocale.text_for(String(child.get_meta("frontline_translation_key")))
+				var translation_key := String(child.get_meta("frontline_translation_key"))
+				child.text = _command_button_caption(translation_key) if translation_key.begins_with("action.") else FrontlineLocale.text_for(translation_key)
 		_apply_localized_controls(child)
 
 
@@ -3701,6 +3748,7 @@ func _clear_selection() -> void:
 		actor["selected"] = false
 		_update_health_display(actor)
 	selected_units.clear()
+	selected_structure.clear()
 
 
 func _unit_display_name(kind: String) -> String:
@@ -3709,6 +3757,38 @@ func _unit_display_name(kind: String) -> String:
 
 func _structure_display_name(kind: String) -> String:
 	return FrontlineLocale.text_for("structure." + kind.to_lower())
+
+
+func _set_command_tab_for_unit(kind: String) -> void:
+	if not is_instance_valid(command_tabs):
+		return
+	var tab_index := 4
+	if kind == "surveyor":
+		tab_index = 0
+	elif kind in ["engineer", "sentinel"]:
+		tab_index = 1
+	elif kind in ["bulwark", "aegis", "vanguard", "skyguard"]:
+		tab_index = 2
+	elif kind == "wraith":
+		tab_index = 3
+	command_tabs.current_tab = tab_index
+
+
+func _select_friendly_structure(building: Dictionary) -> void:
+	_clear_selection()
+	selected_structure = building
+	var kind := String(building.get("kind", ""))
+	var tab_index := 0
+	if kind == "workshop":
+		tab_index = 2
+	elif kind == "hangar":
+		tab_index = 3
+	elif kind == "research_lab":
+		tab_index = 5
+	if is_instance_valid(command_tabs):
+		command_tabs.current_tab = tab_index
+	hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(kind)
+	_refresh_hud()
 
 
 func _select_unit(unit: Dictionary, additive: bool = false) -> void:
@@ -3729,6 +3809,7 @@ func _select_unit(unit: Dictionary, additive: bool = false) -> void:
 	var ring := unit["ring"] as MeshInstance3D
 	ring.visible = true
 	_update_health_display(unit)
+	_set_command_tab_for_unit(String(unit["kind"]))
 	hud_status.text = FrontlineLocale.text_for("status.unit_selected") % _unit_display_name(String(unit["kind"]))
 	_refresh_hud()
 
@@ -3753,6 +3834,7 @@ func _select_units_of_type(kind: String, visible_only: bool = true) -> void:
 		ring.visible = true
 		_update_health_display(actor)
 	_refresh_hud()
+	_set_command_tab_for_unit(kind)
 	hud_status.text = FrontlineLocale.text_for("status.type_selected") % [selected_units.size(), _unit_display_name(kind)]
 
 
@@ -4054,6 +4136,7 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			if not selected_units.is_empty() and float(nearest_structure["hp"]) < float(nearest_structure["max_hp"]) and command_click:
 				_issue_repair_order(nearest_structure)
 			else:
+				_select_friendly_structure(nearest_structure)
 				hud_status.text = FrontlineLocale.text_for("status.structure_health") % [_structure_display_name(String(nearest_structure["kind"])), int(100.0 * float(nearest_structure["hp"]) / maxf(1.0, float(nearest_structure["max_hp"])))]
 		elif not selected_units.is_empty() and command_click:
 			_issue_structure_attack(nearest_structure)

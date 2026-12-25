@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.2.0**  
+**Android handoff milestone: 1.3.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -25,7 +25,7 @@ The direct-install APK is debug-signed for device testing and sharing. It is not
 
 Desktop: left-click selects, blue left-drag selects groups, Shift modifies selection, right-click issues contextual orders, right-drag pans the camera, and the mouse wheel zooms. Q selects visible combat units; E selects visible units of the selected type; H centers on the base. Ctrl+1–4 saves groups and 1–4 recalls them.
 
-Android: tap a friendly unit to select it; tap empty ground to move, or a visible rival to issue the matching in-game order. Double-tap a friendly unit to select the same type currently visible on screen. A short one-finger drag pans the camera; press for 280 ms and then drag to draw a group-selection box. Pinch to pan/zoom. Tap the minimap to jump the camera; its frame shows the current view. The permanent quick-command strip provides All, Attack-Move, Stop, Hold, Return to Base and Clear. The project is configured for landscape.
+Android: tap a friendly unit or facility to select it. The command panel switches to its matching page. Tap the minimap to jump the camera; its frame shows the current view. A short one-finger drag pans; press for 280 ms and then drag to select a group; pinch to zoom. The bottom command bar is divided into Base, Infantry, Vehicles, Air, Command, Upgrades, Operations and General. Production buttons show resource costs. The project is configured for landscape.
 
 ## Production references
 
@@ -35,4 +35,4 @@ Android: tap a friendly unit to select it; tap empty ground to move, or a visibl
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
 
-FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.2.0 handoff does not claim authored AAA asset quality.
+FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.3.0 handoff does not claim authored AAA asset quality.

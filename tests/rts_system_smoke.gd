@@ -108,15 +108,23 @@ func _run_tests() -> void:
 	var operation_snapshot: Dictionary = operations_board.call("get_progress_snapshot")
 	_expect(game.get("selection_rect") is Panel, "Classic RTS drag selection must show a blue marquee.")
 	var command_tabs := game.get("command_tabs") as TabContainer
-	_expect(command_tabs != null and command_tabs.get_tab_count() == 7, "The command HUD must expose all seven command pages.")
+	_expect(command_tabs != null and command_tabs.get_tab_count() == 8, "The command HUD must expose eight RTS command categories.")
 	if command_tabs != null:
-		for page_index in range(5):
+		for page_index in range(6):
 			var page := command_tabs.get_child(page_index) as ScrollContainer
 			_expect(page != null and page.get_child_count() == 1 and page.get_child(0) is GridContainer, "Every action grid must scroll instead of clipping controls on short landscape screens.")
 			if page != null and page.get_child_count() > 0:
 				var page_grid := page.get_child(0) as GridContainer
 				for action_button in page_grid.get_children():
-					_expect((action_button as Button).custom_minimum_size.y >= 42.0, "Every HUD action must keep a touch-sized hit target.")
+					_expect((action_button as Button).custom_minimum_size.y >= 54.0, "Every HUD action must keep a touch-sized hit target.")
+	var base_facility: Dictionary = {}
+	for building in structures:
+		if int(building.get("team", -1)) == 1 and String(building.get("kind", "")) == "command":
+			base_facility = building
+			break
+	game.call("_select_friendly_structure", base_facility)
+	_expect((game.get("selected_structure") as Dictionary).get("kind", "") == "command", "The command panel must track a selected friendly facility.")
+	_expect(command_tabs.current_tab == 0, "Selecting the Command Hub must open the base command page.")
 	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
 	var quick_grid := game.find_child("QuickCommandGrid", true, false) as GridContainer
 	_expect(quick_grid != null and quick_grid.get_child_count() == 6, "A permanent six-action command strip must be visible beside the selection panel.")
