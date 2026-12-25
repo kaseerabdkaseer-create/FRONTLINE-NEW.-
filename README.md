@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.5.0**  
+**Android handoff milestone: 1.6.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -17,9 +17,11 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## First launch and local profile
 
-The first-run sequence is the branded engine splash, the FRONTLINE splash screen, then a local commander profile. Returning players see the saved local profile and the start screen. The profile is a device-local callsign, not an online login; this build has no account server, cloud sync, email/password sign-in or multiplayer service.
+The first-run sequence uses a live 3D menu camera over the existing FRONTLINE battlefield, an animated branded splash, then a local commander profile. The profile is a device-local callsign, not an online login. This preview has no account server, cloud sync, email/password sign-in or multiplayer service. Creating a profile requires explicit acceptance of the current privacy notice and preview terms; policy-version changes require renewed acceptance.
 
-The start screen links to the deployment briefing, field manual, audio/language preferences and an in-game privacy notice and preview terms. Audio preferences use separate master, music/ambience and interface/effects levels. The original interface tones and low-level ambient beds are synthesized in-project; the existing combat effects remain stylized and game-only.
+The start menu provides compact navigation for operations, the field manual, settings and legal information. Settings use dedicated Audio, Display, Controls and Language pages. Master/music/effects levels, graphics quality, camera speed, desktop edge scrolling, fullscreen/VSync on desktop, and Arabic/English localization are saved locally and applied to their corresponding systems. The menu camera has a subtle cinematic drift; deployment switches back to the top-down RTS camera.
+
+The original interface tones and low-level ambient beds are synthesized in-project; vehicle presence cues remain stylized game audio rather than licensed engine recordings.
 
 ## Android build
 
@@ -41,4 +43,4 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
 
-FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.5.0 handoff does not claim authored AAA asset quality.
+FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.6.0 handoff does not claim authored AAA asset quality.

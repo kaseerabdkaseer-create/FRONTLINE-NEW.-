@@ -40,7 +40,9 @@ func _run_tests() -> void:
 	var locale_node: Node = root.get_node_or_null("FrontlineLocale")
 	_expect(locale_node != null, "The FrontlineLocale autoload must be registered.")
 	var boot_camera := game.get("camera") as Camera3D
-	_expect(is_instance_valid(boot_camera) and boot_camera.current, "The RTS camera must be active at startup.")
+	var menu_camera := game.get("menu_camera") as Camera3D
+	_expect(is_instance_valid(boot_camera) and not boot_camera.current, "The top-down RTS camera must wait behind the main-menu camera.")
+	_expect(is_instance_valid(menu_camera) and menu_camera.current, "The splash/start flow must use its cinematic 3D menu camera.")
 	var deployment_menu := game.get("menu_overlay") as Control
 	_expect(deployment_menu != null and not deployment_menu.visible, "The operation briefing must stay behind the new start screen until requested.")
 	var start_screen := game.get("start_screen") as Control
@@ -55,17 +57,44 @@ func _run_tests() -> void:
 		splash_screen.call("finish_immediately")
 	await process_frame
 	var local_profile_input := start_screen.find_child("LocalProfileName", true, false) as LineEdit
+	var consent_checkbox := start_screen.find_child("PolicyConsentCheckbox", true, false) as CheckBox
 	_expect(local_profile_input != null, "First launch must ask for a local commander callsign.")
+	_expect(consent_checkbox != null, "First launch must include an explicit privacy and terms consent checkbox.")
+	if local_profile_input != null:
+		local_profile_input.text = "Test Commander"
+	start_screen.call("_continue_profile")
+	_expect(String(game.get("pilot_name")) != "Test Commander", "A profile must not be created before policy consent.")
 	start_screen.call("open_legal")
 	var legal_tabs := start_screen.find_child("LegalTabs", true, false) as TabContainer
 	_expect(legal_tabs != null and legal_tabs.get_tab_count() == 2, "The start screen must expose separate privacy and terms tabs.")
 	start_screen.call("close_modal")
 	start_screen.call("open_settings")
-	_expect(start_screen.find_children("*", "HSlider", true, false).size() == 3, "Audio preferences must expose master, music and effects controls.")
+	var settings_screen := start_screen.find_child("FrontlineSettingsScreen", true, false) as Control
+	_expect(settings_screen != null and settings_screen.visible, "The start screen must open dedicated settings pages.")
+	_expect(start_screen.find_children("*", "HSlider", true, false).size() >= 4, "Settings must expose master, music, effects and camera sensitivity sliders.")
+	for page_name in ["SettingsPageAudio", "SettingsPageDisplay", "SettingsPageControls", "SettingsPageLanguage"]:
+		_expect(settings_screen != null and settings_screen.find_child(page_name, true, false) != null, "Settings must expose " + page_name + ".")
+	var preferences_node := root.get_node_or_null("FrontlinePreferences")
+	_expect(preferences_node != null, "The local preferences service must be registered.")
+	if preferences_node != null:
+		preferences_node.call("set_setting", "camera_speed", 1.4)
+		_expect(is_equal_approx(float(game.get("camera_speed_multiplier")), 1.4), "Camera sensitivity changes must apply to the live RTS camera.")
+		preferences_node.call("set_setting", "graphics_quality", "low")
+		_expect(not bool((game.get("main_sun") as DirectionalLight3D).shadow_enabled), "Low graphics quality must disable dynamic sun shadows.")
+		preferences_node.call("set_setting", "graphics_quality", "high")
+		_expect(bool((game.get("main_sun") as DirectionalLight3D).shadow_enabled), "High graphics quality must restore dynamic sun shadows.")
+		preferences_node.call("set_setting", "graphics_quality", "medium")
+		preferences_node.call("set_setting", "camera_speed", 1.0)
+	if settings_screen != null:
+		settings_screen.call("close_screen")
 	start_screen.call("close_modal")
-	if local_profile_input != null:
+	if local_profile_input != null and consent_checkbox != null:
 		local_profile_input.text = "Test Commander"
+		consent_checkbox.button_pressed = true
 		start_screen.call("_continue_profile")
+	var consent_config := ConfigFile.new()
+	_expect(consent_config.load("user://frontline_player.cfg") == OK, "The accepted local commander profile should be stored.")
+	_expect(int(consent_config.get_value("pilot", "privacy_policy_version", 0)) == 2 and int(consent_config.get_value("pilot", "terms_version", 0)) == 2, "The local profile must record the accepted policy versions.")
 	_expect(String(game.get("pilot_name")) == "Test Commander", "The local commander profile must reach the running game.")
 	var skirmish_button := start_screen.find_child("NewSkirmishButton", true, false) as Button
 	_expect(skirmish_button != null, "The start screen must provide a working skirmish entry point.")
@@ -455,6 +484,10 @@ func _run_tests() -> void:
 	var restored_selection: Array = game.get("selected_units")
 	_expect(restored_selection.size() == 1, "Control group recall must restore a live friendly squad.")
 
+	game.call("_start_operation", "relay_belt", "relay_plateau", "northwatch_recon", "standard")
+	_expect(boot_camera.current and not menu_camera.current, "Deploying must switch to the tactical RTS camera.")
+	_expect(String(game.get("active_command_profile")) == "northwatch_recon", "The selected command doctrine must be applied to the operation.")
+	_expect(String((game.get("general_doctrine_label") as Label).text).contains("NORTHWATCH") or String((game.get("general_doctrine_label") as Label).text).contains("نورث"), "The General board must display the selected doctrine.")
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")

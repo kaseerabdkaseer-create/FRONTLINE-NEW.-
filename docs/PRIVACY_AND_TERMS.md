@@ -1,26 +1,34 @@
-# FRONTLINE 1.5.0 — Privacy Notice and Preview Terms
+# FRONTLINE 1.6.0 — Privacy Notice and Preview Terms
 
-**Status:** preview documentation, not a final legal compliance opinion.  
-**Last updated:** 25 December 2026.
+**Document version:** 2  
+**Last updated:** 26 December 2026  
+**Scope:** the offline, single-player Android/desktop preview 1.6.0.
 
-## Privacy notice
+## 1. Privacy notice
 
-FRONTLINE 1.5.0 is a local single-player preview. The start screen asks for a commander callsign only. It does not create an online account and does not ask for a password, email address, telephone number or precise location.
+FRONTLINE 1.6.0 uses a commander callsign chosen by the player. The callsign is stored in the application's private local storage. The game does not create an online account and does not ask for a password, email address, telephone number, real-world identity or precise location.
 
-The callsign is stored in the application's private local storage. Audio preferences, language preferences and single-player saves are also stored locally on the device. This build has no account backend, analytics service, advertising SDK, cloud synchronisation or multiplayer service. Its Android export preset does not request the Internet permission.
+Audio, graphics, camera and language preferences are stored locally. Single-player game progress is stored locally. This preview does not include an account backend, analytics service, advertising SDK, cloud synchronisation, multiplayer service or remote telemetry. The Android export preset does not request Internet or microphone-recording permissions.
 
-Do not enter a full legal name or sensitive personal information as a callsign. A short nickname is sufficient. Removing the application or its private local data can remove local profile and save data. No cross-device transfer is provided.
+The start flow records the local acceptance of this notice and the preview terms, including the policy document versions and the device's local acceptance timestamp. This record remains on the device with the local profile. It is not sent to a server.
 
-If a future build introduces network features, the data collected, purpose, retention, providers and deletion options must be reviewed and described before those features are enabled. This preview notice applies only to the current offline build.
+Do not enter a full legal name or sensitive personal information as a callsign. A short nickname is enough. Removing the application or its private local data can remove the callsign, preferences and local saves. No cross-device transfer is provided.
 
-## Preview terms of use
+If a future build introduces network features, the data collected, purpose, retention, providers, account security and deletion options must be reviewed and described before those features are enabled. This notice applies only to the current offline preview and is not a promise about future online services.
 
-FRONTLINE is an original fictional strategy game preview. Units, factions, locations, resources and combat rules are game abstractions and are not representations of real-world procedures.
+## 2. Preview terms of use
 
-You may use this preview for personal gameplay, evaluation and testing. Do not present modified packages as official builds, impersonate the developer, or use the application to harass others. A commander callsign is a local display label, not a verified identity.
+FRONTLINE is an original fictional strategy game preview. Its units, doctrines, locations, resources and combat rules are game abstractions and are not representations of real-world procedures.
 
-The preview may contain errors, balance changes and incomplete features. Local saves may be incompatible with future builds. Progress may be lost when the application or its private data is removed. No online account, cloud save, multiplayer service, service availability guarantee or commercial support is offered by this build.
+You may use this preview for personal gameplay, evaluation and testing. Do not present modified packages as official builds, impersonate the developer, or use the game to harass others. A commander callsign is a local display label, not a verified identity.
 
-FRONTLINE's original game names, interface and branding belong to the project. Third-party tools and components remain subject to their respective licenses; check each license before redistribution.
+The preview may contain bugs, balance changes and incomplete features. Local saves may be incompatible with future builds. Progress may be lost when the application or its private data is removed. No online account, cloud save, multiplayer service, service availability guarantee or commercial support is offered by this build.
 
-By continuing beyond the start screen, you acknowledge that this is a preview supplied for evaluation. These terms and the privacy notice are informational project documentation and should receive a proper legal review before any commercial or public store launch.
+FRONTLINE's original game names, interface and included original branding belong to the project. Third-party tools and components remain subject to their respective licenses; check each license before redistribution.
+
+By continuing beyond the first-run profile screen, you confirm that you have reviewed and accepted this privacy notice and preview terms. These documents are informational project documentation and should receive a proper legal review before any commercial or public store launch.
+
+## 3. Version history
+
+- Version 2 — 26 December 2026: clarified local consent recording, application permissions, local storage, and the absence of online services.
+- Version 1 — 25 December 2026: initial offline preview notice and terms.
