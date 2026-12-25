@@ -103,6 +103,10 @@ func _run_tests() -> void:
 	await process_frame
 	_expect(deployment_menu != null and deployment_menu.visible and not start_screen.visible, "Starting a skirmish must open the existing deployment briefing.")
 	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
+	var mission_selector := deployment_menu.find_child("MissionSelector", true, false) as OptionButton
+	_expect(mission_selector != null and mission_selector.get_item_count() == 4, "Deployment must expose all four operation profiles.")
+	var map_selector := deployment_menu.find_child("MapSelector", true, false) as OptionButton
+	_expect(map_selector != null and map_selector.get_item_count() == 4, "Deployment must expose exactly four supported tactical theatres.")
 	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
 	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
 	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion army profile.")
@@ -127,8 +131,20 @@ func _run_tests() -> void:
 	var mission_director = load("res://scripts/frontline_mission_director.gd").new()
 	var blackout_profile: Dictionary = mission_director.call("get_mission", "blackout_protocol")
 	var supply_profile: Dictionary = mission_director.call("get_mission", "supply_line")
-	_expect(String(blackout_profile.get("objective", "")) == "central" and float(blackout_profile.get("hold_seconds", 0.0)) == 40.0, "Blackout Protocol must focus the central Relay.")
-	_expect(float(supply_profile.get("time_limit", 0.0)) == 360.0 and (supply_profile.get("rival_bonus_units", []) as Array).size() == 2, "Supply Line must be the short, higher-pressure operation.")
+	var frontier_profile: Dictionary = mission_director.call("get_mission", "frontier_hold")
+	_expect(String(blackout_profile.get("objective", "")) == "central" and float(blackout_profile.get("hold_seconds", 0.0)) == 80.0, "Blackout Protocol must focus the central Relay with an extended hold requirement.")
+	_expect(float(supply_profile.get("time_limit", 0.0)) == 720.0 and (supply_profile.get("rival_bonus_units", []) as Array).size() == 2, "Supply Line must remain the shorter, higher-pressure operation.")
+	_expect(float(frontier_profile.get("time_limit", 0.0)) == 1080.0 and float(frontier_profile.get("hold_seconds", 0.0)) == 90.0, "Frontier Hold must provide the long-form eighteen-minute operation.")
+	var map_catalog = load("res://scripts/frontline_map_catalog.gd").new()
+	var greenbelt_layout: Dictionary = map_catalog.call("get_map", "greenbelt")
+	var frostline_layout: Dictionary = map_catalog.call("get_map", "frostline")
+	_expect((greenbelt_layout.get("sites", []) as Array).size() == 3 and (greenbelt_layout.get("deposits", []) as Array).size() == 3, "Greenbelt must have three Relay objectives and three finite resource deposits.")
+	_expect(greenbelt_layout.get("sites", []) != frostline_layout.get("sites", []), "The selected map must change actual Relay positions, not only its colour palette.")
+	var greenbelt_art = load("res://scripts/frontline_map_visuals.gd").new() as Node3D
+	greenbelt_art.call("generate", "greenbelt")
+	_expect(greenbelt_art.find_child("Greenbelt_Dense_Canopy", true, false) is MultiMeshInstance3D, "Greenbelt must use instanced forest canopy geometry.")
+	_expect(greenbelt_art.find_child("Greenbelt_Understory", true, false) is MultiMeshInstance3D, "Greenbelt must use instanced understory geometry.")
+	greenbelt_art.free()
 
 	var rival_tactics = load("res://scripts/frontline_rival_tactics.gd").new()
 	_expect(String(rival_tactics.call("role_for_unit", "engineer", 2.0, 0.0)) == "capture", "Engineers must be assigned the capture role.")
@@ -220,7 +236,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
+	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "map.greenbelt.title", "map.greenbelt.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -441,7 +457,10 @@ func _run_tests() -> void:
 	cache_root.queue_free()
 
 	game.call("_update_economy", 1.0)
-	_expect(float(game.get("alloy_income_rate")) >= 1.5 and float(game.get("energy_income_rate")) >= 2.0, "The economy should expose current resource income rates.")
+	_expect(float(game.get("alloy_income_rate")) >= 1.5, "The economy should expose current Alloy income.")
+	_expect(float(game.get("energy_income_rate")) < 8.0, "The displayed Energy rate must be net income after operating costs.")
+	_expect(float(game.get("energy_upkeep_rate")) > 0.0 and float(game.get("rival_upkeep_rate")) > 0.0, "Player and rival armies must pay in-game operating upkeep.")
+	_expect(float(game.get("energy_upkeep_rate")) == float(game.call("_calculate_upkeep", 1)), "The Energy upkeep UI must use the live unit and building economy state.")
 	var report_before_finish: Dictionary = game.call("_build_match_report")
 	_expect(int(report_before_finish.get("player_units", 0)) > 0 and int(report_before_finish.get("rival_units", 0)) > 0, "The match report should count surviving forces for both teams.")
 	_expect(int(report_before_finish.get("player_score", 0)) > 0 and int(report_before_finish.get("rival_score", 0)) > 0, "The match report should include both field scores.")
@@ -451,10 +470,10 @@ func _run_tests() -> void:
 	var alloy_after_convoy := float(resources["alloy"])
 	var energy_after_convoy := float(resources["energy"])
 	game.set("command_points", 1)
-	resources["alloy"] = 2490.0
-	resources["energy"] = 2490.0
+	resources["alloy"] = 4990.0
+	resources["energy"] = 4990.0
 	game.call("_use_supply_convoy")
-	_expect(float(resources["alloy"]) == 2500.0 and float(resources["energy"]) == 2500.0, "Supply Convoys must respect the resource storage cap.")
+	_expect(float(resources["alloy"]) == 5000.0 and float(resources["energy"]) == 5000.0, "Supply Convoys must respect the expanded resource storage cap.")
 	game.set("command_points", command_points_after_convoy)
 	resources["alloy"] = alloy_after_convoy
 	resources["energy"] = energy_after_convoy
