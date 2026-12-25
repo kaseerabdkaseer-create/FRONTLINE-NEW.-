@@ -24,6 +24,11 @@ func generate(map_id: String) -> void:
 		rock_b = _material(Color(0.25, 0.31, 0.20), 0.0, 0.96)
 		metal = _material(Color(0.10, 0.19, 0.18), 0.48, 0.63)
 		accent = _material(Color(0.46, 0.71, 0.36), 0.12, 0.78, Color(0.07, 0.14, 0.04))
+	elif map_id == "harbor_district":
+		rock_a = _material(Color(0.20, 0.28, 0.29), 0.08, 0.88)
+		rock_b = _material(Color(0.34, 0.40, 0.39), 0.12, 0.82)
+		metal = _material(Color(0.075, 0.13, 0.16), 0.72, 0.42)
+		accent = _material(Color(0.88, 0.58, 0.25), 0.22, 0.68, Color(0.18, 0.075, 0.018))
 
 	# Extended map shoulders frame the playable plateau and add distant scale.
 	for side_value in [-1.0, 1.0]:
@@ -42,9 +47,11 @@ func generate(map_id: String) -> void:
 		_build_frostline(rock_a, rock_b, metal, accent, rng)
 	elif map_id == "greenbelt":
 		_build_greenbelt(rock_a, rock_b, metal, accent, rng)
+	elif map_id == "harbor_district":
+		_build_harbor_district(rock_a, rock_b, metal, accent, rng)
 	else:
 		_build_redstone(rock_a, rock_b, metal, accent, rng)
-	if map_id != "greenbelt":
+	if map_id != "greenbelt" and map_id != "harbor_district":
 		_build_forests(map_id, rng)
 	_build_asset_dressing(map_id, rng)
 
@@ -240,6 +247,80 @@ func _mesh_part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	return part
 
 
+
+
+
+func _build_harbor_district(rock_a: Material, rock_b: Material, metal: Material, accent: Material, rng: RandomNumberGenerator) -> void:
+	# Shoreline scenery stays outside central command lanes. Decorative meshes only:
+	# no collision bodies are added, so the existing touch and desktop pathing remains reliable.
+	var water := _material(Color(0.025, 0.18, 0.24), 0.28, 0.28, Color(0.008, 0.045, 0.065))
+	var quay := _material(Color(0.35, 0.39, 0.38), 0.18, 0.84)
+	var safety := _material(Color(0.91, 0.58, 0.19), 0.20, 0.72, Color(0.13, 0.055, 0.012))
+	var container_red := _material(Color(0.46, 0.18, 0.13), 0.42, 0.66)
+	var container_blue := _material(Color(0.10, 0.29, 0.36), 0.48, 0.58)
+	var container_olive := _material(Color(0.35, 0.38, 0.22), 0.36, 0.76)
+	var container_light := _material(Color(0.62, 0.64, 0.57), 0.34, 0.70)
+	var container_materials: Array[Material] = [container_red, container_blue, container_olive, container_light]
+	for side_value in [-1.0, 1.0]:
+		var side := float(side_value)
+		var water_mesh := _box(Vector3(18.0, 0.16, 148.0), water, Vector3(side * 73.0, -0.16, 0.0))
+		water_mesh.name = "Harbor_Water_Left" if side < 0.0 else "Harbor_Water_Right"
+		var quay_mesh := _box(Vector3(10.0, 0.30, 148.0), quay, Vector3(side * 58.0, 0.02, 0.0))
+		quay_mesh.name = "Harbor_Quay_Left" if side < 0.0 else "Harbor_Quay_Right"
+		var edge := _box(Vector3(0.30, 0.12, 144.0), safety, Vector3(side * 52.75, 0.22, 0.0))
+		edge.name = "Harbor_Safety_Line_%s" % ("L" if side < 0.0 else "R")
+		for pier_index in range(4):
+			var z := -43.0 + float(pier_index) * 28.5
+			var pier := _box(Vector3(17.0, 0.28, 4.5), quay, Vector3(side * 67.0, 0.02, z))
+			pier.name = "Harbor_Pier_%s_%02d" % ["L" if side < 0.0 else "R", pier_index]
+			for pylon_index in range(3):
+				var pylon_z := z - 1.6 + float(pylon_index) * 1.6
+				_cylinder(0.26, 1.55, metal, Vector3(side * 73.5, -0.18, pylon_z))
+		for row_index in range(6):
+			var z := -46.0 + float(row_index) * 18.0
+			var x := side * (47.5 + float(row_index % 2) * 4.4)
+			var body := _box(Vector3(4.5, 2.25, 5.8), container_materials[row_index % container_materials.size()], Vector3(x, 1.15, z))
+			body.name = "Harbor_Cargo_%s_%02d" % ["L" if side < 0.0 else "R", row_index]
+			for rib_index in range(5):
+				var rib_z := z - 2.3 + float(rib_index) * 1.15
+				_box(Vector3(4.56, 2.12, 0.075), metal, Vector3(x, 1.15, rib_z))
+			_box(Vector3(4.58, 0.08, 0.12), accent, Vector3(x, 2.27, z))
+		for crane_index in range(2):
+			var crane_z := -27.0 + float(crane_index) * 54.0
+			var crane_name := "Harbor_Crane_%s_%02d" % ["L" if side < 0.0 else "R", crane_index]
+			var crane_x := side * 56.0
+			var leg_a := _box(Vector3(0.82, 11.5, 0.82), metal, Vector3(crane_x - side * 2.0, 5.75, crane_z))
+			leg_a.name = crane_name + "_LegA"
+			var leg_b := _box(Vector3(0.82, 11.5, 0.82), metal, Vector3(crane_x + side * 2.0, 5.75, crane_z))
+			leg_b.name = crane_name + "_LegB"
+			var top_beam := _box(Vector3(5.2, 0.72, 1.05), accent, Vector3(crane_x, 11.5, crane_z))
+			top_beam.name = crane_name + "_Top"
+			var sea_boom := _box(Vector3(13.0, 0.48, 0.72), metal, Vector3(crane_x + side * 6.3, 10.85, crane_z))
+			sea_boom.name = crane_name + "_Boom"
+			var hoist := _box(Vector3(0.16, 4.9, 0.16), safety, Vector3(crane_x + side * 8.5, 8.2, crane_z))
+			hoist.name = crane_name + "_Hoist"
+			var hook := _box(Vector3(0.70, 0.20, 0.42), accent, Vector3(crane_x + side * 8.5, 5.62, crane_z))
+			hook.name = crane_name + "_Hook"
+
+	# A moored cargo carrier anchors the far edge and gives the port a recognisable skyline.
+	var hull := _box(Vector3(12.5, 2.4, 25.0), metal, Vector3(0.0, 0.42, 75.0))
+	hull.name = "Harbor_Cargo_Vessel_Hull"
+	var deck := _box(Vector3(10.8, 0.52, 22.0), quay, Vector3(0.0, 1.82, 75.0))
+	deck.name = "Harbor_Cargo_Vessel_Deck"
+	for stack_index in range(4):
+		var stack := _box(Vector3(8.8, 1.6, 3.4), container_materials[stack_index % container_materials.size()], Vector3(0.0, 2.88, 66.8 + float(stack_index) * 5.4))
+		stack.name = "Harbor_Vessel_Container_%02d" % stack_index
+	_box(Vector3(3.2, 3.4, 4.2), rock_b, Vector3(-2.8, 3.55, 66.5))
+	for index in range(12):
+		var bollard_side := -1.0 if index % 2 == 0 else 1.0
+		var bollard_z := -52.0 + float(index / 2) * 18.0
+		_cylinder(0.15, 0.70, safety, Vector3(bollard_side * 53.0, 0.46, bollard_z))
+	for index in range(12):
+		var beacon_z := -55.0 + float(index) * 10.0
+		var beacon_side := -1.0 if index % 2 == 0 else 1.0
+		var post := _box(Vector3(0.18, 3.2, 0.18), metal, Vector3(beacon_side * 61.0, 1.62, beacon_z))
+		post.name = "Harbor_Light_Post_%02d" % index
+		_box(Vector3(0.60, 0.18, 0.60), accent, Vector3(beacon_side * 61.0, 3.32, beacon_z))
 
 
 func _build_greenbelt(rock_a: Material, rock_b: Material, metal: Material, accent: Material, rng: RandomNumberGenerator) -> void:
