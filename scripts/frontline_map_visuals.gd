@@ -19,6 +19,11 @@ func generate(map_id: String) -> void:
 		rock_b = _material(Color(0.48, 0.28, 0.18), 0.02, 0.98)
 		metal = _material(Color(0.18, 0.14, 0.13), 0.48, 0.67)
 		accent = _material(Color(0.90, 0.55, 0.23), 0.12, 0.82, Color(0.15, 0.055, 0.01))
+	elif map_id == "greenbelt":
+		rock_a = _material(Color(0.12, 0.20, 0.15), 0.0, 0.98)
+		rock_b = _material(Color(0.25, 0.31, 0.20), 0.0, 0.96)
+		metal = _material(Color(0.10, 0.19, 0.18), 0.48, 0.63)
+		accent = _material(Color(0.46, 0.71, 0.36), 0.12, 0.78, Color(0.07, 0.14, 0.04))
 
 	# Extended map shoulders frame the playable plateau and add distant scale.
 	for side_value in [-1.0, 1.0]:
@@ -35,9 +40,12 @@ func generate(map_id: String) -> void:
 		_build_relay_outskirts(rock_a, rock_b, metal, accent, rng)
 	elif map_id == "frostline":
 		_build_frostline(rock_a, rock_b, metal, accent, rng)
+	elif map_id == "greenbelt":
+		_build_greenbelt(rock_a, rock_b, metal, accent, rng)
 	else:
 		_build_redstone(rock_a, rock_b, metal, accent, rng)
-	_build_forests(map_id, rng)
+	if map_id != "greenbelt":
+		_build_forests(map_id, rng)
 	_build_asset_dressing(map_id, rng)
 
 
@@ -231,6 +239,109 @@ func _mesh_part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
 	part.position = at
 	return part
 
+
+
+
+func _build_greenbelt(rock_a: Material, rock_b: Material, metal: Material, accent: Material, rng: RandomNumberGenerator) -> void:
+	# Six outer groves create a dense visual frame while leaving the central routes readable.
+	var trunk_material := _material(Color(0.20, 0.15, 0.10), 0.0, 1.0)
+	var leaf_dark := _material(Color(0.055, 0.19, 0.11), 0.0, 0.98)
+	var leaf_light := _material(Color(0.16, 0.34, 0.17), 0.0, 0.96)
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.23
+	trunk_mesh.height = 3.0
+	trunk_mesh.radial_segments = 7
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.0
+	canopy_mesh.height = 1.7
+	canopy_mesh.radial_segments = 8
+	canopy_mesh.rings = 5
+
+	var trunk_transforms: Array[Transform3D] = []
+	var dark_canopies: Array[Transform3D] = []
+	var light_canopies: Array[Transform3D] = []
+	var grove_centres := [
+		Vector2(-49.0, -45.0), Vector2(49.0, -45.0),
+		Vector2(-49.0, 45.0), Vector2(49.0, 45.0),
+		Vector2(-58.0, 0.0), Vector2(58.0, 0.0)
+	]
+	for grove_index in range(grove_centres.size()):
+		var centre: Vector2 = grove_centres[grove_index]
+		for tree_index in range(12):
+			var at := Vector3(
+				centre.x + rng.randf_range(-5.4, 5.4),
+				0.0,
+				centre.y + rng.randf_range(-5.4, 5.4)
+			)
+			var tree_scale := rng.randf_range(0.92, 1.48)
+			var yaw := rng.randf_range(-PI, PI)
+			var tree_basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * tree_scale)
+			trunk_transforms.append(Transform3D(tree_basis, at + Vector3(0.0, 1.45 * tree_scale, 0.0)))
+			for crown_index in range(3):
+				var crown_offset := Vector3(
+					rng.randf_range(-0.45, 0.45),
+					(2.20 + float(crown_index) * 0.72) * tree_scale,
+					rng.randf_range(-0.40, 0.40)
+				)
+				var crown_size := Vector3(1.32, 0.88, 1.22) * tree_scale
+				var crown_transform := Transform3D(
+					Basis(Vector3.UP, yaw).scaled(crown_size),
+					at + crown_offset
+				)
+				if crown_index == 1:
+					light_canopies.append(crown_transform)
+				else:
+					dark_canopies.append(crown_transform)
+
+	_add_multimesh("Greenbelt_Trunks", trunk_mesh, trunk_material, trunk_transforms)
+	_add_multimesh("Greenbelt_Dense_Canopy", canopy_mesh, leaf_dark, dark_canopies)
+	_add_multimesh("Greenbelt_Canopy_Highlights", canopy_mesh, leaf_light, light_canopies)
+
+	# A narrow river and two service bridges are scenery only and do not alter collision rules.
+	var water := _material(Color(0.08, 0.25, 0.27), 0.08, 0.40, Color(0.015, 0.075, 0.08))
+	var concrete := _material(Color(0.35, 0.38, 0.32), 0.08, 0.92)
+	for index in range(6):
+		var segment := _box(Vector3(7.5, 0.08, 16.0), water, Vector3(42.0 + float(index % 2) * 2.4, 0.025, -40.0 + float(index) * 16.0))
+		segment.rotation.y = -0.12 if index % 2 == 0 else 0.18
+	for bridge_z in [-17.0, 22.0]:
+		var bridge := _box(Vector3(13.0, 0.48, 4.8), concrete, Vector3(43.0, 0.36, bridge_z))
+		bridge.rotation.y = 0.06
+
+	# Rock shelves and low shrubs add foreground scale without covering command routes.
+	for index in range(18):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var at := Vector3(side * rng.randf_range(38.0, 62.0), 0.5, rng.randf_range(-58.0, 58.0))
+		_rock(at, rng.randf_range(1.0, 2.8), rock_a if index % 3 == 0 else rock_b, rng)
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.25
+	shrub_mesh.radial_segments = 7
+	shrub_mesh.rings = 4
+	var shrub_transforms: Array[Transform3D] = []
+	for index in range(108):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var at := Vector3(side * rng.randf_range(36.0, 63.0), 0.28, rng.randf_range(-60.0, 60.0))
+		var shrub_scale := Vector3(rng.randf_range(0.55, 1.05), rng.randf_range(0.38, 0.72), rng.randf_range(0.62, 1.12))
+		shrub_transforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(shrub_scale), at))
+	_add_multimesh("Greenbelt_Understory", shrub_mesh, _material(Color(0.10, 0.25, 0.14), 0.0, 1.0), shrub_transforms)
+
+
+func _add_multimesh(node_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
 
 func _build_relay_outskirts(rock_a: Material, rock_b: Material, metal: Material, accent: Material, rng: RandomNumberGenerator) -> void:
 	for i in range(14):
