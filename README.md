@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.10.0**  
+**Android handoff milestone: 1.11.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -52,3 +52,14 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [1.7.1 release notes](docs/RELEASE_1.7.1.md)
 
 FRONTLINE uses an original visual identity and fictional setting. The battlefield combines original procedural geometry with CC0 city and nature models, shared texture atlases, and instanced foliage. Vehicle silhouettes and combat animation remain stylized original game assets rather than photorealistic scans.
+
+
+## 1.11.0 — Cinematic onboarding, command briefing and expanded theatre
+
+- Replaced the crowded first screen with an animated branded splash, a focused local commander profile, a clear New Operation action and a Continue option that appears only when a local save exists.
+- Rebuilt deployment as three focused stages: theatre/region, fictional faction-command division, then operation briefing and opponent difficulty. The field guide now explains the first economic and exploration steps.
+- Added local autosave every 45 seconds during active matches and Continue support for saves through schema 9, including migration of the former 16×16 exploration map.
+- Expanded the playable ground and navigation field to 600×600 world units (552×552 playable area), extended camera zoom, brightened the ground palette and sky fill, and added 20 batched distant forest belts.
+- Added two remote, fog-hidden resource caches per theatre. Discovered deposits appear on the minimap; an adaptive operations panel recommends the next economic or exploration step.
+- Batched the 24×24 fog-of-war overlay into one MultiMesh, enlarged HUD typography and improved minimap contrast for mobile readability.
+- The Frontier Survey opening now starts with 260 Alloy and 130 Energy, two Surveyors and one Engineer, and no free combat force or completed generator/extractor. The player must explore and build the economy before scaling up.

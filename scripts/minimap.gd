@@ -8,10 +8,11 @@ var site_points: Array = []
 var camera_focus := Vector2.ZERO
 var camera_half_extents := Vector2(12.0, 8.0)
 var explored_cells: Array = []
+var resource_points: Array = []
 
-const LIMIT := 92.0
-const FOG_GRID_COUNT := 16
-const FOG_CELL_SIZE := 11.5
+const LIMIT := 276.0
+const FOG_GRID_COUNT := 24
+const FOG_CELL_SIZE := 23.0
 const PLAYER := Color(0.12, 0.76, 0.92)
 const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
@@ -24,13 +25,14 @@ func _on_language_changed(_language: String) -> void:
 	queue_redraw()
 
 
-func set_world_state(units: Array, structures: Array, sites: Array, focus: Vector2 = Vector2.ZERO, half_extents: Vector2 = Vector2(12.0, 8.0), fog_mask: Array = []) -> void:
+func set_world_state(units: Array, structures: Array, sites: Array, focus: Vector2 = Vector2.ZERO, half_extents: Vector2 = Vector2(12.0, 8.0), fog_mask: Array = [], discovered_resources: Array = []) -> void:
 	unit_points = units
 	structure_points = structures
 	site_points = sites
 	camera_focus = focus
 	camera_half_extents = half_extents
 	explored_cells = fog_mask
+	resource_points = discovered_resources
 	queue_redraw()
 
 
@@ -60,11 +62,11 @@ func _world_from_local(local_position: Vector2) -> Vector2:
 
 func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
-	draw_rect(bounds, Color(0.018, 0.035, 0.042, 0.96), true)
+	draw_rect(bounds, Color(0.045, 0.085, 0.082, 0.96), true)
 	draw_rect(bounds, Color(0.28, 0.48, 0.51, 0.95), false, 1.5)
 
 	var inner := Rect2(Vector2(10.0, 10.0), size - Vector2(20.0, 20.0))
-	draw_rect(inner, Color(0.12, 0.18, 0.17, 0.86), true)
+	draw_rect(inner, Color(0.16, 0.23, 0.19, 0.90), true)
 	for i in range(1, 4):
 		var x := inner.position.x + inner.size.x * float(i) / 4.0
 		var y := inner.position.y + inner.size.y * float(i) / 4.0
@@ -73,7 +75,7 @@ func _draw() -> void:
 
 	# Readable terrain landmarks: forest belts and a clear service route.
 	var grove_color := Color(0.14, 0.37, 0.22, 0.50)
-	for grove in [Vector2(-49.0, -44.0), Vector2(49.0, -44.0), Vector2(-49.0, 44.0), Vector2(49.0, 44.0)]:
+	for grove in [Vector2(-49.0, -44.0), Vector2(49.0, -44.0), Vector2(-49.0, 44.0), Vector2(49.0, 44.0), Vector2(-224.0, -218.0), Vector2(-224.0, 0.0), Vector2(-224.0, 218.0), Vector2(224.0, -218.0), Vector2(224.0, 0.0), Vector2(224.0, 218.0), Vector2(0.0, -226.0), Vector2(0.0, 226.0)]:
 		var point := _map(grove)
 		draw_circle(point, 11.0, Color(grove_color.r, grove_color.g, grove_color.b, 0.18))
 		for tree_index in range(4):
@@ -94,6 +96,11 @@ func _draw() -> void:
 				var screen_top_left := _map(world_top_left)
 				var screen_bottom_right := _map(world_bottom_right)
 				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.008, 0.016, 0.020, 0.96), true)
+
+	for resource in resource_points:
+		var point := _map(Vector2(float(resource.get("x", 0.0)), float(resource.get("z", 0.0))))
+		draw_circle(point, 5.2, Color(0.91, 0.72, 0.34, 0.96))
+		draw_arc(point, 5.2, 0.0, TAU, 18, Color(0.98, 0.90, 0.64, 0.95), 1.1, true)
 
 	for site in site_points:
 		var point := _map(Vector2(float(site.get("x", 0.0)), float(site.get("z", 0.0))))

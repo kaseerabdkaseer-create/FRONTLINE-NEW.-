@@ -92,8 +92,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'version/code=21' export_presets.cfg
-          grep -q 'version/name="1.10.0"' export_presets.cfg
+          grep -q 'version/code=22' export_presets.cfg
+          grep -q 'version/name="1.11.0"' export_presets.cfg
           grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.svg"' export_presets.cfg
           grep -q 'window/handheld/orientation=0' project.godot
 
@@ -113,17 +113,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/FRONTLINE-1.10.0-debug.apk
-          test -s build/FRONTLINE-1.10.0-debug.apk
-          unzip -t build/FRONTLINE-1.10.0-debug.apk >/dev/null
-          sha256sum build/FRONTLINE-1.10.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
-          ls -lh build/FRONTLINE-1.10.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          godot --headless --path . --export-debug "Android" build/FRONTLINE-1.11.0-debug.apk
+          test -s build/FRONTLINE-1.11.0-debug.apk
+          unzip -t build/FRONTLINE-1.11.0-debug.apk >/dev/null
+          sha256sum build/FRONTLINE-1.11.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh build/FRONTLINE-1.11.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FRONTLINE-1.10.0-Android-APK
-          path: build/FRONTLINE-1.10.0-debug.apk
+          name: FRONTLINE-1.11.0-Android-APK
+          path: build/FRONTLINE-1.11.0-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -133,10 +133,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="frontline-1.10.0"
-          APK="build/FRONTLINE-1.10.0-debug.apk"
-          TITLE="FRONTLINE 1.10.0 — Android Handoff"
-          NOTES="FRONTLINE 1.10.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import, the RTS regression suite and main-scene startup smoke checks run before publication. Physical-device touch, performance and thermal testing remain separate."
+          TAG="frontline-1.11.0"
+          APK="build/FRONTLINE-1.11.0-debug.apk"
+          TITLE="FRONTLINE 1.11.0 — Android Handoff"
+          NOTES="FRONTLINE 1.11.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import, the RTS regression suite and main-scene startup smoke checks run before publication. Physical-device touch, performance and thermal testing remain separate."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"

@@ -1,7 +1,9 @@
 extends Node3D
 
-const MAP_LIMIT := 92.0
+const MAP_LIMIT := 276.0
 const SITE_RADIUS := 5.6
+const FOG_GRID_COUNT := 24
+const FOG_CELL_SIZE := 23.0
 const WIN_HOLD_SECONDS := 65.0
 
 var camera: Camera3D
@@ -63,10 +65,13 @@ var rival_ai_interval := 17.0
 var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
-var fog_shroud_nodes: Array[MeshInstance3D] = []
+var fog_shroud_multimesh: MultiMesh
+var fog_shroud_instance: MultiMeshInstance3D
 var fog_explored_tiles: Array[bool] = []
 var fog_unknown_material: StandardMaterial3D
 var fog_explored_material: StandardMaterial3D
+var autosave_timer := 0.0
+var operation_active := false
 var mission_opening_seconds := 300.0
 var formation_mode := "LINE"
 var signal_surge_timer := 0.0
@@ -148,7 +153,7 @@ var last_tapped_unit_time := 0
 const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
 const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
 const NEUTRAL_COLOR := Color(0.72, 0.75, 0.70)
-const DARK_PANEL := Color(0.025, 0.045, 0.055, 0.94)
+const DARK_PANEL := Color(0.055, 0.105, 0.105, 0.95)
 const LIGHT_TEXT := Color(0.88, 0.93, 0.92)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
@@ -219,6 +224,7 @@ func _build_start_flow() -> void:
 	start_screen.connect("sound_changed", _set_audio_enabled)
 	start_screen.connect("ui_sound_requested", _play_ui_feedback)
 	start_screen.connect("profile_confirmed", _on_profile_confirmed)
+	start_screen.connect("continue_requested", _continue_saved_operation)
 	pilot_name = String(start_screen.call("get_profile_name"))
 	if not pilot_name.is_empty():
 		menu_overlay.call("set_pilot_name", pilot_name)
@@ -227,6 +233,25 @@ func _build_start_flow() -> void:
 	splash_screen.name = "FrontlineSplashScreen"
 	ui_root.add_child(splash_screen)
 	splash_screen.connect("finished", _on_splash_finished)
+
+
+func _continue_saved_operation() -> void:
+	var save_path := "user://frontline_save.json"
+	if not FileAccess.file_exists(save_path):
+		if is_instance_valid(hud_status):
+			hud_status.text = FrontlineLocale.text_for("status.no_save")
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not parsed is Dictionary:
+		return
+	var saved_mission := String(parsed.get("mission_key", "frontier_survey"))
+	var saved_map := String(parsed.get("map_id", "relay_plateau"))
+	var saved_doctrine := String(parsed.get("command_profile", "atlas_logistics"))
+	var saved_difficulty := String(parsed.get("difficulty", "easy"))
+	if is_instance_valid(start_screen):
+		start_screen.visible = false
+	_start_operation(saved_mission, saved_map, saved_doctrine, saved_difficulty)
+	_load_game()
 
 
 func _on_splash_finished() -> void:
@@ -294,7 +319,7 @@ func _apply_graphics_quality(quality: String) -> void:
 			if is_instance_valid(world_environment):
 				world_environment.fog_enabled = true
 				world_environment.fog_depth_end = 148.0
-				world_environment.ambient_light_energy = 0.58
+				world_environment.ambient_light_energy = 0.70
 
 
 func _on_profile_confirmed(display_name: String) -> void:
@@ -322,6 +347,11 @@ func _process(delta: float) -> void:
 	_update_menu_camera(delta)
 	if match_finished or get_tree().paused:
 		return
+	if operation_active:
+		autosave_timer += delta
+		if autosave_timer >= 45.0:
+			autosave_timer = 0.0
+			_save_game(false)
 	if active_touch_positions.size() == 1 and not multi_touch_active and touch_started_at_msec > 0 and not touch_moved:
 		if Time.get_ticks_msec() - touch_started_at_msec >= 280:
 			touch_long_press_ready = true
@@ -387,8 +417,8 @@ func _build_world() -> void:
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color(0.29, 0.37, 0.37)
 	environment.fog_light_energy = 0.72
-	environment.fog_depth_begin = 62.0
-	environment.fog_depth_end = 188.0
+	environment.fog_depth_begin = 105.0
+	environment.fog_depth_end = 430.0
 	environment.fog_depth_curve = 1.25
 	environment.fog_sky_affect = 0.72
 	environment_node.environment = environment
@@ -398,43 +428,43 @@ func _build_world() -> void:
 	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 112.0
+	sun.directional_shadow_max_distance = 176.0
 	main_sun = sun
 	world_root.add_child(sun)
 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(0.0, 14.0, 0.0)
 	fill.light_color = Color(0.38, 0.65, 0.72)
-	fill.light_energy = 0.32
-	fill.omni_range = 48.0
+	fill.light_energy = 0.40
+	fill.omni_range = 72.0
 	world_root.add_child(fill)
 
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "WorldBackdrop"
 	var backdrop_mesh := PlaneMesh.new()
-	backdrop_mesh.size = Vector2(260.0, 260.0)
+	backdrop_mesh.size = Vector2(650.0, 650.0)
 	backdrop.mesh = backdrop_mesh
 	backdrop.position.y = -0.24
 	backdrop_material = StandardMaterial3D.new()
-	backdrop_material.albedo_color = Color(0.12, 0.16, 0.16)
+	backdrop_material.albedo_color = Color(0.22, 0.28, 0.25)
 	backdrop_material.roughness = 1.0
 	backdrop.material_override = backdrop_material
 	world_root.add_child(backdrop)
 
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(200.0, 200.0)
-	ground_mesh.subdivide_width = 64
-	ground_mesh.subdivide_depth = 64
+	ground_mesh.size = Vector2(600.0, 600.0)
+	ground_mesh.subdivide_width = 128
+	ground_mesh.subdivide_depth = 128
 	ground.name = "TerrainGround"
 	ground.mesh = ground_mesh
 	var terrain_shader := load("res://shaders/industrial_terrain.gdshader") as Shader
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = terrain_shader
-	terrain_material.set_shader_parameter("base_tone", Color(0.22, 0.27, 0.25))
-	terrain_material.set_shader_parameter("mineral_tone", Color(0.34, 0.32, 0.26))
-	terrain_material.set_shader_parameter("dark_tone", Color(0.13, 0.18, 0.17))
-	terrain_material.set_shader_parameter("surface_scale", 1.22)
+	terrain_material.set_shader_parameter("base_tone", Color(0.27, 0.31, 0.27))
+	terrain_material.set_shader_parameter("mineral_tone", Color(0.39, 0.37, 0.29))
+	terrain_material.set_shader_parameter("dark_tone", Color(0.18, 0.22, 0.19))
+	terrain_material.set_shader_parameter("surface_scale", 3.66)
 	terrain_surface_material = terrain_material
 	ground.material_override = terrain_material
 	world_root.add_child(ground)
@@ -600,9 +630,9 @@ func _apply_map_visuals(map_id: String) -> void:
 	map_visuals.name = "MapVisuals_" + selected_map_id
 	world_root.add_child(map_visuals)
 	map_visuals.call("generate", selected_map_id)
-	var base_tone := Color(0.22, 0.27, 0.25)
-	var mineral_tone := Color(0.34, 0.32, 0.26)
-	var dark_tone := Color(0.13, 0.18, 0.17)
+	var base_tone := Color(0.27, 0.31, 0.27)
+	var mineral_tone := Color(0.39, 0.37, 0.29)
+	var dark_tone := Color(0.18, 0.22, 0.19)
 	var sky_top := Color(0.055, 0.105, 0.135)
 	var sky_horizon := Color(0.31, 0.40, 0.40)
 	var ground_bottom := Color(0.075, 0.092, 0.086)
@@ -792,7 +822,9 @@ func _create_deposits() -> void:
 	resource_deposits = [
 		Vector3(-17.0, 0.0, -8.0),
 		Vector3(17.0, 0.0, 8.0),
-		Vector3(0.0, 0.0, -22.0)
+		Vector3(0.0, 0.0, -22.0),
+		Vector3(-178.0, 0.0, 166.0),
+		Vector3(180.0, 0.0, -164.0)
 	]
 	deposit_stock.clear()
 	for i in range(resource_deposits.size()):
@@ -1925,52 +1957,52 @@ func _team_can_see_position(team: int, point: Vector3) -> bool:
 
 
 func _create_fog_shroud() -> void:
-	if not fog_shroud_nodes.is_empty():
+	if is_instance_valid(fog_shroud_instance):
 		return
-	var grid_count := 16
-	var cell_size := 11.5
+	fog_explored_tiles.clear()
+	fog_explored_tiles.resize(FOG_GRID_COUNT * FOG_GRID_COUNT)
 	fog_unknown_material = StandardMaterial3D.new()
-	fog_unknown_material.albedo_color = Color(0.012, 0.020, 0.024, 0.965)
+	fog_unknown_material.albedo_color = Color(0.14, 0.21, 0.18)
+	fog_unknown_material.vertex_color_use_as_albedo = true
 	fog_unknown_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fog_unknown_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fog_unknown_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	fog_explored_material = StandardMaterial3D.new()
-	fog_explored_material.albedo_color = Color(0.025, 0.040, 0.046, 0.58)
-	fog_explored_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fog_explored_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fog_explored_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fog_explored_material = fog_unknown_material
 	var tile_mesh := PlaneMesh.new()
-	tile_mesh.size = Vector2(cell_size + 0.06, cell_size + 0.06)
-	for x in range(grid_count):
-		for z in range(grid_count):
-			var tile := MeshInstance3D.new()
-			tile.name = "FogCell_%02d_%02d" % [x, z]
-			tile.mesh = tile_mesh
-			tile.position = Vector3(-MAP_LIMIT + (float(x) + 0.5) * cell_size, 0.105, -MAP_LIMIT + (float(z) + 0.5) * cell_size)
-			tile.material_override = fog_unknown_material
-			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			world_root.add_child(tile)
-			fog_shroud_nodes.append(tile)
-			fog_explored_tiles.append(false)
+	tile_mesh.size = Vector2(FOG_CELL_SIZE + 0.08, FOG_CELL_SIZE + 0.08)
+	fog_shroud_multimesh = MultiMesh.new()
+	fog_shroud_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	fog_shroud_multimesh.use_colors = true
+	fog_shroud_multimesh.mesh = tile_mesh
+	fog_shroud_multimesh.instance_count = FOG_GRID_COUNT * FOG_GRID_COUNT
+	for x in range(FOG_GRID_COUNT):
+		for z in range(FOG_GRID_COUNT):
+			var index := x * FOG_GRID_COUNT + z
+			var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.105, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
+			fog_shroud_multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, center))
+			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.92))
+			fog_explored_tiles[index] = false
+	fog_shroud_instance = MultiMeshInstance3D.new()
+	fog_shroud_instance.name = "FogOfWarBatch"
+	fog_shroud_instance.multimesh = fog_shroud_multimesh
+	fog_shroud_instance.material_override = fog_unknown_material
+	fog_shroud_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_root.add_child(fog_shroud_instance)
 
 
 func _reset_fog_exploration() -> void:
 	for index in range(fog_explored_tiles.size()):
 		fog_explored_tiles[index] = false
-	for tile in fog_shroud_nodes:
-		if is_instance_valid(tile):
-			tile.visible = true
-			tile.material_override = fog_unknown_material
+		if is_instance_valid(fog_shroud_multimesh):
+			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.92))
 
 
 func _fog_cell_index_for(point: Vector3) -> int:
-	var grid_count := 16
-	var cell_size := 11.5
-	var x := int(floor((point.x + MAP_LIMIT) / cell_size))
-	var z := int(floor((point.z + MAP_LIMIT) / cell_size))
-	if x < 0 or z < 0 or x >= grid_count or z >= grid_count:
+	var x := int(floor((point.x + MAP_LIMIT) / FOG_CELL_SIZE))
+	var z := int(floor((point.z + MAP_LIMIT) / FOG_CELL_SIZE))
+	if x < 0 or z < 0 or x >= FOG_GRID_COUNT or z >= FOG_GRID_COUNT:
 		return -1
-	return x * grid_count + z
+	return x * FOG_GRID_COUNT + z
 
 
 func _has_been_explored(point: Vector3) -> bool:
@@ -2017,28 +2049,24 @@ func _prepare_frontier_survey() -> void:
 		if is_instance_valid(actor_node):
 			actor_node.queue_free()
 		units.remove_at(index)
-	resources["alloy"] = 450.0
-	resources["energy"] = 270.0
+	resources["alloy"] = 260.0
+	resources["energy"] = 130.0
 	_clear_selection()
 
 
 func _update_fog_of_war() -> void:
-	if not fog_shroud_nodes.is_empty():
-		var grid_count := 16
-		var cell_size := 11.5
-		for x in range(grid_count):
-			for z in range(grid_count):
-				var index := x * grid_count + z
-				if index >= fog_shroud_nodes.size() or index >= fog_explored_tiles.size():
-					continue
-				var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * cell_size, 0.0, -MAP_LIMIT + (float(z) + 0.5) * cell_size)
-				var tile := fog_shroud_nodes[index]
+	if is_instance_valid(fog_shroud_multimesh):
+		for x in range(FOG_GRID_COUNT):
+			for z in range(FOG_GRID_COUNT):
+				var index := x * FOG_GRID_COUNT + z
+				var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.0, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
+				var alpha := 0.92
 				if _player_can_see_position(center):
 					fog_explored_tiles[index] = true
-					tile.visible = false
-				else:
-					tile.visible = true
-					tile.material_override = fog_explored_material if fog_explored_tiles[index] else fog_unknown_material
+					alpha = 0.0
+				elif fog_explored_tiles[index]:
+					alpha = 0.48
+				fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, alpha))
 	for actor in units:
 		if int(actor["team"]) == 1:
 			continue
@@ -2059,6 +2087,7 @@ func _update_fog_of_war() -> void:
 		var deposit_node := deposit.get("node") as Node3D
 		if is_instance_valid(deposit_node):
 			deposit_node.visible = _has_been_explored(deposit_node.position)
+
 
 
 func _perform_research(upgrade: String) -> void:
@@ -2307,6 +2336,8 @@ func _build_main_menu() -> void:
 
 
 func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau", selected_doctrine: String = "atlas_logistics", selected_difficulty: String = "standard") -> void:
+	operation_active = true
+	autosave_timer = 0.0
 	if is_instance_valid(menu_camera):
 		menu_camera.current = false
 	camera.current = true
@@ -2420,17 +2451,17 @@ func _build_hud() -> void:
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(top_row)
 
-	var title := _make_label("hud.title", 16, Color(0.82, 0.94, 0.94))
+	var title := _make_label("hud.title", 18, Color(0.82, 0.94, 0.94))
 	top_row.add_child(title)
-	hud_alloy = _make_label("hud.alloy", 15, Color(0.75, 0.84, 0.82))
+	hud_alloy = _make_label("hud.alloy", 17, Color(0.75, 0.84, 0.82))
 	top_row.add_child(hud_alloy)
-	hud_energy = _make_label("hud.energy", 15, Color(0.47, 0.84, 0.95))
+	hud_energy = _make_label("hud.energy", 17, Color(0.47, 0.84, 0.95))
 	top_row.add_child(hud_energy)
-	hud_network = _make_label("hud.network", 14, Color(0.94, 0.79, 0.54))
+	hud_network = _make_label("hud.network", 16, Color(0.94, 0.79, 0.54))
 	top_row.add_child(hud_network)
-	hud_force = _make_label("hud.force", 14, Color(0.82, 0.85, 0.95))
+	hud_force = _make_label("hud.force", 16, Color(0.82, 0.85, 0.95))
 	top_row.add_child(hud_force)
-	hud_timer = _make_label("hud.time", 14, Color(0.70, 0.84, 0.83))
+	hud_timer = _make_label("hud.time", 16, Color(0.70, 0.84, 0.83))
 	top_row.add_child(hud_timer)
 
 	var objective_panel := PanelContainer.new()
@@ -2440,19 +2471,19 @@ func _build_hud() -> void:
 	objective_panel.offset_right = 280.0
 	objective_panel.offset_top = 92.0
 	objective_panel.offset_bottom = 184.0
-	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.038, 0.046, 0.94), 12))
+	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.045, 0.10, 0.105, 0.96), 12))
 	ui_root.add_child(objective_panel)
 
 	var objective_column := VBoxContainer.new()
 	objective_column.add_theme_constant_override("separation", 3)
 	objective_panel.add_child(objective_column)
 
-	hud_objective = _make_label("hud.objective", 15, Color(0.96, 0.95, 0.88))
+	hud_objective = _make_label("hud.objective", 17, Color(0.96, 0.95, 0.88))
 	hud_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	objective_column.add_child(hud_objective)
 
-	hud_production = _make_label("hud.production", 12, Color(0.76, 0.86, 0.87))
+	hud_production = _make_label("hud.production", 14, Color(0.76, 0.86, 0.87))
 	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective_column.add_child(hud_production)
 
@@ -2516,7 +2547,7 @@ func _build_hud() -> void:
 	bottom_content.add_theme_constant_override("separation", 4)
 	bottom.add_child(bottom_content)
 
-	hud_selection = _make_label("hud.no_selection", 13, LIGHT_TEXT)
+	hud_selection = _make_label("hud.no_selection", 15, LIGHT_TEXT)
 	hud_selection.custom_minimum_size = Vector2(0.0, 20.0)
 	bottom_content.add_child(hud_selection)
 
@@ -2758,7 +2789,7 @@ func _rebuild_hud_command_deck() -> void:
 		if quick_button is Button:
 			quick_button.custom_minimum_size = Vector2(0.0, 40.0)
 			quick_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			quick_button.add_theme_font_size_override("font_size", 11)
+			quick_button.add_theme_font_size_override("font_size", 14)
 
 	var command_panel := PanelContainer.new()
 	command_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2788,7 +2819,7 @@ func _build_pause_overlay() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.008, 0.016, 0.018, 0.82)
+	shade.color = Color(0.025, 0.055, 0.055, 0.70)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	pause_overlay.add_child(shade)
 
@@ -2914,7 +2945,7 @@ func _vec3_from_array(value: Variant, fallback: Vector3 = Vector3.ZERO) -> Vecto
 	return fallback
 
 
-func _save_game() -> void:
+func _save_game(show_toast: bool = true) -> void:
 	var saved_units: Array[Dictionary] = []
 	for actor in units:
 		var node := actor["node"] as Node3D
@@ -2970,7 +3001,7 @@ func _save_game() -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 8,
+		"version": 9,
 		"map_id": selected_map_id,
 		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
@@ -2979,6 +3010,9 @@ func _save_game() -> void:
 		"player_hold": player_hold,
 		"rival_hold": rival_hold,
 		"mission_key": mission_key,
+		"command_profile": active_command_profile,
+		"difficulty": active_ai_difficulty,
+		"pilot_name": pilot_name,
 		"match_elapsed": match_elapsed,
 		"player_units_lost": player_units_lost,
 		"rival_units_lost": rival_units_lost,
@@ -3002,8 +3036,9 @@ func _save_game() -> void:
 		return
 	file.store_string(JSON.stringify(save_data))
 	file.close()
-	hud_status.text = FrontlineLocale.text_for("status.saved")
-	_refresh_hud()
+	if show_toast:
+		hud_status.text = FrontlineLocale.text_for("status.saved")
+		_refresh_hud()
 
 
 
@@ -3017,7 +3052,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 8:
+	if version < 1 or version > 9:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -3146,6 +3181,8 @@ func _load_game() -> void:
 	player_hold = float(parsed.get("player_hold", 0.0))
 	rival_hold = float(parsed.get("rival_hold", 0.0))
 	mission_key = String(parsed.get("mission_key", "relay_belt"))
+	active_command_profile = String(parsed.get("command_profile", active_command_profile))
+	active_ai_difficulty = String(parsed.get("difficulty", active_ai_difficulty))
 	var loaded_mission: Dictionary = mission_director.call("get_mission", mission_key)
 	mission_objective_mode = String(loaded_mission.get("objective", "network"))
 	win_hold_seconds = float(loaded_mission.get("hold_seconds", WIN_HOLD_SECONDS))
@@ -3160,19 +3197,32 @@ func _load_game() -> void:
 	if not ["LINE", "COLUMN", "WEDGE"].has(formation_mode):
 		formation_mode = "LINE"
 	camera.position = _vec3_from_array(parsed.get("camera_position", []), camera.position)
-	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 36.0, 78.0)
+	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 36.0, 320.0)
+	camera_zoom_target = camera.size
 	last_tapped_unit_id = 0
 	_create_fog_shroud()
 	var saved_fog: Variant = parsed.get("fog_explored", [])
-	if saved_fog is Array and saved_fog.size() == fog_explored_tiles.size():
-		for fog_index in range(fog_explored_tiles.size()):
-			fog_explored_tiles[fog_index] = bool(saved_fog[fog_index])
+	if saved_fog is Array:
+		if saved_fog.size() == fog_explored_tiles.size():
+			for fog_index in range(fog_explored_tiles.size()):
+				fog_explored_tiles[fog_index] = bool(saved_fog[fog_index])
+		elif saved_fog.size() == 256:
+			# Migrate the former 16x16, 184-unit exploration grid into the expanded world.
+			for old_x in range(16):
+				for old_z in range(16):
+					if not bool(saved_fog[old_x * 16 + old_z]):
+						continue
+					var old_center := Vector3(-92.0 + (float(old_x) + 0.5) * 11.5, 0.0, -92.0 + (float(old_z) + 0.5) * 11.5)
+					var migrated_index := _fog_cell_index_for(old_center)
+					if migrated_index >= 0:
+						fog_explored_tiles[migrated_index] = true
 	_rebuild_navigation()
 	_update_fog_of_war()
 	if is_instance_valid(formation_button):
 		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
 	hud_status.text = FrontlineLocale.text_for("status.restored")
 	_refresh_hud()
+	autosave_timer = 0.0
 
 
 
@@ -3197,6 +3247,7 @@ func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
 
 func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
+	font_size = maxi(font_size, 13)
 	if text_value.find(".") >= 0:
 		label.set_meta("frontline_translation_key", text_value)
 		label.text = FrontlineLocale.text_for(text_value)
@@ -3256,7 +3307,7 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 		button.text = _command_button_caption(title)
 	else:
 		button.text = title
-	button.custom_minimum_size = Vector2(0.0, 58.0)
+	button.custom_minimum_size = Vector2(0.0, 64.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 11)
@@ -3367,7 +3418,16 @@ func _refresh_hud() -> void:
 	if is_instance_valid(formation_button):
 		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
 	if is_instance_valid(operations_board):
-		operations_board.call("update_state", units, structures, sites, resources)
+		var visible_deposit := false
+		for deposit in deposit_stock:
+			var deposit_node := deposit.get("node") as Node3D
+			if is_instance_valid(deposit_node) and _has_been_explored(deposit_node.position):
+				visible_deposit = true
+				break
+		var operation_resources := resources.duplicate(true)
+		operation_resources["capacity"] = _resource_storage_capacity(1)
+		operation_resources["has_visible_deposit"] = visible_deposit
+		operations_board.call("update_state", units, structures, sites, operation_resources)
 	_refresh_general_board()
 	_update_minimap()
 
@@ -3379,6 +3439,7 @@ func _update_minimap() -> void:
 	var unit_points: Array = []
 	var structure_points: Array = []
 	var site_points: Array = []
+	var deposit_points: Array = []
 	for actor in units:
 		var node := actor["node"] as Node3D
 		if not is_instance_valid(node):
@@ -3398,11 +3459,15 @@ func _update_minimap() -> void:
 		if not _has_been_explored(node.position):
 			continue
 		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
+	for deposit in deposit_stock:
+		var node := deposit.get("node") as Node3D
+		if is_instance_valid(node) and _has_been_explored(node.position):
+			deposit_points.append({"x": node.position.x, "z": node.position.z})
 	var viewport_size := get_viewport().get_visible_rect().size
 	var camera_focus := _screen_to_ground(viewport_size * 0.5)
 	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
 	var half_extents := Vector2(camera.size * aspect * 0.52, camera.size * 0.62)
-	minimap.call("set_world_state", unit_points, structure_points, site_points, Vector2(camera_focus.x, camera_focus.z), half_extents, fog_explored_tiles)
+	minimap.call("set_world_state", unit_points, structure_points, site_points, Vector2(camera_focus.x, camera_focus.z), half_extents, fog_explored_tiles, deposit_points)
 
 
 
@@ -4986,13 +5051,13 @@ func _owner_name(owner: int) -> String:
 
 
 func _zoom_camera(direction: float) -> void:
-	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 90.0)
+	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 320.0)
 
 
 func _update_camera_zoom(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
-	camera_zoom_target = clampf(camera_zoom_target, 36.0, 90.0)
+	camera_zoom_target = clampf(camera_zoom_target, 36.0, 320.0)
 	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-10.0 * delta))
 
 
@@ -5023,7 +5088,7 @@ func _focus_camera_on(world_point: Vector3, zoom: float = -1.0) -> void:
 	camera.global_position = focus + Vector3(0.0, 38.0, 32.0)
 	camera.look_at(focus, Vector3.UP)
 	if zoom > 0.0:
-		camera_zoom_target = clampf(zoom, 36.0, 90.0)
+		camera_zoom_target = clampf(zoom, 36.0, 320.0)
 	_clamp_camera_to_map()
 
 
@@ -5253,7 +5318,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var distance: float = first_point.distance_to(second_point)
 				if pinch_last_distance > 0.0:
 					_pan_camera(center - pinch_last_center)
-					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 90.0)
+					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 320.0)
 				pinch_last_center = center
 				pinch_last_distance = distance
 			else:

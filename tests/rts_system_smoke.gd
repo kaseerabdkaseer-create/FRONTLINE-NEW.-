@@ -138,16 +138,18 @@ func _run_tests() -> void:
 	var map_catalog = load("res://scripts/frontline_map_catalog.gd").new()
 	var greenbelt_layout: Dictionary = map_catalog.call("get_map", "greenbelt")
 	var frostline_layout: Dictionary = map_catalog.call("get_map", "frostline")
-	_expect((greenbelt_layout.get("sites", []) as Array).size() == 3 and (greenbelt_layout.get("deposits", []) as Array).size() == 3, "Greenbelt must have three Relay objectives and three finite resource deposits.")
+	_expect((greenbelt_layout.get("sites", []) as Array).size() == 3 and (greenbelt_layout.get("deposits", []) as Array).size() == 5, "Greenbelt must have three Relay objectives and three finite resource deposits.")
 	_expect(greenbelt_layout.get("sites", []) != frostline_layout.get("sites", []), "The selected map must change actual Relay positions, not only its colour palette.")
 	var greenbelt_art = load("res://scripts/frontline_map_visuals.gd").new() as Node3D
 	greenbelt_art.call("generate", "greenbelt")
+	_expect(greenbelt_art.find_child("DistantGrove_00", true, false) is Node3D, "The expanded theatre must include distant forest sectors.")
+	_expect(greenbelt_art.find_child("TreeCanopy_Dark", true, false) is MultiMeshInstance3D, "Forest canopies must be batched rather than spawned as hundreds of independent nodes.")
 	_expect(greenbelt_art.find_child("Greenbelt_Dense_Canopy", true, false) is MultiMeshInstance3D, "Greenbelt must use instanced forest canopy geometry.")
 	_expect(greenbelt_art.find_child("Greenbelt_Understory", true, false) is MultiMeshInstance3D, "Greenbelt must use instanced understory geometry.")
 	greenbelt_art.free()
 
 	var harbor_layout: Dictionary = map_catalog.call("get_map", "harbor_district")
-	_expect((harbor_layout.get("sites", []) as Array).size() == 3 and (harbor_layout.get("deposits", []) as Array).size() == 3, "Harbor District must preserve three Relays and three finite resource deposits.")
+	_expect((harbor_layout.get("sites", []) as Array).size() == 3 and (harbor_layout.get("deposits", []) as Array).size() == 5, "Harbor District must preserve three Relays and three finite resource deposits.")
 	var harbor_player_start: Vector3 = harbor_layout.get("player_start", Vector3.ZERO)
 	var harbor_rival_start: Vector3 = harbor_layout.get("rival_start", Vector3.ZERO)
 	_expect(harbor_player_start.distance_to(harbor_rival_start) >= 45.0, "Harbor District must provide separated command-base deployment zones.")
@@ -168,7 +170,7 @@ func _run_tests() -> void:
 		var theatre_deposits: Array = theatre.get("deposits", [])
 		var player_start: Vector3 = theatre.get("player_start", Vector3.ZERO)
 		var rival_start: Vector3 = theatre.get("rival_start", Vector3.ZERO)
-		_expect(theatre_sites.size() == 3 and theatre_deposits.size() == 3, theatre_id + " must have three Relay sites and three finite resource deposits.")
+		_expect(theatre_sites.size() == 3 and theatre_deposits.size() == 5, theatre_id + " must have three Relay sites and three finite resource deposits.")
 		_expect(player_start.distance_to(rival_start) >= 45.0, theatre_id + " must give both command bases distinct, playable starts.")
 		theatre_signatures.append("%s|%s|%s" % [str(theatre_sites[0]), str(theatre_deposits[0]), str(player_start)])
 	_expect(theatre_signatures.size() == 5 and theatre_signatures[0] != theatre_signatures[1] and theatre_signatures[1] != theatre_signatures[2] and theatre_signatures[2] != theatre_signatures[3] and theatre_signatures[3] != theatre_signatures[4], "All five supported theatres must use distinct objective/resource/base layouts.")
@@ -281,7 +283,8 @@ func _run_tests() -> void:
 	var terrain_ground := game.get("world_root").get_node_or_null("TerrainGround") as MeshInstance3D
 	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
 	var terrain_mesh := terrain_ground.mesh as PlaneMesh if is_instance_valid(terrain_ground) else null
-	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(200.0, 200.0)) < 0.1, "The playable terrain plane must cover the expanded 200-metre field.")
+	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(600.0, 600.0)) < 0.1, "The expanded playable terrain plane must cover the full 552-unit theatre.")
+	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "The camera, map and fog bounds must include remote edge sectors.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")
 	_expect(game.get("battle_fx") != null, "Combat effects and audio director must be initialized.")
@@ -620,8 +623,12 @@ func _run_tests() -> void:
 		if int(building.get("team", 0)) == 1:
 			survey_initial_types[String(building.get("kind", ""))] = true
 	_expect(survey_initial_types.has("command") and survey_initial_types.has("workshop") and survey_initial_types.size() == 2, "Frontier Survey must start only with a Command Post and Workshop.")
+	_expect(is_equal_approx(float(game.get("resources")["alloy"]), 260.0) and is_equal_approx(float(game.get("resources")["energy"]), 130.0), "Frontier Survey must start with a small reserve, not a fully funded army budget.")
 	var fog_tiles: Array = game.get("fog_explored_tiles")
-	_expect(fog_tiles.size() == 256, "Frontier Survey must create a persistent 16x16 exploration field.")
+	_expect(fog_tiles.size() == 576, "Frontier Survey must create a persistent 24x24 exploration field.")
+	var fog_batch := game.get("fog_shroud_instance") as MultiMeshInstance3D
+	_expect(is_instance_valid(fog_batch) and fog_batch.multimesh.instance_count == 576, "The expanded fog field must be drawn as one batched 24x24 MultiMesh.")
+	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "Fog exploration must cover remote resource sectors at the map edge.")
 	_expect(bool(game.call("_has_been_explored", Vector3(-24.0, 0.0, 0.0))) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
 	var economy_building_count := 0
 	for building in survey_structures:

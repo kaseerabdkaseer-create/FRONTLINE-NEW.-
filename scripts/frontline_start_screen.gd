@@ -1,31 +1,22 @@
 extends Control
 
 signal skirmish_requested
+signal continue_requested
 signal training_requested
 signal sound_changed(enabled: bool)
 signal ui_sound_requested
 signal profile_confirmed(display_name: String)
 
 const PROFILE_PATH := "user://frontline_player.cfg"
+const SAVE_PATH := "user://frontline_save.json"
 const MAX_PROFILE_LENGTH := 22
-const PRIVACY_POLICY_VERSION := 2
-const TERMS_VERSION := 2
 
-var _profile_name := ""
-var _has_saved_profile := false
-var _hero_panel: PanelContainer
-var _profile_panel: PanelContainer
-var _home_panel: PanelContainer
+var _profile_name := "Commander"
 var _profile_input: LineEdit
-var _profile_error: Label
-var _consent_check: CheckBox
-var _home_greeting: Label
-var _main_panel: PanelContainer
-var _navigation_bar: HBoxContainer
+var _continue_button: Button
+var _feedback: Label
 var _settings_screen: Control
-var _modal_overlay: Control
-var _modal_panel: PanelContainer
-var _modal_content: VBoxContainer
+var _panel: PanelContainer
 
 
 func _ready() -> void:
@@ -36,8 +27,9 @@ func _ready() -> void:
 	_build_screen()
 	FrontlineLocale.language_changed.connect(_apply_language)
 	_apply_language(FrontlineLocale.current_language)
-	_resize_layout()
 	get_viewport().size_changed.connect(_resize_layout)
+	_resize_layout()
+	_refresh_continue_availability()
 
 
 func get_profile_name() -> String:
@@ -45,7 +37,7 @@ func get_profile_name() -> String:
 
 
 func has_saved_profile() -> bool:
-	return _has_saved_profile
+	return not _profile_name.is_empty()
 
 
 func is_sound_enabled() -> bool:
@@ -56,484 +48,271 @@ func _load_profile() -> void:
 	var config := ConfigFile.new()
 	if config.load(PROFILE_PATH) == OK:
 		var saved := String(config.get_value("pilot", "display_name", "Commander")).strip_edges()
-		var privacy_version := int(config.get_value("pilot", "privacy_policy_version", 0))
-		var terms_version := int(config.get_value("pilot", "terms_version", 0))
 		if saved.length() >= 2:
 			_profile_name = saved.left(MAX_PROFILE_LENGTH)
-			_has_saved_profile = privacy_version == PRIVACY_POLICY_VERSION and terms_version == TERMS_VERSION
 
 
-func _save_profile(value: String) -> void:
+func _save_profile() -> bool:
+	if not is_instance_valid(_profile_input):
+		return false
+	var candidate := _profile_input.text.strip_edges()
+	if candidate.length() < 2:
+		_feedback.text = FrontlineLocale.text_for("start.profile_invalid")
+		_feedback.modulate = Color(1.0, 0.68, 0.51)
+		return false
+	_profile_name = candidate.left(MAX_PROFILE_LENGTH)
 	var config := ConfigFile.new()
-	config.set_value("pilot", "display_name", value)
-	config.set_value("pilot", "schema_version", 2)
-	config.set_value("pilot", "privacy_policy_version", PRIVACY_POLICY_VERSION)
-	config.set_value("pilot", "terms_version", TERMS_VERSION)
-	config.set_value("pilot", "accepted_at", Time.get_datetime_string_from_system())
+	config.set_value("pilot", "display_name", _profile_name)
+	config.set_value("pilot", "schema_version", 3)
 	config.save(PROFILE_PATH)
+	_profile_input.text = _profile_name
+	_feedback.text = FrontlineLocale.text_for("start.profile_saved")
+	_feedback.modulate = Color(0.58, 0.88, 0.71)
+	profile_confirmed.emit(_profile_name)
+	return true
+
+
+func _has_saved_progress() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if not parsed is Dictionary:
+		return false
+	var version := int(parsed.get("version", 0))
+	return version >= 1 and version <= 9 and String(parsed.get("mission_key", "")).length() > 0
+
+
+func _refresh_continue_availability() -> void:
+	if is_instance_valid(_continue_button):
+		_continue_button.visible = _has_saved_progress()
 
 
 func _build_screen() -> void:
-	var background := ColorRect.new()
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color(0.006, 0.015, 0.021, 0.46)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.035, 0.085, 0.082, 0.30)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
 
-	var accent := ColorRect.new()
-	accent.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	accent.offset_left = 24
-	accent.offset_right = -24
-	accent.offset_top = 17
-	accent.offset_bottom = 19
-	accent.color = Color(0.61, 0.47, 0.26, 0.92)
-	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(accent)
+	var top_rule := ColorRect.new()
+	top_rule.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_rule.offset_left = 30.0
+	top_rule.offset_right = -30.0
+	top_rule.offset_top = 20.0
+	top_rule.offset_bottom = 22.0
+	top_rule.color = Color(0.76, 0.63, 0.39, 0.78)
+	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_rule)
 
-	var panel := PanelContainer.new()
-	panel.name = "StartScreenPanel"
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.008, 0.022, 0.030, 0.56), 18, Color(0.34, 0.59, 0.58, 0.56)))
-	add_child(panel)
-	_main_panel = panel
+	_panel = PanelContainer.new()
+	_panel.name = "FrontlineHomePanel"
+	_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.105, 0.105, 0.86), 20, Color(0.48, 0.74, 0.68, 0.58)))
+	add_child(_panel)
 
 	var scroll := ScrollContainer.new()
-	scroll.name = "StartScreenScroll"
+	scroll.name = "HomeScroll"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.follow_focus = true
-	panel.add_child(scroll)
+	_panel.add_child(scroll)
 
 	var margins := MarginContainer.new()
-	margins.add_theme_constant_override("margin_left", 24)
-	margins.add_theme_constant_override("margin_right", 24)
-	margins.add_theme_constant_override("margin_top", 20)
-	margins.add_theme_constant_override("margin_bottom", 20)
+	for side in ["left", "right"]:
+		margins.add_theme_constant_override("margin_" + side, 26)
+	for side in ["top", "bottom"]:
+		margins.add_theme_constant_override("margin_" + side, 22)
 	margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margins)
 
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 14)
-	margins.add_child(content)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 15)
-	content.add_child(header)
-
-	var emblem := TextureRect.new()
-	emblem.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
-	emblem.custom_minimum_size = Vector2(68.0, 68.0)
-	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(emblem)
+	var body := HBoxContainer.new()
+	body.name = "HomeBody"
+	body.add_theme_constant_override("separation", 24)
+	margins.add_child(body)
 
 	var brand_column := VBoxContainer.new()
 	brand_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	brand_column.add_child(_label("start.title", 32, Color(0.94, 0.97, 0.92)))
-	brand_column.add_child(_label("start.tagline", 13, Color(0.49, 0.77, 0.77)))
-	header.add_child(brand_column)
+	brand_column.add_theme_constant_override("separation", 12)
+	body.add_child(brand_column)
 
-	var local_badge := _label("start.offline_badge", 12, Color(0.83, 0.70, 0.45))
-	local_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	header.add_child(local_badge)
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
+	icon.custom_minimum_size = Vector2(104.0, 104.0)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand_column.add_child(icon)
 
-	_navigation_bar = HBoxContainer.new()
-	_navigation_bar.name = "StartNavigationBar"
-	_navigation_bar.add_theme_constant_override("separation", 8)
-	content.add_child(_navigation_bar)
-	var operations_nav := _button("start.nav_operations", false)
-	operations_nav.name = "NavOperationsButton"
-	operations_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	operations_nav.pressed.connect(func():
+	var title := _label("start.title", 42, Color(0.97, 0.98, 0.94))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand_column.add_child(title)
+	var tagline := _label("start.tagline", 16, Color(0.65, 0.86, 0.81))
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand_column.add_child(tagline)
+
+	var edition := Label.new()
+	edition.text = "FIELD COMMAND  •  ANDROID / DESKTOP"
+	edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edition.add_theme_font_size_override("font_size", 13)
+	edition.add_theme_color_override("font_color", Color(0.84, 0.76, 0.57))
+	brand_column.add_child(edition)
+
+	var action_column := VBoxContainer.new()
+	action_column.custom_minimum_size = Vector2(330.0, 0.0)
+	action_column.add_theme_constant_override("separation", 11)
+	body.add_child(action_column)
+
+	var greeting := _label("start.local_profile_title", 17, Color(0.92, 0.76, 0.48))
+	action_column.add_child(greeting)
+
+	_profile_input = LineEdit.new()
+	_profile_input.name = "LocalProfileName"
+	_profile_input.text = _profile_name
+	_profile_input.placeholder_text = FrontlineLocale.text_for("start.callsign_placeholder")
+	_profile_input.max_length = MAX_PROFILE_LENGTH
+	_profile_input.clear_button_enabled = true
+	_profile_input.custom_minimum_size = Vector2(0.0, 52.0)
+	_profile_input.add_theme_font_size_override("font_size", 18)
+	_profile_input.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
+	_profile_input.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.12, 0.98), 9, Color(0.27, 0.55, 0.49, 0.82)))
+	_profile_input.text_submitted.connect(func(_value: String): _save_profile())
+	action_column.add_child(_profile_input)
+
+	var profile_note := _label("start.profile_local_note", 13, Color(0.70, 0.84, 0.78))
+	profile_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action_column.add_child(profile_note)
+
+	var save_profile := _button("start.profile_save", false)
+	save_profile.pressed.connect(func():
 		ui_sound_requested.emit()
-		skirmish_requested.emit()
+		_save_profile()
 	)
-	_navigation_bar.add_child(operations_nav)
-	var manual_nav := _button("start.nav_manual", false)
-	manual_nav.name = "NavManualButton"
-	manual_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	manual_nav.pressed.connect(func():
-		ui_sound_requested.emit()
-		training_requested.emit()
-	)
-	_navigation_bar.add_child(manual_nav)
-	var settings_nav := _button("start.nav_settings", false)
-	settings_nav.name = "NavSettingsButton"
-	settings_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	settings_nav.pressed.connect(open_settings)
-	_navigation_bar.add_child(settings_nav)
-	var legal_nav := _button("start.nav_legal", false)
-	legal_nav.name = "NavLegalButton"
-	legal_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	legal_nav.pressed.connect(open_legal)
-	_navigation_bar.add_child(legal_nav)
+	action_column.add_child(save_profile)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 1.0)
-	divider.color = Color(0.20, 0.43, 0.46, 0.62)
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(divider)
+	divider.color = Color(0.34, 0.59, 0.52, 0.60)
+	action_column.add_child(divider)
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_child(body)
+	var new_operation := _button("start.new_operation", true)
+	new_operation.name = "NewOperationButton"
+	new_operation.custom_minimum_size = Vector2(0.0, 66.0)
+	new_operation.pressed.connect(func():
+		ui_sound_requested.emit()
+		if _save_profile():
+			skirmish_requested.emit()
+	)
+	action_column.add_child(new_operation)
 
-	_profile_panel = PanelContainer.new()
-	_profile_panel.name = "LocalProfilePanel"
-	_profile_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_profile_panel.size_flags_stretch_ratio = 1.0
-	_profile_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.028, 0.064, 0.072, 0.98), 15, Color(0.23, 0.48, 0.48, 0.75)))
-	body.add_child(_profile_panel)
-	_build_profile_panel()
+	_continue_button = _button("start.continue_game", true)
+	_continue_button.name = "ContinueSavedOperationButton"
+	_continue_button.custom_minimum_size = Vector2(0.0, 60.0)
+	_continue_button.pressed.connect(func():
+		ui_sound_requested.emit()
+		if _save_profile():
+			continue_requested.emit()
+	)
+	action_column.add_child(_continue_button)
 
-	_home_panel = PanelContainer.new()
-	_home_panel.name = "MainHomePanel"
-	_home_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_home_panel.size_flags_stretch_ratio = 1.0
-	_home_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.028, 0.064, 0.072, 0.98), 15, Color(0.23, 0.48, 0.48, 0.75)))
-	body.add_child(_home_panel)
-	_build_home_panel()
+	var lower_row := HBoxContainer.new()
+	lower_row.add_theme_constant_override("separation", 8)
+	action_column.add_child(lower_row)
 
-	_hero_panel = PanelContainer.new()
-	_hero_panel.name = "CommandTheatrePanel"
-	var hero_panel := _hero_panel
-	hero_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_panel.size_flags_stretch_ratio = 1.25
-	hero_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.043, 0.052, 0.98), 15, Color(0.16, 0.38, 0.42, 0.62)))
-	body.add_child(hero_panel)
+	var manual := _button("start.training", false)
+	manual.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	manual.pressed.connect(func():
+		ui_sound_requested.emit()
+		training_requested.emit()
+	)
+	lower_row.add_child(manual)
 
-	var hero_column := VBoxContainer.new()
-	hero_column.add_theme_constant_override("separation", 8)
-	hero_panel.add_child(hero_column)
-	hero_column.add_child(_label("start.theatre_heading", 14, Color(0.87, 0.69, 0.43)))
+	var settings := _button("start.settings", false)
+	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings.pressed.connect(open_settings)
+	lower_row.add_child(settings)
 
-	var hero := TextureRect.new()
-	hero.name = "FrontlineHeroArt"
-	if ResourceLoader.exists("res://site/assets/frontline-hero.svg"):
-		hero.texture = load("res://site/assets/frontline-hero.svg") as Texture2D
-	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero.custom_minimum_size = Vector2(0.0, 245.0)
-	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_column.add_child(hero)
+	var language_row := HBoxContainer.new()
+	language_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	language_row.add_theme_constant_override("separation", 8)
+	action_column.add_child(language_row)
+	var english := _button("language.english", false)
+	english.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	english.pressed.connect(func(): FrontlineLocale.set_language("en"))
+	language_row.add_child(english)
+	var arabic := _button("language.arabic", false)
+	arabic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arabic.pressed.connect(func(): FrontlineLocale.set_language("ar"))
+	language_row.add_child(arabic)
 
-	hero_column.add_child(_label("start.theatre_caption", 13, Color(0.69, 0.82, 0.80)))
-	hero_column.add_child(_label("start.build_label", 11, Color(0.43, 0.60, 0.61)))
+	_feedback = Label.new()
+	_feedback.name = "ProfileFeedback"
+	_feedback.text = FrontlineLocale.text_for("start.profile_saved")
+	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feedback.add_theme_font_size_override("font_size", 12)
+	_feedback.add_theme_color_override("font_color", Color(0.60, 0.80, 0.72))
+	action_column.add_child(_feedback)
 
-	_build_modal()
+	var exit_button := _button("start.exit", false)
+	exit_button.pressed.connect(func(): get_tree().quit())
+	action_column.add_child(exit_button)
+
 	_settings_screen = load("res://scripts/frontline_settings_screen.gd").new() as Control
 	_settings_screen.name = "FrontlineSettingsScreen"
 	add_child(_settings_screen)
 	_settings_screen.connect("sound_requested", func(): ui_sound_requested.emit())
-	_settings_screen.connect("legal_requested", open_legal)
-	_profile_panel.visible = not _has_saved_profile
-	_home_panel.visible = _has_saved_profile
-	_navigation_bar.visible = _has_saved_profile
-	if _has_saved_profile:
-		_home_greeting.text = FrontlineLocale.text_for("start.welcome") % _profile_name
 
-
-func _build_profile_panel() -> void:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	_profile_panel.add_child(column)
-
-	column.add_child(_label("start.local_profile_title", 15, Color(0.87, 0.69, 0.43)))
-	column.add_child(_label("start.local_profile_body", 14, Color(0.80, 0.88, 0.85)))
-
-	var name_label := _label("start.callsign", 13, Color(0.53, 0.80, 0.79))
-	column.add_child(name_label)
-	_profile_input = LineEdit.new()
-	_profile_input.name = "LocalProfileName"
-	_profile_input.text = _profile_name
-	_profile_input.set_meta("frontline_placeholder_translation_key", "start.callsign_placeholder")
-	_profile_input.placeholder_text = FrontlineLocale.text_for("start.callsign_placeholder")
-	_profile_input.custom_minimum_size = Vector2(0.0, 54.0)
-	_profile_input.max_length = MAX_PROFILE_LENGTH
-	_profile_input.clear_button_enabled = true
-	_profile_input.focus_mode = Control.FOCUS_ALL
-	_profile_input.add_theme_font_size_override("font_size", 18)
-	_profile_input.add_theme_color_override("font_color", Color(0.94, 0.97, 0.92))
-	_profile_input.add_theme_stylebox_override("normal", _panel_style(Color(0.016, 0.043, 0.052, 1.0), 9, Color(0.21, 0.51, 0.54, 0.75)))
-	_profile_input.text_submitted.connect(func(_value: String): _continue_profile())
-	column.add_child(_profile_input)
-
-	_profile_error = _label("start.local_only_note", 12, Color(0.68, 0.78, 0.75))
-	_profile_error.name = "ProfileFeedback"
-	_profile_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_profile_error)
-
-	var continue_button := _button("start.continue", true)
-	continue_button.name = "ContinueLocalProfileButton"
-	continue_button.pressed.connect(_continue_profile)
-	column.add_child(continue_button)
-
-	var legal_hint := _label("start.profile_legal_hint", 11, Color(0.48, 0.65, 0.66))
-	legal_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(legal_hint)
-
-	_consent_check = CheckBox.new()
-	_consent_check.name = "PolicyConsentCheckbox"
-	_consent_check.set_meta("frontline_translation_key", "start.consent")
-	_consent_check.text = FrontlineLocale.text_for("start.consent")
-	_consent_check.custom_minimum_size = Vector2(0.0, 48.0)
-	_consent_check.focus_mode = Control.FOCUS_ALL
-	_consent_check.add_theme_font_size_override("font_size", 12)
-	_consent_check.add_theme_color_override("font_color", Color(0.86, 0.92, 0.88))
-	column.add_child(_consent_check)
-
-	var legal_button := _button("start.privacy_terms", false)
-	legal_button.pressed.connect(open_legal)
-	column.add_child(legal_button)
-
-
-func _build_home_panel() -> void:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	_home_panel.add_child(column)
-
-	column.add_child(_label("start.command_access", 14, Color(0.86, 0.68, 0.41)))
-	_home_greeting = Label.new()
-	_home_greeting.name = "PilotGreeting"
-	_home_greeting.add_theme_font_size_override("font_size", 24)
-	_home_greeting.add_theme_color_override("font_color", Color(0.94, 0.97, 0.92))
-	column.add_child(_home_greeting)
-	column.add_child(_label("start.home_hint", 13, Color(0.70, 0.84, 0.81)))
-
-	var play := _button("start.new_skirmish", true)
-	play.name = "NewSkirmishButton"
-	play.pressed.connect(func():
-		ui_sound_requested.emit()
-		skirmish_requested.emit()
-	)
-	column.add_child(play)
-
-	var training := _button("start.training", false)
-	training.name = "TrainingButton"
-	training.pressed.connect(func():
-		ui_sound_requested.emit()
-		training_requested.emit()
-	)
-	column.add_child(training)
-
-	var settings := _button("start.settings", false)
-	settings.name = "SettingsButton"
-	settings.pressed.connect(func():
-		ui_sound_requested.emit()
-		open_settings()
-	)
-	column.add_child(settings)
-
-	var legal := _button("start.privacy_terms", false)
-	legal.name = "PrivacyTermsButton"
-	legal.pressed.connect(func():
-		ui_sound_requested.emit()
-		open_legal()
-	)
-	column.add_child(legal)
-
-	var utility := HBoxContainer.new()
-	utility.add_theme_constant_override("separation", 7)
-	column.add_child(utility)
-
-	var switch := _button("start.switch_pilot", false)
-	switch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	switch.pressed.connect(func():
-		ui_sound_requested.emit()
-		_home_panel.visible = false
-		_profile_panel.visible = true
-		_profile_input.grab_focus()
-	)
-	utility.add_child(switch)
-
-	var exit_button := _button("start.exit", false)
-	exit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	exit_button.pressed.connect(func():
-		ui_sound_requested.emit()
-		get_tree().quit()
-	)
-	utility.add_child(exit_button)
-
-
-func _continue_profile() -> void:
-	var value := _profile_input.text.strip_edges()
-	if not is_instance_valid(_consent_check) or not _consent_check.button_pressed:
-		_profile_error.text = FrontlineLocale.text_for("start.consent_required")
-		_profile_error.add_theme_color_override("font_color", Color(0.96, 0.60, 0.43))
-		return
-	if value.length() < 2:
-		_profile_error.text = FrontlineLocale.text_for("start.profile_invalid")
-		_profile_error.add_theme_color_override("font_color", Color(0.96, 0.60, 0.43))
-		_profile_input.grab_focus()
-		return
-	_profile_name = value.left(MAX_PROFILE_LENGTH)
-	_has_saved_profile = true
-	_save_profile(_profile_name)
-	profile_confirmed.emit(_profile_name)
-	ui_sound_requested.emit()
-	_profile_error.text = FrontlineLocale.text_for("start.profile_saved")
-	_profile_error.add_theme_color_override("font_color", Color(0.50, 0.86, 0.69))
-	_home_greeting.text = FrontlineLocale.text_for("start.welcome") % _profile_name
-	_profile_panel.visible = false
-	_home_panel.visible = true
-	_navigation_bar.visible = true
-	var button := find_child("NewSkirmishButton", true, false) as Button
-	if is_instance_valid(button):
-		button.grab_focus()
-
-
-func _build_modal() -> void:
-	_modal_overlay = Control.new()
-	_modal_overlay.name = "StartScreenModal"
-	_modal_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_modal_overlay.visible = false
-	_modal_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_modal_overlay)
-
-	var shade := ColorRect.new()
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.002, 0.008, 0.014, 0.82)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_modal_overlay.add_child(shade)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_overlay.add_child(center)
-
-	_modal_panel = PanelContainer.new()
-	_modal_panel.name = "StartModalPanel"
-	_modal_panel.custom_minimum_size = Vector2(0.0, 0.0)
-	_modal_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.015, 0.038, 0.048, 0.995), 18, Color(0.29, 0.58, 0.56, 0.86)))
-	center.add_child(_modal_panel)
-
-	var margins := MarginContainer.new()
-	for side in ["left", "right"]:
-		margins.add_theme_constant_override("margin_" + side, 22)
-	for side in ["top", "bottom"]:
-		margins.add_theme_constant_override("margin_" + side, 18)
-	_modal_panel.add_child(margins)
-
-	_modal_content = VBoxContainer.new()
-	_modal_content.add_theme_constant_override("separation", 11)
-	margins.add_child(_modal_content)
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.30)
 
 
 func open_settings() -> void:
-	if is_instance_valid(_modal_overlay):
-		_modal_overlay.visible = false
+	ui_sound_requested.emit()
 	if is_instance_valid(_settings_screen):
 		_settings_screen.call("open_screen")
 
 
-func _add_volume_slider(key: String, current_value: float, setter: Callable) -> void:
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	_modal_content.add_child(row)
-	var title := _label(key, 13, Color(0.76, 0.86, 0.83))
-	row.add_child(title)
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.01
-	slider.value = current_value
-	slider.custom_minimum_size = Vector2(0.0, 32.0)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.value_changed.connect(func(value: float): setter.call(value))
-	row.add_child(slider)
-
-
 func open_legal() -> void:
-	if is_instance_valid(_settings_screen):
-		_settings_screen.visible = false
-	_show_modal("start.privacy_terms")
-	var tabs := TabContainer.new()
-	tabs.name = "LegalTabs"
-	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_modal_content.add_child(tabs)
-
-	var privacy_scroll := ScrollContainer.new()
-	privacy_scroll.name = "PrivacyTab"
-	privacy_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(privacy_scroll)
-	tabs.set_tab_title(0, FrontlineLocale.text_for("start.privacy_tab"))
-	var privacy_text := _label("start.privacy_body_v2", 14, Color(0.83, 0.90, 0.87))
-	privacy_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	privacy_text.custom_minimum_size = Vector2(0.0, 480.0)
-	privacy_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	privacy_scroll.add_child(privacy_text)
-
-	var terms_scroll := ScrollContainer.new()
-	terms_scroll.name = "TermsTab"
-	terms_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(terms_scroll)
-	tabs.set_tab_title(1, FrontlineLocale.text_for("start.terms_tab"))
-	var terms_text := _label("start.terms_body_v2", 14, Color(0.83, 0.90, 0.87))
-	terms_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	terms_text.custom_minimum_size = Vector2(0.0, 480.0)
-	terms_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	terms_scroll.add_child(terms_text)
-
-	_add_modal_close()
-
-
-func _show_modal(title_key: String) -> void:
-	for child in _modal_content.get_children():
-		child.queue_free()
-	var heading_row := HBoxContainer.new()
-	_modal_content.add_child(heading_row)
-	var heading := _label(title_key, 21, Color(0.94, 0.97, 0.91))
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading_row.add_child(heading)
-	_modal_overlay.visible = true
-	_resize_layout()
-
-
-func _add_modal_close() -> void:
-	var close := _button("start.close", true)
-	close.pressed.connect(func():
-		ui_sound_requested.emit()
-		close_modal()
-	)
-	_modal_content.add_child(close)
-	close.call_deferred("grab_focus")
+	_feedback.text = FrontlineLocale.text_for("start.profile_local_note")
+	_feedback.modulate = Color(0.76, 0.86, 0.81)
 
 
 func close_modal() -> void:
-	_modal_overlay.visible = false
-	if is_instance_valid(_settings_screen):
+	if is_instance_valid(_settings_screen) and _settings_screen.visible:
 		_settings_screen.call("close_screen")
 
 
 func _apply_language(_language: String = "") -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
 	_apply_localized_controls(self)
-	if is_instance_valid(_home_greeting) and not _profile_name.is_empty():
-		_home_greeting.text = FrontlineLocale.text_for("start.welcome") % _profile_name
-	var legal_tabs := find_child("LegalTabs", true, false) as TabContainer
-	if is_instance_valid(legal_tabs) and legal_tabs.get_tab_count() >= 2:
-		legal_tabs.set_tab_title(0, FrontlineLocale.text_for("start.privacy_tab"))
-		legal_tabs.set_tab_title(1, FrontlineLocale.text_for("start.terms_tab"))
-	if is_instance_valid(_navigation_bar):
-		_navigation_bar.visible = _has_saved_profile and get_viewport_rect().size.x >= 780.0
+	_refresh_continue_availability()
 
 
 func _apply_localized_controls(parent: Node) -> void:
 	for child in parent.get_children():
-		if (child is Label or child is Button or child is CheckButton) and child.has_meta("frontline_translation_key"):
+		if (child is Label or child is Button) and child.has_meta("frontline_translation_key"):
 			child.text = FrontlineLocale.text_for(String(child.get_meta("frontline_translation_key")))
-		if child is LineEdit and child.has_meta("frontline_placeholder_translation_key"):
-			child.placeholder_text = FrontlineLocale.text_for(String(child.get_meta("frontline_placeholder_translation_key")))
 		_apply_localized_controls(child)
+
+
+func _resize_layout() -> void:
+	var viewport := get_viewport_rect().size
+	if is_instance_valid(_panel):
+		var panel_width := minf(1120.0, maxf(320.0, viewport.x - 26.0))
+		var panel_height := minf(620.0, maxf(260.0, viewport.y - 28.0))
+		_panel.offset_left = -panel_width * 0.5
+		_panel.offset_right = panel_width * 0.5
+		_panel.offset_top = -panel_height * 0.5
+		_panel.offset_bottom = panel_height * 0.5
+		_panel.custom_minimum_size = Vector2(panel_width, panel_height)
+	var body := find_child("HomeBody", true, false) as BoxContainer
+	if is_instance_valid(body):
+		body.vertical = viewport.x < 700.0
+		body.add_theme_constant_override("separation", 12 if viewport.x < 700.0 else 24)
+	if is_instance_valid(_settings_screen) and _settings_screen.visible:
+		_settings_screen.call("resize_to_viewport")
 
 
 func _label(key: String, size: int, tint: Color) -> Label:
@@ -552,12 +331,11 @@ func _button(key: String, primary: bool) -> Button:
 	button.text = FrontlineLocale.text_for(key)
 	button.custom_minimum_size = Vector2(0.0, 50.0)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 15 if primary else 13)
-	button.add_theme_color_override("font_color", Color(0.94, 0.97, 0.92))
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.08, 0.31, 0.32, 0.98) if primary else Color(0.045, 0.12, 0.14, 0.98), 9, Color(0.27, 0.56, 0.57, 0.66)))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.43, 0.43, 1.0) if primary else Color(0.08, 0.20, 0.22, 1.0), 9, Color(0.42, 0.75, 0.72, 0.9)))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.05, 0.24, 0.26, 1.0), 9, Color(0.35, 0.65, 0.62, 0.9)))
-	button.add_theme_stylebox_override("focus", _panel_style(Color(0.075, 0.19, 0.20, 1.0), 9, Color(0.90, 0.76, 0.47, 0.95)))
+	button.add_theme_font_size_override("font_size", 16 if primary else 14)
+	button.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.35, 0.32, 0.98) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.56, 0.76)))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.44, 0.39, 1.0) if primary else Color(0.10, 0.26, 0.24, 1.0), 10, Color(0.58, 0.83, 0.72, 0.92)))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.07, 0.28, 0.27, 1.0), 10, Color(0.40, 0.72, 0.65, 0.9)))
 	return button
 
 
@@ -565,42 +343,10 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
-	style.border_width_left = 1
-	style.border_width_right = 1
-	style.border_width_top = 1
-	style.border_width_bottom = 1
-	style.corner_radius_top_left = radius
-	style.corner_radius_top_right = radius
-	style.corner_radius_bottom_left = radius
-	style.corner_radius_bottom_right = radius
-	style.content_margin_left = 16.0
-	style.content_margin_right = 16.0
-	style.content_margin_top = 12.0
-	style.content_margin_bottom = 12.0
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 15.0
+	style.content_margin_right = 15.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
 	return style
-
-
-func _resize_layout() -> void:
-	var viewport_size := get_viewport_rect().size
-	if is_instance_valid(_main_panel):
-		var panel_width := maxf(320.0, minf(1160.0, viewport_size.x - 26.0))
-		var panel_height := maxf(280.0, minf(660.0, viewport_size.y - 24.0))
-		_main_panel.offset_left = -panel_width * 0.5
-		_main_panel.offset_right = panel_width * 0.5
-		_main_panel.offset_top = -panel_height * 0.5
-		_main_panel.offset_bottom = panel_height * 0.5
-		_main_panel.custom_minimum_size = Vector2(panel_width, panel_height)
-	if is_instance_valid(_modal_panel):
-		var modal_width := maxf(290.0, minf(820.0, viewport_size.x - 36.0))
-		var modal_height := maxf(250.0, minf(590.0, viewport_size.y - 32.0))
-		_modal_panel.custom_minimum_size = Vector2(modal_width, modal_height)
-	if is_instance_valid(_hero_panel):
-		_hero_panel.visible = viewport_size.x >= 900.0
-	if is_instance_valid(_navigation_bar):
-		_navigation_bar.visible = _has_saved_profile and viewport_size.x >= 780.0
-	if is_instance_valid(_settings_screen) and _settings_screen.visible:
-		_settings_screen.call("resize_to_viewport")
-	if is_instance_valid(_profile_panel):
-		_profile_panel.size_flags_stretch_ratio = 1.0 if viewport_size.x < 900.0 else 1.0
-	if is_instance_valid(_home_panel):
-		_home_panel.size_flags_stretch_ratio = 1.0 if viewport_size.x < 900.0 else 1.0

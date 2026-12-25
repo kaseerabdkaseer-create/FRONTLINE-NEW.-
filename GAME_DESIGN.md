@@ -156,3 +156,14 @@ This is still a bounded skirmish director rather than a campaign-level planner. 
 ## Deployment and touch HUD pass
 
 The main deployment menu uses a briefing-led layout with operation selection, a clear primary objective, a compact field-stat row and concise command guidance. English/Arabic labels update immediately; language and sound settings are stored locally. The five grid-based command pages use vertical scrolling so all production and order actions remain reachable on short landscape devices. Touch buttons retain a 42-pixel minimum height and menu actions expose keyboard/gamepad focus.
+
+
+## 1.11.0 — Cinematic onboarding, command briefing and expanded theatre
+
+- Replaced the crowded first screen with an animated branded splash, a focused local commander profile, a clear New Operation action and a Continue option that appears only when a local save exists.
+- Rebuilt deployment as three focused stages: theatre/region, fictional faction-command division, then operation briefing and opponent difficulty. The field guide now explains the first economic and exploration steps.
+- Added local autosave every 45 seconds during active matches and Continue support for saves through schema 9, including migration of the former 16×16 exploration map.
+- Expanded the playable ground and navigation field to 600×600 world units (552×552 playable area), extended camera zoom, brightened the ground palette and sky fill, and added 20 batched distant forest belts.
+- Added two remote, fog-hidden resource caches per theatre. Discovered deposits appear on the minimap; an adaptive operations panel recommends the next economic or exploration step.
+- Batched the 24×24 fog-of-war overlay into one MultiMesh, enlarged HUD typography and improved minimap contrast for mobile readability.
+- The Frontier Survey opening now starts with 260 Alloy and 130 Energy, two Surveyors and one Engineer, and no free combat force or completed generator/extractor. The player must explore and build the economy before scaling up.

@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Original gameplay layouts. Coordinates stay inside the 140 x 140 playable field.
-# Every theatre has three Relay objectives and three finite resource deposits.
+# Original gameplay layouts. The playable theatre spans 552 x 552 world units with remote resource outposts.
+# Every theatre has three Relay objectives and five finite resource deposits, including two remote caches.
 func get_map(map_id: String) -> Dictionary:
 	var player_start := Vector3(-24.0, 0.0, 0.0)
 	var rival_start := Vector3(24.0, 0.0, 0.0)
@@ -68,6 +68,17 @@ func get_map(map_id: String) -> Dictionary:
 				Vector3(26.0, 0.0, 28.0),
 				Vector3(0.0, 0.0, -44.0)
 			]
+	var remote_pair: Array[Vector3] = [Vector3(-178.0, 0.0, 166.0), Vector3(180.0, 0.0, -164.0)]
+	match map_id:
+		"frostline":
+			remote_pair = [Vector3(-188.0, 0.0, 174.0), Vector3(186.0, 0.0, -172.0)]
+		"redstone":
+			remote_pair = [Vector3(-202.0, 0.0, -145.0), Vector3(202.0, 0.0, 142.0)]
+		"greenbelt":
+			remote_pair = [Vector3(-190.0, 0.0, 24.0), Vector3(190.0, 0.0, -24.0)]
+		"harbor_district":
+			remote_pair = [Vector3(-12.0, 0.0, 205.0), Vector3(12.0, 0.0, -205.0)]
+	deposits.append_array(remote_pair)
 	return {
 		"sites": sites,
 		"deposits": deposits,

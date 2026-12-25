@@ -4,6 +4,7 @@ signal finished
 
 var _is_finishing := false
 var _timer: Timer
+var _skip_button: Button
 
 
 func _ready() -> void:
@@ -14,7 +15,7 @@ func _ready() -> void:
 	_timer = Timer.new()
 	_timer.name = "SplashDuration"
 	_timer.one_shot = true
-	_timer.wait_time = 2.8
+	_timer.wait_time = 3.6
 	_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_timer)
 	_timer.timeout.connect(finish)
@@ -22,123 +23,136 @@ func _ready() -> void:
 
 
 func _build_splash() -> void:
-	var background := ColorRect.new()
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color(0.006, 0.014, 0.021, 0.52)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.025, 0.075, 0.085, 0.58)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 
-	for index in range(12):
-		var line := ColorRect.new()
-		line.color = Color(0.22, 0.43, 0.47, 0.075)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.anchor_left = float(index + 1) / 13.0
-		line.anchor_right = line.anchor_left
-		line.anchor_top = 0.0
-		line.anchor_bottom = 1.0
-		line.offset_left = 0.0
-		line.offset_right = 1.0
-		add_child(line)
+	var glow := ColorRect.new()
+	glow.set_anchors_preset(Control.PRESET_CENTER)
+	glow.offset_left = -370.0
+	glow.offset_right = 370.0
+	glow.offset_top = -220.0
+	glow.offset_bottom = 220.0
+	glow.color = Color(0.08, 0.28, 0.29, 0.18)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(glow)
 
-	var top_rule := ColorRect.new()
-	top_rule.color = Color(0.70, 0.53, 0.30, 0.85)
-	top_rule.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_rule.offset_left = 26.0
-	top_rule.offset_right = -26.0
-	top_rule.offset_top = 20.0
-	top_rule.offset_bottom = 22.0
-	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_rule)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
+	var frame := PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.offset_left = -330.0
+	frame.offset_right = 330.0
+	frame.offset_top = -190.0
+	frame.offset_bottom = 190.0
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = Color(0.035, 0.095, 0.105, 0.78)
+	frame_style.border_color = Color(0.42, 0.72, 0.67, 0.56)
+	frame_style.set_border_width_all(1)
+	frame_style.set_corner_radius_all(20)
+	frame_style.content_margin_left = 30.0
+	frame_style.content_margin_right = 30.0
+	frame_style.content_margin_top = 25.0
+	frame_style.content_margin_bottom = 24.0
+	frame.add_theme_stylebox_override("panel", frame_style)
+	add_child(frame)
 
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 13)
-	column.custom_minimum_size = Vector2(400.0, 0.0)
-	center.add_child(column)
+	column.add_theme_constant_override("separation", 12)
+	frame.add_child(column)
 
 	var emblem := TextureRect.new()
+	emblem.name = "FrontlineSplashEmblem"
 	emblem.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
-	emblem.custom_minimum_size = Vector2(112.0, 112.0)
-	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.custom_minimum_size = Vector2(118.0, 118.0)
+	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(emblem)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "FIELD COMMAND  /  EST. 2049"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_font_size_override("font_size", 14)
+	eyebrow.add_theme_color_override("font_color", Color(0.78, 0.68, 0.47))
+	column.add_child(eyebrow)
 
 	var title := Label.new()
 	title.text = "FRONTLINE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
-	title.add_theme_color_override("font_color", Color(0.93, 0.96, 0.91))
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color(0.96, 0.98, 0.93))
+	title.add_theme_color_override("font_shadow_color", Color(0.02, 0.09, 0.10, 0.8))
+	title.add_theme_constant_override("shadow_offset_x", 1)
+	title.add_theme_constant_override("shadow_offset_y", 3)
 	column.add_child(title)
-
-	var line := ColorRect.new()
-	line.custom_minimum_size = Vector2(170.0, 2.0)
-	line.color = Color(0.80, 0.60, 0.31, 0.86)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(line)
 
 	var subtitle := Label.new()
 	subtitle.text = FrontlineLocale.text_for("boot.subtitle")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.add_theme_color_override("font_color", Color(0.50, 0.75, 0.77))
+	subtitle.add_theme_font_size_override("font_size", 16)
+	subtitle.add_theme_color_override("font_color", Color(0.61, 0.85, 0.81))
 	column.add_child(subtitle)
 
-	var status := Label.new()
-	status.text = FrontlineLocale.text_for("boot.local_build")
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 11)
-	status.add_theme_color_override("font_color", Color(0.42, 0.56, 0.60))
-	column.add_child(status)
+	var progress := ProgressBar.new()
+	progress.name = "SplashProgress"
+	progress.custom_minimum_size = Vector2(260.0, 7.0)
+	progress.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	progress.min_value = 0.0
+	progress.max_value = 1.0
+	progress.value = 0.0
+	progress.show_percentage = false
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.10, 0.19, 0.19, 0.9)
+	track.set_corner_radius_all(4)
+	progress.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.48, 0.78, 0.66, 0.98)
+	fill.set_corner_radius_all(4)
+	progress.add_theme_stylebox_override("fill", fill)
+	column.add_child(progress)
 
-	var signal_rule := ColorRect.new()
-	signal_rule.custom_minimum_size = Vector2(240.0, 2.0)
-	signal_rule.color = Color(0.22, 0.63, 0.62, 0.86)
-	signal_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	signal_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(signal_rule)
-	var signal_tween := create_tween().set_loops()
-	signal_tween.tween_property(signal_rule, "modulate:a", 0.38, 0.75)
-	signal_tween.tween_property(signal_rule, "modulate:a", 1.0, 0.75)
+	var build := Label.new()
+	build.text = "GODOT 4.8  •  ANDROID / DESKTOP"
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	build.add_theme_font_size_override("font_size", 12)
+	build.add_theme_color_override("font_color", Color(0.68, 0.79, 0.76))
+	column.add_child(build)
 
-	var skip := Button.new()
-	skip.text = FrontlineLocale.text_for("boot.tap_continue")
-	skip.focus_mode = Control.FOCUS_ALL
-	skip.custom_minimum_size = Vector2(180.0, 42.0)
-	skip.add_theme_font_size_override("font_size", 12)
-	skip.add_theme_color_override("font_color", Color(0.78, 0.88, 0.85))
-	skip.add_theme_stylebox_override("normal", _flat_style(Color(0.03, 0.08, 0.09, 0.74), 8))
-	skip.add_theme_stylebox_override("hover", _flat_style(Color(0.07, 0.16, 0.17, 0.96), 8))
-	skip.pressed.connect(finish)
-	column.add_child(skip)
+	_skip_button = Button.new()
+	_skip_button.name = "SkipSplashButton"
+	_skip_button.text = FrontlineLocale.text_for("boot.tap_continue")
+	_skip_button.custom_minimum_size = Vector2(190.0, 46.0)
+	_skip_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_skip_button.add_theme_font_size_override("font_size", 15)
+	_skip_button.add_theme_color_override("font_color", Color(0.95, 0.98, 0.93))
+	_skip_button.add_theme_stylebox_override("normal", _button_style(Color(0.09, 0.24, 0.23, 0.95), Color(0.40, 0.70, 0.63, 0.75)))
+	_skip_button.add_theme_stylebox_override("hover", _button_style(Color(0.13, 0.36, 0.33, 1.0), Color(0.65, 0.88, 0.77, 0.98)))
+	_skip_button.pressed.connect(finish)
+	column.add_child(_skip_button)
 
-	var enter_tween := create_tween()
-	enter_tween.set_parallel(true)
-	enter_tween.tween_property(emblem, "scale", Vector2.ONE, 0.65).from(Vector2(0.88, 0.88))
-	enter_tween.tween_property(column, "modulate:a", 1.0, 0.55).from(0.0)
+	var progress_tween := create_tween()
+	progress_tween.tween_property(progress, "value", 1.0, 3.35)
+	var pulse := create_tween().set_loops()
+	pulse.tween_property(emblem, "modulate", Color(1.0, 1.12, 1.04, 1.0), 0.85)
+	pulse.tween_property(emblem, "modulate", Color.WHITE, 0.85)
+
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.55)
 
 
-func _flat_style(fill: Color, radius: int) -> StyleBoxFlat:
+func _button_style(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
-	style.corner_radius_top_left = radius
-	style.corner_radius_top_right = radius
-	style.corner_radius_bottom_left = radius
-	style.corner_radius_bottom_right = radius
-	style.border_color = Color(0.30, 0.60, 0.59, 0.34)
-	style.border_width_left = 1
-	style.border_width_right = 1
-	style.border_width_top = 1
-	style.border_width_bottom = 1
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 18.0
+	style.content_margin_right = 18.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
 	return style
 
 
@@ -148,6 +162,8 @@ func finish() -> void:
 	_is_finishing = true
 	if is_instance_valid(_timer):
 		_timer.stop()
+	if is_instance_valid(_skip_button):
+		_skip_button.disabled = true
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.34)
 	tween.finished.connect(_complete_finish)

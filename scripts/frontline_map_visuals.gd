@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 92.0
+const MAP_LIMIT := 276.0
 
 func generate(map_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -54,6 +54,112 @@ func generate(map_id: String) -> void:
 	if map_id != "greenbelt" and map_id != "harbor_district":
 		_build_forests(map_id, rng)
 	_build_asset_dressing(map_id, rng)
+	_build_distant_forests(map_id, rng)
+
+
+func _build_distant_forests(map_id: String, rng: RandomNumberGenerator) -> void:
+	# Several independently culled forest belts make the expanded theatre feel inhabited.
+	var trunk_material := _material(Color(0.18, 0.13, 0.095), 0.0, 1.0)
+	var leaf_a := _material(Color(0.08, 0.23, 0.14), 0.0, 0.98)
+	var leaf_b := _material(Color(0.16, 0.34, 0.19), 0.0, 0.96)
+	var leaf_c := _material(Color(0.28, 0.43, 0.24), 0.0, 0.94)
+	if map_id == "frostline":
+		trunk_material = _material(Color(0.16, 0.19, 0.21), 0.0, 1.0)
+		leaf_a = _material(Color(0.07, 0.20, 0.27), 0.0, 0.98)
+		leaf_b = _material(Color(0.12, 0.31, 0.38), 0.0, 0.96)
+		leaf_c = _material(Color(0.42, 0.59, 0.64), 0.0, 0.94)
+	elif map_id == "redstone":
+		trunk_material = _material(Color(0.29, 0.17, 0.11), 0.0, 1.0)
+		leaf_a = _material(Color(0.30, 0.21, 0.12), 0.0, 1.0)
+		leaf_b = _material(Color(0.43, 0.29, 0.14), 0.0, 1.0)
+		leaf_c = _material(Color(0.57, 0.39, 0.20), 0.0, 1.0)
+	elif map_id == "greenbelt":
+		leaf_a = _material(Color(0.055, 0.19, 0.10), 0.0, 0.98)
+		leaf_b = _material(Color(0.11, 0.29, 0.15), 0.0, 0.96)
+		leaf_c = _material(Color(0.20, 0.39, 0.20), 0.0, 0.94)
+	elif map_id == "harbor_district":
+		leaf_a = _material(Color(0.08, 0.21, 0.19), 0.0, 0.98)
+		leaf_b = _material(Color(0.13, 0.31, 0.26), 0.0, 0.96)
+		leaf_c = _material(Color(0.24, 0.41, 0.31), 0.0, 0.94)
+
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.28
+	trunk_mesh.height = 3.2
+	trunk_mesh.radial_segments = 8
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.0
+	crown_mesh.height = 1.9
+	crown_mesh.radial_segments = 10
+	crown_mesh.rings = 6
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.3
+	shrub_mesh.radial_segments = 8
+	shrub_mesh.rings = 5
+
+	var centres := [
+		Vector2(-224.0, -218.0), Vector2(-224.0, 0.0), Vector2(-224.0, 218.0),
+		Vector2(224.0, -218.0), Vector2(224.0, 0.0), Vector2(224.0, 218.0),
+		Vector2(-150.0, -226.0), Vector2(0.0, -226.0), Vector2(150.0, -226.0),
+		Vector2(-150.0, 226.0), Vector2(0.0, 226.0), Vector2(150.0, 226.0),
+		Vector2(-112.0, -150.0), Vector2(-112.0, 150.0), Vector2(112.0, -150.0), Vector2(112.0, 150.0),
+		Vector2(-184.0, -75.0), Vector2(-184.0, 75.0), Vector2(184.0, -75.0), Vector2(184.0, 75.0)
+	]
+	for grove_index in range(centres.size()):
+		var centre: Vector2 = centres[grove_index]
+		var trunks: Array[Transform3D] = []
+		var dark_canopies: Array[Transform3D] = []
+		var mid_canopies: Array[Transform3D] = []
+		var high_canopies: Array[Transform3D] = []
+		var shrubs: Array[Transform3D] = []
+		var count := rng.randi_range(10, 15)
+		for tree_index in range(count):
+			var at := Vector3(centre.x + rng.randf_range(-15.0, 15.0), 0.0, centre.y + rng.randf_range(-15.0, 15.0))
+			var tree_scale := rng.randf_range(0.90, 1.65)
+			var yaw := rng.randf_range(-PI, PI)
+			var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3(tree_scale, tree_scale, tree_scale))
+			trunks.append(Transform3D(trunk_basis, Vector3(at.x - centre.x, 1.60 * tree_scale, at.z - centre.y)))
+			for crown_index in range(3):
+				var crown_scale := Vector3(1.34, 1.05, 1.26) * tree_scale
+				var crown_at := Vector3(at.x - centre.x + rng.randf_range(-0.45, 0.45), (2.35 + float(crown_index) * 0.62) * tree_scale, at.z - centre.y + rng.randf_range(-0.42, 0.42))
+				var crown_transform := Transform3D(Basis(Vector3.UP, yaw + float(crown_index) * 0.24).scaled(crown_scale), crown_at)
+				match crown_index:
+					0:
+						dark_canopies.append(crown_transform)
+					1:
+						mid_canopies.append(crown_transform)
+					_:
+						high_canopies.append(crown_transform)
+			if tree_index % 2 == 0:
+				var shrub_scale := Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.35, 0.62), rng.randf_range(0.75, 1.3))
+				shrubs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(shrub_scale), Vector3(at.x - centre.x + rng.randf_range(-3.5, 3.5), 0.42, at.z - centre.y + rng.randf_range(-3.5, 3.5))))
+		var sector := Node3D.new()
+		sector.name = "DistantGrove_%02d" % grove_index
+		sector.position = Vector3(centre.x, 0.0, centre.y)
+		add_child(sector)
+		_add_sector_multimesh(sector, "TreeTrunks", trunk_mesh, trunk_material, trunks)
+		_add_sector_multimesh(sector, "TreeCanopy_Dark", crown_mesh, leaf_a, dark_canopies)
+		_add_sector_multimesh(sector, "TreeCanopy_Mid", crown_mesh, leaf_b, mid_canopies)
+		_add_sector_multimesh(sector, "TreeCanopy_High", crown_mesh, leaf_c, high_canopies)
+		_add_sector_multimesh(sector, "Understory", shrub_mesh, leaf_a, shrubs)
+
+
+func _add_sector_multimesh(parent: Node3D, name_value: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = name_value
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 
 var _asset_scene_cache: Dictionary = {}

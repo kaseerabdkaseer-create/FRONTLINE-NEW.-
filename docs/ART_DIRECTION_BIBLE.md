@@ -89,3 +89,12 @@ Two substations and two storage yards extend the industrial skyline on the map s
 - Every gameplay facility gets its own architecture detail kit: foundations, access frames, roof panels, cooling fins, vents, service pipes and signal elements.
 - Repeating wheel hubs and fasteners use MultiMesh batches; shared mesh resources are cached. Keep the pass art-only and verify mobile frame pacing before increasing instance density.
 - This milestone uses project-authored procedural geometry. It does not claim bespoke sculpted or scanned AAA assets.
+
+
+## 1.11.0 — larger theatre and player legibility
+
+- The playable theatre now spans 552×552 world units, with the ground plane extended to 600×600 and camera, minimap, fog and grid navigation using the same bounds.
+- Twenty distant forest belts use cullable sector nodes with MultiMesh batches for trunks, layered canopy and understory. Keep objective lanes readable and profile Android memory/frame pacing before adding more density.
+- The minimap uses a brighter ground field, shows discovered remote resource caches, and retains unexplored sectors under the same 24×24 fog grid as the battlefield.
+- The deployment journey is split into one decision per screen stage; typography and actionable guidance are sized for landscape phones.
+- The Frontier Survey opening uses a lean reserve rather than a pre-funded army, and asks the player to explore, establish extraction and power, and then expand storage and Relay income.
