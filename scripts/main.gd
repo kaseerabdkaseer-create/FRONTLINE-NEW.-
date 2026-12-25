@@ -303,9 +303,9 @@ func _build_world() -> void:
 	camera.size = 47.0
 	camera_zoom_target = 47.0
 	camera.position = Vector3(0.0, 38.0, 32.0)
+	world_root.add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.current = true
-	world_root.add_child(camera)
 
 	rally_marker = Node3D.new()
 	rally_marker.name = "PlayerRallyMarker"
