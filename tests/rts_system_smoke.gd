@@ -52,7 +52,8 @@ func _run_tests() -> void:
 	_expect(deployment_menu.find_child("MissionObjective", true, false) is Label, "The selected operation must expose its primary objective.")
 	_expect(deployment_menu.find_child("ManualPanel", true, false) is PanelContainer, "The field manual must be present in the deployment flow.")
 	var nav_test = load("res://scripts/frontline_navigation.gd").new()
-	nav_test.call("rebuild", [{"center": Vector2.ZERO, "half": Vector2(3.0, 3.0)}])
+	var nav_blockers: Array[Dictionary] = [{"center": Vector2.ZERO, "half": Vector2(3.0, 3.0)}]
+	nav_test.call("rebuild", nav_blockers)
 	var routed_path: Array = nav_test.call("find_path", Vector3(-10.0, 0.0, 0.0), Vector3(10.0, 0.0, 0.0))
 	_expect(routed_path.size() >= 2, "A* must route around a blocked construction footprint.")
 	_expect(not bool(nav_test.call("is_segment_walkable", Vector2(-10.0, 0.0), Vector2(10.0, 0.0))), "A direct path through a blocked structure must not be walkable.")
