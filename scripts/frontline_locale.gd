@@ -5,7 +5,7 @@ signal language_changed(language: String)
 var current_language := "en"
 
 const STRINGS := {
-	"menu.eyebrow": {"en": "TACTICAL OPERATIONS DIVISION   /   04", "ar": "قيادة العمليات التكتيكية   /   ٠٤"},
+	"menu.eyebrow": {"en": "TACTICAL OPERATIONS DIVISION   /   05", "ar": "قيادة العمليات التكتيكية   /   ٠٥"},
 	"menu.operation_select": {"en": "SELECT OPERATION", "ar": "اختر العملية"},
 	"menu.commander_select": {"en": "CHOOSE YOUR FACTION", "ar": "اختر الفصيل"},
 	"menu.ai_difficulty": {"en": "OPPONENT LEVEL", "ar": "مستوى المنافس"},
@@ -33,15 +33,15 @@ const STRINGS := {
 	"language.english": {"en": "ENGLISH", "ar": "الإنجليزية"},
 	"language.arabic": {"en": "ARABIC", "ar": "العربية"},
 	"menu.title": {"en": "FRONTLINE", "ar": "فرونتلاين"},
-	"menu.subtitle": {"en": "FOUR THEATRES   /   FIELD OPERATIONS", "ar": "أربع ساحات   /   العمليات الميدانية"},
-	"menu.theatre": {"en": "ACTIVE THEATRE  /  FOUR DISTINCT MAP LAYOUTS", "ar": "منطقة العمليات  /  أربع خرائط بتوزيع ميداني مختلف"},
+	"menu.subtitle": {"en": "FIVE THEATRES   /   FIELD OPERATIONS", "ar": "خمس ساحات   /   العمليات الميدانية"},
+	"menu.theatre": {"en": "ACTIVE THEATRE  /  FIVE DISTINCT MAP LAYOUTS", "ar": "منطقة العمليات  /  خمس خرائط بتوزيع ميداني مختلف"},
 	"menu.briefing": {"en": "Three relay stations are the key to the region. Establish supply, deploy specialist teams and hold the network against a rival expedition.", "ar": "ثلاث محطات إرسال تتحكم بالمنطقة. أنشئ شبكة الإمداد، وانشر الفرق المتخصصة، وحافظ على السيطرة أمام القوة المنافسة."},
 	"menu.objective": {"en": "PRIMARY OBJECTIVE     SECURE THE RELAY NETWORK OR DISABLE THE RIVAL COMMAND HUB", "ar": "الهدف الرئيسي     أمّن شبكة الإرسال أو عطّل مركز قيادة المنافس"},
 	"menu.deploy": {"en": "DEPLOY TO RELAY BELT", "ar": "ابدأ المهمة"},
 	"menu.manual": {"en": "FIELD MANUAL", "ar": "دليل الميدان"},
 	"menu.sound_on": {"en": "SOUND: ON", "ar": "الصوت: يعمل"},
 	"menu.sound_off": {"en": "SOUND: OFF", "ar": "الصوت: متوقف"},
-	"menu.preview": {"en": "FIELD BUILD 1.7.0  •  ANDROID / DESKTOP  •  LANDSCAPE RTS", "ar": "الإصدار الميداني ١.٧.٠  •  أندرويد / حاسوب  •  استراتيجية أفقية"},
+	"menu.preview": {"en": "FIELD BUILD 1.8.0  •  ANDROID / DESKTOP  •  LANDSCAPE RTS", "ar": "الإصدار الميداني ١.٨.٠  •  أندرويد / حاسوب  •  استراتيجية أفقية"},
 	"menu.network_status": {"en": "NETWORK\nSIGNAL STABLE", "ar": "الشبكة\nالإشارة مستقرة"},
 
 	"menu.objective_heading": {"en": "PRIMARY OBJECTIVE", "ar": "الهدف الرئيسي"},
@@ -284,6 +284,8 @@ const STRINGS := {
 	"map.redstone.description": {"en": "A warm redstone landscape with broad mesas and weathered industrial remains.", "ar": "أرض دافئة من الحجر الأحمر وتشكيلات صخرية واسعة وبقايا صناعية متقادمة."},
 	"map.greenbelt.title": {"en": "04 / GREENBELT REACH", "ar": "٠٤ / امتداد الحزام الأخضر"},
 	"map.greenbelt.description": {"en": "A lush frontier with dense perimeter groves, a winding river, two service bridges and widely spaced resource deposits.", "ar": "تخوم خضراء بغابات كثيفة على الأطراف ونهر متعرج وجسرين خدميين ومخازن موارد متباعدة."},
+	"map.harbor_district.title": {"en": "05 / HARBOR DISTRICT", "ar": "٠٥ / منطقة الميناء"},
+	"map.harbor_district.description": {"en": "A coastal logistics theatre with working quays, container yards, tall cargo cranes and three open Relay lanes between the docks.", "ar": "ساحة إمداد ساحلية تضم أرصفة ومخازن حاويات ورافعات شحن مرتفعة وثلاثة مسارات مفتوحة لمحطات الإرسال بين المرافئ."},
 	"hud.map": {"en": "THEATRE MAP", "ar": "خريطة الساحة"},
 	"hud.selection_header": {"en": "FIELD INTELLIGENCE", "ar": "معلومات الميدان"},
 	"hud.selection_hint": {"en": "Select a friendly unit to inspect its field status.", "ar": "حدد وحدة صديقة لعرض حالتها الميدانية."},
