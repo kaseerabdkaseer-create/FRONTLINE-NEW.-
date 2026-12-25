@@ -24,6 +24,9 @@ var structure_root: Node3D
 var ui_root: Control
 var battle_fx: Node3D
 var menu_overlay: Control
+var start_screen: Control
+var splash_screen: Control
+var pilot_name := ""
 var navigation: RefCounted
 var mission_director: RefCounted
 var rival_tactics: RefCounted
@@ -170,12 +173,61 @@ func _ready() -> void:
 	_rebuild_navigation()
 	_build_hud()
 	_build_main_menu()
+	_build_start_flow()
 	FrontlineLocale.language_changed.connect(_apply_localization)
 	_apply_localization(FrontlineLocale.current_language)
 	_refresh_hud()
+	FrontlineAudio.play_menu_music()
 	get_tree().paused = true
 	set_process(true)
 	set_process_unhandled_input(true)
+
+
+func _build_start_flow() -> void:
+	menu_overlay.visible = false
+	start_screen = load("res://scripts/frontline_start_screen.gd").new() as Control
+	start_screen.name = "FrontlineStartScreen"
+	ui_root.add_child(start_screen)
+	start_screen.connect("skirmish_requested", _open_deployment_menu)
+	start_screen.connect("training_requested", _open_training_from_start)
+	start_screen.connect("sound_changed", _set_audio_enabled)
+	start_screen.connect("ui_sound_requested", _play_ui_feedback)
+	start_screen.connect("profile_confirmed", _on_profile_confirmed)
+	pilot_name = String(start_screen.call("get_profile_name"))
+	if not pilot_name.is_empty():
+		menu_overlay.call("set_pilot_name", pilot_name)
+
+	splash_screen = load("res://scripts/frontline_splash_screen.gd").new() as Control
+	splash_screen.name = "FrontlineSplashScreen"
+	ui_root.add_child(splash_screen)
+	splash_screen.connect("finished", _on_splash_finished)
+
+
+func _on_splash_finished() -> void:
+	if is_instance_valid(start_screen):
+		start_screen.visible = true
+	FrontlineAudio.play_menu_music()
+
+
+func _on_profile_confirmed(display_name: String) -> void:
+	pilot_name = display_name.strip_edges().left(22)
+	if is_instance_valid(menu_overlay):
+		menu_overlay.call("set_pilot_name", pilot_name)
+
+
+func _open_deployment_menu() -> void:
+	if is_instance_valid(start_screen):
+		start_screen.visible = false
+	if is_instance_valid(menu_overlay):
+		menu_overlay.visible = true
+		menu_overlay.call("set_pilot_name", pilot_name)
+	FrontlineAudio.play_menu_music()
+
+
+func _open_training_from_start() -> void:
+	_open_deployment_menu()
+	if is_instance_valid(menu_overlay):
+		menu_overlay.call("open_manual")
 
 
 func _process(delta: float) -> void:
@@ -1907,19 +1959,18 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 		rival_bonus_index += 1
 	_rebuild_navigation()
 	_set_paused(false)
-	if is_instance_valid(battle_fx):
-		battle_fx.call("start_ambience")
+	FrontlineAudio.play_field_ambience()
 	hud_status.text = FrontlineLocale.text_for("status.operation_start")
 	_refresh_hud()
 
 func _set_audio_enabled(enabled: bool) -> void:
+	FrontlineAudio.set_enabled(enabled)
 	if is_instance_valid(battle_fx):
 		battle_fx.call("set_audio_enabled", enabled)
 
 
 func _play_ui_feedback() -> void:
-	if is_instance_valid(battle_fx):
-		battle_fx.call("play_ui")
+	FrontlineAudio.play_ui_confirm()
 
 
 func _build_hud() -> void:
@@ -3157,6 +3208,8 @@ func _update_units(delta: float) -> void:
 				if dust_timer <= 0.0:
 					var heavy_track := ["bulwark", "vanguard", "skyguard"].has(String(unit["kind"]))
 					battle_fx.call("dust", node.position + Vector3(0.0, 0.10, -0.75), 0.72 if heavy_track else 0.34)
+					if heavy_track and int(unit.get("team", -1)) == 1 and camera.global_position.distance_to(node.global_position) < 46.0:
+						FrontlineAudio.play_vehicle_presence(node.global_position)
 					unit["dust_timer"] = 0.52 if heavy_track else 1.05
 				else:
 					unit["dust_timer"] = dust_timer

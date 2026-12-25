@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.4.0**  
+**Android handoff milestone: 1.5.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -14,6 +14,12 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 - Grid-based navigation around blocked structures, rival composition adaptation and fog of war.
 - Victory, defeat, timeout scoring and a match report.
 - Arabic RTL and English LTR interface localization.
+
+## First launch and local profile
+
+The first-run sequence is the branded engine splash, the FRONTLINE splash screen, then a local commander profile. Returning players see the saved local profile and the start screen. The profile is a device-local callsign, not an online login; this build has no account server, cloud sync, email/password sign-in or multiplayer service.
+
+The start screen links to the deployment briefing, field manual, audio/language preferences and an in-game privacy notice and preview terms. Audio preferences use separate master, music/ambience and interface/effects levels. The original interface tones and low-level ambient beds are synthesized in-project; the existing combat effects remain stylized and game-only.
 
 ## Android build
 
@@ -35,4 +41,4 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
 
-FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.4.0 handoff does not claim authored AAA asset quality.
+FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.5.0 handoff does not claim authored AAA asset quality.

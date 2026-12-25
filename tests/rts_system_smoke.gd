@@ -42,7 +42,37 @@ func _run_tests() -> void:
 	var boot_camera := game.get("camera") as Camera3D
 	_expect(is_instance_valid(boot_camera) and boot_camera.current, "The RTS camera must be active at startup.")
 	var deployment_menu := game.get("menu_overlay") as Control
-	_expect(deployment_menu != null and deployment_menu.visible, "The operation menu must be visible at startup.")
+	_expect(deployment_menu != null and not deployment_menu.visible, "The operation briefing must stay behind the new start screen until requested.")
+	var start_screen := game.get("start_screen") as Control
+	var splash_screen := game.get("splash_screen") as Control
+	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
+	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
+	var audio_node := root.get_node_or_null("FrontlineAudio")
+	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")), "The audio director must initialize its original UI, ambience and vehicle cues.")
+	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
+		_expect(AudioServer.get_bus_index(bus_name) >= 0, "Missing audio mixer bus: " + bus_name)
+	if splash_screen != null:
+		splash_screen.call("finish_immediately")
+	await process_frame
+	var local_profile_input := start_screen.find_child("LocalProfileName", true, false) as LineEdit
+	_expect(local_profile_input != null, "First launch must ask for a local commander callsign.")
+	start_screen.call("open_legal")
+	var legal_tabs := start_screen.find_child("LegalTabs", true, false) as TabContainer
+	_expect(legal_tabs != null and legal_tabs.get_tab_count() == 2, "The start screen must expose separate privacy and terms tabs.")
+	start_screen.call("close_modal")
+	start_screen.call("open_settings")
+	_expect(start_screen.find_children("*", "HSlider", true, false).size() == 3, "Audio preferences must expose master, music and effects controls.")
+	start_screen.call("close_modal")
+	if local_profile_input != null:
+		local_profile_input.text = "Test Commander"
+		start_screen.call("_continue_profile")
+	_expect(String(game.get("pilot_name")) == "Test Commander", "The local commander profile must reach the running game.")
+	var skirmish_button := start_screen.find_child("NewSkirmishButton", true, false) as Button
+	_expect(skirmish_button != null, "The start screen must provide a working skirmish entry point.")
+	if skirmish_button != null:
+		skirmish_button.emit_signal("pressed")
+	await process_frame
+	_expect(deployment_menu != null and deployment_menu.visible and not start_screen.visible, "Starting a skirmish must open the existing deployment briefing.")
 	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
 	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
 	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
@@ -161,7 +191,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
+	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")

@@ -44,8 +44,8 @@ func is_sound_enabled() -> bool:
 
 func _load_settings() -> void:
 	var settings := ConfigFile.new()
+	_sound_enabled = FrontlineAudio.is_enabled()
 	if settings.load(SETTINGS_PATH) == OK:
-		_sound_enabled = bool(settings.get_value("display", "sound", true))
 		var saved_doctrine := String(settings.get_value("gameplay", "doctrine", "atlas_logistics"))
 		_selected_doctrine_id = saved_doctrine if ["atlas_logistics", "northwatch_recon", "bastion_engineering"].has(saved_doctrine) else "atlas_logistics"
 		var saved_difficulty := String(settings.get_value("gameplay", "difficulty", "standard"))
