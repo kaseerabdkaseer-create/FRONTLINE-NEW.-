@@ -254,10 +254,10 @@ func _build_screen() -> void:
 		card.custom_minimum_size = Vector2(0.0, 76.0)
 		card.add_theme_font_size_override("font_size", 13)
 		card.add_theme_color_override("font_color", Color(0.94, 0.97, 0.93))
-		card.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.082, 0.095, 0.98), 10))
-		card.add_theme_stylebox_override("hover", _panel_style(Color(0.075, 0.15, 0.16, 0.99), 10))
-		card.add_theme_stylebox_override("pressed", _panel_style(Color(0.25, 0.13, 0.075, 0.98), 10))
-		card.add_theme_stylebox_override("focus", _panel_style(Color(0.07, 0.17, 0.18, 1.0), 10))
+		card.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.082, 0.095, 0.98), 10, Color(0.18, 0.40, 0.46, 0.82)))
+		card.add_theme_stylebox_override("hover", _panel_style(Color(0.075, 0.15, 0.16, 0.99), 10, Color(0.30, 0.64, 0.64, 0.92)))
+		card.add_theme_stylebox_override("pressed", _panel_style(Color(0.25, 0.13, 0.075, 0.98), 10, Color(0.90, 0.62, 0.28, 0.98)))
+		card.add_theme_stylebox_override("focus", _panel_style(Color(0.07, 0.17, 0.18, 1.0), 10, Color(0.64, 0.88, 0.84, 0.98)))
 		card.pressed.connect(_on_doctrine_selected.bind(doctrine_id))
 		doctrine_row.add_child(card)
 		_doctrine_cards[doctrine_id] = card
@@ -278,7 +278,7 @@ func _build_screen() -> void:
 	_difficulty_selector.custom_minimum_size = Vector2(210.0, 48.0)
 	_difficulty_selector.add_theme_font_size_override("font_size", 14)
 	_difficulty_selector.add_theme_color_override("font_color", Color(0.94, 0.98, 0.96))
-	_difficulty_selector.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.15, 0.99), 10))
+	_difficulty_selector.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.15, 0.99), 10, Color(0.22, 0.63, 0.64, 0.82)))
 	for difficulty_id in _difficulty_ids:
 		_difficulty_selector.add_item(FrontlineLocale.text_for("difficulty." + difficulty_id))
 	_difficulty_selector.select(_difficulty_selector_index)
