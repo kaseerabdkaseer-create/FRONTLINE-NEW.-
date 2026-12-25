@@ -13,6 +13,10 @@ func _init() -> void:
 func get_revision() -> int:
 	return revision
 
+func _world_to_cell(point: Vector2) -> Vector2i:
+	var relative: Vector2 = (point - _grid.offset) / _grid.cell_size
+	return Vector2i(roundi(relative.x), roundi(relative.y))
+
 func rebuild(blockers: Array[Dictionary]) -> void:
 	_rebuild_grid(blockers)
 	revision += 1
@@ -30,8 +34,8 @@ func _rebuild_grid(blockers: Array[Dictionary]) -> void:
 		var center: Vector2 = blocker.get("center", Vector2.ZERO)
 		var half_size: Vector2 = blocker.get("half", Vector2.ONE)
 		var extent := half_size + Vector2.ONE * float(blocker.get("clearance", 0.72))
-		var min_cell: Vector2i = _grid.local_to_map(center - extent)
-		var max_cell: Vector2i = _grid.local_to_map(center + extent)
+		var min_cell: Vector2i = _world_to_cell(center - extent)
+		var max_cell: Vector2i = _world_to_cell(center + extent)
 		min_cell.x = clampi(min_cell.x, 0, GRID_CELLS - 1)
 		min_cell.y = clampi(min_cell.y, 0, GRID_CELLS - 1)
 		max_cell.x = clampi(max_cell.x, 0, GRID_CELLS - 1)
@@ -56,9 +60,9 @@ func find_path(from_world: Vector3, to_world: Vector3) -> Array[Vector3]:
 	for point in _smooth_path(raw_path):
 		result.append(Vector3(point.x, 0.0, point.y))
 	if result.is_empty():
-		var final_cell: Vector2 = _grid.map_to_local(end_id)
+		var final_cell: Vector2 = _grid.get_point_position(end_id)
 		result.append(Vector3(final_cell.x, 0.0, final_cell.y))
-	var end_cell: Vector2i = _grid.local_to_map(end_point)
+	var end_cell: Vector2i = _world_to_cell(end_point)
 	if end_cell.x >= 0 and end_cell.y >= 0 and end_cell.x < GRID_CELLS and end_cell.y < GRID_CELLS and not _grid.is_point_solid(end_cell):
 		var last_point: Vector3 = result[result.size() - 1]
 		var last_distance := Vector2(last_point.x - end_point.x, last_point.z - end_point.y).length()
@@ -70,7 +74,7 @@ func is_segment_walkable(from_point: Vector2, to_point: Vector2) -> bool:
 	return _line_is_clear(from_point, to_point)
 
 func _nearest_open_cell(point: Vector2) -> Vector2i:
-	var seed: Vector2i = _grid.local_to_map(point)
+	var seed: Vector2i = _world_to_cell(point)
 	seed.x = clampi(seed.x, 0, GRID_CELLS - 1)
 	seed.y = clampi(seed.y, 0, GRID_CELLS - 1)
 	if not _grid.is_point_solid(seed):
@@ -85,7 +89,7 @@ func _nearest_open_cell(point: Vector2) -> Vector2i:
 				var candidate: Vector2i = seed + Vector2i(x, z)
 				if candidate.x < 0 or candidate.y < 0 or candidate.x >= GRID_CELLS or candidate.y >= GRID_CELLS or _grid.is_point_solid(candidate):
 					continue
-				var candidate_world: Vector2 = _grid.map_to_local(candidate)
+				var candidate_world: Vector2 = _grid.get_point_position(candidate)
 				var distance: float = candidate_world.distance_squared_to(point)
 				if distance < best_distance:
 					best_distance = distance
@@ -116,7 +120,7 @@ func _line_is_clear(from_point: Vector2, to_point: Vector2) -> bool:
 	var samples := maxi(2, ceili(distance / (CELL_SIZE * 0.30)))
 	for index in range(1, samples):
 		var sample: Vector2 = from_point.lerp(to_point, float(index) / float(samples))
-		var cell: Vector2i = _grid.local_to_map(sample)
+		var cell: Vector2i = _world_to_cell(sample)
 		if cell.x < 0 or cell.y < 0 or cell.x >= GRID_CELLS or cell.y >= GRID_CELLS or _grid.is_point_solid(cell):
 			return false
 	return true
