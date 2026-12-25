@@ -57,17 +57,20 @@ func _run_tests() -> void:
 		splash_screen.call("finish_immediately")
 	await process_frame
 	var local_profile_input := start_screen.find_child("LocalProfileName", true, false) as LineEdit
-	var consent_checkbox := start_screen.find_child("PolicyConsentCheckbox", true, false) as CheckBox
-	_expect(local_profile_input != null, "First launch must ask for a local commander callsign.")
-	_expect(consent_checkbox != null, "First launch must include an explicit privacy and terms consent checkbox.")
+	_expect(local_profile_input != null, "The home screen must ask only for a local commander callsign.")
 	if local_profile_input != null:
 		local_profile_input.text = "Test Commander"
-	start_screen.call("_continue_profile")
-	_expect(String(game.get("pilot_name")) != "Test Commander", "A profile must not be created before policy consent.")
+		var profile_saved: bool = bool(start_screen.call("_save_profile"))
+		_expect(profile_saved, "A valid local commander callsign must be saved.")
+	_expect(String(game.get("pilot_name")) == "Test Commander", "The local profile must be assigned to the commander.")
+	var profile_config := ConfigFile.new()
+	_expect(profile_config.load("user://frontline_player.cfg") == OK, "The offline commander profile must persist on this device.")
+	_expect(String(profile_config.get_value("pilot", "display_name", "")) == "Test Commander", "The saved profile must contain the local callsign.")
+	var continue_button := start_screen.find_child("ContinueSavedOperationButton", true, false) as Button
+	_expect(continue_button != null and not continue_button.visible, "Continue must stay hidden when no saved operation exists.")
 	start_screen.call("open_legal")
-	var legal_tabs := start_screen.find_child("LegalTabs", true, false) as TabContainer
-	_expect(legal_tabs != null and legal_tabs.get_tab_count() == 2, "The start screen must expose separate privacy and terms tabs.")
-	start_screen.call("close_modal")
+	var profile_note := start_screen.find_child("ProfileFeedback", true, false) as Label
+	_expect(profile_note != null and (profile_note.text.find("Offline") >= 0 or profile_note.text.find("محلي") >= 0), "The profile screen must clearly state that the profile is local only.")
 	start_screen.call("open_settings")
 	var settings_screen := start_screen.find_child("FrontlineSettingsScreen", true, false) as Control
 	_expect(settings_screen != null and settings_screen.visible, "The start screen must open dedicated settings pages.")
@@ -88,36 +91,42 @@ func _run_tests() -> void:
 	if settings_screen != null:
 		settings_screen.call("close_screen")
 	start_screen.call("close_modal")
-	if local_profile_input != null and consent_checkbox != null:
-		local_profile_input.text = "Test Commander"
-		consent_checkbox.button_pressed = true
-		start_screen.call("_continue_profile")
-	var consent_config := ConfigFile.new()
-	_expect(consent_config.load("user://frontline_player.cfg") == OK, "The accepted local commander profile should be stored.")
-	_expect(int(consent_config.get_value("pilot", "privacy_policy_version", 0)) == 2 and int(consent_config.get_value("pilot", "terms_version", 0)) == 2, "The local profile must record the accepted policy versions.")
-	_expect(String(game.get("pilot_name")) == "Test Commander", "The local commander profile must reach the running game.")
-	var skirmish_button := start_screen.find_child("NewSkirmishButton", true, false) as Button
-	_expect(skirmish_button != null, "The start screen must provide a working skirmish entry point.")
-	if skirmish_button != null:
-		skirmish_button.emit_signal("pressed")
+	var new_operation_button := start_screen.find_child("NewOperationButton", true, false) as Button
+	_expect(new_operation_button != null, "The start screen must provide one clear New Operation action.")
+	if new_operation_button != null:
+		new_operation_button.emit_signal("pressed")
 	await process_frame
-	_expect(deployment_menu != null and deployment_menu.visible and not start_screen.visible, "Starting a skirmish must open the existing deployment briefing.")
-	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
+	_expect(deployment_menu != null and deployment_menu.visible and not start_screen.visible, "Starting an operation must open the deployment wizard.")
+	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "The operation step must expose the mission selector.")
 	var mission_selector := deployment_menu.find_child("MissionSelector", true, false) as OptionButton
 	_expect(mission_selector != null and mission_selector.get_item_count() == 5, "Deployment must expose all five operation profiles.")
-	var map_selector := deployment_menu.find_child("MapSelector", true, false) as OptionButton
-	_expect(map_selector != null and map_selector.get_item_count() == 5, "Deployment must expose all five supported tactical theatres.")
-	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
-	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
-	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion army profile.")
-	_expect(deployment_menu.find_child("AIDifficultySelector", true, false) is OptionButton, "Deployment must expose the opponent difficulty selector.")
-	var deploy_button := deployment_menu.find_child("DeployButton", true, false) as Button
-	var menu_panel := deployment_menu.find_child("MainPanel", true, false) as PanelContainer
-	_expect(deploy_button != null and deploy_button.focus_mode == Control.FOCUS_ALL, "The primary deployment action must be keyboard/gamepad focusable.")
-	_expect(menu_panel != null and menu_panel.custom_minimum_size.x >= 900.0, "The deployment briefing must use the expanded tactical layout.")
-	_expect(deployment_menu.find_child("MissionBriefing", true, false) is Label, "The selected operation must have a dedicated briefing label.")
+	_expect(deployment_menu.find_child("MapPreview", true, false) is Control, "The region step must show a map preview.")
+	_expect(deployment_menu.find_child("RegionPage", true, false) != null, "The region step must provide map navigation.")
+	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas command division.")
+	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch command division.")
+	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion command division.")
+	_expect(deployment_menu.find_child("AIDifficultySelector", true, false) is OptionButton, "The operation step must expose opponent difficulty.")
+	var next_step := deployment_menu.find_child("WizardNextButton", true, false) as Button
+	var back_step := deployment_menu.find_child("WizardBackButton", true, false) as Button
+	var menu_panel := deployment_menu.find_child("DeploymentWizardPanel", true, false) as PanelContainer
+	_expect(next_step != null and next_step.focus_mode == Control.FOCUS_ALL, "The primary wizard action must be keyboard/gamepad focusable.")
+	_expect(menu_panel != null and menu_panel.custom_minimum_size.x >= 900.0, "The deployment wizard must use the expanded tactical layout.")
+	_expect(deployment_menu.find_child("MissionBriefing", true, false) is Label, "The selected operation must have a dedicated briefing.")
 	_expect(deployment_menu.find_child("MissionObjective", true, false) is Label, "The selected operation must expose its primary objective.")
 	_expect(deployment_menu.find_child("ManualPanel", true, false) is PanelContainer, "The field manual must be present in the deployment flow.")
+	var region_page := deployment_menu.find_child("RegionPage", true, false) as Control
+	var command_page := deployment_menu.find_child("CommandPage", true, false) as Control
+	var operation_page := deployment_menu.find_child("OperationPage", true, false) as Control
+	_expect(is_instance_valid(region_page) and region_page.visible, "The first step must show region selection only.")
+	if is_instance_valid(next_step):
+		next_step.emit_signal("pressed")
+		await process_frame
+		_expect(is_instance_valid(command_page) and command_page.visible, "The second step must show command division choices.")
+		_expect(not region_page.visible, "The wizard must hide previous choices instead of crowding one page.")
+		next_step.emit_signal("pressed")
+		await process_frame
+		_expect(is_instance_valid(operation_page) and operation_page.visible, "The third step must show operation briefing and opponent difficulty.")
+	_expect(back_step != null and back_step.visible, "The wizard must provide a visible back action after step one.")
 	var nav_test = load("res://scripts/frontline_navigation.gd").new()
 	var nav_blockers: Array[Dictionary] = [{"center": Vector2.ZERO, "half": Vector2(3.0, 3.0)}]
 	nav_test.call("rebuild", nav_blockers)
