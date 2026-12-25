@@ -40,6 +40,7 @@ const STRINGS := {
 	"menu.sound_off": {"en": "SOUND: OFF", "ar": "الصوت: متوقف"},
 	"menu.preview": {"en": "FIELD BUILD 1.4.0  •  PRE-RELEASE  •  LANDSCAPE RTS", "ar": "بناء ميداني ١.٤.٠  •  مرشح قبل الإصدار  •  استراتيجية أفقية"},
 	"menu.network_status": {"en": "NETWORK\nSIGNAL STABLE", "ar": "الشبكة\nالإشارة مستقرة"},
+
 	"menu.objective_heading": {"en": "PRIMARY OBJECTIVE", "ar": "الهدف الرئيسي"},
 	"menu.stat_relays": {"en": "RELAY STATIONS", "ar": "محطات الإرسال"},
 	"menu.stat_units": {"en": "UNIT CLASSES", "ar": "فئات الوحدات"},

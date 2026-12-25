@@ -436,7 +436,8 @@ func _run_tests() -> void:
 	game.call("_save_game")
 	resources["alloy"] = 1.0
 	game.call("_load_game")
-	_expect(float(resources["alloy"]) == saved_alloy, "Local save/load must restore the economy.")
+	var restored_resources: Dictionary = game.get("resources")
+	_expect(float(restored_resources.get("alloy", -1.0)) == saved_alloy, "Local save/load must restore the authoritative economy state.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
 	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 6, "The operations/navigation build must write save schema version six.")
 	_expect(String(saved_payload.get("mission_key", "")) == "relay_belt", "The save must preserve the operation profile.")

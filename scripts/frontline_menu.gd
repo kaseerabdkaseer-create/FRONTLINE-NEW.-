@@ -7,6 +7,8 @@ signal ui_sound_requested
 const SETTINGS_PATH := "user://frontline_settings.cfg"
 
 var _sound_enabled := true
+var _pilot_name := ""
+var _pilot_label: Label
 var _manual_panel: PanelContainer
 var _main_panel: PanelContainer
 var _mission_selector: OptionButton
@@ -39,7 +41,22 @@ func _ready() -> void:
 
 
 func is_sound_enabled() -> bool:
-	return _sound_enabled
+	return FrontlineAudio.is_enabled()
+
+
+func set_pilot_name(value: String) -> void:
+	_pilot_name = value.strip_edges().left(22)
+	if is_instance_valid(_pilot_label):
+		_pilot_label.text = FrontlineLocale.text_for("menu.pilot_name") % _pilot_name if not _pilot_name.is_empty() else FrontlineLocale.text_for("menu.pilot_default")
+
+
+func open_manual() -> void:
+	if not is_instance_valid(_manual_panel):
+		return
+	_manual_panel.visible = true
+	var close_button := _manual_panel.find_child("ManualCloseButton", true, false) as Button
+	if is_instance_valid(close_button):
+		close_button.grab_focus()
 
 
 func _load_settings() -> void:
@@ -143,6 +160,8 @@ func _build_screen() -> void:
 
 	var subtitle := _label("menu.subtitle", 16, Color(0.65, 0.83, 0.82))
 	brand_column.add_child(subtitle)
+	_pilot_label = _label("menu.pilot_default", 12, Color(0.85, 0.70, 0.44))
+	brand_column.add_child(_pilot_label)
 
 	var signal_card := PanelContainer.new()
 	signal_card.custom_minimum_size = Vector2(210.0, 72.0)
@@ -559,6 +578,8 @@ func _refresh_doctrine_copy() -> void:
 	if is_instance_valid(_difficulty_selector):
 		for index in range(_difficulty_ids.size()):
 			_difficulty_selector.set_item_text(index, FrontlineLocale.text_for("difficulty." + _difficulty_ids[index]))
+	if is_instance_valid(_pilot_label):
+		_pilot_label.text = FrontlineLocale.text_for("menu.pilot_name") % _pilot_name if not _pilot_name.is_empty() else FrontlineLocale.text_for("menu.pilot_default")
 
 
 func _selected_mission_id() -> String:

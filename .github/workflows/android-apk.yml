@@ -12,6 +12,7 @@ on:
       - "project.godot"
       - "scenes/**"
       - "scripts/**"
+      - "tests/**"
       - "shaders/**"
       - "assets/**"
       - "export_presets.cfg"
@@ -66,6 +67,67 @@ jobs:
 
       - name: Import project
         run: godot --headless --editor --path . --quit
+
+      - name: Run RTS systems integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 5m godot --headless --path . --script res://tests/rts_system_smoke.gd 2>&1 | tee rts-tests.log
+          grep -Eq '^FRONTLINE RTS SYSTEM TESTS: [0-9]+ passed, 0 failed        run: |
+          grep -q 'version/code=15' export_presets.cfg
+          grep -q 'version/name="1.5.0"' export_presets.cfg
+          grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.svg"' export_presets.cfg
+          grep -q 'window/handheld/orientation=0' project.godot
+
+      - name: Smoke-run the main game scene before export
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --quit-after 60 res://scenes/main.tscn 2>&1 | tee startup-smoke.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|SHADER ERROR:' startup-smoke.log; then
+            echo "The main scene failed to start cleanly; APK export is blocked."
+            exit 1
+          fi
+      - name: Export Android debug APK
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/FRONTLINE-1.5.0-debug.apk
+          test -s build/FRONTLINE-1.5.0-debug.apk
+          unzip -t build/FRONTLINE-1.5.0-debug.apk >/dev/null
+          sha256sum build/FRONTLINE-1.5.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh build/FRONTLINE-1.5.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-1.5.0-Android-APK
+          path: build/FRONTLINE-1.5.0-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Android handoff release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="frontline-1.5.0"
+          APK="build/FRONTLINE-1.5.0-debug.apk"
+          TITLE="FRONTLINE 1.5.0 — Android Handoff"
+          NOTES="FRONTLINE 1.5.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import, the RTS regression suite and main-scene startup smoke checks run before publication. Physical-device touch, performance and thermal testing remain separate."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"
+ rts-tests.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:' rts-tests.log; then
+            echo "Godot reported a script or resource error."
+            exit 1
+          fi
 
       - name: Verify Android release configuration
         run: |
