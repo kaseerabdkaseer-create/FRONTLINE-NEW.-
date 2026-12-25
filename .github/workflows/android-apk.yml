@@ -1,0 +1,110 @@
+name: Android APK build
+
+concurrency:
+  group: frontline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "shaders/**"
+      - "assets/**"
+      - "export_presets.cfg"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Godot 4.8 and Android export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Android paths for Godot
+        shell: bash
+        run: |
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          if [ -z "$SDK_PATH" ]; then
+            echo "Android SDK path was not provided by the runner."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$SDK_PATH"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_PATH" >> "$GITHUB_ENV"
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Verify Android release configuration
+        run: |
+          grep -q 'version/code=10' export_presets.cfg
+          grep -q 'version/name="1.0.0"' export_presets.cfg
+          grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.svg"' export_presets.cfg
+          grep -q 'window/handheld/orientation=0' project.godot
+
+      - name: Export Android debug APK
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/FRONTLINE-1.0.0-debug.apk
+          test -s build/FRONTLINE-1.0.0-debug.apk
+          unzip -t build/FRONTLINE-1.0.0-debug.apk >/dev/null
+          sha256sum build/FRONTLINE-1.0.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh build/FRONTLINE-1.0.0-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-1.0.0-Android-APK
+          path: build/FRONTLINE-1.0.0-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Android handoff release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="frontline-1.0.0"
+          APK="build/FRONTLINE-1.0.0-debug.apk"
+          TITLE="FRONTLINE 1.0.0 — Android Handoff"
+          NOTES="FRONTLINE 1.0.0 direct-install Android handoff build. This APK is debug-signed for device testing and direct sharing; it is not a Play Store-signed package. Godot import and APK archive validation run before publication. Physical-device touch, performance and thermal testing remain separate."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"

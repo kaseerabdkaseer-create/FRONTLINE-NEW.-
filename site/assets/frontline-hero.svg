@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc">
+<title id="title">FRONTLINE — Relay Belt field concept</title>
+<desc id="desc">Original vector concept art of a near-future industrial plateau with a relay tower, command buildings, field vehicles and network signals.</desc>
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#081722"/><stop offset=".55" stop-color="#17313a"/><stop offset="1" stop-color="#4a514b"/></linearGradient>
+  <linearGradient id="horizon" x1="0" x2="1"><stop stop-color="#173f48" stop-opacity="0"/><stop offset=".5" stop-color="#6ac8bf" stop-opacity=".24"/><stop offset="1" stop-color="#173f48" stop-opacity="0"/></linearGradient>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#596258"/><stop offset=".2" stop-color="#313d3e"/><stop offset="1" stop-color="#0a151d"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5ddda"/><stop offset=".24" stop-color="#81918f"/><stop offset=".52" stop-color="#35464d"/><stop offset=".78" stop-color="#8d9b94"/><stop offset="1" stop-color="#26363e"/></linearGradient>
+  <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#82928a"/><stop offset=".45" stop-color="#455650"/><stop offset="1" stop-color="#1b2b32"/></linearGradient>
+  <linearGradient id="cyan" x1="0" x2="1"><stop stop-color="#4ca9aa"/><stop offset=".5" stop-color="#a1fff0"/><stop offset="1" stop-color="#2d858d"/></linearGradient>
+  <linearGradient id="amber" x1="0" x2="1"><stop stop-color="#95633b"/><stop offset=".5" stop-color="#ffd18a"/><stop offset="1" stop-color="#ad7042"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#f0c58d" stop-opacity=".55"/><stop offset=".4" stop-color="#e0a978" stop-opacity=".14"/><stop offset="1" stop-color="#e0a978" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#90d5d0" stroke-opacity=".13" stroke-width="1"/></pattern>
+  <pattern id="terrain" width="82" height="34" patternUnits="userSpaceOnUse"><path d="M-10 10Q12 0 30 12T70 10T112 8M-10 27Q16 17 34 29T78 26" fill="none" stroke="#b6c1a8" stroke-opacity=".12" stroke-width="1.2"/></pattern>
+  <filter id="glow"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+  <clipPath id="frame"><rect width="1280" height="760"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1280" height="760" fill="url(#sky)"/>
+  <circle cx="828" cy="210" r="220" fill="url(#sun)"/>
+  <path d="M0 330L102 283 186 319 296 256 390 315 488 268 579 326 699 253 795 308 903 267 1010 314 1125 264 1280 316V474H0Z" fill="#192d33"/>
+  <path d="M0 372L125 321 242 356 365 296 479 365 604 316 706 364 837 302 940 360 1054 314 1182 353 1280 328V505H0Z" fill="#263a3c" opacity=".92"/>
+  <path d="M0 408Q100 374 199 394T396 388T604 402T814 390T1028 401T1280 379V760H0Z" fill="url(#ground)"/>
+  <path d="M0 408Q100 374 199 394T396 388T604 402T814 390T1028 401T1280 379V760H0Z" fill="url(#terrain)" opacity=".55"/>
+  <rect y="380" width="1280" height="145" fill="url(#horizon)" opacity=".85"/>
+  <g opacity=".24" fill="none" stroke="#8bd0c8">
+    <path d="M0 465L1280 465M0 520L1280 520M0 585L1280 585M0 665L1280 665"/>
+    <path d="M80 410L350 760M240 405L460 760M430 400L570 760M640 400L640 760M850 400L710 760M1040 400L800 760M1200 400L920 760"/>
+  </g>
+  <path d="M530 414L748 414 1055 760H230Z" fill="#16252a" opacity=".82"/>
+  <path d="M607 415L680 415 842 760H437Z" fill="#7b8171" opacity=".35"/>
+  <path d="M625 418L665 418 738 760H563Z" fill="none" stroke="#d4b68a" stroke-opacity=".34" stroke-width="3" stroke-dasharray="26 22"/>
+  <path d="M0 520L335 448 472 486 270 760H0ZM1280 520L952 444 835 485 1038 760H1280Z" fill="#101d22" opacity=".6"/>
+
+  <!-- distant industrial skyline -->
+  <g fill="#13252c" stroke="#708681" stroke-opacity=".34" stroke-width="2">
+    <path d="M45 405V342H74V321H94V405Z"/>
+    <path d="M90 406V365H137V330H166V406Z"/>
+    <path d="M174 405V350H203V324H225V405Z"/>
+    <path d="M1070 406V344H1102V315H1122V406Z"/>
+    <path d="M1130 406V358H1180V327H1213V406Z"/>
+    <path d="M1225 406V349H1252V330H1270V406Z"/>
+  </g>
+  <g stroke="#d5b17c" stroke-width="2" opacity=".66">
+    <path d="M63 353H83M107 375H151M1155 370H1190M1232 364H1258"/>
+  </g>
+
+  <!-- left relay substation -->
+  <g transform="translate(165 0)">
+    <path d="M0 430L20 414H170L195 432V483H0Z" fill="#15262c" stroke="#718984" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M18 414V374H65V414M82 414V355H142V414" fill="#273b3e" stroke="#82968b" stroke-width="2"/>
+    <path d="M28 374H58V390H28ZM94 367H130V384H94Z" fill="#537d7c" opacity=".72"/>
+    <path d="M10 434H185M10 466H185" stroke="#d2a775" stroke-opacity=".6" stroke-width="3"/>
+    <path d="M39 483V522M156 483V522" stroke="#111f25" stroke-width="7"/>
+    <path d="M65 354V317M142 355V309M65 317L40 294M65 317L88 290M142 309L120 282M142 309L165 281" fill="none" stroke="#7f9891" stroke-width="3"/>
+    <g fill="#d9b078" filter="url(#glow)"><circle cx="40" cy="433" r="3"/><circle cx="165" cy="433" r="3"/></g>
+  </g>
+
+  <!-- relay tower -->
+  <g transform="translate(645 0)">
+    <path d="M-8 408L0 178 8 408Z" fill="#192b31" stroke="#a1b7ad" stroke-width="2"/>
+    <path d="M0 198L-73 255H73ZM0 251L-53 295H53ZM0 301L-30 344H30" fill="none" stroke="#93a49a" stroke-width="3"/>
+    <path d="M-54 251L54 251M-39 295L39 295M-24 338L24 338" stroke="#b1c0b3" stroke-opacity=".7" stroke-width="2"/>
+    <path d="M-82 255H82M-62 295H62M-40 343H40" stroke="#6e918d" stroke-width="5"/>
+    <path d="M0 166V137" stroke="#a1c9bf" stroke-width="2"/>
+    <circle cx="0" cy="128" r="8" fill="#6ee3d6" filter="url(#glow)"/>
+    <circle cx="0" cy="128" r="24" fill="none" stroke="#75e8dc" stroke-opacity=".55"/>
+    <circle cx="0" cy="128" r="48" fill="none" stroke="#75e8dc" stroke-opacity=".24" stroke-dasharray="4 8"/>
+    <path d="M-100 128Q0 -12 100 128M-150 128Q0 -90 150 128" fill="none" stroke="#70d9d3" stroke-opacity=".16" stroke-width="2"/>
+    <path d="M0 408V455" stroke="#1b2d32" stroke-width="9"/>
+    <path d="M-25 455H25L43 480H-43Z" fill="#24393b" stroke="#9ab2a6" stroke-opacity=".5"/>
+    <g fill="#a0f4e3" filter="url(#glow)"><circle cx="-52" cy="255" r="3"/><circle cx="52" cy="255" r="3"/><circle cx="-38" cy="295" r="2.5"/><circle cx="38" cy="295" r="2.5"/></g>
+  </g>
+
+  <!-- right storage and command building -->
+  <g transform="translate(940 0)">
+    <path d="M0 429L22 402H206L232 429V492H0Z" fill="#172930" stroke="#7a9188" stroke-opacity=".68" stroke-width="2"/>
+    <path d="M28 402V349H97V402M112 402V328H189V402" fill="#2b4142" stroke="#819b8e" stroke-width="2"/>
+    <path d="M36 363H89V387H36ZM121 344H180V387H121Z" fill="#4a7775" opacity=".75"/>
+    <path d="M8 438H222M8 475H222" stroke="#d1aa79" stroke-opacity=".57" stroke-width="3"/>
+    <g fill="#263a3e" stroke="#8b9b8c" stroke-width="2">
+      <path d="M38 492V535H78V492Z"/><path d="M116 492V535H156V492Z"/><path d="M172 492V535H207V492Z"/>
+    </g>
+    <g fill="#e1ae77" filter="url(#glow)"><circle cx="18" cy="439" r="3"/><circle cx="210" cy="439" r="3"/></g>
+  </g>
+
+  <!-- ground silhouettes and berms -->
+  <path d="M0 538L143 480 252 514 358 488 458 528 545 491 640 520 742 477 840 526 956 478 1064 517 1160 482 1280 526V760H0Z" fill="#17262c" opacity=".46"/>
+  <path d="M0 606L180 554 316 594 450 551 588 592 724 550 860 590 1005 550 1167 593 1280 561V760H0Z" fill="#111f24" opacity=".55"/>
+
+  <!-- field vehicles -->
+  <g transform="translate(430 526)">
+    <ellipse cx="0" cy="45" rx="112" ry="24" fill="#03090d" opacity=".62"/>
+    <path d="M-90 24L-72 -2H68L91 24L78 61H-80Z" fill="#1a2a2e" stroke="#81958c" stroke-width="2"/>
+    <path d="M-73 7L-46 -21H48L75 7L60 28H-57Z" fill="url(#armor)" stroke="#b2c1b4" stroke-width="2"/>
+    <path d="M-22 -19L-5 -43H33L53 -18Z" fill="#53645c" stroke="#9aa89a" stroke-width="2"/>
+    <path d="M18 -38L97 -53" stroke="#1b2a2d" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-90 30H90M-80 51H79" stroke="#a5b1a1" stroke-opacity=".55" stroke-width="2"/>
+    <g fill="#27383b" stroke="#a5b4a7" stroke-width="2"><circle cx="-59" cy="43" r="14"/><circle cx="-24" cy="43" r="14"/><circle cx="13" cy="43" r="14"/><circle cx="49" cy="43" r="14"/><circle cx="75" cy="43" r="14"/></g>
+    <g fill="#7b9b8c"><circle cx="-59" cy="43" r="5"/><circle cx="-24" cy="43" r="5"/><circle cx="13" cy="43" r="5"/><circle cx="49" cy="43" r="5"/><circle cx="75" cy="43" r="5"/></g>
+    <path d="M-42 -7H38" stroke="#6bd8cd" stroke-width="3" opacity=".8"/>
+    <path d="M-56 4H-40" stroke="#e1b178" stroke-width="4"/>
+  </g>
+  <g transform="translate(824 554) scale(.76)">
+    <ellipse cx="0" cy="45" rx="112" ry="24" fill="#03090d" opacity=".62"/>
+    <path d="M-90 24L-72 -2H68L91 24L78 61H-80Z" fill="#1a2a2e" stroke="#81958c" stroke-width="2"/>
+    <path d="M-73 7L-46 -21H48L75 7L60 28H-57Z" fill="url(#armor)" stroke="#b2c1b4" stroke-width="2"/>
+    <path d="M-22 -19L-5 -43H33L53 -18Z" fill="#53645c" stroke="#9aa89a" stroke-width="2"/>
+    <path d="M18 -38L97 -53" stroke="#1b2a2d" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-90 30H90M-80 51H79" stroke="#a5b1a1" stroke-opacity=".55" stroke-width="2"/>
+    <g fill="#27383b" stroke="#a5b4a7" stroke-width="2"><circle cx="-59" cy="43" r="14"/><circle cx="-24" cy="43" r="14"/><circle cx="13" cy="43" r="14"/><circle cx="49" cy="43" r="14"/><circle cx="75" cy="43" r="14"/></g>
+    <g fill="#7b9b8c"><circle cx="-59" cy="43" r="5"/><circle cx="-24" cy="43" r="5"/><circle cx="13" cy="43" r="5"/><circle cx="49" cy="43" r="5"/><circle cx="75" cy="43" r="5"/></g>
+    <path d="M-42 -7H38" stroke="#d99d6d" stroke-width="3" opacity=".8"/>
+  </g>
+
+  <!-- tactical signal markers -->
+  <g fill="none" stroke="#72e1d5">
+    <circle cx="430" cy="526" r="96" stroke-opacity=".22" stroke-dasharray="5 9"/>
+    <circle cx="824" cy="554" r="78" stroke-opacity=".18" stroke-dasharray="4 8"/>
+    <path d="M430 416V390M417 403H443M824 455V432M812 443H836" stroke-width="2" opacity=".7"/>
+    <path d="M480 480L580 450M770 506L700 467" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#d2ece3" font-size="12" letter-spacing="2" opacity=".72">
+    <text x="342" y="397">UNIT / VANGUARD</text>
+    <text x="823" y="430">UNIT / SENTINEL</text>
+    <text x="574" y="83">RELAY NODE / 07</text>
+    <text x="178" y="540">SUPPLY SECTOR</text>
+    <text x="1008" y="530">GRID DEPOT</text>
+  </g>
+
+  <!-- interface framing -->
+  <rect width="1280" height="760" fill="url(#grid)" opacity=".3"/>
+  <path d="M36 46H150M36 46V132M1244 46H1130M1244 46V132M36 714H150M36 714V628M1244 714H1130M1244 714V628" fill="none" stroke="#9bded3" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M0 0H1280V760H0Z" fill="none" stroke="#d5e9de" stroke-opacity=".18" stroke-width="2"/>
+  <path d="M0 0H1280V760H0Z" fill="none" stroke="#050b10" stroke-opacity=".45" stroke-width="28"/>
+  <g fill="#b9d1c9" font-family="Arial,sans-serif" font-size="10" letter-spacing="2" opacity=".7">
+    <text x="58" y="76">FRONTLINE // FIELD ARCHIVE</text>
+    <text x="58" y="96">RELAY BELT — WEST RIDGE</text>
+    <text x="1050" y="76">TACTICAL VISUAL</text>
+    <text x="1050" y="96">SECTOR 04 / 07</text>
+    <text x="58" y="690">NETWORK STATUS : SIGNAL ACTIVE</text>
+    <text x="1050" y="690">FIELD INTELLIGENCE / 01</text>
+  </g>
+  <path d="M640 0V760" stroke="#70d9d3" stroke-opacity=".035" stroke-width="1"/>
+  <rect x="0" y="0" width="1280" height="760" fill="url(#horizon)" opacity=".18"/>
+</g>
+</svg>

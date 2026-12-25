@@ -1,0 +1,4013 @@
+extends Node3D
+
+const MAP_LIMIT := 36.0
+const SITE_RADIUS := 5.6
+const WIN_HOLD_SECONDS := 32.0
+
+var camera: Camera3D
+var camera_zoom_target := 47.0
+var active_touch_positions: Dictionary = {}
+var pinch_last_distance := 0.0
+var pinch_last_center := Vector2.ZERO
+var multi_touch_active := false
+var world_root: Node3D
+var unit_root: Node3D
+var structure_root: Node3D
+var ui_root: Control
+var battle_fx: Node3D
+var menu_overlay: Control
+var navigation: RefCounted
+var mission_director: RefCounted
+var rival_tactics: RefCounted
+var mission_key := "relay_belt"
+var mission_objective_mode := "network"
+var win_hold_seconds := 32.0
+var match_time_limit := 420.0
+var match_elapsed := 0.0
+var player_units_lost := 0
+var rival_units_lost := 0
+
+var units: Array[Dictionary] = []
+var projectiles: Array[Dictionary] = []
+var structures: Array[Dictionary] = []
+var sites: Array[Dictionary] = []
+var resource_deposits: Array[Vector3] = []
+var deposit_stock: Array[Dictionary] = []
+var cover_zones: Array[Dictionary] = []
+var selected_units: Array[Dictionary] = []
+var scan_timer := 0.0
+var scan_cooldown := 0.0
+var fog_refresh_timer := 0.0
+var formation_mode := "LINE"
+var signal_surge_timer := 0.0
+var signal_surge_cooldown := 0.0
+var attack_move_mode := false
+var research_flags := {"armor": false, "optics": false, "logistics": false}
+var command_tabs: TabContainer
+var operations_board: ScrollContainer
+var general_board: ScrollContainer
+var general_rank_label: Label
+var command_points_label: Label
+var general_passive_label: Label
+var general_supply_info_label: Label
+var general_promote_button: Button
+var supply_convoy_button: Button
+var selection_rect: Panel
+var right_drag_origin := Vector2.ZERO
+var right_drag_moved := false
+
+var general_rank := 1
+var command_points := 1
+var command_points_cap := 3
+var rewarded_relay_names: Array[String] = []
+var control_groups: Dictionary = {"1": [], "2": [], "3": [], "4": []}
+var combat_flash_counter := 0
+var _material_cache: Dictionary = {}
+var _mesh_cache: Dictionary = {}
+var alloy_income_rate := 1.5
+var energy_income_rate := 2.0
+
+var resources := {"alloy": 620.0, "energy": 360.0}
+var enemy_resources := 420.0
+var placement_mode := ""
+var rally_mode := false
+var player_rally_point := Vector3(-7.0, 0.0, -10.5)
+var match_finished := false
+var player_hold := 0.0
+var rival_hold := 0.0
+
+var hud_alloy: Label
+var hud_energy: Label
+var hud_network: Label
+var hud_status: Label
+var hud_selection: Label
+var hud_objective: Label
+var hud_production: Label
+var hud_timer: Label
+var hud_hold: ProgressBar
+var hud_hold_fill: StyleBoxFlat
+var end_panel: PanelContainer
+var pause_overlay: Control
+var formation_button: Button
+var pause_button: Button
+var user_paused := false
+
+var hud_tick := 0.0
+var economy_tick := 0.0
+var ai_tick := 0.0
+var ai_production_tick := 14.0
+var touch_origin := Vector2.ZERO
+var touch_moved := false
+var right_dragging := false
+var left_dragging := false
+var left_drag_moved := false
+var left_drag_origin := Vector2.ZERO
+var minimap: Control
+var rally_marker: Node3D
+var last_tapped_unit_id := 0
+var last_tapped_unit_time := 0
+
+const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
+const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
+const NEUTRAL_COLOR := Color(0.72, 0.75, 0.70)
+const DARK_PANEL := Color(0.025, 0.045, 0.055, 0.94)
+const LIGHT_TEXT := Color(0.88, 0.93, 0.92)
+
+# Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
+const UNIT_RULES := {
+	"surveyor": {"alloy": 95.0, "energy": 30.0, "build": 5.0, "hp": 125.0, "speed": 6.2, "capture": 1.2, "damage": 4.0, "range": 5.2, "cooldown": 1.65, "vision": 16.0, "siege": 0.10, "shield": 0.0},
+	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0},
+	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0},
+	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0},
+	"aegis": {"alloy": 225.0, "energy": 145.0, "build": 11.0, "hp": 245.0, "speed": 3.7, "capture": 0.45, "damage": 8.0, "range": 6.0, "cooldown": 1.75, "vision": 11.0, "siege": 0.0, "shield": 0.22},
+	"vanguard": {"alloy": 325.0, "energy": 155.0, "build": 16.0, "hp": 510.0, "speed": 3.55, "capture": 0.0, "damage": 31.0, "range": 10.5, "cooldown": 1.85, "vision": 13.0, "siege": 1.05, "shield": 0.0},
+	"skyguard": {"alloy": 285.0, "energy": 175.0, "build": 15.0, "hp": 390.0, "speed": 3.25, "capture": 0.0, "damage": 29.0, "range": 14.0, "cooldown": 2.05, "vision": 16.0, "siege": 0.0, "shield": 0.0},
+	"wraith": {"alloy": 420.0, "energy": 260.0, "build": 22.0, "hp": 300.0, "speed": 7.2, "capture": 0.0, "damage": 36.0, "range": 11.5, "cooldown": 2.35, "vision": 18.0, "siege": 0.65, "shield": 0.0}
+}
+
+const STRUCTURE_RULES := {
+	"command": {"hp": 1250.0, "vision": 17.0},
+	"workshop": {"hp": 680.0, "vision": 10.0},
+	"generator": {"hp": 440.0, "vision": 9.0},
+	"extractor": {"hp": 340.0, "vision": 8.0},
+	"relay": {"hp": 520.0, "vision": 12.0},
+	"bastion": {"hp": 760.0, "vision": 12.0},
+	"research_lab": {"hp": 620.0, "vision": 13.0},
+	"hangar": {"hp": 900.0, "vision": 14.0}
+}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_world()
+	battle_fx = load("res://scripts/battle_fx.gd").new() as Node3D
+	battle_fx.name = "BattleFX"
+	world_root.add_child(battle_fx)
+	_create_cover_zones()
+	_create_deposits()
+	_create_sites()
+	rival_tactics = load("res://scripts/frontline_rival_tactics.gd").new() as RefCounted
+	_create_initial_bases()
+	navigation = load("res://scripts/frontline_navigation.gd").new() as RefCounted
+	mission_director = load("res://scripts/frontline_mission_director.gd").new() as RefCounted
+	_rebuild_navigation()
+	_build_hud()
+	_build_main_menu()
+	FrontlineLocale.language_changed.connect(_apply_localization)
+	_apply_localization(FrontlineLocale.current_language)
+	_refresh_hud()
+	get_tree().paused = true
+	set_process(true)
+	set_process_unhandled_input(true)
+
+
+func _process(delta: float) -> void:
+	if match_finished or get_tree().paused:
+		return
+	scan_timer = maxf(0.0, scan_timer - delta)
+	scan_cooldown = maxf(0.0, scan_cooldown - delta)
+	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
+	signal_surge_cooldown = maxf(0.0, signal_surge_cooldown - delta)
+	fog_refresh_timer -= delta
+	_update_camera_keyboard(delta)
+	_update_camera_zoom(delta)
+	_update_combat(delta)
+	_update_projectiles(delta)
+	_update_building_defense(delta)
+	_update_units(delta)
+	_update_support_actions(delta)
+	_update_capture(delta)
+	_update_economy(delta)
+	_update_production(delta)
+	_update_rival_ai(delta)
+	if fog_refresh_timer <= 0.0:
+		fog_refresh_timer = 0.35
+		_update_fog_of_war()
+	_update_match_state(delta) 
+	hud_tick += delta
+	if hud_tick >= 0.18:
+		hud_tick = 0.0
+		_refresh_hud()
+
+
+func _build_world() -> void:
+	world_root = Node3D.new()
+	world_root.name = "World"
+	add_child(world_root)
+
+	structure_root = Node3D.new()
+	structure_root.name = "Structures"
+	world_root.add_child(structure_root)
+
+	unit_root = Node3D.new()
+	unit_root.name = "Units"
+	world_root.add_child(unit_root)
+
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.055, 0.105, 0.135)
+	sky_material.sky_horizon_color = Color(0.31, 0.40, 0.40)
+	sky_material.ground_bottom_color = Color(0.075, 0.092, 0.086)
+	sky_material.ground_horizon_color = Color(0.25, 0.30, 0.28)
+	sky_material.sky_curve = 0.24
+	sky_material.ground_curve = 0.16
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.58
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_light_color = Color(0.29, 0.37, 0.37)
+	environment.fog_light_energy = 0.72
+	environment.fog_depth_begin = 44.0
+	environment.fog_depth_end = 118.0
+	environment.fog_depth_curve = 1.25
+	environment.fog_sky_affect = 0.72
+	environment_node.environment = environment
+	world_root.add_child(environment_node)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 82.0
+	world_root.add_child(sun)
+
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0.0, 14.0, 0.0)
+	fill.light_color = Color(0.38, 0.65, 0.72)
+	fill.light_energy = 0.32
+	fill.omni_range = 48.0
+	world_root.add_child(fill)
+
+	var ground := MeshInstance3D.new()
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(82.0, 82.0)
+	ground_mesh.subdivide_width = 48
+	ground_mesh.subdivide_depth = 48
+	ground.name = "TerrainGround"
+	ground.mesh = ground_mesh
+	var terrain_shader := load("res://shaders/industrial_terrain.gdshader") as Shader
+	var terrain_material := ShaderMaterial.new()
+	terrain_material.shader = terrain_shader
+	terrain_material.set_shader_parameter("base_tone", Color(0.22, 0.27, 0.25))
+	terrain_material.set_shader_parameter("mineral_tone", Color(0.34, 0.32, 0.26))
+	terrain_material.set_shader_parameter("dark_tone", Color(0.13, 0.18, 0.17))
+	terrain_material.set_shader_parameter("surface_scale", 1.0)
+	ground.material_override = terrain_material
+	world_root.add_child(ground)
+
+	# Broad terrain plates and service tracks create readable depth without external assets.
+	for i in range(7):
+		var plate := MeshInstance3D.new()
+		var plate_mesh := BoxMesh.new()
+		plate_mesh.size = Vector3(8.0 + float(i % 3) * 2.0, 0.42, 3.0 + float(i % 2))
+		plate.mesh = plate_mesh
+		plate.material_override = _make_material(Color(0.30, 0.34, 0.31), 0.08, 0.9)
+		plate.position = Vector3(-25.0 + float(i) * 8.0, -0.28, 18.0 if i % 2 == 0 else -19.0)
+		world_root.add_child(plate)
+
+	for i in range(9):
+		var ridge := MeshInstance3D.new()
+		var ridge_mesh := SphereMesh.new()
+		ridge_mesh.radius = 1.0
+		ridge_mesh.height = 1.0
+		ridge.mesh = ridge_mesh
+		ridge.material_override = _make_material(Color(0.18, 0.23, 0.22), 0.0, 1.0)
+		ridge.scale = Vector3(3.0 + float(i % 3), 0.30, 2.0 + float(i % 2))
+		ridge.position = Vector3(-31.0 + float(i) * 7.5, -0.32, -26.0 + float((i * 7) % 9))
+		world_root.add_child(ridge)
+
+	# A subtle central service track provides a visual line between both command sites.
+	_add_box(world_root, Vector3(3.0, 0.035, 66.0), _make_material(Color(0.30, 0.32, 0.29), 0.0, 0.95), Vector3(0.0, 0.025, 0.0))
+	for z in range(-30, 31, 6):
+		_add_box(world_root, Vector3(0.16, 0.045, 2.0), _make_material(Color(0.55, 0.58, 0.50), 0.0, 0.8), Vector3(0.0, 0.06, float(z)))
+
+	_create_scenic_landmarks()
+	var terrain_detail := load("res://scripts/terrain_director.gd").new() as Node3D
+	terrain_detail.name = "TerrainDetail"
+	world_root.add_child(terrain_detail)
+	terrain_detail.call("generate")
+
+	var world_art := load("res://scripts/world_art_upgrade.gd").new() as Node3D
+	world_art.name = "WorldArtUpgrade"
+	world_root.add_child(world_art)
+	world_art.call("generate")
+
+	camera = Camera3D.new()
+	camera.name = "RTSCamera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 47.0
+	camera_zoom_target = 47.0
+	camera.position = Vector3(0.0, 38.0, 32.0)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+	camera.current = true
+	world_root.add_child(camera)
+
+	rally_marker = Node3D.new()
+	rally_marker.name = "PlayerRallyMarker"
+	rally_marker.position = player_rally_point
+	world_root.add_child(rally_marker)
+	_add_torus(rally_marker, 1.45, 1.32, _make_material(PLAYER_COLOR, 0.18, 0.32, PLAYER_COLOR * 0.55), Vector3(0.0, 0.16, 0.0))
+	_add_cylinder(rally_marker, 0.075, 2.6, _make_material(PLAYER_COLOR, 0.14, 0.28, PLAYER_COLOR * 0.75), Vector3(0.0, 1.45, 0.0), 0.025)
+	var rally_label := Label3D.new()
+	rally_label.text = "RALLY"
+	rally_label.position = Vector3(0.0, 3.0, 0.0)
+	rally_label.font_size = 28
+	rally_label.pixel_size = 0.008
+	rally_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	rally_label.modulate = PLAYER_COLOR
+	rally_marker.add_child(rally_label)
+
+
+func _create_scenic_landmarks() -> void:
+	var decor := Node3D.new()
+	decor.name = "IndustrialLandmarks"
+	world_root.add_child(decor)
+	var graphite := _make_material(Color(0.075, 0.105, 0.115), 0.62, 0.52)
+	var concrete := _make_material(Color(0.31, 0.34, 0.32), 0.12, 0.94)
+	var hazard := _make_material(Color(0.66, 0.48, 0.20), 0.28, 0.62, Color(0.20, 0.12, 0.025))
+	var glass := _make_material(Color(0.12, 0.36, 0.40), 0.48, 0.22, Color(0.04, 0.24, 0.30))
+
+	# Large perimeter pipe runs frame the combat space without blocking the relay lanes.
+	for side in [-1.0, 1.0]:
+		_add_box(decor, Vector3(0.72, 0.72, 24.0), graphite, Vector3(side * 30.0, 0.55, 0.0))
+		for z in [-10.0, 0.0, 10.0]:
+			_add_cylinder(decor, 0.62, 0.28, hazard, Vector3(side * 30.0, 0.55, z), 0.62).rotation.x = PI / 2.0
+		for z in [-18.0, 18.0]:
+			_add_box(decor, Vector3(2.0, 0.18, 0.7), hazard, Vector3(side * 30.0, 1.02, z))
+
+	# Two skeletal relay gantries create a stronger skyline at the map edge.
+	for side in [-1.0, 1.0]:
+		var gantry := Node3D.new()
+		gantry.position = Vector3(side * 27.5, 0.0, -23.0)
+		decor.add_child(gantry)
+		for x in [-2.1, 2.1]:
+			_add_box(gantry, Vector3(0.42, 7.2, 0.42), graphite, Vector3(x, 3.6, 0.0))
+			_add_box(gantry, Vector3(0.72, 0.32, 0.72), hazard, Vector3(x, 0.22, 0.0))
+		_add_box(gantry, Vector3(4.9, 0.42, 0.55), graphite, Vector3(0.0, 6.85, 0.0))
+		_add_box(gantry, Vector3(4.2, 0.22, 0.42), hazard, Vector3(0.0, 5.55, 0.0))
+		for x in [-1.4, 0.0, 1.4]:
+			_add_cylinder(gantry, 0.10, 1.6, glass, Vector3(x, 7.75, 0.0), 0.10)
+
+	# A distant communications dish and an abandoned service convoy give the plateau scale.
+	var dish := Node3D.new()
+	dish.position = Vector3(0.0, 0.0, -29.0)
+	decor.add_child(dish)
+	_add_cylinder(dish, 1.25, 0.55, graphite, Vector3(0.0, 0.28, 0.0))
+	_add_cylinder(dish, 0.18, 5.0, concrete, Vector3(0.0, 2.7, 0.0))
+	_add_torus(dish, 2.55, 0.12, glass, Vector3(0.0, 5.25, 0.0))
+	_add_box(dish, Vector3(0.22, 0.22, 4.8), graphite, Vector3(0.0, 5.25, 0.0))
+
+	var wreck := Node3D.new()
+	wreck.position = Vector3(0.0, 0.0, 27.5)
+	wreck.rotation.y = 0.34
+	decor.add_child(wreck)
+	_add_box(wreck, Vector3(2.8, 0.55, 4.4), graphite, Vector3(0.0, 0.5, 0.0))
+	_add_box(wreck, Vector3(1.8, 0.42, 2.2), concrete, Vector3(0.0, 0.95, -0.25))
+	_add_cylinder(wreck, 0.42, 0.22, hazard, Vector3(-1.2, 0.22, 1.2)).rotation.z = PI / 2.0
+	_add_cylinder(wreck, 0.42, 0.22, hazard, Vector3(1.2, 0.22, 1.2)).rotation.z = PI / 2.0
+
+	# Small container stacks make the outer service yards feel inhabited.
+	for i in range(4):
+		var x := -27.0 if i < 2 else 27.0
+		var z := 11.0 if i % 2 == 0 else 15.0
+		var container := _add_box(decor, Vector3(3.2, 1.55, 2.0), concrete if i % 2 == 0 else graphite, Vector3(x, 0.78, z))
+		container.rotation.y = 0.08 * float(i - 1)
+		_add_box(decor, Vector3(2.65, 0.10, 0.08), hazard, Vector3(x, 1.12, z + 1.02))
+
+func _make_material(color: Color, metallic: float = 0.0, roughness: float = 0.78, glow: Color = Color.BLACK) -> StandardMaterial3D:
+	var key := "mat|%s|%.3f|%.3f|%s" % [color.to_html(true), metallic, roughness, glow.to_html(true)]
+	if _material_cache.has(key):
+		return _material_cache[key] as StandardMaterial3D
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	if glow.r + glow.g + glow.b > 0.01:
+		material.emission_enabled = true
+		material.emission = glow
+	_material_cache[key] = material
+	return material
+
+
+func _add_box(parent: Node3D, size: Vector3, material: Material, at: Vector3) -> MeshInstance3D:
+	var key := "box|%.3f|%.3f|%.3f" % [size.x, size.y, size.z]
+	var mesh := _mesh_cache.get(key) as BoxMesh
+	if mesh == null:
+		mesh = BoxMesh.new()
+		mesh.size = size
+		_mesh_cache[key] = mesh
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
+	return part
+
+
+func _add_cylinder(parent: Node3D, radius: float, height: float, material: Material, at: Vector3, top_radius: float = -1.0) -> MeshInstance3D:
+	var resolved_top_radius := radius if top_radius < 0.0 else top_radius
+	var key := "cyl|%.3f|%.3f|%.3f|20" % [radius, resolved_top_radius, height]
+	var mesh := _mesh_cache.get(key) as CylinderMesh
+	if mesh == null:
+		mesh = CylinderMesh.new()
+		mesh.bottom_radius = radius
+		mesh.top_radius = resolved_top_radius
+		mesh.height = height
+		mesh.radial_segments = 20
+		_mesh_cache[key] = mesh
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
+	return part
+
+
+func _add_torus(parent: Node3D, outer_radius: float, inner_radius: float, material: Material, at: Vector3) -> MeshInstance3D:
+	var key := "torus|%.3f|%.3f|36|8" % [outer_radius, inner_radius]
+	var mesh := _mesh_cache.get(key) as TorusMesh
+	if mesh == null:
+		mesh = TorusMesh.new()
+		mesh.outer_radius = outer_radius
+		mesh.inner_radius = inner_radius
+		mesh.rings = 36
+		mesh.ring_segments = 8
+		_mesh_cache[key] = mesh
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
+	return part
+
+
+func _create_deposits() -> void:
+	resource_deposits = [
+		Vector3(-17.0, 0.0, -8.0),
+		Vector3(17.0, 0.0, 8.0),
+		Vector3(0.0, 0.0, -22.0)
+	]
+	deposit_stock.clear()
+	for i in range(resource_deposits.size()):
+		var center: Vector3 = resource_deposits[i]
+		var group := Node3D.new()
+		group.position = center
+		world_root.add_child(group)
+		var pad := _add_cylinder(group, 2.35, 0.16, _make_material(Color(0.18, 0.25, 0.25), 0.18, 0.72), Vector3(0.0, 0.10, 0.0))
+		pad.rotation.x = 0.0
+		for j in range(7):
+			var crystal := MeshInstance3D.new()
+			var crystal_mesh := PrismMesh.new()
+			crystal_mesh.size = Vector3(0.65 + float(j % 3) * 0.18, 0.9 + float(j % 2) * 0.5, 0.58)
+			crystal.mesh = crystal_mesh
+			crystal.material_override = _make_material(Color(0.36, 0.70, 0.72), 0.28, 0.32, Color(0.10, 0.32, 0.37))
+			crystal.position = Vector3(cos(float(j) * 0.9) * (0.7 + float(j % 2) * 0.55), 0.65, sin(float(j) * 0.9) * (0.7 + float(j % 2) * 0.55))
+			crystal.rotation.y = float(j) * 0.57
+			group.add_child(crystal)
+		var stock_label := Label3D.new()
+		stock_label.text = "FIELD RESERVE  1,400"
+		stock_label.position = Vector3(0.0, 2.55, 0.0)
+		stock_label.font_size = 21
+		stock_label.pixel_size = 0.009
+		stock_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		stock_label.modulate = Color(0.58, 0.88, 0.84)
+		group.add_child(stock_label)
+		deposit_stock.append({"amount": 1400.0, "label": stock_label, "node": group})
+
+
+func _create_sites() -> void:
+	var site_positions: Array[Vector3] = [
+		Vector3(-7.0, 0.0, -10.5),
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(7.0, 0.0, 10.5)
+	]
+	var site_names: Array[String] = ["NORTH RELAY", "CENTRAL RELAY", "SOUTH RELAY"]
+	for i in range(site_positions.size()):
+		var point := Node3D.new()
+		point.name = "RelaySite_%d" % i
+		point.position = site_positions[i]
+		world_root.add_child(point)
+
+		_add_cylinder(point, 3.0, 0.12, _make_material(Color(0.16, 0.20, 0.21), 0.2, 0.82), Vector3(0.0, 0.10, 0.0))
+		_add_torus(point, 2.7, 2.54, _make_material(NEUTRAL_COLOR, 0.22, 0.32, Color(0.16, 0.18, 0.16)), Vector3(0.0, 0.22, 0.0))
+		_add_cylinder(point, 0.46, 1.7, _make_material(Color(0.34, 0.42, 0.43), 0.38, 0.42), Vector3(0.0, 1.0, 0.0), 0.28)
+		_add_cylinder(point, 0.62, 0.13, _make_material(Color(0.17, 0.25, 0.26), 0.42, 0.42), Vector3(0.0, 1.85, 0.0))
+		var beacon := MeshInstance3D.new()
+		var beacon_mesh := SphereMesh.new()
+		beacon_mesh.radius = 0.35
+		beacon_mesh.height = 0.7
+		beacon.mesh = beacon_mesh
+		beacon.material_override = _make_material(Color(0.68, 0.78, 0.74), 0.16, 0.25, Color(0.16, 0.30, 0.26))
+		beacon.position = Vector3(0.0, 2.25, 0.0)
+		point.add_child(beacon)
+
+		var label := Label3D.new()
+		label.text = site_names[i]
+		label.position = Vector3(0.0, 3.25, 0.0)
+		label.font_size = 34
+		label.pixel_size = 0.008
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.modulate = Color(0.88, 0.94, 0.91)
+		point.add_child(label)
+
+		sites.append({
+			"name": site_names[i],
+			"node": point,
+			"owner": 0,
+			"progress": 0.5,
+			"ring": point.get_child(1),
+			"beacon": beacon
+		})
+
+
+func _create_initial_bases() -> void:
+	_create_structure(1, "command", Vector3(-24.0, 0.0, 0.0))
+	_create_structure(1, "workshop", Vector3(-20.0, 0.0, 4.3))
+	_create_structure(1, "generator", Vector3(-21.0, 0.0, -4.3))
+
+	_create_structure(-1, "command", Vector3(24.0, 0.0, 0.0))
+	_create_structure(-1, "workshop", Vector3(20.0, 0.0, -4.3))
+	_create_structure(-1, "generator", Vector3(21.0, 0.0, 4.3))
+	_create_structure(-1, "hangar", Vector3(18.0, 0.0, -10.0))
+	_create_structure(1, "bastion", Vector3(-15.2, 0.0, -2.8))
+	_create_structure(-1, "bastion", Vector3(15.2, 0.0, 2.8))
+	_create_structure(1, "extractor", Vector3(-17.0, 0.0, -11.0))
+	structures[structures.size() - 1]["deposit_index"] = 0
+	_create_structure(-1, "extractor", Vector3(17.0, 0.0, 11.0))
+	structures[structures.size() - 1]["deposit_index"] = 1
+
+	_create_unit(1, "surveyor", Vector3(-18.0, 0.0, 2.0))
+	_create_unit(1, "surveyor", Vector3(-17.0, 0.0, 5.0))
+	_create_unit(1, "engineer", Vector3(-25.0, 0.0, 6.0))
+	_create_unit(1, "sentinel", Vector3(-22.5, 0.0, -4.5))
+	_create_unit(1, "aegis", Vector3(-19.0, 0.0, -1.5))
+	_create_unit(-1, "surveyor", Vector3(18.0, 0.0, -2.0))
+	_create_unit(-1, "surveyor", Vector3(17.0, 0.0, -5.0))
+	_create_unit(-1, "engineer", Vector3(25.0, 0.0, -6.0))
+	_create_unit(-1, "sentinel", Vector3(22.5, 0.0, 4.5))
+	_create_unit(-1, "aegis", Vector3(19.0, 0.0, 1.5))
+
+
+func _create_structure(team: int, kind: String, at: Vector3) -> void:
+	var node := Node3D.new()
+	node.name = "%s_%s" % ["Player" if team == 1 else "Rival", kind]
+	node.position = at
+	structure_root.add_child(node)
+
+	var trim_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
+	var dark := _make_material(Color(0.10, 0.14, 0.16), 0.52, 0.48)
+	var hull := _make_material(Color(0.33, 0.39, 0.39), 0.42, 0.62)
+	var trim := _make_material(trim_color.darkened(0.10), 0.24, 0.42, trim_color * 0.32)
+	var glass := _make_material(Color(0.11, 0.29, 0.32), 0.52, 0.22, trim_color * 0.4)
+
+	if kind == "command":
+		_add_box(node, Vector3(4.5, 1.5, 3.5), hull, Vector3(0.0, 0.95, 0.0))
+		_add_box(node, Vector3(3.1, 0.65, 2.5), dark, Vector3(0.0, 2.0, 0.0))
+		_add_box(node, Vector3(2.8, 0.12, 2.2), trim, Vector3(0.0, 2.38, 0.0))
+		_add_box(node, Vector3(0.35, 1.4, 0.35), dark, Vector3(1.35, 2.8, -0.7))
+		_add_cylinder(node, 0.16, 0.8, trim, Vector3(1.35, 3.85, -0.7), 0.08)
+		_add_box(node, Vector3(1.0, 0.42, 0.08), glass, Vector3(0.0, 1.15, 1.78))
+	elif kind == "workshop":
+		_add_box(node, Vector3(4.1, 1.9, 3.4), hull, Vector3(0.0, 1.0, 0.0))
+		_add_box(node, Vector3(4.4, 0.25, 3.7), dark, Vector3(0.0, 2.06, 0.0))
+		_add_box(node, Vector3(1.7, 1.1, 0.12), trim, Vector3(0.0, 0.85, 1.74))
+		_add_box(node, Vector3(0.6, 0.7, 0.12), glass, Vector3(-1.2, 1.5, 1.76))
+		_add_box(node, Vector3(0.6, 0.7, 0.12), glass, Vector3(1.2, 1.5, 1.76))
+	elif kind == "generator":
+		_add_cylinder(node, 1.35, 2.4, hull, Vector3(0.0, 1.25, 0.0), 1.10)
+		_add_cylinder(node, 1.48, 0.18, dark, Vector3(0.0, 2.35, 0.0))
+		_add_torus(node, 1.22, 1.12, trim, Vector3(0.0, 0.85, 0.0))
+		_add_cylinder(node, 0.28, 1.1, glass, Vector3(0.0, 2.9, 0.0), 0.18)
+	elif kind == "extractor":
+		_add_box(node, Vector3(2.7, 0.8, 2.7), dark, Vector3(0.0, 0.45, 0.0))
+		_add_cylinder(node, 0.75, 1.8, hull, Vector3(0.0, 1.65, 0.0), 0.56)
+		_add_torus(node, 0.82, 0.68, trim, Vector3(0.0, 2.1, 0.0))
+		_add_cylinder(node, 0.22, 0.7, glass, Vector3(0.0, 2.8, 0.0), 0.10)
+	elif kind == "research_lab":
+		_add_box(node, Vector3(3.8, 1.15, 3.5), hull, Vector3(0.0, 0.72, 0.0))
+		_add_box(node, Vector3(2.4, 0.36, 2.2), dark, Vector3(0.0, 1.48, 0.0))
+		_add_torus(node, 1.05, 0.88, trim, Vector3(0.0, 2.0, 0.0))
+		_add_cylinder(node, 0.36, 1.05, glass, Vector3(0.0, 2.35, 0.0), 0.24)
+		_add_box(node, Vector3(2.6, 0.12, 0.16), trim, Vector3(0.0, 2.75, 0.0))
+	elif kind == "hangar":
+		_add_box(node, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
+		_add_box(node, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
+		_add_box(node, Vector3(4.95, 0.28, 3.8), dark, Vector3(0.0, 2.62, -0.55))
+		_add_box(node, Vector3(4.0, 2.05, 0.16), trim, Vector3(0.0, 1.20, 1.27))
+		_add_box(node, Vector3(3.3, 1.7, 0.12), glass, Vector3(0.0, 1.18, 1.38))
+		for x in [-2.15, 2.15]:
+			_add_box(node, Vector3(0.22, 2.8, 0.24), trim, Vector3(x, 1.45, 1.22))
+		_add_box(node, Vector3(5.7, 0.12, 1.0), hazard, Vector3(0.0, 0.13, 3.2))
+		_add_box(node, Vector3(0.16, 0.08, 5.0), glass, Vector3(-2.65, 0.09, 0.0))
+		_add_box(node, Vector3(0.16, 0.08, 5.0), glass, Vector3(2.65, 0.09, 0.0))
+	elif kind == "bastion":
+		_add_cylinder(node, 1.55, 0.50, dark, Vector3(0.0, 0.28, 0.0))
+		_add_cylinder(node, 1.05, 1.55, hull, Vector3(0.0, 1.15, 0.0), 0.85)
+		_add_torus(node, 1.18, 1.08, trim, Vector3(0.0, 1.78, 0.0))
+		_add_cylinder(node, 0.48, 0.38, glass, Vector3(0.0, 2.02, 0.0))
+		_add_box(node, Vector3(0.25, 0.72, 0.25), trim, Vector3(0.0, 2.52, 0.0))
+	else:
+		_add_cylinder(node, 0.65, 0.45, dark, Vector3(0.0, 0.32, 0.0))
+		_add_cylinder(node, 0.30, 2.7, hull, Vector3(0.0, 1.8, 0.0), 0.18)
+		_add_torus(node, 0.48, 0.39, trim, Vector3(0.0, 2.65, 0.0))
+		_add_cylinder(node, 0.42, 0.20, glass, Vector3(0.0, 3.22, 0.0))
+
+	var profile: Dictionary = STRUCTURE_RULES.get(kind, STRUCTURE_RULES["relay"])
+	var health := _create_health_display(node, 4.35 if kind == "command" else 3.45, trim_color)
+	structures.append({
+		"node": node,
+		"id": int(node.get_instance_id()),
+		"team": team,
+		"kind": kind,
+		"queue": [],
+		"production_timer": 0.0,
+		"hp": float(profile["hp"]),
+		"max_hp": float(profile["hp"]),
+		"vision": float(profile["vision"]),
+		"health_root": health["root"],
+		"health_fill": health["fill"],
+		"health_show_timer": 0.0,
+		"attack_timer": 0.70 if kind == "bastion" else 0.0,
+		"deposit_index": -1
+	})
+
+
+func _create_cover_zones() -> void:
+	cover_zones.clear()
+	var positions: Array[Vector3] = [
+		Vector3(-12.5, 0.0, 3.5),
+		Vector3(3.5, 0.0, -15.5),
+		Vector3(13.5, 0.0, 14.0),
+		Vector3(-2.5, 0.0, 22.5)
+	]
+	for i in range(positions.size()):
+		var marker := Node3D.new()
+		marker.name = "TacticalCover_%d" % i
+		marker.position = positions[i]
+		world_root.add_child(marker)
+		_add_cylinder(marker, 2.9, 0.08, _make_material(Color(0.19, 0.25, 0.24), 0.05, 1.0), Vector3(0.0, 0.07, 0.0))
+		_add_torus(marker, 2.62, 2.51, _make_material(Color(0.49, 0.59, 0.51), 0.08, 0.88, Color(0.06, 0.10, 0.08)), Vector3(0.0, 0.15, 0.0))
+		for j in range(3):
+			var slab := _add_box(marker, Vector3(0.70, 0.62, 0.54), _make_material(Color(0.25, 0.31, 0.29), 0.0, 0.95), Vector3(-1.0 + float(j) * 1.0, 0.36, 0.1 if j % 2 == 0 else -0.65))
+			slab.rotation.y = float(j) * 0.32
+		var label := Label3D.new()
+		label.text = "COVER"
+		label.position = Vector3(0.0, 1.25, 0.0)
+		label.font_size = 22
+		label.pixel_size = 0.009
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.modulate = Color(0.72, 0.82, 0.75)
+		marker.add_child(label)
+		cover_zones.append({"position": positions[i], "radius": 3.25, "reduction": 0.14, "node": marker})
+
+func _unit_rules(kind: String) -> Dictionary:
+	return UNIT_RULES.get(kind, UNIT_RULES["surveyor"]).duplicate(true)
+
+
+func _create_health_display(parent: Node3D, height: float, tint: Color) -> Dictionary:
+	var root := Node3D.new()
+	root.position = Vector3(0.0, height, 0.0)
+	root.visible = false
+	parent.add_child(root)
+
+	var background := MeshInstance3D.new()
+	var background_mesh := BoxMesh.new()
+	background_mesh.size = Vector3(1.55, 0.11, 0.10)
+	background.mesh = background_mesh
+	background.material_override = _make_material(Color(0.025, 0.035, 0.04), 0.0, 0.9)
+	root.add_child(background)
+
+	var fill := MeshInstance3D.new()
+	var fill_mesh := BoxMesh.new()
+	fill_mesh.size = Vector3(1.45, 0.075, 0.12)
+	fill.mesh = fill_mesh
+	fill.material_override = _make_material(tint, 0.0, 0.75, tint * 0.30)
+	fill.position = Vector3(0.0, 0.025, -0.015)
+	root.add_child(fill)
+
+	return {"root": root, "fill": fill}
+
+
+func _update_health_display(actor: Dictionary) -> void:
+	var root := actor.get("health_root") as Node3D
+	var fill := actor.get("health_fill") as MeshInstance3D
+	if not is_instance_valid(root) or not is_instance_valid(fill):
+		return
+	var maximum := maxf(1.0, float(actor.get("max_hp", 1.0)))
+	var ratio := clampf(float(actor.get("hp", maximum)) / maximum, 0.0, 1.0)
+	fill.scale.x = maxf(0.015, ratio)
+	fill.position.x = -0.72 * (1.0 - ratio)
+	root.visible = ratio < 0.995 or float(actor.get("health_show_timer", 0.0)) > 0.0 or bool(actor.get("selected", false))
+
+
+func _create_unit(team: int, kind: String, at: Vector3) -> void:
+	var profile := _unit_rules(kind)
+	var node := Node3D.new()
+	node.name = "%s_%s" % ["Player" if team == 1 else "Rival", kind]
+	node.position = at
+	unit_root.add_child(node)
+
+	var faction_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
+	var hull := _make_material(Color(0.31, 0.39, 0.40), 0.44, 0.48)
+	var dark := _make_material(Color(0.075, 0.10, 0.12), 0.62, 0.40)
+	var accent := _make_material(faction_color, 0.28, 0.32, faction_color * 0.42)
+	var sensor := _make_material(Color(0.50, 0.76, 0.75), 0.30, 0.22, faction_color * 0.48)
+
+	var scale_factor := 1.0
+	var turret_node: Node3D = null
+	if ["bulwark", "vanguard", "skyguard", "wraith"].has(kind):
+		turret_node = _build_vehicle_visual(node, kind, hull, dark, accent, sensor)
+	else:
+		if kind == "engineer":
+			scale_factor = 1.12
+		elif kind == "sentinel":
+			scale_factor = 1.14
+		elif kind == "aegis":
+			scale_factor = 1.08
+		_add_box(node, Vector3(1.65, 0.55, 2.1) * scale_factor, hull, Vector3(0.0, 0.62, 0.0))
+		_add_box(node, Vector3(1.82, 0.24, 2.22) * scale_factor, dark, Vector3(0.0, 0.36, 0.0))
+		_add_box(node, Vector3(1.55, 0.10, 1.6) * scale_factor, accent, Vector3(0.0, 0.92, -0.12))
+		_add_box(node, Vector3(0.82, 0.42, 0.82) * scale_factor, hull, Vector3(0.0, 1.05, -0.12))
+		_add_cylinder(node, 0.23 * scale_factor, 0.42, sensor, Vector3(0.0, 1.48, -0.12), 0.18 * scale_factor)
+		for side in [-1.0, 1.0]:
+			for axle in [-0.62, 0.62]:
+				var wheel := _add_cylinder(node, 0.38 * scale_factor, 0.22, dark, Vector3(side * 0.88 * scale_factor, 0.38, axle * scale_factor))
+				wheel.rotation.z = PI / 2.0
+		if kind == "engineer":
+			_add_box(node, Vector3(0.30, 0.72, 0.30), sensor, Vector3(0.0, 1.42, 0.68))
+			_add_box(node, Vector3(1.10, 0.12, 0.18), accent, Vector3(0.0, 0.95, 0.9))
+		elif kind == "sentinel":
+			_add_cylinder(node, 0.58, 0.18, dark, Vector3(0.0, 1.40, -0.18))
+			_add_cylinder(node, 0.28, 0.65, accent, Vector3(0.0, 1.74, -0.18), 0.18)
+			_add_box(node, Vector3(1.25, 0.16, 0.24), sensor, Vector3(0.0, 1.58, 0.42))
+		elif kind == "aegis":
+			_add_torus(node, 0.78, 0.10, sensor, Vector3(0.0, 1.52, 0.0))
+			_add_cylinder(node, 0.22, 0.90, accent, Vector3(0.0, 1.65, 0.0), 0.16)
+			var orb := MeshInstance3D.new()
+			var orb_mesh := SphereMesh.new()
+			orb_mesh.radius = 0.34
+			orb_mesh.height = 0.68
+			orb.mesh = orb_mesh
+			orb.material_override = _make_material(Color(0.45, 0.92, 0.88), 0.2, 0.2, faction_color * 0.75)
+			orb.position = Vector3(0.0, 2.20, 0.0)
+			node.add_child(orb)
+		else:
+			_add_box(node, Vector3(0.10, 0.12, 1.25), accent, Vector3(0.0, 0.45, -1.06))
+
+	if kind == "wraith":
+		node.position.y = 7.4
+		scale_factor = 1.55
+	elif kind == "bulwark":
+		scale_factor = 1.48
+	elif kind == "vanguard":
+		scale_factor = 1.30
+	elif kind == "skyguard":
+		scale_factor = 1.28
+
+	var ring_material := _make_material(Color(0.10, 0.43, 1.0), 0.12, 0.30, Color(0.06, 0.28, 1.0))
+	var selection_ring := _add_torus(node, 1.45 * scale_factor, 1.34 * scale_factor, ring_material, Vector3(0.0, 0.08, 0.0))
+	selection_ring.visible = false
+	var health := _create_health_display(node, 2.35 * scale_factor, faction_color)
+	var rank_label := Label3D.new()
+	rank_label.position = Vector3(0.0, 2.80 * scale_factor, 0.0)
+	rank_label.font_size = 24
+	rank_label.pixel_size = 0.008
+	rank_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	rank_label.modulate = Color(0.92, 0.84, 0.55)
+	rank_label.visible = false
+	node.add_child(rank_label)
+
+	var unit_max_hp := float(profile["hp"])
+	var unit_vision := float(profile["vision"])
+	if team == 1 and bool(research_flags["armor"]):
+		unit_max_hp *= 1.15
+	if team == 1 and bool(research_flags["optics"]):
+		unit_vision += 4.0
+	var actor := {
+		"node": node,
+		"team": team,
+		"kind": kind,
+		"is_air": kind == "wraith",
+		"flight_height": 7.4 if kind == "wraith" else 0.0,
+		"turret_node": turret_node,
+		"speed": float(profile["speed"]),
+		"capture": float(profile["capture"]),
+		"damage": float(profile["damage"]),
+		"attack_range": float(profile["range"]),
+		"attack_cooldown": float(profile["cooldown"]),
+		"attack_timer": 0.35,
+		"vision": unit_vision,
+		"siege": float(profile["siege"]),
+		"shield": float(profile["shield"]),
+		"hp": unit_max_hp,
+		"max_hp": unit_max_hp,
+		"xp": 0.0,
+		"rank": 0,
+		"goal": at,
+		"navigation_path": [],
+		"navigation_index": 0,
+		"navigation_target": Vector3(INF, 0.0, INF),
+		"navigation_revision": -1,
+		"repath_timer": 0.0,
+		"ai_role": String(rival_tactics.call("role_for_unit", kind, float(profile["capture"]), float(profile["siege"]))) if is_instance_valid(rival_tactics) else ("capture" if float(profile["capture"]) > 0.2 else ("support" if kind == "aegis" else "escort")),
+		"ai_objective_site": "",
+		"target_unit_id": 0,
+		"target_structure_id": 0,
+		"target_scan_timer": float(node.get_instance_id() % 7) * 0.035,
+		"separation_timer": float(node.get_instance_id() % 4) * 0.035,
+		"separation_vector": Vector3.ZERO,
+		"repair_target_id": 0,
+		"order_mode": "move",
+		"ring": selection_ring,
+		"rank_label": rank_label,
+		"health_root": health["root"],
+		"health_fill": health["fill"],
+		"health_show_timer": 0.0,
+		"selected": false,
+		"hold_position": false,
+		"attack_move_enabled": false,
+		"attack_move_goal": at,
+		"dust_timer": 0.12
+	}
+	units.append(actor)
+	_update_health_display(actor)
+
+
+func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Material, accent: Material, sensor: Material) -> Node3D:
+	var detail_root := Node3D.new()
+	detail_root.name = "VehicleSurfaceDetails"
+	node.add_child(detail_root)
+
+	if kind == "wraith":
+		var rotor_parts: Array[MeshInstance3D] = []
+		_add_box(node, Vector3(0.82, 0.62, 3.6), hull, Vector3(0.0, 0.0, 0.0))
+		_add_box(node, Vector3(0.52, 0.30, 1.45), sensor, Vector3(0.0, 0.28, 1.22))
+		_add_box(node, Vector3(5.4, 0.18, 1.15), accent, Vector3(0.0, -0.04, 0.0))
+		_add_box(node, Vector3(1.55, 0.16, 0.68), dark, Vector3(0.0, 0.1, -1.55))
+		for side in [-1.0, 1.0]:
+			var rotor := _add_cylinder(node, 0.38, 1.15, dark, Vector3(side * 1.8, 0.0, -0.35), 0.38)
+			rotor.rotation.x = PI / 2.0
+			rotor_parts.append(rotor)
+			_add_box(node, Vector3(0.55, 0.48, 1.05), hull, Vector3(side * 1.8, 0.0, -0.25))
+			_add_box(node, Vector3(0.16, 0.16, 0.75), sensor, Vector3(side * 1.8, 0.0, 0.18))
+			# Surface panels distinguish the VTOL nacelles from the wing.
+			_add_box(detail_root, Vector3(0.68, 0.12, 0.72), accent, Vector3(side * 1.8, 0.28, -0.28))
+			_add_cylinder(detail_root, 0.24, 0.12, sensor, Vector3(side * 1.8, -0.02, -1.00)).rotation.x = PI / 2.0
+			_add_box(detail_root, Vector3(0.18, 0.10, 0.82), dark, Vector3(side * 2.25, 0.04, 0.34))
+		_add_box(node, Vector3(0.22, 0.75, 0.58), accent, Vector3(0.0, 0.35, -1.62))
+		_add_box(node, Vector3(0.16, 0.22, 0.48), accent, Vector3(-0.8, -0.02, -1.78))
+		_add_box(node, Vector3(0.16, 0.22, 0.48), accent, Vector3(0.8, -0.02, -1.78))
+		_add_box(detail_root, Vector3(0.70, 0.08, 0.62), dark, Vector3(0.0, 0.10, 0.95))
+		_add_box(detail_root, Vector3(0.24, 0.12, 0.95), sensor, Vector3(0.0, 0.23, 1.12))
+		node.set_meta("rotors", rotor_parts)
+		return null
+
+	# Tracked vehicles use visible independent track belts, road wheels and a traversing turret.
+	var road_wheels: Array[MeshInstance3D] = []
+	for side in [-1.0, 1.0]:
+		var track := _add_box(node, Vector3(0.42, 0.76, 3.15), dark, Vector3(side * 1.05, 0.48, 0.0))
+		track.rotation.x = 0.0
+		for wheel_index in range(5):
+			var wheel := _add_cylinder(node, 0.30, 0.18, dark, Vector3(side * 1.29, 0.48, -1.18 + float(wheel_index) * 0.58))
+			wheel.rotation.z = PI / 2.0
+			road_wheels.append(wheel)
+			_add_cylinder(node, 0.12, 0.20, accent, Vector3(side * 1.40, 0.48, -1.18 + float(wheel_index) * 0.58)).rotation.z = PI / 2.0
+	node.set_meta("road_wheels", road_wheels)
+		_add_box(detail_root, Vector3(0.15, 0.18, 2.82), accent, Vector3(side * 1.38, 0.91, 0.0))
+		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, -0.86))
+		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, 0.86))
+
+	_add_box(node, Vector3(2.12, 0.72, 3.55), hull, Vector3(0.0, 0.78, 0.0))
+	_add_box(node, Vector3(1.92, 0.18, 1.12), accent, Vector3(0.0, 1.20, -1.10))
+	_add_box(node, Vector3(1.6, 0.22, 0.35), sensor, Vector3(0.0, 1.18, 1.62))
+	var glacis := _add_box(detail_root, Vector3(1.78, 0.22, 0.58), accent, Vector3(0.0, 0.94, 1.56))
+	glacis.rotation.x = -0.28
+	_add_box(detail_root, Vector3(1.48, 0.10, 0.18), dark, Vector3(0.0, 1.04, 1.82))
+	for side in [-1.0, 1.0]:
+		_add_cylinder(detail_root, 0.12, 0.12, sensor, Vector3(side * 0.78, 0.92, 1.80)).rotation.x = PI / 2.0
+		_add_box(detail_root, Vector3(0.34, 0.16, 0.72), dark, Vector3(side * 0.70, 1.22, -1.22))
+		_add_box(detail_root, Vector3(0.12, 0.14, 0.58), accent, Vector3(side * 0.70, 1.32, -1.22))
+
+	var turret := Node3D.new()
+	turret.name = "WeaponTurret"
+	turret.position = Vector3(0.0, 1.30, -0.10)
+	node.add_child(turret)
+	_add_cylinder(turret, 0.78, 0.32, dark, Vector3(0.0, 0.05, 0.0))
+	if kind == "skyguard":
+		_add_box(turret, Vector3(1.45, 0.52, 1.05), hull, Vector3(0.0, 0.40, 0.0))
+		for side in [-1.0, 1.0]:
+			_add_box(turret, Vector3(0.36, 0.34, 1.65), accent, Vector3(side * 0.62, 0.62, 0.10))
+			_add_box(turret, Vector3(0.16, 0.16, 1.25), sensor, Vector3(side * 0.62, 0.65, 0.18))
+		_add_cylinder(turret, 0.10, 0.85, sensor, Vector3(0.0, 0.90, -0.36), 0.04)
+		var radar_mount := _add_cylinder(detail_root, 0.07, 0.72, dark, Vector3(0.0, 1.76, -0.65))
+		radar_mount.rotation.x = 0.12
+		_add_box(detail_root, Vector3(1.08, 0.07, 0.12), sensor, Vector3(0.0, 2.12, -0.65))
+		_add_box(detail_root, Vector3(0.22, 0.16, 0.22), accent, Vector3(0.0, 1.90, -0.65))
+	else:
+		var scale := 1.0 if kind == "vanguard" else 1.22
+		_add_box(turret, Vector3(1.65, 0.64, 1.72) * scale, accent if kind == "vanguard" else hull, Vector3(0.0, 0.42, 0.0))
+		_add_cylinder(turret, 0.27 * scale, 0.50, hull, Vector3(0.0, 0.72, 0.0))
+		_add_box(turret, Vector3(0.25, 0.28, 2.15 * scale), dark, Vector3(0.0, 0.68, 1.42 * scale))
+		_add_cylinder(turret, 0.16 * scale, 0.20, sensor, Vector3(0.0, 0.68, 2.48 * scale))
+		for side in [-1.0, 1.0]:
+			_add_box(turret, Vector3(0.28 * scale, 0.44 * scale, 0.78 * scale), dark, Vector3(side * 0.78 * scale, 0.40 * scale, -0.18))
+			_add_box(turret, Vector3(0.12, 0.13, 0.35), sensor, Vector3(side * 0.82 * scale, 0.60 * scale, 0.42))
+		_add_cylinder(turret, 0.14 * scale, 0.18, accent, Vector3(0.0, 0.88 * scale, -0.62 * scale))
+		if kind == "bulwark":
+			_add_box(turret, Vector3(1.9, 0.24, 0.42), dark, Vector3(0.0, 0.94, -0.62))
+			for side in [-1.0, 1.0]:
+				_add_box(turret, Vector3(0.26, 0.55, 0.38), accent, Vector3(side * 0.76, 0.82, -0.45))
+				_add_box(detail_root, Vector3(0.22, 0.46, 1.05), accent, Vector3(side * 1.20, 1.02, -0.08))
+		elif kind == "vanguard":
+			_add_box(turret, Vector3(1.30, 0.12, 0.36), sensor, Vector3(0.0, 1.03, -0.58))
+	return turret
+
+
+func _spawn_hit_flash(at: Vector3, tint: Color) -> void:
+	var flash := MeshInstance3D.new()
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.30
+	flash_mesh.height = 0.60
+	flash.mesh = flash_mesh
+	flash.material_override = _make_material(tint, 0.05, 0.22, tint * 0.9)
+	flash.position = at + Vector3(0.0, 1.0, 0.0)
+	world_root.add_child(flash)
+	get_tree().create_timer(0.14).timeout.connect(func():
+		if is_instance_valid(flash):
+			flash.queue_free()
+	)
+
+
+func _award_unit_xp(actor: Dictionary, amount: float) -> void:
+	actor["xp"] = float(actor.get("xp", 0.0)) + amount
+	var previous_rank := int(actor.get("rank", 0))
+	var thresholds := [0.0, 80.0, 210.0, 390.0]
+	var rank := previous_rank
+	while rank < 3 and float(actor["xp"]) >= float(thresholds[rank + 1]):
+		rank += 1
+	actor["rank"] = rank
+	if rank != previous_rank:
+		var label := actor["rank_label"] as Label3D
+		label.text = "I" if rank == 1 else ("II" if rank == 2 else "III")
+		label.visible = true
+		hud_status.text = FrontlineLocale.text_for("status.unit_rank") % [_unit_display_name(String(actor["kind"])), rank]
+		_refresh_hud()
+
+
+func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_is_structure: bool = false) -> float:
+	if target_is_structure:
+		if attacker_kind == "skyguard":
+			return 0.0
+		if attacker_kind == "bulwark":
+			return 2.15
+		if attacker_kind == "vanguard":
+			return 1.30
+		if attacker_kind == "wraith":
+			return 0.48
+		return 0.55 if attacker_kind == "sentinel" else 0.12
+	if attacker_kind == "skyguard":
+		return 1.85 if target_kind == "wraith" else 0.0
+	if target_kind == "wraith" and attacker_kind != "wraith":
+		return 0.0
+	if attacker_kind == "sentinel" and (target_kind == "surveyor" or target_kind == "engineer"):
+		return 1.28
+	if attacker_kind == "sentinel" and target_kind == "bulwark":
+		return 0.78
+	if attacker_kind == "bulwark" and target_kind == "aegis":
+		return 0.82
+	if attacker_kind == "vanguard" and target_kind == "bulwark":
+		return 1.18
+	return 1.0
+
+
+func _can_target_unit(attacker: Dictionary, target: Dictionary) -> bool:
+	var attacker_kind := String(attacker.get("kind", ""))
+	var target_is_air := bool(target.get("is_air", String(target.get("kind", "")) == "wraith"))
+	if attacker_kind == "skyguard":
+		return target_is_air
+	if target_is_air:
+		return attacker_kind == "wraith"
+	return true
+
+
+func _damage_reduction_at(target_node: Node3D, target_team: int) -> float:
+	var reduction := 0.0
+	for ally in units:
+		if int(ally["team"]) != target_team or String(ally["kind"]) != "aegis":
+			continue
+		var ally_node := ally["node"] as Node3D
+		if not is_instance_valid(ally_node):
+			continue
+		var distance := Vector2(ally_node.position.x - target_node.position.x, ally_node.position.z - target_node.position.z).length()
+		if distance <= 7.5:
+			reduction = maxf(reduction, float(ally["shield"]))
+	for zone in cover_zones:
+		var cover_position: Vector3 = zone["position"]
+		var cover_distance := Vector2(cover_position.x - target_node.position.x, cover_position.z - target_node.position.z).length()
+		if cover_distance <= float(zone["radius"]):
+			reduction += float(zone["reduction"])
+	return clampf(reduction, 0.0, 0.42)
+
+func _find_unit_by_id(unit_id: int) -> Dictionary:
+	if unit_id <= 0:
+		return {}
+	for actor in units:
+		var node := actor.get("node") as Node3D
+		if is_instance_valid(node) and int(node.get_instance_id()) == unit_id:
+			return actor
+	return {}
+
+
+func _find_structure_by_id(structure_id: int) -> Dictionary:
+	if structure_id <= 0:
+		return {}
+	for building in structures:
+		var node := building.get("node") as Node3D
+		if is_instance_valid(node) and int(node.get_instance_id()) == structure_id:
+			return building
+	return {}
+
+
+func _nearest_enemy_unit(actor: Dictionary, max_distance: float) -> Dictionary:
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(actor_node):
+		return {}
+	var best: Dictionary = {}
+	var best_distance := max_distance
+	for candidate in units:
+		if int(candidate["team"]) == int(actor["team"]):
+			continue
+		if not _can_target_unit(actor, candidate):
+			continue
+		var candidate_node := candidate.get("node") as Node3D
+		if not is_instance_valid(candidate_node):
+			continue
+		if not _team_can_see_position(int(actor["team"]), candidate_node.position):
+			continue
+		var distance := Vector2(candidate_node.position.x - actor_node.position.x, candidate_node.position.z - actor_node.position.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = candidate
+	return best
+
+
+func _nearest_enemy_structure(actor: Dictionary, max_distance: float) -> Dictionary:
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(actor_node):
+		return {}
+	var best: Dictionary = {}
+	var best_distance := max_distance
+	for building in structures:
+		if int(building["team"]) == int(actor["team"]):
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		if not _team_can_see_position(int(actor["team"]), building_node.position):
+			continue
+		var distance := Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = building
+	return best
+
+
+func _apply_unit_damage(target: Dictionary, raw_damage: float, attacker: Dictionary = {}) -> void:
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	var mitigation := _damage_reduction_at(target_node, int(target["team"]))
+	var damage := maxf(1.0, raw_damage * (1.0 - mitigation))
+	target["hp"] = maxf(0.0, float(target["hp"]) - damage)
+	target["health_show_timer"] = 3.0
+	_update_health_display(target)
+	_spawn_hit_flash(target_node.position, PLAYER_COLOR if int(target["team"]) == -1 else RIVAL_COLOR)
+	if float(target["hp"]) <= 0.0:
+		_destroy_unit(target, attacker)
+
+
+func _apply_structure_damage(target: Dictionary, raw_damage: float, attacker: Dictionary = {}) -> void:
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	target["hp"] = maxf(0.0, float(target["hp"]) - maxf(1.0, raw_damage))
+	target["health_show_timer"] = 3.0
+	_update_health_display(target)
+	_spawn_hit_flash(target_node.position + Vector3(0.0, 1.7, 0.0), PLAYER_COLOR if int(target["team"]) == -1 else RIVAL_COLOR)
+	if float(target["hp"]) <= 0.0:
+		_destroy_structure(target, attacker)
+
+
+func _destroy_unit(target: Dictionary, attacker: Dictionary = {}) -> void:
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	if int(target.get("team", 1)) == 1:
+		player_units_lost += 1
+	else:
+		rival_units_lost += 1
+	var target_id := int(target_node.get_instance_id())
+	for i in range(selected_units.size() - 1, -1, -1):
+		var selected_node := selected_units[i].get("node") as Node3D
+		if not is_instance_valid(selected_node) or int(selected_node.get_instance_id()) == target_id:
+			selected_units.remove_at(i)
+	for group_key in ["1", "2", "3", "4"]:
+		var group_members: Array = control_groups[group_key]
+		for i in range(group_members.size() - 1, -1, -1):
+			var member_node := group_members[i].get("node") as Node3D
+			if not is_instance_valid(member_node) or int(member_node.get_instance_id()) == target_id:
+				group_members.remove_at(i)
+	for i in range(units.size() - 1, -1, -1):
+		var node := units[i].get("node") as Node3D
+		if is_instance_valid(node) and int(node.get_instance_id()) == target_id:
+			units.remove_at(i)
+			break
+	for actor in units:
+		if int(actor.get("target_unit_id", 0)) == target_id:
+			actor["target_unit_id"] = 0
+			if bool(actor.get("attack_move_enabled", false)):
+				actor["order_mode"] = "attack_move"
+				actor["goal"] = actor["attack_move_goal"]
+			else:
+				actor["order_mode"] = "hold" if bool(actor.get("hold_position", false)) else "move"
+				if bool(actor.get("hold_position", false)):
+					actor["goal"] = actor["node"].position
+	if attacker.has("node"):
+		_award_unit_xp(attacker, 60.0)
+	if is_instance_valid(battle_fx):
+		battle_fx.call("explosion", target_node.global_position, 1.12 if not bool(target.get("is_air", false)) else 0.88, bool(target.get("is_air", false)))
+	target_node.queue_free()
+	hud_status.text = FrontlineLocale.text_for("status.unit_disabled") % _unit_display_name(String(target.get("kind", "surveyor")))
+	_refresh_hud()
+
+
+func _destroy_structure(target: Dictionary, attacker: Dictionary = {}) -> void:
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	var target_id := int(target_node.get_instance_id())
+	for i in range(structures.size() - 1, -1, -1):
+		var node := structures[i].get("node") as Node3D
+		if is_instance_valid(node) and int(node.get_instance_id()) == target_id:
+			structures.remove_at(i)
+			break
+	for actor in units:
+		if int(actor.get("target_structure_id", 0)) == target_id:
+			actor["target_structure_id"] = 0
+			if bool(actor.get("attack_move_enabled", false)):
+				actor["order_mode"] = "attack_move"
+				actor["goal"] = actor["attack_move_goal"]
+			else:
+				actor["order_mode"] = "hold" if bool(actor.get("hold_position", false)) else "move"
+				if bool(actor.get("hold_position", false)):
+					actor["goal"] = actor["node"].position
+		if int(actor.get("repair_target_id", 0)) == target_id:
+			actor["repair_target_id"] = 0
+	if attacker.has("node"):
+		_award_unit_xp(attacker, 90.0)
+	if is_instance_valid(battle_fx):
+		battle_fx.call("explosion", target_node.global_position, 1.75, false)
+	_rebuild_navigation()
+	target_node.queue_free()
+	hud_status.text = FrontlineLocale.text_for("status.structure_disabled") % _structure_display_name(String(target.get("kind", "command")))
+	_refresh_hud()
+
+
+func _spawn_projectile(attacker: Dictionary, target: Dictionary, is_structure: bool, damage: float) -> void:
+	var attacker_node := attacker.get("node") as Node3D
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(attacker_node) or not is_instance_valid(target_node):
+		return
+	var attacker_kind := String(attacker.get("kind", "sentinel"))
+	var tint := Color(0.42, 0.82, 1.0)
+	var radius := 0.12
+	var speed := 42.0
+	if attacker_kind == "bulwark" or attacker_kind == "vanguard":
+		tint = Color(1.0, 0.70, 0.30)
+		radius = 0.22 if attacker_kind == "bulwark" else 0.17
+		speed = 34.0
+	elif attacker_kind == "skyguard" or attacker_kind == "wraith":
+		tint = Color(1.0, 0.43, 0.22) if attacker_kind == "skyguard" else Color(0.35, 0.88, 1.0)
+		radius = 0.22
+		speed = 23.0 if attacker_kind == "wraith" else 27.0
+	var mesh_node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 10
+	mesh.rings = 6
+	mesh_node.mesh = mesh
+	mesh_node.material_override = _make_material(tint, 0.18, 0.24, tint * 0.82)
+	mesh_node.position = attacker_node.position + Vector3(0.0, 2.0 if bool(attacker.get("is_air", false)) else 1.25, 0.0)
+	world_root.add_child(mesh_node)
+	projectiles.append({
+		"node": mesh_node,
+		"target_id": int(target_node.get_instance_id()),
+		"is_structure": is_structure,
+		"damage": damage,
+		"attacker_id": int(attacker_node.get_instance_id()),
+		"speed": speed
+	})
+	_animate_vehicle_recoil(attacker)
+	if is_instance_valid(battle_fx):
+		battle_fx.call("play_weapon", attacker_node.global_position + Vector3(0.0, 1.2 if not bool(attacker.get("is_air", false)) else 0.0, 0.0), attacker_kind)
+
+
+func _update_projectiles(delta: float) -> void:
+	for i in range(projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = projectiles[i]
+		var projectile_node := shot.get("node") as Node3D
+		if not is_instance_valid(projectile_node):
+			projectiles.remove_at(i)
+			continue
+		var target: Dictionary = _find_structure_by_id(int(shot["target_id"])) if bool(shot["is_structure"]) else _find_unit_by_id(int(shot["target_id"]))
+		if target.is_empty() or float(target.get("hp", 0.0)) <= 0.0:
+			projectile_node.queue_free()
+			projectiles.remove_at(i)
+			continue
+		var target_node := target.get("node") as Node3D
+		if not is_instance_valid(target_node):
+			projectile_node.queue_free()
+			projectiles.remove_at(i)
+			continue
+		var target_height := 1.55 if bool(shot["is_structure"]) else (1.25 if not bool(target.get("is_air", false)) else 0.0)
+		var destination := target_node.position + Vector3(0.0, target_height, 0.0)
+		var direction := destination - projectile_node.position
+		var distance := direction.length()
+		var travel := float(shot["speed"]) * delta
+		if distance <= maxf(0.28, travel):
+			var attacker := _find_unit_by_id(int(shot["attacker_id"]))
+			if is_instance_valid(battle_fx):
+				battle_fx.call("impact", destination, float(shot["damage"]) >= 22.0)
+			if bool(shot["is_structure"]):
+				_apply_structure_damage(target, float(shot["damage"]), attacker)
+			else:
+				_apply_unit_damage(target, float(shot["damage"]), attacker)
+			projectile_node.queue_free()
+			projectiles.remove_at(i)
+		elif distance > 0.001:
+			projectile_node.position += direction.normalized() * travel
+
+
+func _aim_vehicle_weapon(actor: Dictionary, target_position: Vector3, delta: float) -> void:
+	var turret := actor.get("turret_node") as Node3D
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(turret) or not is_instance_valid(actor_node):
+		return
+	var direction := target_position - actor_node.global_position
+	var desired_yaw := atan2(direction.x, direction.z) - actor_node.rotation.y
+	turret.rotation.y = lerp_angle(turret.rotation.y, desired_yaw, minf(1.0, delta * 8.0))
+
+
+func _animate_vehicle_recoil(actor: Dictionary) -> void:
+	var turret := actor.get("turret_node") as Node3D
+	if not is_instance_valid(turret):
+		return
+	var previous: Variant = turret.get_meta("recoil_tween", null)
+	if previous is Tween and (previous as Tween).is_running():
+		(previous as Tween).kill()
+	var base_z := float(turret.get_meta("recoil_base_z", turret.position.z))
+	turret.set_meta("recoil_base_z", base_z)
+	var tween := turret.create_tween()
+	tween.tween_property(turret, "position:z", base_z - 0.14, 0.045)
+	tween.tween_property(turret, "position:z", base_z, 0.13)
+	turret.set_meta("recoil_tween", tween)
+
+
+func _update_combat(delta: float) -> void:
+	for i in range(units.size() - 1, -1, -1):
+		var actor: Dictionary = units[i]
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node):
+			continue
+		actor["health_show_timer"] = maxf(0.0, float(actor.get("health_show_timer", 0.0)) - delta)
+		_update_health_display(actor)
+		if float(actor.get("damage", 0.0)) <= 0.0:
+			continue
+
+		var target_unit := _find_unit_by_id(int(actor.get("target_unit_id", 0)))
+		if target_unit.is_empty() or int(target_unit.get("team", int(actor["team"])) ) == int(actor["team"]) or float(target_unit.get("hp", 0.0)) <= 0.0:
+			actor["target_unit_id"] = 0
+			target_unit = {}
+
+		var target_building := _find_structure_by_id(int(actor.get("target_structure_id", 0)))
+		if target_building.is_empty() or int(target_building.get("team", int(actor["team"]))) == int(actor["team"]) or float(target_building.get("hp", 0.0)) <= 0.0:
+			actor["target_structure_id"] = 0
+			target_building = {}
+
+		if target_unit.is_empty() and target_building.is_empty() and String(actor.get("order_mode", "move")) != "stop":
+			var scan_timer := maxf(0.0, float(actor.get("target_scan_timer", 0.0)) - delta)
+			if scan_timer <= 0.0:
+				# Spread enemy searches over time instead of scanning the field every frame.
+				actor["target_scan_timer"] = 0.24 + float(actor_node.get_instance_id() % 5) * 0.035
+				var seek_range := float(actor["attack_range"]) + 2.0 if bool(actor.get("hold_position", false)) else maxf(float(actor["attack_range"]) + 2.0, float(actor["vision"]))
+				var acquired := _nearest_enemy_unit(actor, seek_range)
+				if not acquired.is_empty():
+					target_unit = acquired
+					var acquired_node := acquired["node"] as Node3D
+					actor["target_unit_id"] = int(acquired_node.get_instance_id())
+					actor["target_structure_id"] = 0
+					actor["order_mode"] = "attack"
+				elif float(actor.get("siege", 0.0)) >= 1.5:
+					var building := _nearest_enemy_structure(actor, float(actor["vision"]) + 1.0)
+					if not building.is_empty():
+						target_building = building
+						var building_node := building["node"] as Node3D
+						actor["target_structure_id"] = int(building_node.get_instance_id())
+						actor["order_mode"] = "attack"
+			else:
+				actor["target_scan_timer"] = scan_timer
+
+		if not target_unit.is_empty():
+			var target_node := target_unit["node"] as Node3D
+			if not is_instance_valid(target_node):
+				actor["target_unit_id"] = 0
+				continue
+			var distance := Vector2(target_node.position.x - actor_node.position.x, target_node.position.z - actor_node.position.z).length()
+			if distance > float(actor["attack_range"]):
+				if bool(actor.get("hold_position", false)):
+					actor["target_unit_id"] = 0
+					actor["goal"] = actor_node.position
+					continue
+				actor["goal"] = target_node.position
+			else:
+				actor["goal"] = actor_node.position
+				_aim_vehicle_weapon(actor, target_node.position + Vector3(0.0, 1.0, 0.0), delta)
+				actor["attack_timer"] = float(actor["attack_timer"]) - delta
+				if float(actor["attack_timer"]) <= 0.0:
+					var rank_bonus := 1.0 + float(actor.get("rank", 0)) * 0.12
+					if int(actor["team"]) == 1 and signal_surge_timer > 0.0:
+						rank_bonus *= 1.12
+					var multiplier := _unit_damage_multiplier(String(actor["kind"]), String(target_unit["kind"]))
+					if multiplier > 0.0:
+						_spawn_projectile(actor, target_unit, false, float(actor["damage"]) * rank_bonus * multiplier)
+					actor["attack_timer"] = float(actor["attack_cooldown"])
+			continue
+
+		if not target_building.is_empty():
+			var building_node := target_building["node"] as Node3D
+			if not is_instance_valid(building_node):
+				actor["target_structure_id"] = 0
+				continue
+			var distance_to_building := Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length()
+			if distance_to_building > float(actor["attack_range"]):
+				if bool(actor.get("hold_position", false)):
+					actor["target_structure_id"] = 0
+					actor["goal"] = actor_node.position
+					continue
+				actor["goal"] = building_node.position
+			else:
+				actor["goal"] = actor_node.position
+				_aim_vehicle_weapon(actor, building_node.position + Vector3(0.0, 1.6, 0.0), delta)
+				actor["attack_timer"] = float(actor["attack_timer"]) - delta
+				if float(actor["attack_timer"]) <= 0.0:
+					var rank_bonus := 1.0 + float(actor.get("rank", 0)) * 0.12
+					if int(actor["team"]) == 1 and signal_surge_timer > 0.0:
+						rank_bonus *= 1.12
+					var multiplier := _unit_damage_multiplier(String(actor["kind"]), String(target_building["kind"]), true)
+					if multiplier > 0.0:
+						_spawn_projectile(actor, target_building, true, float(actor["damage"]) * rank_bonus * multiplier)
+					actor["attack_timer"] = float(actor["attack_cooldown"])
+
+
+func _update_building_defense(delta: float) -> void:
+	for building in structures:
+		if String(building["kind"]) != "bastion":
+			continue
+		building["attack_timer"] = float(building["attack_timer"]) - delta
+		if float(building["attack_timer"]) > 0.0:
+			continue
+		var building_node := building["node"] as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		var best: Dictionary = {}
+		var best_distance := 10.5
+		for actor in units:
+			if int(actor["team"]) == int(building["team"]) or bool(actor.get("is_air", false)):
+				continue
+			var actor_node := actor["node"] as Node3D
+			if not is_instance_valid(actor_node):
+				continue
+			if not _team_can_see_position(int(building["team"]), actor_node.position):
+				continue
+			var distance := Vector2(actor_node.position.x - building_node.position.x, actor_node.position.z - building_node.position.z).length()
+			if distance < best_distance:
+				best_distance = distance
+				best = actor
+		if not best.is_empty():
+			_apply_unit_damage(best, 13.0, {})
+			building["attack_timer"] = 1.65
+		else:
+			building["attack_timer"] = 0.35
+
+
+func _update_support_actions(delta: float) -> void:
+	for actor in units:
+		if String(actor["kind"]) != "engineer" or int(actor.get("repair_target_id", 0)) <= 0:
+			continue
+		var actor_node := actor["node"] as Node3D
+		if not is_instance_valid(actor_node):
+			continue
+		var building := _find_structure_by_id(int(actor["repair_target_id"]))
+		if building.is_empty() or int(building["team"]) != int(actor["team"]):
+			actor["repair_target_id"] = 0
+			continue
+		var building_node := building["node"] as Node3D
+		if not is_instance_valid(building_node) or float(building["hp"]) >= float(building["max_hp"]):
+			actor["repair_target_id"] = 0
+			continue
+		var distance := Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length()
+		if distance > 3.8:
+			actor["goal"] = building_node.position + Vector3(2.6, 0.0, 0.0)
+		else:
+			actor["goal"] = actor_node.position
+			var available := float(resources["energy"]) if int(actor["team"]) == 1 else enemy_resources
+			if available >= 1.0:
+				building["hp"] = minf(float(building["max_hp"]), float(building["hp"]) + 21.0 * delta)
+				building["health_show_timer"] = 1.2
+				if int(actor["team"]) == 1:
+					resources["energy"] = maxf(0.0, float(resources["energy"]) - 1.1 * delta)
+				else:
+					enemy_resources = maxf(0.0, enemy_resources - 1.1 * delta)
+				_update_health_display(building)
+
+
+func _player_can_see_position(point: Vector3) -> bool:
+	if scan_timer > 0.0:
+		return true
+	for actor in units:
+		if int(actor["team"]) != 1:
+			continue
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if distance <= float(actor["vision"]):
+			return true
+	for building in structures:
+		if int(building["team"]) != 1:
+			continue
+		var node := building["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if distance <= float(building["vision"]):
+			return true
+	for site in sites:
+		if int(site["owner"]) == 1:
+			var node := site["node"] as Node3D
+			if Vector2(node.position.x - point.x, node.position.z - point.z).length() <= 11.0:
+				return true
+	return false
+
+
+func _team_can_see_position(team: int, point: Vector3) -> bool:
+	if team == 1:
+		return _player_can_see_position(point)
+	for actor in units:
+		if int(actor["team"]) != team:
+			continue
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if Vector2(node.position.x - point.x, node.position.z - point.z).length() <= float(actor["vision"]):
+			return true
+	for building in structures:
+		if int(building["team"]) != team:
+			continue
+		var node := building["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if Vector2(node.position.x - point.x, node.position.z - point.z).length() <= float(building["vision"]):
+			return true
+	for site in sites:
+		if int(site["owner"]) == team:
+			var node := site["node"] as Node3D
+			if Vector2(node.position.x - point.x, node.position.z - point.z).length() <= 11.0:
+				return true
+	return false
+
+
+
+func _update_fog_of_war() -> void:
+	for actor in units:
+		if int(actor["team"]) == 1:
+			continue
+		var node := actor["node"] as Node3D
+		if is_instance_valid(node):
+			node.visible = _player_can_see_position(node.position)
+	for building in structures:
+		if int(building["team"]) == 1:
+			continue
+		var node := building["node"] as Node3D
+		if is_instance_valid(node):
+			node.visible = _player_can_see_position(node.position)
+
+
+func _perform_research(upgrade: String) -> void:
+	if match_finished:
+		return
+	var has_lab := false
+	for building in structures:
+		if int(building["team"]) == 1 and String(building["kind"]) == "research_lab":
+			has_lab = true
+			break
+	if not has_lab:
+		hud_status.text = FrontlineLocale.text_for("status.research_lab_required")
+		return
+	if not research_flags.has(upgrade) or bool(research_flags[upgrade]):
+		hud_status.text = FrontlineLocale.text_for("status.doctrine_invalid")
+		return
+	var costs := {
+		"armor": [150.0, 100.0],
+		"optics": [105.0, 145.0],
+		"logistics": [180.0, 85.0]
+	}
+	var cost: Array = costs[upgrade]
+	if float(resources["alloy"]) < float(cost[0]) or float(resources["energy"]) < float(cost[1]):
+		hud_status.text = FrontlineLocale.text_for("status.doctrine_funds")
+		return
+	resources["alloy"] = float(resources["alloy"]) - float(cost[0])
+	resources["energy"] = float(resources["energy"]) - float(cost[1])
+	research_flags[upgrade] = true
+	if upgrade == "armor":
+		for actor in units:
+			if int(actor["team"]) != 1:
+				continue
+			var old_max := float(actor["max_hp"])
+			var new_max := old_max * 1.15
+			actor["max_hp"] = new_max
+			actor["hp"] = minf(new_max, float(actor["hp"]) + old_max * 0.15)
+			actor["health_show_timer"] = 1.5
+			_update_health_display(actor)
+	elif upgrade == "optics":
+		for actor in units:
+			if int(actor["team"]) == 1:
+				actor["vision"] = float(actor["vision"]) + 4.0
+	elif upgrade == "logistics":
+		hud_status.text = FrontlineLocale.text_for("status.logistics_researched")
+	hud_status.text = FrontlineLocale.text_for("status.doctrine_researched") % upgrade.to_upper()
+	_refresh_hud()
+
+
+func _activate_signal_surge() -> void:
+	if signal_surge_cooldown > 0.0:
+		hud_status.text = FrontlineLocale.text_for("status.signal_cooldown") % ceili(signal_surge_cooldown)
+		return
+	var relays := 0
+	for site in sites:
+		if int(site["owner"]) == 1:
+			relays += 1
+	if relays < 1:
+		hud_status.text = FrontlineLocale.text_for("status.relay_required")
+		return
+	if float(resources["energy"]) < 95.0:
+		hud_status.text = FrontlineLocale.text_for("status.signal_energy")
+		return
+	resources["energy"] = float(resources["energy"]) - 95.0
+	signal_surge_timer = 12.0
+	signal_surge_cooldown = 60.0
+	hud_status.text = FrontlineLocale.text_for("status.signal_active")
+	_refresh_hud()
+
+
+func _issue_hold_order() -> void:
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.hold_select")
+		return
+	for actor in selected_units:
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["attack_move_enabled"] = false
+		actor["hold_position"] = true
+		actor["attack_move_goal"] = actor["node"].position
+		actor["order_mode"] = "hold"
+		actor["goal"] = actor["node"].position
+	hud_status.text = FrontlineLocale.text_for("status.hold_set")
+	_refresh_hud()
+
+
+func _issue_stop_order() -> void:
+	if selected_units.is_empty():
+		return
+	for actor in selected_units:
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["attack_move_enabled"] = false
+		actor["hold_position"] = true
+		actor["order_mode"] = "stop"
+		actor["goal"] = actor["node"].position
+	hud_status.text = FrontlineLocale.text_for("status.stopped")
+	_refresh_hud()
+
+
+func _issue_attack_move_order() -> void:
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.attack_move_select")
+		return
+	attack_move_mode = true
+	placement_mode = ""
+	rally_mode = false
+	hud_status.text = FrontlineLocale.text_for("status.attack_move_mode")
+	_refresh_hud()
+
+func _activate_scan_pulse() -> void:
+	if scan_cooldown > 0.0:
+		hud_status.text = FrontlineLocale.text_for("status.radar_cooldown") % ceili(scan_cooldown)
+		return
+	var player_sites := 0
+	for site in sites:
+		if int(site["owner"]) == 1:
+			player_sites += 1
+	if player_sites < 1:
+		hud_status.text = FrontlineLocale.text_for("status.radar_relay")
+		return
+	if float(resources["energy"]) < 75.0:
+		hud_status.text = FrontlineLocale.text_for("status.radar_energy")
+		return
+	resources["energy"] = float(resources["energy"]) - 75.0
+	scan_timer = 9.0
+	scan_cooldown = 48.0
+	_update_fog_of_war()
+	hud_status.text = FrontlineLocale.text_for("status.radar_active")
+	_refresh_hud()
+
+
+func _cycle_formation() -> void:
+	if formation_mode == "LINE":
+		formation_mode = "COLUMN"
+	elif formation_mode == "COLUMN":
+		formation_mode = "WEDGE"
+	else:
+		formation_mode = "LINE"
+	if is_instance_valid(formation_button):
+		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
+	hud_status.text = FrontlineLocale.text_for("status.formation_set") % FrontlineLocale.text_for("formation." + formation_mode.to_lower())
+	_refresh_hud()
+
+
+func _issue_attack_order(target: Dictionary) -> void:
+	if selected_units.is_empty():
+		return
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	var assigned := 0
+	for actor in selected_units:
+		if float(actor.get("damage", 0.0)) <= 0.0 or not _can_target_unit(actor, target):
+			continue
+		actor["target_unit_id"] = int(target_node.get_instance_id())
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["hold_position"] = false
+		actor["attack_move_enabled"] = false
+		actor["order_mode"] = "attack"
+		actor["goal"] = target_node.position
+		assigned += 1
+	if assigned > 0:
+		hud_status.text = FrontlineLocale.text_for("status.attack_order") % assigned
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.attack_no_target")
+	_refresh_hud()
+
+
+func _issue_structure_attack(target: Dictionary) -> void:
+	if selected_units.is_empty():
+		return
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	var assigned := 0
+	for actor in selected_units:
+		if float(actor.get("damage", 0.0)) <= 0.0 or String(actor.get("kind", "")) == "skyguard":
+			continue
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = int(target_node.get_instance_id())
+		actor["repair_target_id"] = 0
+		actor["hold_position"] = false
+		actor["attack_move_enabled"] = false
+		actor["order_mode"] = "attack"
+		actor["goal"] = target_node.position
+		assigned += 1
+	if assigned > 0:
+		hud_status.text = FrontlineLocale.text_for("status.structure_attack") % assigned
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.combat_select")
+	_refresh_hud()
+
+
+func _issue_repair_order(target: Dictionary) -> void:
+	var target_node := target.get("node") as Node3D
+	if not is_instance_valid(target_node):
+		return
+	var assigned := 0
+	for actor in selected_units:
+		if String(actor["kind"]) != "engineer":
+			continue
+		actor["repair_target_id"] = int(target_node.get_instance_id())
+		actor["hold_position"] = false
+		actor["attack_move_enabled"] = false
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["order_mode"] = "repair"
+		actor["goal"] = target_node.position + Vector3(2.6, 0.0, 0.0)
+		assigned += 1
+	if assigned > 0:
+		hud_status.text = FrontlineLocale.text_for("status.repair_order") % assigned
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.repair_select")
+	_refresh_hud()
+
+
+func _award_capture_xp(site_position: Vector3, team: int) -> void:
+	for actor in units:
+		if int(actor["team"]) != team:
+			continue
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var distance := Vector2(node.position.x - site_position.x, node.position.z - site_position.z).length()
+		if distance <= SITE_RADIUS + 1.5:
+			_award_unit_xp(actor, 22.0)
+
+
+func _create_unit_dummy_anchor() -> void:
+	pass
+
+
+func _build_main_menu() -> void:
+	menu_overlay = load("res://scripts/frontline_menu.gd").new() as Control
+	menu_overlay.name = "FrontlineMainMenu"
+	ui_root.add_child(menu_overlay)
+	menu_overlay.connect("deploy_requested", _start_operation)
+	menu_overlay.connect("sound_changed", _set_audio_enabled)
+	menu_overlay.connect("ui_sound_requested", _play_ui_feedback)
+	_set_audio_enabled(bool(menu_overlay.call("is_sound_enabled")))
+
+
+func _start_operation(selected_mission: String = "relay_belt") -> void:
+	if is_instance_valid(menu_overlay):
+		menu_overlay.queue_free()
+		menu_overlay = null
+	var profile: Dictionary = mission_director.call("get_mission", selected_mission)
+	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line"].has(selected_mission) else "relay_belt"
+	mission_objective_mode = String(profile.get("objective", "network"))
+	win_hold_seconds = float(profile.get("hold_seconds", WIN_HOLD_SECONDS))
+	match_time_limit = float(profile.get("time_limit", 420.0))
+	match_elapsed = 0.0
+	player_units_lost = 0
+	rival_units_lost = 0
+	player_hold = 0.0
+	rival_hold = 0.0
+	resources["alloy"] = float(profile.get("player_alloy", 620.0))
+	resources["energy"] = float(profile.get("player_energy", 360.0))
+	enemy_resources = float(profile.get("rival_resources", 420.0))
+	if is_instance_valid(hud_hold):
+		hud_hold.max_value = win_hold_seconds
+	var player_bonus_index := 0
+	for bonus_kind in profile.get("player_bonus_units", []):
+		var player_spawn := Vector3(-16.5 - float(player_bonus_index % 2) * 2.0, 0.0, 7.5 + float(player_bonus_index / 2) * 2.0)
+		_create_unit(1, String(bonus_kind), player_spawn)
+		player_bonus_index += 1
+	var rival_bonus_index := 0
+	for bonus_kind in profile.get("rival_bonus_units", []):
+		var rival_spawn := Vector3(16.5 + float(rival_bonus_index % 2) * 2.0, 0.0, -7.5 - float(rival_bonus_index / 2) * 2.0)
+		_create_unit(-1, String(bonus_kind), rival_spawn)
+		var new_unit: Dictionary = units[units.size() - 1]
+		var objective := _choose_rival_objective(new_unit["node"].position, String(new_unit.get("ai_role", "escort")))
+		if not objective.is_empty():
+			_assign_rival_objective(new_unit, objective)
+		rival_bonus_index += 1
+	_rebuild_navigation()
+	_set_paused(false)
+	if is_instance_valid(battle_fx):
+		battle_fx.call("start_ambience")
+	hud_status.text = FrontlineLocale.text_for("status.operation_start")
+	_refresh_hud()
+
+func _set_audio_enabled(enabled: bool) -> void:
+	if is_instance_valid(battle_fx):
+		battle_fx.call("set_audio_enabled", enabled)
+
+
+func _play_ui_feedback() -> void:
+	if is_instance_valid(battle_fx):
+		battle_fx.call("play_ui")
+
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+
+	ui_root = Control.new()
+	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_root.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(ui_root)
+
+	var top := PanelContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 18.0
+	top.offset_right = -18.0
+	top.offset_top = 14.0
+	top.offset_bottom = 82.0
+	top.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 16))
+	ui_root.add_child(top)
+
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 14)
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(top_row)
+
+	var title := _make_label("hud.title", 16, Color(0.82, 0.94, 0.94))
+	top_row.add_child(title)
+	hud_alloy = _make_label("hud.alloy", 15, Color(0.75, 0.84, 0.82))
+	top_row.add_child(hud_alloy)
+	hud_energy = _make_label("hud.energy", 15, Color(0.47, 0.84, 0.95))
+	top_row.add_child(hud_energy)
+	hud_network = _make_label("hud.network", 14, Color(0.94, 0.79, 0.54))
+	top_row.add_child(hud_network)
+	hud_timer = _make_label("hud.time", 14, Color(0.70, 0.84, 0.83))
+	top_row.add_child(hud_timer)
+
+	var objective := _make_label("hud.objective", 16, Color(0.76, 0.85, 0.83))
+	objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	objective.offset_left = -280.0
+	objective.offset_right = 280.0
+	objective.offset_top = 94.0
+	objective.offset_bottom = 126.0
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_root.add_child(objective)
+	hud_objective = objective
+
+	hud_production = _make_label("hud.production", 13, Color(0.61, 0.78, 0.79))
+	hud_production.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hud_production.offset_left = -230.0
+	hud_production.offset_right = 230.0
+	hud_production.offset_top = 128.0
+	hud_production.offset_bottom = 154.0
+	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_root.add_child(hud_production)
+
+	hud_hold = ProgressBar.new()
+	hud_hold.min_value = 0.0
+	hud_hold.max_value = win_hold_seconds
+	hud_hold.value = 0.0
+	hud_hold.show_percentage = false
+	hud_hold.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hud_hold.offset_left = -190.0
+	hud_hold.offset_right = 190.0
+	hud_hold.offset_top = 158.0
+	hud_hold.offset_bottom = 172.0
+	var hold_background := StyleBoxFlat.new()
+	hold_background.bg_color = Color(0.04, 0.08, 0.09, 0.95)
+	hold_background.corner_radius_top_left = 6
+	hold_background.corner_radius_top_right = 6
+	hold_background.corner_radius_bottom_left = 6
+	hold_background.corner_radius_bottom_right = 6
+	hud_hold.add_theme_stylebox_override("background", hold_background)
+	hud_hold_fill = StyleBoxFlat.new()
+	hud_hold_fill.bg_color = PLAYER_COLOR
+	hud_hold_fill.corner_radius_top_left = 6
+	hud_hold_fill.corner_radius_top_right = 6
+	hud_hold_fill.corner_radius_bottom_left = 6
+	hud_hold_fill.corner_radius_bottom_right = 6
+	hud_hold.add_theme_stylebox_override("fill", hud_hold_fill)
+	ui_root.add_child(hud_hold)
+
+	var minimap_script = preload("res://scripts/minimap.gd")
+	minimap = minimap_script.new() as Control
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left = -178.0
+	minimap.offset_right = -18.0
+	minimap.offset_top = 94.0
+	minimap.offset_bottom = 184.0
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.add_child(minimap)
+
+	var camera_row := HBoxContainer.new()
+	camera_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	camera_row.offset_left = -178.0
+	camera_row.offset_right = -18.0
+	camera_row.offset_top = 188.0
+	camera_row.offset_bottom = 226.0
+	camera_row.add_theme_constant_override("separation", 6)
+	ui_root.add_child(camera_row)
+	_add_action_button(camera_row, "action.zoom_in", func(): _zoom_camera(-1.0))
+	_add_action_button(camera_row, "action.zoom_out", func(): _zoom_camera(1.0))
+	_add_action_button(camera_row, "action.center", _center_camera)
+
+	var bottom := PanelContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 18.0
+	bottom.offset_right = -18.0
+	bottom.offset_top = -164.0
+	bottom.offset_bottom = -12.0
+	bottom.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 16))
+	ui_root.add_child(bottom)
+
+	var bottom_content := VBoxContainer.new()
+	bottom_content.add_theme_constant_override("separation", 4)
+	bottom.add_child(bottom_content)
+
+	hud_selection = _make_label("hud.no_selection", 13, LIGHT_TEXT)
+	hud_selection.custom_minimum_size = Vector2(0.0, 20.0)
+	bottom_content.add_child(hud_selection)
+
+	command_tabs = TabContainer.new()
+	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom_content.add_child(command_tabs)
+
+	var build_tab := _create_command_grid_tab("BASE", 3)
+	_add_action_button(build_tab, "action.extractor", func(): _begin_placement("extractor"))
+	_add_action_button(build_tab, "action.generator", func(): _begin_placement("generator"))
+	_add_action_button(build_tab, "action.relay", func(): _begin_placement("relay"))
+	_add_action_button(build_tab, "action.bastion", func(): _begin_placement("bastion"))
+	_add_action_button(build_tab, "action.research_lab", func(): _begin_placement("research_lab"))
+	_add_action_button(build_tab, "action.hangar", func(): _begin_placement("hangar"))
+
+	var units_tab := _create_command_grid_tab("UNITS", 3)
+	_add_action_button(units_tab, "action.surveyor", func(): _queue_unit("surveyor"))
+	_add_action_button(units_tab, "action.engineer", func(): _queue_unit("engineer"))
+	_add_action_button(units_tab, "action.sentinel", func(): _queue_unit("sentinel"))
+	_add_action_button(units_tab, "action.bulwark", func(): _queue_unit("bulwark"))
+	_add_action_button(units_tab, "action.aegis", func(): _queue_unit("aegis"))
+	_add_action_button(units_tab, "action.vanguard", func(): _queue_unit("vanguard"))
+	_add_action_button(units_tab, "action.skyguard", func(): _queue_unit("skyguard"))
+	_add_action_button(units_tab, "action.wraith", func(): _queue_unit("wraith"))
+
+	var orders_tab := _create_command_grid_tab("ORDERS", 3)
+	_add_action_button(orders_tab, "action.rally", func(): _begin_rally_order())
+	_add_action_button(orders_tab, "action.formation", _cycle_formation)
+	formation_button = orders_tab.get_child(1) as Button
+	_add_action_button(orders_tab, "action.attack_move", _issue_attack_move_order)
+	_add_action_button(orders_tab, "action.hold", _issue_hold_order)
+	_add_action_button(orders_tab, "action.stop", _issue_stop_order)
+
+	var groups_tab := _create_command_grid_tab("GROUPS", 4)
+	_add_action_button(groups_tab, "group.save1", func(): _assign_control_group("1"))
+	_add_action_button(groups_tab, "group.load1", func(): _recall_control_group("1"))
+	_add_action_button(groups_tab, "group.save2", func(): _assign_control_group("2"))
+	_add_action_button(groups_tab, "group.load2", func(): _recall_control_group("2"))
+	_add_action_button(groups_tab, "group.save3", func(): _assign_control_group("3"))
+	_add_action_button(groups_tab, "group.load3", func(): _recall_control_group("3"))
+	_add_action_button(groups_tab, "group.save4", func(): _assign_control_group("4"))
+	_add_action_button(groups_tab, "group.load4", func(): _recall_control_group("4"))
+
+	var intel_tab := _create_command_grid_tab("INTEL", 3)
+	_add_action_button(intel_tab, "action.radar", _activate_scan_pulse)
+	_add_action_button(intel_tab, "action.signal", _activate_signal_surge)
+	_add_action_button(intel_tab, "action.armor", func(): _perform_research("armor"))
+	_add_action_button(intel_tab, "action.optics", func(): _perform_research("optics"))
+	_add_action_button(intel_tab, "action.logistics", func(): _perform_research("logistics"))
+
+	operations_board = load("res://scripts/operations_board.gd").new() as ScrollContainer
+	operations_board.name = "OPERATIONS"
+	operations_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	operations_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	command_tabs.add_child(operations_board)
+
+	general_board = ScrollContainer.new()
+	general_board.name = "GENERAL"
+	general_board.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	general_board.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	command_tabs.add_child(general_board)
+	var general_content := VBoxContainer.new()
+	general_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	general_content.add_theme_constant_override("separation", 5)
+	general_board.add_child(general_content)
+	general_rank_label = _make_label("general.rank", 14, LIGHT_TEXT)
+	general_content.add_child(general_rank_label)
+	command_points_label = _make_label("general.points", 13, Color(0.54, 0.85, 0.91))
+	general_content.add_child(command_points_label)
+	general_passive_label = _make_label("general.passive", 12, Color(0.70, 0.82, 0.74))
+	general_content.add_child(general_passive_label)
+	general_supply_info_label = _make_label("general.supply_info", 11, Color(0.66, 0.78, 0.77))
+	general_supply_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	general_content.add_child(general_supply_info_label)
+	_add_action_button(general_content, "action.general_promote", _promote_general)
+	general_promote_button = general_content.get_child(general_content.get_child_count() - 1) as Button
+	_add_action_button(general_content, "action.supply_convoy", _use_supply_convoy)
+	supply_convoy_button = general_content.get_child(general_content.get_child_count() - 1) as Button
+	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
+	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
+
+	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, Color(0.70, 0.81, 0.80))
+	hud_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hud_status.offset_left = -420.0
+	hud_status.offset_right = 420.0
+	hud_status.offset_top = -192.0
+	hud_status.offset_bottom = -168.0
+	hud_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_root.add_child(hud_status)
+
+	end_panel = PanelContainer.new()
+	end_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	end_panel.offset_left = -270.0
+	end_panel.offset_right = 270.0
+	end_panel.offset_top = -180.0
+	end_panel.offset_bottom = 180.0
+	end_panel.visible = false
+	end_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.055, 0.98), 20))
+	ui_root.add_child(end_panel)
+
+	pause_button = Button.new()
+	pause_button.text = "PAUSE"
+	pause_button.custom_minimum_size = Vector2(112.0, 42.0)
+	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pause_button.offset_left = 18.0
+	pause_button.offset_right = 130.0
+	pause_button.offset_top = 94.0
+	pause_button.offset_bottom = 136.0
+	pause_button.focus_mode = Control.FOCUS_ALL
+	pause_button.add_theme_font_size_override("font_size", 13)
+	pause_button.add_theme_color_override("font_color", LIGHT_TEXT)
+	pause_button.add_theme_stylebox_override("normal", _panel_style(Color(0.07, 0.14, 0.15, 0.96), 10))
+	pause_button.add_theme_stylebox_override("hover", _panel_style(Color(0.10, 0.23, 0.23, 0.98), 10))
+	pause_button.pressed.connect(_toggle_pause)
+	ui_root.add_child(pause_button)
+
+	selection_rect = Panel.new()
+	selection_rect.name = "SelectionMarquee"
+	selection_rect.visible = false
+	selection_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	selection_rect.z_index = 80
+	var marquee_style := StyleBoxFlat.new()
+	marquee_style.bg_color = Color(0.08, 0.36, 0.94, 0.16)
+	marquee_style.border_color = Color(0.20, 0.55, 1.0, 0.96)
+	marquee_style.border_width_left = 2
+	marquee_style.border_width_right = 2
+	marquee_style.border_width_top = 2
+	marquee_style.border_width_bottom = 2
+	selection_rect.add_theme_stylebox_override("panel", marquee_style)
+	ui_root.add_child(selection_rect)
+	_build_pause_overlay()
+	_apply_localization()
+
+
+func _build_pause_overlay() -> void:
+	pause_overlay = Control.new()
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.visible = false
+	ui_root.add_child(pause_overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.008, 0.016, 0.018, 0.82)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.add_child(shade)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -238.0
+	panel.offset_right = 238.0
+	panel.offset_top = -205.0
+	panel.offset_bottom = 205.0
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.055, 0.99), 20))
+	pause_overlay.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+
+	var heading := _make_label("pause.title", 25, PLAYER_COLOR)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+
+	var instructions := _make_label("pause.section", 13, Color(0.75, 0.85, 0.82))
+	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(instructions)
+
+	var help := _make_label("pause.help", 12, LIGHT_TEXT)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.custom_minimum_size = Vector2(420.0, 122.0)
+	column.add_child(help)
+
+	var save_row := HBoxContainer.new()
+	save_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	save_row.add_theme_constant_override("separation", 10)
+	column.add_child(save_row)
+
+	var save_button := Button.new()
+	save_button.text = FrontlineLocale.text_for("pause.save")
+	save_button.set_meta("frontline_translation_key", "pause.save")
+	save_button.custom_minimum_size = Vector2(150.0, 42.0)
+	save_button.focus_mode = Control.FOCUS_NONE
+	save_button.add_theme_font_size_override("font_size", 12)
+	save_button.pressed.connect(_save_game)
+	save_row.add_child(save_button)
+
+	var load_button := Button.new()
+	load_button.text = FrontlineLocale.text_for("pause.load")
+	load_button.set_meta("frontline_translation_key", "pause.load")
+	load_button.custom_minimum_size = Vector2(150.0, 42.0)
+	load_button.focus_mode = Control.FOCUS_NONE
+	load_button.add_theme_font_size_override("font_size", 12)
+	load_button.pressed.connect(_load_game)
+	save_row.add_child(load_button)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 10)
+	column.add_child(buttons)
+
+	var resume := Button.new()
+	resume.text = FrontlineLocale.text_for("pause.resume")
+	resume.set_meta("frontline_translation_key", "pause.resume")
+	resume.custom_minimum_size = Vector2(190.0, 48.0)
+	resume.focus_mode = Control.FOCUS_NONE
+	resume.add_theme_font_size_override("font_size", 13)
+	resume.pressed.connect(func(): _set_paused(false))
+	buttons.add_child(resume)
+
+	var restart := Button.new()
+	restart.text = FrontlineLocale.text_for("pause.restart")
+	restart.set_meta("frontline_translation_key", "pause.restart")
+	restart.custom_minimum_size = Vector2(120.0, 48.0)
+	restart.focus_mode = Control.FOCUS_NONE
+	restart.add_theme_font_size_override("font_size", 13)
+	restart.pressed.connect(_restart_match)
+	buttons.add_child(restart)
+
+
+func _toggle_pause() -> void:
+	if match_finished:
+		return
+	_set_paused(not user_paused)
+
+
+func _set_paused(value: bool) -> void:
+	user_paused = value
+	get_tree().paused = value
+	if is_instance_valid(pause_overlay):
+		pause_overlay.visible = value
+	if is_instance_valid(pause_button):
+		var pause_key := "hud.resume" if value else "hud.pause"
+		pause_button.set_meta("frontline_translation_key", pause_key)
+		pause_button.text = FrontlineLocale.text_for(pause_key)
+
+
+func _restart_match() -> void:
+	_set_paused(false)
+	get_tree().reload_current_scene()
+
+
+func _vec3_to_array(value: Vector3) -> Array:
+	return [value.x, value.y, value.z]
+
+
+func _vec3_from_array(value: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:
+	if value is Array and value.size() >= 3:
+		return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return fallback
+
+
+func _save_game() -> void:
+	var saved_units: Array[Dictionary] = []
+	for actor in units:
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		saved_units.append({
+			"team": int(actor["team"]),
+			"kind": String(actor["kind"]),
+			"position": _vec3_to_array(node.position),
+			"goal": _vec3_to_array(actor["goal"]),
+			"hp": float(actor["hp"]),
+			"xp": float(actor.get("xp", 0.0)),
+			"rank": int(actor.get("rank", 0))
+		})
+
+	var saved_structures: Array[Dictionary] = []
+	for building in structures:
+		var node := building["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		saved_structures.append({
+			"team": int(building["team"]),
+			"kind": String(building["kind"]),
+			"position": _vec3_to_array(node.position),
+			"queue": building["queue"].duplicate(),
+			"production_timer": float(building["production_timer"]),
+			"hp": float(building["hp"]),
+			"deposit_index": int(building.get("deposit_index", -1))
+		})
+
+	var saved_sites: Array[Dictionary] = []
+	for site in sites:
+		saved_sites.append({"owner": int(site["owner"]), "progress": float(site["progress"])})
+
+	var saved_deposits: Array[Dictionary] = []
+	for deposit in deposit_stock:
+		saved_deposits.append({"amount": float(deposit["amount"])})
+
+	var saved_groups: Dictionary = {}
+	for group_key in ["1", "2", "3", "4"]:
+		var indices: Array[int] = []
+		for actor in control_groups[group_key]:
+			var index := units.find(actor)
+			if index >= 0:
+				indices.append(index)
+		saved_groups[group_key] = indices
+
+	var save_data := {
+		"version": 6,
+		"resources": resources.duplicate(),
+		"enemy_resources": enemy_resources,
+		"player_rally_point": _vec3_to_array(player_rally_point),
+		"player_hold": player_hold,
+		"rival_hold": rival_hold,
+		"mission_key": mission_key,
+		"match_elapsed": match_elapsed,
+		"player_units_lost": player_units_lost,
+		"rival_units_lost": rival_units_lost,
+		"camera_position": _vec3_to_array(camera.position),
+		"camera_size": camera.size,
+		"formation_mode": formation_mode,
+		"research_flags": research_flags.duplicate(),
+		"general_rank": general_rank,
+		"command_points": command_points,
+		"command_points_cap": command_points_cap,
+		"rewarded_relay_names": rewarded_relay_names.duplicate(),
+		"control_groups": saved_groups,
+		"units": saved_units,
+		"structures": saved_structures,
+		"sites": saved_sites,
+		"deposits": saved_deposits
+	}
+	var file := FileAccess.open("user://frontline_save.json", FileAccess.WRITE)
+	if file == null:
+		hud_status.text = FrontlineLocale.text_for("status.save_failed") % error_string(FileAccess.get_open_error())
+		return
+	file.store_string(JSON.stringify(save_data))
+	file.close()
+	hud_status.text = FrontlineLocale.text_for("status.saved")
+	_refresh_hud()
+
+
+
+func _load_game() -> void:
+	var save_path := "user://frontline_save.json"
+	if not FileAccess.file_exists(save_path):
+		hud_status.text = FrontlineLocale.text_for("status.no_save")
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not parsed is Dictionary:
+		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
+		return
+	var version := int(parsed.get("version", 0))
+	if version < 1 or version > 6:
+		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
+		return
+
+	_clear_selection()
+	for shot in projectiles:
+		var shot_node := shot.get("node") as Node3D
+		if is_instance_valid(shot_node):
+			shot_node.queue_free()
+	projectiles.clear()
+	var saved_research: Variant = parsed.get("research_flags", {})
+	if saved_research is Dictionary:
+		for key in ["armor", "optics", "logistics"]:
+			research_flags[key] = bool(saved_research.get(key, false))
+	for child in unit_root.get_children():
+		child.queue_free()
+	for child in structure_root.get_children():
+		child.queue_free()
+	units.clear()
+	structures.clear()
+
+	var saved_deposits: Variant = parsed.get("deposits", [])
+	if saved_deposits is Array:
+		for i in range(mini(deposit_stock.size(), saved_deposits.size())):
+			if not saved_deposits[i] is Dictionary:
+				continue
+			deposit_stock[i]["amount"] = maxf(0.0, float(saved_deposits[i].get("amount", deposit_stock[i]["amount"])))
+			var label := deposit_stock[i]["label"] as Label3D
+			if is_instance_valid(label):
+				label.text = "FIELD RESERVE  %d" % int(deposit_stock[i]["amount"])
+
+	var saved_structures: Variant = parsed.get("structures", [])
+	if saved_structures is Array:
+		for entry in saved_structures:
+			if not entry is Dictionary:
+				continue
+			_create_structure(
+				int(entry.get("team", 1)),
+				String(entry.get("kind", "generator")),
+				_vec3_from_array(entry.get("position", []))
+			)
+			var created: Dictionary = structures[structures.size() - 1]
+			var saved_queue: Variant = entry.get("queue", [])
+			created["queue"] = saved_queue.duplicate() if saved_queue is Array else []
+			created["production_timer"] = float(entry.get("production_timer", 0.0))
+			created["hp"] = clampf(float(entry.get("hp", created["max_hp"])), 0.0, float(created["max_hp"]))
+			created["deposit_index"] = int(entry.get("deposit_index", -1))
+			created["health_show_timer"] = 1.0
+			_update_health_display(created)
+
+	var saved_units: Variant = parsed.get("units", [])
+	if saved_units is Array:
+		for entry in saved_units:
+			if not entry is Dictionary:
+				continue
+			_create_unit(
+				int(entry.get("team", 1)),
+				String(entry.get("kind", "surveyor")),
+				_vec3_from_array(entry.get("position", []))
+			)
+			var created_unit: Dictionary = units[units.size() - 1]
+			created_unit["goal"] = _vec3_from_array(entry.get("goal", []))
+			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
+			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
+			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
+			created_unit["health_show_timer"] = 1.0
+			created_unit["target_unit_id"] = 0
+			created_unit["target_structure_id"] = 0
+			created_unit["repair_target_id"] = 0
+			_update_health_display(created_unit)
+			if int(created_unit["rank"]) > 0:
+				var rank_label := created_unit["rank_label"] as Label3D
+				rank_label.text = "I" if int(created_unit["rank"]) == 1 else ("II" if int(created_unit["rank"]) == 2 else "III")
+				rank_label.visible = true
+
+	control_groups = {"1": [], "2": [], "3": [], "4": []}
+	var saved_groups: Variant = parsed.get("control_groups", {})
+	if saved_groups is Dictionary:
+		for group_key in ["1", "2", "3", "4"]:
+			var indices: Variant = saved_groups.get(group_key, [])
+			if not indices is Array:
+				continue
+			for index in indices:
+				var unit_index := int(index)
+				if unit_index >= 0 and unit_index < units.size():
+					control_groups[group_key].append(units[unit_index])
+
+	var saved_sites: Variant = parsed.get("sites", [])
+	if saved_sites is Array:
+		for i in range(mini(sites.size(), saved_sites.size())):
+			if not saved_sites[i] is Dictionary:
+				continue
+			sites[i]["owner"] = int(saved_sites[i].get("owner", 0))
+			sites[i]["progress"] = clampf(float(saved_sites[i].get("progress", 0.5)), 0.0, 1.0)
+			_update_site_visual(sites[i])
+
+	general_rank = clampi(int(parsed.get("general_rank", 1)), 1, 3)
+	command_points_cap = maxi(3, int(parsed.get("command_points_cap", 2 + general_rank)))
+	command_points = clampi(int(parsed.get("command_points", 1)), 0, command_points_cap)
+	rewarded_relay_names.clear()
+	var saved_relay_rewards: Variant = parsed.get("rewarded_relay_names", [])
+	if saved_relay_rewards is Array:
+		for relay_name in saved_relay_rewards:
+			if not rewarded_relay_names.has(String(relay_name)):
+				rewarded_relay_names.append(String(relay_name))
+	var saved_resources: Variant = parsed.get("resources", {})
+	if saved_resources is Dictionary:
+		resources["alloy"] = float(saved_resources.get("alloy", resources["alloy"]))
+		resources["energy"] = float(saved_resources.get("energy", resources["energy"]))
+	enemy_resources = float(parsed.get("enemy_resources", enemy_resources))
+	player_rally_point = _vec3_from_array(parsed.get("player_rally_point", []), player_rally_point)
+	rally_marker.position = player_rally_point
+	player_hold = float(parsed.get("player_hold", 0.0))
+	rival_hold = float(parsed.get("rival_hold", 0.0))
+	mission_key = String(parsed.get("mission_key", "relay_belt"))
+	var loaded_mission: Dictionary = mission_director.call("get_mission", mission_key)
+	mission_objective_mode = String(loaded_mission.get("objective", "network"))
+	win_hold_seconds = float(loaded_mission.get("hold_seconds", WIN_HOLD_SECONDS))
+	match_time_limit = float(loaded_mission.get("time_limit", 420.0))
+	match_elapsed = clampf(float(parsed.get("match_elapsed", 0.0)), 0.0, match_time_limit)
+	player_units_lost = maxi(0, int(parsed.get("player_units_lost", 0)))
+	rival_units_lost = maxi(0, int(parsed.get("rival_units_lost", 0)))
+	if is_instance_valid(hud_hold):
+		hud_hold.max_value = win_hold_seconds
+	formation_mode = String(parsed.get("formation_mode", "LINE"))
+	if not ["LINE", "COLUMN", "WEDGE"].has(formation_mode):
+		formation_mode = "LINE"
+	camera.position = _vec3_from_array(parsed.get("camera_position", []), camera.position)
+	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 30.0, 62.0)
+	last_tapped_unit_id = 0
+	_rebuild_navigation()
+	if is_instance_valid(formation_button):
+		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
+	hud_status.text = FrontlineLocale.text_for("status.restored")
+	_refresh_hud()
+
+
+
+func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_left = radius
+	style.corner_radius_bottom_right = radius
+	style.border_width_left = 1
+	style.border_width_right = 1
+	style.border_width_top = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(0.30, 0.52, 0.55, 0.62)
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	return style
+
+
+func _make_label(text_value: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	if text_value.find(".") >= 0:
+		label.set_meta("frontline_translation_key", text_value)
+		label.text = FrontlineLocale.text_for(text_value)
+	else:
+		label.text = text_value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return label
+
+
+func _create_command_grid_tab(tab_name: String, columns: int) -> GridContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.follow_focus = true
+	command_tabs.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.name = tab_name + "Commands"
+	grid.columns = columns
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 5)
+	scroll.add_child(grid)
+	return grid
+
+
+func _add_action_button(parent: Container, title: String, action: Callable) -> void:
+	var button := Button.new()
+	if title.find(".") >= 0:
+		button.set_meta("frontline_translation_key", title)
+		button.text = FrontlineLocale.text_for(title)
+	else:
+		button.text = title
+	button.custom_minimum_size = Vector2(0.0, 42.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", Color(0.90, 0.95, 0.94))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.08, 0.15, 0.17, 0.96), 10))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.25, 0.27, 0.98), 10))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.06, 0.27, 0.30, 1.0), 10))
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+
+func _refresh_hud() -> void:
+	if not is_instance_valid(hud_alloy):
+		return
+	hud_alloy.text = "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), alloy_income_rate]
+	hud_energy.text = "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), energy_income_rate]
+	var player_sites := 0
+	var rival_sites := 0
+	for site in sites:
+		if int(site["owner"]) == 1:
+			player_sites += 1
+		elif int(site["owner"]) == -1:
+			rival_sites += 1
+	hud_network.text = FrontlineLocale.text_for("hud.network_status") % [player_sites, rival_sites]
+	if is_instance_valid(hud_timer):
+		var remaining_time := maxi(0, ceili(match_time_limit - match_elapsed))
+		hud_timer.text = "%s  %02d:%02d" % [FrontlineLocale.text_for("hud.time"), int(remaining_time / 60), remaining_time % 60]
+	if selected_units.is_empty():
+		hud_selection.text = FrontlineLocale.text_for("hud.no_selection")
+	else:
+		var types: Array[String] = []
+		var total_hp := 0.0
+		var total_max_hp := 0.0
+		for actor in selected_units:
+			var unit_type := _unit_display_name(String(actor["kind"]))
+			if not types.has(unit_type):
+				types.append(unit_type)
+			total_hp += float(actor["hp"])
+			total_max_hp += float(actor["max_hp"])
+		var integrity := int(100.0 * total_hp / maxf(1.0, total_max_hp))
+		hud_selection.text = "%d UNIT(S)  /  %s  /  HULL %d%%" % [selected_units.size(), ", ".join(types), integrity]
+	if placement_mode != "":
+		hud_status.text = FrontlineLocale.text_for("status.build_mode")
+	elif rally_mode:
+		hud_status.text = FrontlineLocale.text_for("status.rally_mode")
+	elif match_finished:
+		hud_status.text = FrontlineLocale.text_for("status.match_complete")
+	elif selected_units.size() > 0:
+		hud_status.text = FrontlineLocale.text_for("status.selected_squad_hint")
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.scout_hint")
+	if mission_objective_mode == "central":
+		var central_owner := int(sites[1].get("owner", 0)) if sites.size() > 1 else 0
+		if central_owner == 1:
+			hud_objective.text = FrontlineLocale.text_for("hud.central_lead") % ceili(maxf(0.0, win_hold_seconds - player_hold))
+			hud_hold.value = player_hold
+			hud_hold_fill.bg_color = PLAYER_COLOR
+		elif central_owner == -1:
+			hud_objective.text = FrontlineLocale.text_for("hud.rival_central_lead") % ceili(maxf(0.0, win_hold_seconds - rival_hold))
+			hud_hold.value = rival_hold
+			hud_hold_fill.bg_color = RIVAL_COLOR
+		else:
+			hud_objective.text = FrontlineLocale.text_for("hud.objective.central")
+			hud_hold.value = 0.0
+			hud_hold_fill.bg_color = PLAYER_COLOR
+	elif player_sites >= 2:
+		hud_objective.text = FrontlineLocale.text_for("hud.network_lead") % ceili(maxf(0.0, win_hold_seconds - player_hold))
+		hud_hold.value = player_hold
+		hud_hold_fill.bg_color = PLAYER_COLOR
+	elif rival_sites >= 2:
+		hud_objective.text = FrontlineLocale.text_for("hud.rival_lead") % ceili(maxf(0.0, win_hold_seconds - rival_hold))
+		hud_hold.value = rival_hold
+		hud_hold_fill.bg_color = RIVAL_COLOR
+	else:
+		hud_objective.text = FrontlineLocale.text_for("hud.objective.network")
+		hud_hold.value = 0.0
+		hud_hold_fill.bg_color = PLAYER_COLOR
+	var queue_summary := FrontlineLocale.text_for("hud.queue_empty")
+	for building in structures:
+		if int(building["team"]) != 1:
+			continue
+		var building_kind := String(building["kind"])
+		if building_kind != "workshop" and building_kind != "hangar":
+			continue
+		var queue: Array = building["queue"]
+		if not queue.is_empty():
+			var names: Array[String] = []
+			for queued in queue:
+				names.append(String(queued).to_upper())
+			queue_summary = FrontlineLocale.text_for("hud.queue") + "  /  " + building_kind.to_upper() + "  •  " + "  →  ".join(names)
+			break
+	hud_production.text = queue_summary
+	if is_instance_valid(formation_button):
+		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
+	if is_instance_valid(operations_board):
+		operations_board.call("update_state", units, structures, sites, resources)
+	_refresh_general_board()
+	_update_minimap()
+
+
+
+func _update_minimap() -> void:
+	if not is_instance_valid(minimap):
+		return
+	var unit_points: Array = []
+	var structure_points: Array = []
+	var site_points: Array = []
+	for actor in units:
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if int(actor["team"]) == -1 and not node.visible:
+			continue
+		unit_points.append({"x": node.position.x, "z": node.position.z, "team": int(actor["team"]), "rank": int(actor.get("rank", 0))})
+	for building in structures:
+		var node := building["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if int(building["team"]) == -1 and not node.visible:
+			continue
+		structure_points.append({"x": node.position.x, "z": node.position.z, "team": int(building["team"])})
+	for site in sites:
+		var node: Node3D = site["node"]
+		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
+	minimap.call("set_world_state", unit_points, structure_points, site_points)
+
+
+
+func _begin_placement(kind: String) -> void:
+	if match_finished:
+		return
+	rally_mode = false
+	attack_move_mode = false
+	placement_mode = kind
+	hud_status.text = FrontlineLocale.text_for("status.place_structure") % kind.to_upper()
+	_refresh_hud()
+
+
+func _begin_rally_order() -> void:
+	if match_finished:
+		return
+	placement_mode = ""
+	attack_move_mode = false
+	rally_mode = true
+	hud_status.text = FrontlineLocale.text_for("status.rally_mode")
+	_refresh_hud()
+
+
+func _queue_unit(kind: String) -> void:
+	if match_finished:
+		return
+	if ["sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"].has(kind):
+		var research_ready := false
+		for building in structures:
+			if int(building["team"]) == 1 and String(building["kind"]) == "research_lab":
+				research_ready = true
+				break
+		if not research_ready:
+			hud_status.text = FrontlineLocale.text_for("status.advanced_lab")
+			return
+	var profile := _unit_rules(kind)
+	var cost_alloy := float(profile["alloy"])
+	var cost_energy := float(profile["energy"])
+	if float(resources["alloy"]) < cost_alloy or float(resources["energy"]) < cost_energy:
+		hud_status.text = FrontlineLocale.text_for("status.production_funds")
+		return
+	var production_kind := "hangar" if kind == "wraith" else "workshop"
+	var workshop: Dictionary = {}
+	for building in structures:
+		if int(building["team"]) == 1 and String(building["kind"]) == production_kind:
+			workshop = building
+			break
+	if workshop.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.hangar_required") if kind == "wraith" else FrontlineLocale.text_for("status.workshop_required")
+		return
+	resources["alloy"] = float(resources["alloy"]) - cost_alloy
+	resources["energy"] = float(resources["energy"]) - cost_energy
+	var queue: Array = workshop["queue"]
+	queue.append(kind)
+	if queue.size() == 1:
+		workshop["production_timer"] = float(profile["build"])
+	hud_status.text = FrontlineLocale.text_for("status.queue_added") % [_unit_display_name(kind), _structure_display_name(production_kind)]
+	_refresh_hud()
+
+func _place_structure(at: Vector3) -> void:
+	if placement_mode == "":
+		return
+	var kind := placement_mode
+	var costs := {
+		"extractor": [135.0, 45.0],
+		"generator": [115.0, 85.0],
+		"relay": [100.0, 125.0],
+		"bastion": [230.0, 150.0],
+		"research_lab": [210.0, 135.0],
+		"hangar": [265.0, 170.0]
+	}
+	var cost: Array = costs.get(kind, [9999.0, 9999.0])
+	if float(resources["alloy"]) < float(cost[0]) or float(resources["energy"]) < float(cost[1]):
+		hud_status.text = FrontlineLocale.text_for("status.construction_funds")
+		placement_mode = ""
+		return
+
+	var near_network := false
+	for building in structures:
+		if int(building["team"]) != 1:
+			continue
+		var node: Node3D = building["node"]
+		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 17.0:
+			near_network = true
+			break
+	if not near_network:
+		hud_status.text = FrontlineLocale.text_for("status.construction_network")
+		return
+
+	for building in structures:
+		var node: Node3D = building["node"]
+		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 4.2:
+			hud_status.text = FrontlineLocale.text_for("status.construction_occupied")
+			return
+
+	var deposit_index := -1
+	if kind == "extractor":
+		var nearest_distance := 5.2
+		for i in range(resource_deposits.size()):
+			var deposit: Vector3 = resource_deposits[i]
+			var distance := Vector2(deposit.x - at.x, deposit.z - at.z).length()
+			if distance < nearest_distance:
+				nearest_distance = distance
+				deposit_index = i
+		if deposit_index < 0:
+			hud_status.text = FrontlineLocale.text_for("status.extractor_deposit")
+			return
+		for building in structures:
+			if int(building["team"]) == 1 and String(building["kind"]) == "extractor" and int(building.get("deposit_index", -1)) == deposit_index:
+				hud_status.text = FrontlineLocale.text_for("status.extractor_duplicate")
+				return
+		if float(deposit_stock[deposit_index]["amount"]) <= 0.0:
+			hud_status.text = FrontlineLocale.text_for("status.extractor_depleted")
+			return
+
+	resources["alloy"] = float(resources["alloy"]) - float(cost[0])
+	resources["energy"] = float(resources["energy"]) - float(cost[1])
+	_create_structure(1, kind, Vector3(at.x, 0.0, at.z))
+	_rebuild_navigation()
+	if kind == "extractor":
+		structures[structures.size() - 1]["deposit_index"] = deposit_index
+	placement_mode = ""
+	hud_status.text = FrontlineLocale.text_for("status.construction_site") % _structure_display_name(kind)
+	_refresh_hud()
+
+func _update_economy(delta: float) -> void:
+	economy_tick += delta
+	if economy_tick < 1.0:
+		return
+	var seconds := economy_tick
+	economy_tick = 0.0
+	var alloy_rate := 1.5
+	var energy_rate := 2.0
+	var rival_rate := 2.5
+
+	for building in structures:
+		var team := int(building["team"])
+		if String(building["kind"]) == "extractor":
+			var index := int(building.get("deposit_index", -1))
+			if index >= 0 and index < deposit_stock.size():
+				var reserve := float(deposit_stock[index]["amount"])
+				if reserve > 0.0:
+					var extracted := minf(reserve, 5.0 * seconds)
+					deposit_stock[index]["amount"] = reserve - extracted
+					if team == 1:
+						alloy_rate += 5.0 * (extracted / maxf(0.001, 5.0 * seconds))
+					else:
+						rival_rate += 4.5 * (extracted / maxf(0.001, 5.0 * seconds))
+					var reserve_label := deposit_stock[index]["label"] as Label3D
+					if is_instance_valid(reserve_label):
+						reserve_label.text = "FIELD RESERVE  %d" % int(deposit_stock[index]["amount"])
+		elif String(building["kind"]) == "generator" and team == 1:
+			energy_rate += 4.8
+
+	for site in sites:
+		if int(site["owner"]) == 1:
+			alloy_rate += 1.7
+			energy_rate += 1.2
+		elif int(site["owner"]) == -1:
+			rival_rate += 1.8
+	if bool(research_flags["logistics"]):
+		alloy_rate += 1.3
+		energy_rate += 0.8
+	alloy_income_rate = alloy_rate
+	energy_income_rate = energy_rate
+	resources["alloy"] = minf(2500.0, float(resources["alloy"]) + alloy_rate * seconds)
+	resources["energy"] = minf(2500.0, float(resources["energy"]) + energy_rate * seconds)
+	enemy_resources = minf(2200.0, enemy_resources + rival_rate * seconds)
+
+
+
+func _update_production(delta: float) -> void:
+	for building in structures:
+		var production_kind := String(building["kind"])
+		if production_kind != "workshop" and production_kind != "hangar":
+			continue
+		var queue: Array = building["queue"]
+		if queue.is_empty():
+			continue
+		var production_rate := 1.0
+		if int(building["team"]) == 1:
+			production_rate += float(general_rank - 1) * 0.10
+		building["production_timer"] = float(building["production_timer"]) - delta * production_rate
+		if float(building["production_timer"]) <= 0.0:
+			var kind := String(queue.pop_front())
+			if (production_kind == "hangar" and kind != "wraith") or (production_kind == "workshop" and kind == "wraith"):
+				continue
+			var node: Node3D = building["node"]
+			var team := int(building["team"])
+			var spawn := node.position + Vector3(-3.0 if team == 1 else 3.0, 0.0, 0.0)
+			_create_unit(team, kind, spawn)
+			var new_unit: Dictionary = units[units.size() - 1]
+			if team == 1:
+				new_unit["goal"] = player_rally_point
+			else:
+				var objective := _choose_rival_objective(spawn)
+				if not objective.is_empty():
+					new_unit["goal"] = objective["node"].position
+			if not queue.is_empty():
+				var next_kind := String(queue[0])
+				building["production_timer"] = float(_unit_rules(next_kind)["build"])
+			else:
+				building["production_timer"] = 0.0
+
+func _update_units(delta: float) -> void:
+	for unit in units:
+		var node := unit.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		var goal: Vector3 = unit.get("goal", node.position)
+		var is_air := bool(unit.get("is_air", false))
+		var waypoint := node.position
+		if is_air:
+			waypoint = goal
+			node.position.y = float(unit.get("flight_height", 7.4)) + sin(float(Time.get_ticks_msec()) * 0.002 + float(node.get_instance_id() % 17)) * 0.20
+		elif navigation != null:
+			node.position.y = 0.0
+			var path: Array = unit.get("navigation_path", [])
+			var path_target: Vector3 = unit.get("navigation_target", Vector3(INF, 0.0, INF))
+			var repath_timer := maxf(0.0, float(unit.get("repath_timer", 0.0)) - delta)
+			var nav_revision := int(navigation.call("get_revision"))
+			var goal_distance := Vector2(goal.x - node.position.x, goal.z - node.position.z).length()
+			var target_changed := Vector2(path_target.x - goal.x, path_target.z - goal.z).length() > 1.7
+			var needs_path := target_changed or int(unit.get("navigation_revision", -1)) != nav_revision
+			if path.is_empty() and goal_distance > 0.85:
+				needs_path = true
+			if needs_path and repath_timer <= 0.0:
+				path = navigation.call("find_path", node.position, goal)
+				unit["navigation_path"] = path
+				unit["navigation_index"] = 0
+				unit["navigation_target"] = goal
+				unit["navigation_revision"] = nav_revision
+				unit["repath_timer"] = 0.48
+			else:
+				unit["repath_timer"] = repath_timer
+			var path_index := int(unit.get("navigation_index", 0))
+			while path_index < path.size():
+				var path_point: Vector3 = path[path_index]
+				if Vector2(path_point.x - node.position.x, path_point.z - node.position.z).length() <= 0.72:
+					path_index += 1
+				else:
+					break
+			unit["navigation_index"] = path_index
+			if path_index < path.size():
+				waypoint = path[path_index]
+		var offset := Vector3(waypoint.x - node.position.x, 0.0, waypoint.z - node.position.z)
+		var distance := offset.length()
+		if distance > 0.24:
+			var direction := offset.normalized()
+			if not is_air:
+				var separation_timer := maxf(0.0, float(unit.get("separation_timer", 0.0)) - delta)
+				var separation: Vector3 = unit.get("separation_vector", Vector3.ZERO)
+				if separation_timer <= 0.0:
+					separation = _unit_separation_direction(unit)
+					unit["separation_vector"] = separation
+					unit["separation_timer"] = 0.16 + float(node.get_instance_id() % 4) * 0.025
+				else:
+					unit["separation_timer"] = separation_timer
+				if separation.length_squared() > 0.001:
+					var adjusted := direction + separation * 0.72
+					if adjusted.length_squared() > 0.001:
+						direction = adjusted.normalized()
+			var step := minf(distance, float(unit.get("speed", 3.0)) * delta)
+			var speed_boost := 1.16 if int(unit["team"]) == 1 and signal_surge_timer > 0.0 else 1.0
+			node.position += direction * step * speed_boost
+			var road_wheels: Array = node.get_meta("road_wheels", [])
+			for wheel in road_wheels:
+				if is_instance_valid(wheel):
+					(wheel as Node3D).rotate_object_local(Vector3.RIGHT, step * 0.9)
+			var rotors: Array = node.get_meta("rotors", [])
+			for rotor in rotors:
+				if is_instance_valid(rotor):
+					(rotor as Node3D).rotate_object_local(Vector3.UP, delta * 23.0)
+			var desired_yaw := atan2(direction.x, direction.z)
+			var yaw_error := wrapf(desired_yaw - node.rotation.y, -PI, PI)
+			node.rotation.y = lerp_angle(node.rotation.y, desired_yaw, minf(1.0, delta * 5.5))
+			if is_air:
+				node.rotation.z = lerpf(node.rotation.z, clampf(-direction.x * 0.09, -0.16, 0.16), minf(1.0, delta * 3.0))
+			else:
+				node.rotation.z = lerpf(node.rotation.z, clampf(-yaw_error * 0.10, -0.07, 0.07), minf(1.0, delta * 4.0))
+				node.position.y = sin(float(Time.get_ticks_msec()) * 0.010 + float(node.get_instance_id() % 13)) * 0.018
+			if not is_air and is_instance_valid(battle_fx):
+				var dust_timer := float(unit.get("dust_timer", 0.0)) - delta
+				if dust_timer <= 0.0:
+					var heavy_track := ["bulwark", "vanguard", "skyguard"].has(String(unit["kind"]))
+					battle_fx.call("dust", node.position + Vector3(0.0, 0.10, -0.75), 0.72 if heavy_track else 0.34)
+					unit["dust_timer"] = 0.52 if heavy_track else 1.05
+				else:
+					unit["dust_timer"] = dust_timer
+		else:
+			node.rotation.z = lerpf(node.rotation.z, 0.0, minf(1.0, delta * 4.0))
+			var idle_rotors: Array = node.get_meta("rotors", [])
+			for rotor in idle_rotors:
+				if is_instance_valid(rotor):
+					(rotor as Node3D).rotate_object_local(Vector3.UP, delta * 23.0)
+		var ring := unit.get("ring") as Node3D
+		if is_instance_valid(ring):
+			if bool(unit.get("selected", false)):
+				ring.rotate_y(delta * 0.62)
+				var pulse := 1.0 + sin(float(Time.get_ticks_msec()) * 0.004) * 0.018
+				ring.scale = Vector3.ONE * pulse
+			else:
+				ring.scale = Vector3.ONE
+
+
+func _unit_separation_direction(actor: Dictionary) -> Vector3:
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(actor_node):
+		return Vector3.ZERO
+	var force := Vector2.ZERO
+	for other in units:
+		var other_node := other.get("node") as Node3D
+		if not is_instance_valid(other_node) or other_node == actor_node or bool(other.get("is_air", false)):
+			continue
+		var away := Vector2(actor_node.position.x - other_node.position.x, actor_node.position.z - other_node.position.z)
+		var distance := away.length()
+		var radius := 2.15 if String(other.get("kind", "")) in ["bulwark", "vanguard"] else 1.85
+		if distance > 0.04 and distance < radius:
+			force += away.normalized() * (1.0 - distance / radius)
+	if force.length_squared() <= 0.0001:
+		return Vector3.ZERO
+	return Vector3(force.x, 0.0, force.y)
+
+
+func _collect_navigation_blockers() -> Array[Dictionary]:
+	var blockers: Array[Dictionary] = []
+	var sizes := {
+		"command": Vector2(3.0, 2.5), "workshop": Vector2(2.7, 2.25),
+		"generator": Vector2(1.8, 1.8), "extractor": Vector2(1.8, 1.8),
+		"research_lab": Vector2(2.5, 2.2), "hangar": Vector2(3.25, 2.8),
+		"bastion": Vector2(1.9, 1.9), "relay": Vector2(1.3, 1.3)
+	}
+	for building in structures:
+		var building_node := building.get("node") as Node3D
+		if is_instance_valid(building_node):
+			blockers.append({"center": Vector2(building_node.position.x, building_node.position.z), "half": sizes.get(String(building.get("kind", "relay")), Vector2(1.8, 1.8))})
+	for cover in cover_zones:
+		var center: Vector3 = cover.get("position", Vector3.ZERO)
+		for index in range(3):
+			blockers.append({"center": Vector2(center.x - 1.0 + float(index), center.z + (0.10 if index % 2 == 0 else -0.65)), "half": Vector2(0.44, 0.42), "clearance": 0.48})
+	var static_obstacles: Array[Dictionary] = [
+		{"center": Vector2(-31.0, -11.5), "half": Vector2(4.4, 3.5)},
+		{"center": Vector2(31.0, 11.5), "half": Vector2(4.4, 3.5)},
+		{"center": Vector2(-31.0, 22.0), "half": Vector2(4.5, 3.5)},
+		{"center": Vector2(31.0, -22.0), "half": Vector2(4.5, 3.5)},
+		{"center": Vector2(0.0, 27.5), "half": Vector2(1.9, 2.5)},
+		{"center": Vector2(-27.0, 11.0), "half": Vector2(2.0, 1.3)},
+		{"center": Vector2(-27.0, 15.0), "half": Vector2(2.0, 1.3)},
+		{"center": Vector2(27.0, 11.0), "half": Vector2(2.0, 1.3)},
+		{"center": Vector2(27.0, 15.0), "half": Vector2(2.0, 1.3)}
+	]
+	for obstacle in static_obstacles:
+		blockers.append(obstacle)
+	return blockers
+
+
+func _rebuild_navigation() -> void:
+	if navigation == null:
+		return
+	navigation.call("rebuild", _collect_navigation_blockers())
+	for actor in units:
+		actor["navigation_revision"] = -1
+
+
+func _update_capture(delta: float) -> void:
+	for site in sites:
+		var site_node: Node3D = site["node"]
+		var player_presence := 0.0
+		var rival_presence := 0.0
+		for actor in units:
+			var node := actor["node"] as Node3D
+			if not is_instance_valid(node):
+				continue
+			if int(actor.get("target_unit_id", 0)) > 0 or int(actor.get("target_structure_id", 0)) > 0 or int(actor.get("repair_target_id", 0)) > 0:
+				continue
+			var distance := Vector2(node.position.x - site_node.position.x, node.position.z - site_node.position.z).length()
+			if distance <= SITE_RADIUS:
+				if int(actor["team"]) == 1:
+					player_presence += float(actor["capture"])
+				else:
+					rival_presence += float(actor["capture"])
+		var previous_owner := int(site["owner"])
+		var progress := float(site["progress"])
+		if player_presence > 0.0 and rival_presence == 0.0:
+			var bonus := 1.0
+			for building in structures:
+				if int(building["team"]) == 1 and String(building["kind"]) == "relay":
+					var relay_node: Node3D = building["node"]
+					if Vector2(relay_node.position.x - site_node.position.x, relay_node.position.z - site_node.position.z).length() < 7.0:
+						bonus += 0.45
+			var signal_bonus := 1.12 if signal_surge_timer > 0.0 else 1.0
+			var general_capture_bonus := 1.0 + float(general_rank - 1) * 0.05
+			progress = minf(1.0, progress + delta * 0.075 * player_presence * bonus * signal_bonus * general_capture_bonus)
+		elif rival_presence > 0.0 and player_presence == 0.0:
+			progress = maxf(0.0, progress - delta * 0.075 * rival_presence)
+		site["progress"] = progress
+		if progress >= 0.995:
+			site["owner"] = 1
+		elif progress <= 0.005:
+			site["owner"] = -1
+		else:
+			site["owner"] = 0
+		if previous_owner != int(site["owner"]):
+			var new_owner := int(site["owner"])
+			hud_status.text = FrontlineLocale.text_for("status.relay_owner") % [String(site["name"]), _owner_name(new_owner)]
+			_update_site_visual(site)
+			if new_owner != 0:
+				_award_capture_xp(site_node.position, new_owner)
+			if new_owner == 1:
+				_award_relay_command_point(site)
+
+
+
+func _award_relay_command_point(site: Dictionary) -> void:
+	var relay_name := String(site.get("name", ""))
+	if relay_name.is_empty() or rewarded_relay_names.has(relay_name):
+		return
+	rewarded_relay_names.append(relay_name)
+	if command_points < command_points_cap:
+		command_points += 1
+		hud_status.text = FrontlineLocale.text_for("general.command_point")
+	else:
+		hud_status.text = FrontlineLocale.text_for("general.command_points_full")
+	_refresh_hud()
+
+
+func _promote_general() -> void:
+	if match_finished or general_rank >= 3:
+		hud_status.text = FrontlineLocale.text_for("general.max_rank")
+		return
+	var alloy_cost := 280.0 if general_rank == 1 else 420.0
+	var energy_cost := 160.0 if general_rank == 1 else 260.0
+	if float(resources["alloy"]) < alloy_cost or float(resources["energy"]) < energy_cost:
+		hud_status.text = FrontlineLocale.text_for("general.resources_missing")
+		return
+	resources["alloy"] = float(resources["alloy"]) - alloy_cost
+	resources["energy"] = float(resources["energy"]) - energy_cost
+	general_rank += 1
+	command_points_cap += 1
+	command_points = mini(command_points + 1, command_points_cap)
+	hud_status.text = FrontlineLocale.text_for("general.rank_up")
+	_refresh_hud()
+
+
+func _use_supply_convoy() -> void:
+	if match_finished:
+		return
+	if command_points < 1:
+		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
+		return
+	command_points -= 1
+	resources["alloy"] = minf(2500.0, float(resources["alloy"]) + 150.0)
+	resources["energy"] = minf(2500.0, float(resources["energy"]) + 100.0)
+	hud_status.text = FrontlineLocale.text_for("general.supply_received")
+	_refresh_hud()
+
+
+func _refresh_general_board() -> void:
+	if not is_instance_valid(general_rank_label):
+		return
+	general_rank_label.text = "%s  %d / 3" % [FrontlineLocale.text_for("general.rank"), general_rank]
+	command_points_label.text = "%s  %d / %d" % [FrontlineLocale.text_for("general.points"), command_points, command_points_cap]
+	general_passive_label.text = FrontlineLocale.text_for("general.passive") % [
+		int((general_rank - 1) * 10),
+		int((general_rank - 1) * 5)
+	]
+	if general_rank == 1:
+		general_promote_button.tooltip_text = FrontlineLocale.text_for("general.rank_cost_2")
+	elif general_rank == 2:
+		general_promote_button.tooltip_text = FrontlineLocale.text_for("general.rank_cost_3")
+	else:
+		general_promote_button.tooltip_text = FrontlineLocale.text_for("general.max_rank")
+	general_promote_button.disabled = general_rank >= 3
+	supply_convoy_button.disabled = command_points < 1
+
+
+func _apply_localization(_language: String = "") -> void:
+	if is_instance_valid(ui_root):
+		ui_root.layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
+		_apply_localized_controls(ui_root)
+	if is_instance_valid(command_tabs):
+		var keys := ["tab.base", "tab.units", "tab.orders", "tab.groups", "tab.intel", "tab.operations", "tab.general"]
+		for index in range(mini(command_tabs.get_tab_count(), keys.size())):
+			command_tabs.set_tab_title(index, FrontlineLocale.text_for(keys[index]))
+	if is_instance_valid(pause_button):
+		var pause_key := "hud.resume" if user_paused else "hud.pause"
+		pause_button.set_meta("frontline_translation_key", pause_key)
+		pause_button.text = FrontlineLocale.text_for(pause_key)
+	_refresh_general_board()
+
+
+func _apply_localized_controls(parent: Node) -> void:
+	for child in parent.get_children():
+		if child is Label or child is Button:
+			if child.has_meta("frontline_translation_key"):
+				child.text = FrontlineLocale.text_for(String(child.get_meta("frontline_translation_key")))
+		_apply_localized_controls(child)
+
+
+func _update_site_visual(site: Dictionary) -> void:
+	var owner := int(site["owner"])
+	var color := PLAYER_COLOR if owner == 1 else (RIVAL_COLOR if owner == -1 else NEUTRAL_COLOR)
+	var ring: MeshInstance3D = site["ring"]
+	var mat := ring.material_override as StandardMaterial3D
+	if mat:
+		mat.albedo_color = color
+		mat.emission = color * 0.28
+	var beacon: MeshInstance3D = site["beacon"]
+	var beacon_mat := beacon.material_override as StandardMaterial3D
+	if beacon_mat:
+		beacon_mat.albedo_color = color.lightened(0.20)
+		beacon_mat.emission = color * 0.55
+
+
+func _update_rival_ai(delta: float) -> void:
+	ai_tick += delta
+	ai_production_tick -= delta
+	if ai_tick >= 2.4:
+		ai_tick = 0.0
+		for actor in units:
+			if int(actor.get("team", 0)) != -1:
+				continue
+			if int(actor.get("target_unit_id", 0)) > 0 or int(actor.get("target_structure_id", 0)) > 0 or int(actor.get("repair_target_id", 0)) > 0:
+				continue
+			var node := actor.get("node") as Node3D
+			if not is_instance_valid(node):
+				continue
+
+			var role := String(actor.get("ai_role", "escort"))
+			var assigned_name := String(actor.get("ai_objective_site", ""))
+			var assigned_site := _find_rival_site_by_name(assigned_name)
+			if not assigned_site.is_empty():
+				var context := _rival_site_context(assigned_site, node.position, actor)
+				var guard := _rival_guard_candidate(assigned_site)
+				var is_guard := false
+				if not guard.is_empty():
+					var guard_node := guard.get("node") as Node3D
+					is_guard = is_instance_valid(guard_node) and guard_node.get_instance_id() == node.get_instance_id()
+				var keep_assignment := bool(rival_tactics.call("should_keep_assignment", context, role, is_guard))
+				if keep_assignment:
+					var site_node := assigned_site.get("node") as Node3D
+					var site_distance := 100.0
+					if is_instance_valid(site_node):
+						site_distance = Vector2(site_node.position.x - node.position.x, site_node.position.z - node.position.z).length()
+					if bool(rival_tactics.call("should_hold_guard", context, site_distance, is_guard)):
+						actor["hold_position"] = true
+						actor["order_mode"] = "hold"
+						actor["goal"] = node.position
+					else:
+						actor["hold_position"] = false
+						actor["order_mode"] = "capture" if role == "capture" else "move"
+					continue
+				actor["ai_objective_site"] = ""
+				actor["hold_position"] = false
+
+			var objective := _choose_rival_objective(node.position, role)
+			if not objective.is_empty():
+				_assign_rival_objective(actor, objective)
+
+	if ai_production_tick <= 0.0:
+		ai_production_tick = 17.0
+		var workshop: Dictionary = {}
+		for building in structures:
+			if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "workshop":
+				workshop = building
+				break
+		if workshop.is_empty():
+			return
+		var player_sentinels := 0
+		var rival_sentinels := 0
+		var rival_aegis := 0
+		var player_bastions := 0
+		var player_wraiths := 0
+		var rival_skyguards := 0
+		var player_heavy_armor := 0
+		var rival_heavy_armor := 0
+		for actor in units:
+			var actor_node := actor.get("node") as Node3D
+			if not is_instance_valid(actor_node):
+				continue
+			var actor_kind := String(actor.get("kind", ""))
+			var actor_team := int(actor.get("team", 0))
+			if actor_team == 1 and not _team_can_see_position(-1, actor_node.position):
+				continue
+			if actor_kind == "sentinel" and actor_team == 1:
+				player_sentinels += 1
+			elif actor_kind == "sentinel" and actor_team == -1:
+				rival_sentinels += 1
+			if actor_kind == "aegis" and actor_team == -1:
+				rival_aegis += 1
+			if actor_kind == "wraith" and actor_team == 1:
+				player_wraiths += 1
+			if actor_kind == "skyguard" and actor_team == -1:
+				rival_skyguards += 1
+			if actor_kind in ["vanguard", "bulwark"] and actor_team == 1:
+				player_heavy_armor += 1
+			elif actor_kind in ["vanguard", "bulwark"] and actor_team == -1:
+				rival_heavy_armor += 1
+		for building in structures:
+			if int(building.get("team", 0)) != 1:
+				continue
+			var building_node := building.get("node") as Node3D
+			if is_instance_valid(building_node) and _team_can_see_position(-1, building_node.position) and String(building.get("kind", "")) == "bastion":
+				player_bastions += 1
+		var kind := "surveyor"
+		if player_wraiths > rival_skyguards and rival_skyguards < 4:
+			kind = "skyguard"
+		elif player_heavy_armor > rival_heavy_armor + 1:
+			kind = "bulwark"
+		elif player_sentinels >= 2 and rival_aegis == 0:
+			kind = "aegis"
+		elif player_sentinels > rival_sentinels and rival_sentinels < 3:
+			kind = "sentinel"
+		elif player_bastions > 0:
+			kind = "vanguard"
+		var profile := _unit_rules(kind)
+		var total_cost := float(profile["alloy"]) + float(profile["energy"])
+		if enemy_resources >= total_cost:
+			enemy_resources -= total_cost
+			var workshop_node := workshop["node"] as Node3D
+			_create_unit(-1, kind, workshop_node.position + Vector3(3.0, 0.0, 0.0))
+			var new_unit: Dictionary = units[units.size() - 1]
+			var objective := _choose_rival_objective(workshop_node.position, String(new_unit.get("ai_role", "escort")))
+			if not objective.is_empty():
+				_assign_rival_objective(new_unit, objective)
+
+
+func _find_rival_site_by_name(site_name: String) -> Dictionary:
+	if site_name.is_empty():
+		return {}
+	for site in sites:
+		if String(site.get("name", "")) == site_name:
+			if mission_objective_mode == "central" and String(site_name) != "CENTRAL RELAY":
+				return {}
+			return site
+	return {}
+
+
+func _rival_site_context(site: Dictionary, from: Vector3, actor: Dictionary = {}) -> Dictionary:
+	var site_node := site.get("node") as Node3D
+	if not is_instance_valid(site_node):
+		return {}
+	var site_name := String(site.get("name", ""))
+	var assigned := 0
+	var capture_assignments := 0
+	var rival_presence := 0
+	var player_presence := 0
+	var player_air_presence := 0
+	for candidate in units:
+		var candidate_node := candidate.get("node") as Node3D
+		if not is_instance_valid(candidate_node):
+			continue
+		var candidate_team := int(candidate.get("team", 0))
+		var candidate_role := String(candidate.get("ai_role", "escort"))
+		if candidate_team == -1 and String(candidate.get("ai_objective_site", "")) == site_name and candidate != actor:
+			assigned += 1
+			if candidate_role == "capture":
+				capture_assignments += 1
+		var distance := Vector2(candidate_node.position.x - site_node.position.x, candidate_node.position.z - site_node.position.z).length()
+		if distance > SITE_RADIUS + 3.0:
+			continue
+		if candidate_team == -1:
+			rival_presence += 1
+		elif candidate_team == 1 and _team_can_see_position(-1, candidate_node.position):
+			player_presence += 1
+			if bool(candidate.get("is_air", false)):
+				player_air_presence += 1
+	var from_distance := Vector2(site_node.position.x - from.x, site_node.position.z - from.z).length()
+	return {
+		"name": site_name,
+		"owner": int(site.get("owner", 0)),
+		"progress": float(site.get("progress", 0.5)),
+		"distance": from_distance,
+		"assigned": assigned,
+		"capture_assignments": capture_assignments,
+		"rival_presence": rival_presence,
+		"player_presence": player_presence,
+		"player_air_presence": player_air_presence,
+		"current": false
+	}
+
+
+func _rival_guard_candidate(site: Dictionary) -> Dictionary:
+	var site_name := String(site.get("name", ""))
+	var best: Dictionary = {}
+	var best_priority := 99
+	var best_id := 2147483647
+	for actor in units:
+		if int(actor.get("team", 0)) != -1 or String(actor.get("ai_objective_site", "")) != site_name:
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		var role := String(actor.get("ai_role", "escort"))
+		var priority := 3
+		match role:
+			"escort":
+				priority = 0
+			"support":
+				priority = 1
+			"air_defense":
+				priority = 2
+			"assault":
+				priority = 3
+			"capture":
+				priority = 4
+		var candidate_id := int(node.get_instance_id())
+		if priority < best_priority or (priority == best_priority and candidate_id < best_id):
+			best = actor
+			best_priority = priority
+			best_id = candidate_id
+	return best
+
+
+func _assign_rival_objective(actor: Dictionary, site: Dictionary) -> void:
+	var site_node := site.get("node") as Node3D
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(site_node) or not is_instance_valid(actor_node):
+		return
+	var site_name := String(site.get("name", ""))
+	var role := String(actor.get("ai_role", "escort"))
+	var slot := 0
+	for candidate in units:
+		if candidate == actor:
+			continue
+		if int(candidate.get("team", 0)) == -1 and String(candidate.get("ai_objective_site", "")) == site_name:
+			slot += 1
+	var angle := float(slot) * 2.399963
+	var radius := 2.55 if role == "capture" else 3.85
+	var offset := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+	actor["goal"] = site_node.position + offset
+	actor["ai_objective_site"] = site_name
+	actor["hold_position"] = false
+	actor["attack_move_enabled"] = false
+	actor["order_mode"] = "capture" if role == "capture" else "move"
+	actor["target_unit_id"] = 0
+	actor["target_structure_id"] = 0
+	actor["repair_target_id"] = 0
+	actor["navigation_path"] = []
+	actor["navigation_index"] = 0
+
+
+func _choose_rival_objective(from: Vector3, role: String = "escort") -> Dictionary:
+	var best: Dictionary = {}
+	var best_score := INF
+	for site_index in range(sites.size()):
+		if mission_objective_mode == "central" and site_index != 1:
+			continue
+		var site: Dictionary = sites[site_index]
+		var context := _rival_site_context(site, from)
+		if context.is_empty():
+			continue
+		var score := float(rival_tactics.call("score_objective", context, role))
+		if score < best_score:
+			best_score = score
+			best = site
+	return best
+
+
+func _update_match_state(delta: float) -> void:
+	match_elapsed += delta
+	var player_sites := 0
+	var rival_sites := 0
+	var player_command := false
+	var rival_command := false
+	for site in sites:
+		if int(site.get("owner", 0)) == 1:
+			player_sites += 1
+		elif int(site.get("owner", 0)) == -1:
+			rival_sites += 1
+	for building in structures:
+		if String(building.get("kind", "")) == "command":
+			if int(building.get("team", 0)) == 1:
+				player_command = true
+			else:
+				rival_command = true
+	if not player_command:
+		_finish_match(false, "command")
+		return
+	if not rival_command:
+		_finish_match(true, "command")
+		return
+	if mission_objective_mode == "central":
+		var central_owner := int(sites[1].get("owner", 0)) if sites.size() > 1 else 0
+		player_hold = player_hold + delta if central_owner == 1 else 0.0
+		rival_hold = rival_hold + delta if central_owner == -1 else 0.0
+	else:
+		player_hold = player_hold + delta if player_sites >= 2 else 0.0
+		rival_hold = rival_hold + delta if rival_sites >= 2 else 0.0
+	if player_hold >= win_hold_seconds:
+		_finish_match(true, "relay")
+	elif rival_hold >= win_hold_seconds:
+		_finish_match(false, "relay")
+	elif match_elapsed >= match_time_limit:
+		var player_score := _calculate_match_score(1)
+		var rival_score := _calculate_match_score(-1)
+		if is_equal_approx(player_score, rival_score):
+			_finish_match(false, "draw")
+		else:
+			_finish_match(player_score > rival_score, "time")
+
+
+func _calculate_match_score(team: int) -> float:
+	var score := 0.0
+	for site in sites:
+		if int(site.get("owner", 0)) == team:
+			score += 120.0
+	for building in structures:
+		if int(building.get("team", 0)) != team:
+			continue
+		var max_hp := maxf(1.0, float(building.get("max_hp", 1.0)))
+		var integrity := clampf(float(building.get("hp", 0.0)) / max_hp, 0.0, 1.0)
+		score += 34.0 * integrity if String(building.get("kind", "")) == "command" else 13.0 * integrity
+	for actor in units:
+		if int(actor.get("team", 0)) != team:
+			continue
+		var max_hp := maxf(1.0, float(actor.get("max_hp", 1.0)))
+		score += 7.0 + 4.0 * clampf(float(actor.get("hp", 0.0)) / max_hp, 0.0, 1.0)
+	if team == 1:
+		score += (float(resources.get("alloy", 0.0)) + float(resources.get("energy", 0.0))) * 0.02
+	else:
+		score += enemy_resources * 0.02
+	return score
+
+
+func _build_match_report() -> Dictionary:
+	var player_units_remaining := 0
+	var rival_units_remaining := 0
+	var player_structures_remaining := 0
+	var rival_structures_remaining := 0
+	var player_relays := 0
+	var rival_relays := 0
+	for actor in units:
+		if int(actor.get("team", 0)) == 1:
+			player_units_remaining += 1
+		elif int(actor.get("team", 0)) == -1:
+			rival_units_remaining += 1
+	for building in structures:
+		if int(building.get("team", 0)) == 1:
+			player_structures_remaining += 1
+		elif int(building.get("team", 0)) == -1:
+			rival_structures_remaining += 1
+	for site in sites:
+		if int(site.get("owner", 0)) == 1:
+			player_relays += 1
+		elif int(site.get("owner", 0)) == -1:
+			rival_relays += 1
+	return {
+		"player_score": int(round(_calculate_match_score(1))),
+		"rival_score": int(round(_calculate_match_score(-1))),
+		"player_units": player_units_remaining,
+		"rival_units": rival_units_remaining,
+		"player_structures": player_structures_remaining,
+		"rival_structures": rival_structures_remaining,
+		"player_relays": player_relays,
+		"rival_relays": rival_relays,
+		"player_alloy": int(float(resources.get("alloy", 0.0))),
+		"player_energy": int(float(resources.get("energy", 0.0)))
+	}
+
+
+func _finish_match(player_won: bool, reason: String = "objective") -> void:
+	if match_finished:
+		return
+	_set_paused(false)
+	match_finished = true
+	end_panel.visible = true
+	var report := _build_match_report()
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 9)
+	end_panel.add_child(column)
+	var title_key := "end.draw_title"
+	var detail_key := "end.draw_detail"
+	if reason != "draw":
+		if reason == "command":
+			title_key = "end.win_title" if player_won else "end.loss_title"
+			detail_key = "end.win_command" if player_won else "end.loss_command"
+		elif reason == "relay":
+			title_key = "end.win_title" if player_won else "end.loss_title"
+			detail_key = "end.win_relay" if player_won else "end.loss_relay"
+		elif reason == "time":
+			title_key = "end.win_title" if player_won else "end.loss_title"
+			detail_key = "end.win_time" if player_won else "end.loss_time"
+	var result_color := Color(0.72, 0.79, 0.83) if reason == "draw" else (PLAYER_COLOR if player_won else RIVAL_COLOR)
+	var heading := _make_label(title_key, 23, result_color)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+	var detail := _make_label(detail_key, 14, LIGHT_TEXT)
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(detail)
+	var duration := int(match_elapsed)
+	var mission_title := FrontlineLocale.text_for("mission." + mission_key + ".title")
+	var summary := FrontlineLocale.text_for("end.summary") % [
+		mission_title, player_units_lost, rival_units_lost, report["player_relays"], report["rival_relays"],
+		int(duration / 60), duration % 60
+	]
+	if reason == "draw":
+		summary += "\n" + FrontlineLocale.text_for("end.draw_detail")
+	var report_text := FrontlineLocale.text_for("end.score_line") % [report["player_score"], report["rival_score"]]
+	report_text += "\n" + (FrontlineLocale.text_for("end.forces_line") % [report["player_units"], report["rival_units"]])
+	report_text += "\n" + (FrontlineLocale.text_for("end.infrastructure_line") % [report["player_structures"], report["rival_structures"]])
+	report_text += "\n" + (FrontlineLocale.text_for("end.reserve_line") % [report["player_alloy"], report["player_energy"]])
+	var summary_label := _make_label(summary, 12, Color(0.72, 0.86, 0.84))
+	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(summary_label)
+	var report_label := _make_label(report_text, 11, Color(0.59, 0.79, 0.79))
+	report_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(report_label)
+	var restart := Button.new()
+	restart.text = FrontlineLocale.text_for("end.play_again")
+	restart.set_meta("frontline_translation_key", "end.play_again")
+	restart.custom_minimum_size = Vector2(210.0, 42.0)
+	restart.pressed.connect(_restart_match)
+	column.add_child(restart)
+
+func _clear_selection() -> void:
+	for actor in selected_units:
+		var ring := actor["ring"] as MeshInstance3D
+		if is_instance_valid(ring):
+			ring.visible = false
+		actor["selected"] = false
+		_update_health_display(actor)
+	selected_units.clear()
+
+
+func _unit_display_name(kind: String) -> String:
+	return FrontlineLocale.text_for("unit." + kind.to_lower())
+
+
+func _structure_display_name(kind: String) -> String:
+	return FrontlineLocale.text_for("structure." + kind.to_lower())
+
+
+func _select_unit(unit: Dictionary, additive: bool = false) -> void:
+	if additive and selected_units.has(unit):
+		selected_units.erase(unit)
+		unit["selected"] = false
+		var existing_ring := unit["ring"] as MeshInstance3D
+		if is_instance_valid(existing_ring):
+			existing_ring.visible = false
+		_update_health_display(unit)
+		_refresh_hud()
+		return
+	if not additive:
+		_clear_selection()
+	if not selected_units.has(unit):
+		selected_units.append(unit)
+	unit["selected"] = true
+	var ring := unit["ring"] as MeshInstance3D
+	ring.visible = true
+	_update_health_display(unit)
+	hud_status.text = FrontlineLocale.text_for("status.unit_selected") % _unit_display_name(String(unit["kind"]))
+	_refresh_hud()
+
+
+func _select_units_of_type(kind: String) -> void:
+	_clear_selection()
+	for actor in units:
+		if int(actor["team"]) != 1 or String(actor["kind"]) != kind:
+			continue
+		selected_units.append(actor)
+		actor["selected"] = true
+		var ring := actor["ring"] as MeshInstance3D
+		ring.visible = true
+		_update_health_display(actor)
+	hud_status.text = FrontlineLocale.text_for("status.type_selected") % [selected_units.size(), _unit_display_name(kind)]
+	_refresh_hud()
+
+func _assign_control_group(group_key: String) -> void:
+	if not control_groups.has(group_key):
+		return
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.group_need_units") % group_key
+		return
+	var saved: Array[Dictionary] = []
+	for actor in selected_units:
+		if int(actor["team"]) == 1 and units.has(actor):
+			saved.append(actor)
+	control_groups[group_key] = saved
+	hud_status.text = FrontlineLocale.text_for("status.group_saved") % [group_key, saved.size()]
+	_refresh_hud()
+
+
+func _recall_control_group(group_key: String) -> void:
+	if not control_groups.has(group_key):
+		return
+	var stored: Array = control_groups[group_key]
+	_clear_selection()
+	for actor in stored:
+		if not actor is Dictionary or not units.has(actor):
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node) or int(actor.get("team", -1)) != 1:
+			continue
+		selected_units.append(actor)
+		actor["selected"] = true
+		var ring := actor["ring"] as MeshInstance3D
+		ring.visible = true
+		_update_health_display(actor)
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.group_empty") % group_key
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.group_recalled") % [group_key, selected_units.size()]
+	_refresh_hud()
+
+
+
+
+func _formation_offset(index: int, count: int, mode: String, forward: Vector3) -> Vector3:
+	var direction := Vector3(forward.x, 0.0, forward.z).normalized()
+	if direction.length_squared() < 0.001:
+		direction = Vector3.FORWARD
+	var lateral := Vector3(-direction.z, 0.0, direction.x)
+	if mode == "LINE":
+		return lateral * (float(index) - float(count - 1) * 0.5) * 2.1
+	if mode == "COLUMN":
+		return -direction * (float(index) - float(count - 1) * 0.5) * 2.2
+	var row := int(floor((sqrt(float(8 * index + 1)) - 1.0) * 0.5))
+	var first_index := row * (row + 1) / 2
+	var column := index - first_index
+	return lateral * (float(column) - float(row) * 0.5) * 2.0 - direction * float(row) * 2.0
+
+
+func _show_order_marker(destination: Vector3, marker_text: String) -> void:
+	var marker := Node3D.new()
+	marker.name = "OrderMarker"
+	marker.position = Vector3(destination.x, 0.0, destination.z)
+	world_root.add_child(marker)
+	var marker_material := _make_material(Color(0.18, 0.52, 1.0), 0.08, 0.30, Color(0.08, 0.30, 1.0))
+	_add_torus(marker, 0.92, 0.80, marker_material, Vector3(0.0, 0.12, 0.0))
+	_add_cylinder(marker, 0.045, 0.72, marker_material, Vector3(0.0, 0.43, 0.0), 0.035)
+	var label := Label3D.new()
+	label.text = marker_text
+	label.position = Vector3(0.0, 0.95, 0.0)
+	label.font_size = 24
+	label.pixel_size = 0.008
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = Color(0.42, 0.70, 1.0)
+	marker.add_child(label)
+	get_tree().create_timer(1.35).timeout.connect(func():
+		if is_instance_valid(marker):
+			marker.queue_free()
+	)
+
+
+func _issue_move_order(point: Vector3) -> void:
+	var destination := Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
+	var count := selected_units.size()
+	var group_center := Vector3.ZERO
+	for actor in selected_units:
+		var actor_node := actor["node"] as Node3D
+		if is_instance_valid(actor_node):
+			group_center += actor_node.position
+	group_center /= float(maxi(1, count))
+	var forward := destination - group_center
+	for i in range(count):
+		var actor: Dictionary = selected_units[i]
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["hold_position"] = false
+		actor["attack_move_enabled"] = false
+		actor["order_mode"] = "move"
+		var offset := _formation_offset(i, count, formation_mode, forward)
+		var unit_goal := Vector3(clampf(destination.x + offset.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(destination.z + offset.z, -MAP_LIMIT, MAP_LIMIT))
+		actor["goal"] = unit_goal
+		actor["attack_move_goal"] = unit_goal
+	placement_mode = ""
+	rally_mode = false
+	attack_move_mode = false
+	_show_order_marker(destination, "MOVE")
+	hud_status.text = FrontlineLocale.text_for("status.moving") % [selected_units.size(), FrontlineLocale.text_for("formation." + formation_mode.to_lower())]
+	_refresh_hud()
+
+
+func _assign_attack_move_order(point: Vector3) -> void:
+	var destination := Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
+	var count := selected_units.size()
+	var group_center := Vector3.ZERO
+	for actor in selected_units:
+		var actor_node := actor["node"] as Node3D
+		if is_instance_valid(actor_node):
+			group_center += actor_node.position
+	group_center /= float(maxi(1, count))
+	var forward := destination - group_center
+	var assigned := 0
+	for i in range(count):
+		var actor: Dictionary = selected_units[i]
+		if float(actor.get("damage", 0.0)) <= 0.0:
+			continue
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["hold_position"] = false
+		actor["attack_move_enabled"] = true
+		actor["order_mode"] = "attack_move"
+		var offset := _formation_offset(i, count, formation_mode, forward)
+		var unit_goal := Vector3(clampf(destination.x + offset.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(destination.z + offset.z, -MAP_LIMIT, MAP_LIMIT))
+		actor["goal"] = unit_goal
+		actor["attack_move_goal"] = unit_goal
+		assigned += 1
+	placement_mode = ""
+	rally_mode = false
+	attack_move_mode = false
+	_show_order_marker(destination, "ADVANCE")
+	hud_status.text = FrontlineLocale.text_for("status.attack_move_assigned") % assigned
+	_refresh_hud()
+
+
+func _screen_to_ground(screen_point: Vector2) -> Vector3:
+	var ray_origin := camera.project_ray_origin(screen_point)
+	var ray_direction := camera.project_ray_normal(screen_point)
+	if absf(ray_direction.y) < 0.001:
+		return Vector3.ZERO
+	var distance := -ray_origin.y / ray_direction.y
+	if distance < 0.0:
+		return Vector3.ZERO
+	var point := ray_origin + ray_direction * distance
+	return Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
+
+
+func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additive: bool = false, is_mobile: bool = false) -> void:
+	if match_finished:
+		return
+	var point := _screen_to_ground(screen_point)
+	if rally_mode:
+		player_rally_point = Vector3(point.x, 0.0, point.z)
+		rally_marker.position = player_rally_point
+		rally_mode = false
+		hud_status.text = FrontlineLocale.text_for("status.rally_point_set")
+		_refresh_hud()
+		return
+	if attack_move_mode:
+		_assign_attack_move_order(point)
+		return
+	if placement_mode != "":
+		if command_click and not is_mobile:
+			placement_mode = ""
+			hud_status.text = FrontlineLocale.text_for("status.place_cancelled")
+			_refresh_hud()
+		else:
+			_place_structure(point)
+		return
+
+	var nearest_unit: Dictionary = {}
+	var nearest_distance := 2.2
+	for actor in units:
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if int(actor["team"]) == -1 and not node.visible:
+			continue
+		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_unit = actor
+
+	if not nearest_unit.is_empty():
+		if int(nearest_unit["team"]) == 1:
+			if command_click and not is_mobile:
+				return
+			var tapped_node := nearest_unit["node"] as Node3D
+			var tapped_id := int(tapped_node.get_instance_id())
+			var now := Time.get_ticks_msec()
+			if not additive and tapped_id == last_tapped_unit_id and now - last_tapped_unit_time <= 420:
+				_select_units_of_type(String(nearest_unit["kind"]))
+				last_tapped_unit_id = 0
+			else:
+				_select_unit(nearest_unit, additive)
+				last_tapped_unit_id = tapped_id
+				last_tapped_unit_time = now
+		elif not selected_units.is_empty() and command_click:
+			_issue_attack_order(nearest_unit)
+		elif not selected_units.is_empty():
+			hud_status.text = FrontlineLocale.text_for("status.rival_contact")
+		else:
+			hud_status.text = FrontlineLocale.text_for("status.rival_hidden")
+		return
+
+	var nearest_structure: Dictionary = {}
+	var structure_distance := 3.8
+	for building in structures:
+		var node := building["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		if int(building["team"]) == -1 and not node.visible:
+			continue
+		var distance := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if distance < structure_distance:
+			structure_distance = distance
+			nearest_structure = building
+	if not nearest_structure.is_empty():
+		if int(nearest_structure["team"]) == 1:
+			if not selected_units.is_empty() and float(nearest_structure["hp"]) < float(nearest_structure["max_hp"]) and command_click:
+				_issue_repair_order(nearest_structure)
+			else:
+				hud_status.text = FrontlineLocale.text_for("status.structure_health") % [_structure_display_name(String(nearest_structure["kind"])), int(100.0 * float(nearest_structure["hp"]) / maxf(1.0, float(nearest_structure["max_hp"])))]
+		elif not selected_units.is_empty() and command_click:
+			_issue_structure_attack(nearest_structure)
+		elif not selected_units.is_empty():
+			hud_status.text = FrontlineLocale.text_for("status.rival_structure")
+		else:
+			hud_status.text = FrontlineLocale.text_for("status.rival_structure_select")
+		return
+
+	for site in sites:
+		var node: Node3D = site["node"]
+		if Vector2(node.position.x - point.x, node.position.z - point.z).length() < 3.4:
+			if not selected_units.is_empty() and command_click:
+				_issue_move_order(node.position)
+				hud_status.text = FrontlineLocale.text_for("status.capture_route") % String(site["name"])
+			else:
+				hud_status.text = FrontlineLocale.text_for("status.site_summary") % [String(site["name"]), _owner_name(int(site["owner"]))]
+			return
+
+	if not selected_units.is_empty() and command_click:
+		_issue_move_order(point)
+	elif not additive:
+		_clear_selection()
+		hud_status.text = FrontlineLocale.text_for("status.no_selection_drag")
+		_refresh_hud()
+
+
+func _owner_name(owner: int) -> String:
+	if owner == 1:
+		return FrontlineLocale.text_for("site.player")
+	if owner == -1:
+		return FrontlineLocale.text_for("site.rival")
+	return FrontlineLocale.text_for("site.neutral")
+
+
+func _zoom_camera(direction: float) -> void:
+	camera_zoom_target = clampf(camera_zoom_target + direction * 2.5, 30.0, 62.0)
+
+
+func _update_camera_zoom(delta: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-10.0 * delta))
+
+
+func _center_camera() -> void:
+	camera.position = Vector3(0.0, 38.0, 32.0)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+	camera_zoom_target = 47.0
+
+
+func _pan_camera(screen_delta: Vector2) -> void:
+	var right := camera.global_transform.basis.x
+	var forward := -camera.global_transform.basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	right = right.normalized()
+	forward = forward.normalized()
+	camera.global_position += (-right * screen_delta.x + forward * screen_delta.y) * camera.size * 0.00145
+	camera.global_position.x = clampf(camera.global_position.x, -28.0, 28.0)
+	camera.global_position.z = clampf(camera.global_position.z, -30.0, 30.0)
+
+
+func _update_camera_keyboard(delta: float) -> void:
+	var direction := Vector3.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		direction.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		direction.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		direction.z -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		direction.z += 1.0
+	if direction.length() > 0.0:
+		camera.global_position += direction.normalized() * delta * camera.size * 0.72
+		camera.global_position.x = clampf(camera.global_position.x, -28.0, 28.0)
+		camera.global_position.z = clampf(camera.global_position.z, -30.0, 30.0)
+
+
+func _select_units_in_rect(rect: Rect2, additive: bool = false) -> void:
+	if not additive:
+		_clear_selection()
+	for actor in units:
+		if int(actor["team"]) != 1:
+			continue
+		var node := actor["node"] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var screen_position := camera.unproject_position(node.global_position)
+		if rect.has_point(screen_position) and not selected_units.has(actor):
+			selected_units.append(actor)
+			actor["selected"] = true
+			var ring := actor["ring"] as MeshInstance3D
+			ring.visible = true
+			_update_health_display(actor)
+	if selected_units.size() > 0:
+		hud_status.text = FrontlineLocale.text_for("status.selected_count") % selected_units.size()
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.no_units_in_box")
+	_refresh_hud()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+			_toggle_pause()
+			get_viewport().set_input_as_handled()
+			return
+		if key_event.pressed and not key_event.echo:
+			var group_key := ""
+			if key_event.keycode == KEY_1:
+				group_key = "1"
+			elif key_event.keycode == KEY_2:
+				group_key = "2"
+			elif key_event.keycode == KEY_3:
+				group_key = "3"
+			elif key_event.keycode == KEY_4:
+				group_key = "4"
+			if group_key != "":
+				if key_event.ctrl_pressed:
+					_assign_control_group(group_key)
+				else:
+					_recall_control_group(group_key)
+				get_viewport().set_input_as_handled()
+				return
+	if get_tree().paused:
+		return
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			if mouse_event.pressed:
+				left_dragging = true
+				left_drag_moved = false
+				left_drag_origin = mouse_event.position
+			else:
+				if left_dragging:
+					if left_drag_moved:
+						var left := minf(left_drag_origin.x, mouse_event.position.x)
+						var top := minf(left_drag_origin.y, mouse_event.position.y)
+						var rect := Rect2(left, top, absf(mouse_event.position.x - left_drag_origin.x), absf(mouse_event.position.y - left_drag_origin.y))
+						_select_units_in_rect(rect, mouse_event.shift_pressed)
+					else:
+						_handle_map_tap(mouse_event.position, false, mouse_event.shift_pressed, false)
+				left_dragging = false
+				if is_instance_valid(selection_rect):
+					selection_rect.visible = false
+				get_viewport().set_input_as_handled()
+		elif mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+			if mouse_event.pressed:
+				right_dragging = true
+				right_drag_moved = false
+				right_drag_origin = mouse_event.position
+			else:
+				if right_dragging and not right_drag_moved:
+					_handle_map_tap(mouse_event.position, true, false, false)
+					get_viewport().set_input_as_handled()
+				right_dragging = false
+				right_drag_moved = false
+		elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_camera(-1.0)
+		elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_camera(1.0)
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if left_dragging and left_drag_origin.distance_to(motion.position) > 9.0:
+			left_drag_moved = true
+			if is_instance_valid(selection_rect):
+				var selection_box := Rect2(left_drag_origin, motion.position - left_drag_origin).abs()
+				selection_rect.position = selection_box.position
+				selection_rect.size = selection_box.size
+				selection_rect.visible = true
+		if right_dragging:
+			if right_drag_origin.distance_to(motion.position) > 9.0:
+				right_drag_moved = true
+			if right_drag_moved:
+				_pan_camera(motion.relative)
+	elif event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		if touch_event.pressed:
+			active_touch_positions[touch_event.index] = touch_event.position
+			if active_touch_positions.size() == 1:
+				touch_origin = touch_event.position
+				touch_moved = false
+				multi_touch_active = false
+			elif active_touch_positions.size() >= 2:
+				multi_touch_active = true
+				var points: Array = active_touch_positions.values()
+				pinch_last_center = (points[0] + points[1]) * 0.5
+				pinch_last_distance = points[0].distance_to(points[1])
+		else:
+			var had_multitouch := multi_touch_active or active_touch_positions.size() > 1
+			active_touch_positions.erase(touch_event.index)
+			if not had_multitouch and not touch_moved and not touch_event.canceled:
+				_handle_map_tap(touch_event.position, true, false, true)
+			if active_touch_positions.size() == 1:
+				var remaining: Vector2 = active_touch_positions.values()[0]
+				touch_origin = remaining
+				touch_moved = true
+				pinch_last_distance = 0.0
+			elif active_touch_positions.is_empty():
+				touch_moved = false
+				multi_touch_active = false
+				pinch_last_distance = 0.0
+	elif event is InputEventScreenDrag:
+		var drag_event := event as InputEventScreenDrag
+		if active_touch_positions.has(drag_event.index):
+			active_touch_positions[drag_event.index] = drag_event.position
+			if active_touch_positions.size() >= 2:
+				multi_touch_active = true
+				var points: Array = active_touch_positions.values()
+				var center := (points[0] + points[1]) * 0.5
+				var distance := points[0].distance_to(points[1])
+				if pinch_last_distance > 0.0:
+					_pan_camera(center - pinch_last_center)
+					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.014, 30.0, 62.0)
+				pinch_last_center = center
+				pinch_last_distance = distance
+			else:
+				touch_moved = true
+				_pan_camera(drag_event.relative)

@@ -1,0 +1,41 @@
+name: Cleanup stuck Godot validations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cleanup-old-runs.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Cancel stale Godot validation runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cancelled=0
+          for status in in_progress queued; do
+            while IFS= read -r run_id; do
+              [ -n "$run_id" ] || continue
+              if gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/cancel" >/dev/null 2>&1; then
+                echo "Requested cancellation for validation run $run_id"
+                cancelled=$((cancelled + 1))
+              else
+                echo "Run $run_id was already finished or could not be cancelled."
+              fi
+            done < <(
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100&status=$status" \
+                --jq ".workflow_runs[] | select(.name == \"Godot project validation\" and .id != $GITHUB_RUN_ID) | .id"
+            )
+          done
+          echo "Cancellation requests sent: $cancelled"
+          echo "Android APK build runs were not targeted."

@@ -1,0 +1,379 @@
+extends SceneTree
+
+var _passed := 0
+var _failed := 0
+
+func _expect(condition: bool, message: String) -> void:
+	if condition:
+		_passed += 1
+	else:
+		_failed += 1
+		push_error("FAIL: " + message)
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	_expect(
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.svg",
+		"FRONTLINE must define its own application icon instead of the Godot fallback."
+	)
+	_expect(
+		int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) == int(DisplayServer.SCREEN_LANDSCAPE),
+		"Android must launch in landscape to match the RTS viewport and HUD."
+	)
+	for branding_path in [
+		"res://assets/branding/frontline_icon.svg",
+		"res://assets/branding/frontline_adaptive_foreground.svg",
+		"res://assets/branding/frontline_adaptive_background.svg",
+		"res://assets/branding/frontline_adaptive_monochrome.svg"
+	]:
+		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
+
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	_expect(packed != null, "Main scene must load.")
+	var game := packed.instantiate()
+	root.add_child(game)
+	# SceneTree --script does not expose autoload names as compile-time globals.
+	var locale_node: Node = root.get_node_or_null("FrontlineLocale")
+	_expect(locale_node != null, "The FrontlineLocale autoload must be registered.")
+	var boot_camera := game.get("camera") as Camera3D
+	_expect(is_instance_valid(boot_camera) and boot_camera.current, "The RTS camera must be active at startup.")
+	var deployment_menu := game.get("menu_overlay") as Control
+	_expect(deployment_menu != null and deployment_menu.visible, "The operation menu must be visible at startup.")
+	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
+	var deploy_button := deployment_menu.find_child("DeployButton", true, false) as Button
+	var menu_panel := deployment_menu.find_child("MainPanel", true, false) as PanelContainer
+	_expect(deploy_button != null and deploy_button.focus_mode == Control.FOCUS_ALL, "The primary deployment action must be keyboard/gamepad focusable.")
+	_expect(menu_panel != null and menu_panel.custom_minimum_size.x >= 900.0, "The deployment briefing must use the expanded tactical layout.")
+	_expect(deployment_menu.find_child("MissionBriefing", true, false) is Label, "The selected operation must have a dedicated briefing label.")
+	_expect(deployment_menu.find_child("MissionObjective", true, false) is Label, "The selected operation must expose its primary objective.")
+	_expect(deployment_menu.find_child("ManualPanel", true, false) is PanelContainer, "The field manual must be present in the deployment flow.")
+	var nav_test = load("res://scripts/frontline_navigation.gd").new()
+	nav_test.call("rebuild", [{"center": Vector2.ZERO, "half": Vector2(3.0, 3.0)}])
+	var routed_path: Array = nav_test.call("find_path", Vector3(-10.0, 0.0, 0.0), Vector3(10.0, 0.0, 0.0))
+	_expect(routed_path.size() >= 2, "A* must route around a blocked construction footprint.")
+	_expect(not bool(nav_test.call("is_segment_walkable", Vector2(-10.0, 0.0), Vector2(10.0, 0.0))), "A direct path through a blocked structure must not be walkable.")
+	for path_index in range(routed_path.size() - 1):
+		var from_path: Vector3 = routed_path[path_index]
+		var to_path: Vector3 = routed_path[path_index + 1]
+		_expect(bool(nav_test.call("is_segment_walkable", Vector2(from_path.x, from_path.z), Vector2(to_path.x, to_path.z))), "Smoothed route segments must be obstacle-free.")
+	var mission_director = load("res://scripts/frontline_mission_director.gd").new()
+	var blackout_profile: Dictionary = mission_director.call("get_mission", "blackout_protocol")
+	var supply_profile: Dictionary = mission_director.call("get_mission", "supply_line")
+	_expect(String(blackout_profile.get("objective", "")) == "central" and float(blackout_profile.get("hold_seconds", 0.0)) == 40.0, "Blackout Protocol must focus the central Relay.")
+	_expect(float(supply_profile.get("time_limit", 0.0)) == 360.0 and (supply_profile.get("rival_bonus_units", []) as Array).size() == 2, "Supply Line must be the short, higher-pressure operation.")
+
+	var rival_tactics = load("res://scripts/frontline_rival_tactics.gd").new()
+	_expect(String(rival_tactics.call("role_for_unit", "engineer", 2.0, 0.0)) == "capture", "Engineers must be assigned the capture role.")
+	_expect(String(rival_tactics.call("role_for_unit", "aegis", 0.45, 0.0)) == "support", "Aegis must be assigned the support role.")
+	_expect(String(rival_tactics.call("role_for_unit", "skyguard", 0.0, 0.0)) == "air_defense", "Skyguard must receive an air-defence role.")
+	_expect(String(rival_tactics.call("role_for_unit", "vanguard", 0.0, 1.05)) == "assault", "Vanguard must receive an assault role.")
+	var neutral_capture_context := {"owner": 0, "distance": 8.0, "assigned": 0, "rival_presence": 0, "player_presence": 0, "capture_assignments": 0, "current": false}
+	var friendly_capture_context := {"owner": -1, "distance": 8.0, "assigned": 0, "rival_presence": 1, "player_presence": 0, "capture_assignments": 0, "current": false}
+	_expect(float(rival_tactics.call("score_objective", neutral_capture_context, "capture")) < float(rival_tactics.call("score_objective", friendly_capture_context, "capture")), "Capture units must prefer an unowned Relay over a quiet Relay already held by the rival.")
+	var contested_assault_context := {"owner": 1, "distance": 12.0, "assigned": 0, "rival_presence": 0, "player_presence": 2, "player_air_presence": 0, "capture_assignments": 0, "current": false}
+	var safe_assault_context := {"owner": -1, "distance": 12.0, "assigned": 0, "rival_presence": 1, "player_presence": 0, "player_air_presence": 0, "capture_assignments": 0, "current": false}
+	_expect(float(rival_tactics.call("score_objective", contested_assault_context, "assault")) < float(rival_tactics.call("score_objective", safe_assault_context, "assault")), "Assault units must prioritize a visible player-held Relay over a safe owned Relay.")
+	_expect(bool(rival_tactics.call("should_keep_assignment", {"owner": 0, "player_presence": 0}, "capture", false)), "A capture order must remain stable while a Relay is neutral.")
+	_expect(bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 1}, "escort", false)), "A pressured owned Relay must keep its assigned defenders.")
+	_expect(not bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 0}, "capture", false)), "A captured quiet Relay should release surplus capture units.")
+	_expect(bool(rival_tactics.call("should_keep_assignment", {"owner": -1, "player_presence": 0}, "escort", true)), "A captured quiet Relay must retain its selected guard.")
+
+	game.call("_start_operation")
+	await process_frame
+
+	var units: Array = game.get("units")
+	var structures: Array = game.get("structures")
+	var sites: Array = game.get("sites")
+	_expect(units.size() >= 10, "Both sides must start with a unit roster.")
+	_expect(structures.size() >= 10, "Both sides must have command infrastructure.")
+	_expect(sites.size() == 3, "The Relay Belt must contain three capture sites.")
+	_expect(game.get("world_root").get_node_or_null("IndustrialLandmarks") != null, "The world needs its industrial skyline landmarks.")
+	_expect(game.get("world_root").get_node_or_null("TerrainDetail") != null, "The new terrain dressing must be present.")
+	var world_art := game.get("world_root").get_node_or_null("WorldArtUpgrade") as Node3D
+	_expect(world_art != null and world_art.get_child_count() >= 4, "The world must include the new industrial art landmarks.")
+	var operations_board := game.get("operations_board") as ScrollContainer
+	_expect(operations_board != null, "The live Operations tab must be created with the HUD.")
+	var operation_snapshot: Dictionary = operations_board.call("get_progress_snapshot")
+	_expect(game.get("selection_rect") is Panel, "Classic RTS drag selection must show a blue marquee.")
+	var command_tabs := game.get("command_tabs") as TabContainer
+	_expect(command_tabs != null and command_tabs.get_tab_count() == 7, "The command HUD must expose all seven command pages.")
+	if command_tabs != null:
+		for page_index in range(5):
+			var page := command_tabs.get_child(page_index) as ScrollContainer
+			_expect(page != null and page.get_child_count() == 1 and page.get_child(0) is GridContainer, "Every action grid must scroll instead of clipping controls on short landscape screens.")
+			if page != null and page.get_child_count() > 0:
+				var page_grid := page.get_child(0) as GridContainer
+				for action_button in page_grid.get_children():
+					_expect((action_button as Button).custom_minimum_size.y >= 42.0, "Every HUD action must keep a touch-sized hit target.")
+	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
+	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
+	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
+	for menu_key in ["menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
+		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
+	locale_node.call("set_language", "ar")
+	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
+	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_RTL, "Arabic must switch the game HUD to right-to-left layout.")
+	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "status.relay_owner", "structure.workshop", "unit.vanguard"]:
+		_expect(locale_node.call("text_for", key) != key, "Arabic gameplay translation is missing: " + key)
+	_expect(game.call("_unit_display_name", "vanguard") == "فانغارد", "Unit labels must use the active language.")
+	_expect(game.call("_structure_display_name", "workshop") == "ورشة", "Structure labels must use the active language.")
+	locale_node.call("set_language", "en")
+	_expect(locale_node.call("text_for", "menu.title") == "FRONTLINE", "The English interface dictionary must resolve.")
+	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_LTR, "English must switch the game HUD to left-to-right layout.")
+	_expect(int(operation_snapshot.get("extractors", -1)) == 1 and int(operation_snapshot.get("field_units", -1)) == 5, "Operations progress must reflect the starting economy and field roster.")
+	var terrain_ground := game.get("world_root").get_node_or_null("TerrainGround") as MeshInstance3D
+	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
+	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
+	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")
+	_expect(game.get("battle_fx") != null, "Combat effects and audio director must be initialized.")
+	_expect(game.get("projectiles") is Array, "Combat projectiles must be tracked by the simulation.")
+	var rival_has_hangar := false
+	for building in structures:
+		if int(building["team"]) == -1 and String(building["kind"]) == "hangar":
+			rival_has_hangar = true
+	_expect(rival_has_hangar, "The rival base must have an aircraft facility.")
+
+	game.call("_update_rival_ai", 2.4)
+	var rival_objectives: Dictionary = {}
+	for rival_actor in units:
+		if int(rival_actor.get("team", 0)) == -1:
+			_expect(not String(rival_actor.get("ai_role", "")).is_empty(), "Every rival unit must receive a tactical role.")
+			var assignment := String(rival_actor.get("ai_objective_site", ""))
+			_expect(["NORTH RELAY", "CENTRAL RELAY", "SOUTH RELAY"].has(assignment), "The rival director must assign each opening unit to a valid Relay.")
+			rival_objectives[assignment] = true
+	_expect(rival_objectives.size() >= 2, "The rival opening plan should distribute units across at least two Relay objectives.")
+
+	var visual_material := StandardMaterial3D.new()
+	var tank_probe := Node3D.new()
+	game.call("_build_vehicle_visual", tank_probe, "vanguard", visual_material, visual_material, visual_material, visual_material)
+	var tank_details := tank_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
+	_expect(tank_details != null and tank_details.get_child_count() >= 14, "Tracked vehicles must use layered surface details.")
+	var tank_wheels: Array = tank_probe.get_meta("road_wheels", [])
+	_expect(tank_wheels.size() == 10, "Tracked armor must expose ten individually animated road wheels.")
+	tank_probe.free()
+	var aircraft_probe := Node3D.new()
+	game.call("_build_vehicle_visual", aircraft_probe, "wraith", visual_material, visual_material, visual_material, visual_material)
+	var aircraft_details := aircraft_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
+	_expect(aircraft_details != null and aircraft_details.get_child_count() >= 8, "VTOL aircraft must use distinct surface panels and engine details.")
+	aircraft_probe.free()
+	var anti_air_probe := Node3D.new()
+	game.call("_build_vehicle_visual", anti_air_probe, "skyguard", visual_material, visual_material, visual_material, visual_material)
+	var anti_air_details := anti_air_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
+	_expect(anti_air_details != null and anti_air_details.get_child_count() >= 17, "The specialist vehicle must have its own radar profile.")
+	anti_air_probe.free()
+
+	var roles := ["surveyor", "engineer", "sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"]
+	for role in roles:
+		var profile: Dictionary = game.call("_unit_rules", role)
+		_expect(not profile.is_empty(), "Every original unit role must have a balance profile.")
+		_expect(float(profile["hp"]) > 0.0, "Every role needs positive durability.")
+	_expect(float(game.call("_unit_rules", "bulwark")["siege"]) > float(game.call("_unit_rules", "sentinel")["siege"]), "Bulwark must remain the specialist structure-pressure role.")
+	_expect(float(game.call("_unit_rules", "vanguard")["range"]) > float(game.call("_unit_rules", "bulwark")["range"]), "Vanguard should trade heavy siege pressure for better field range.")
+	_expect(float(game.call("_unit_rules", "skyguard")["range"]) > float(game.call("_unit_rules", "sentinel")["range"]), "Skyguard must provide dedicated air-defense reach.")
+
+	var player_sentinel: Dictionary = {}
+	var player_engineer: Dictionary = {}
+	var enemy_surveyor: Dictionary = {}
+	var player_generator: Dictionary = {}
+	for actor in units:
+		if int(actor["team"]) == 1 and String(actor["kind"]) == "sentinel":
+			player_sentinel = actor
+		elif int(actor["team"]) == 1 and String(actor["kind"]) == "engineer":
+			player_engineer = actor
+		elif int(actor["team"]) == -1 and String(actor["kind"]) == "surveyor":
+			enemy_surveyor = actor
+	for building in structures:
+		if int(building["team"]) == 1 and String(building["kind"]) == "generator":
+			player_generator = building
+	_expect(not player_sentinel.is_empty(), "Player needs a Sentinel.")
+	_expect(not player_engineer.is_empty(), "Player needs an Engineer.")
+	_expect(not enemy_surveyor.is_empty(), "Rival needs a Surveyor.")
+	_expect(not player_generator.is_empty(), "Player needs a Generator.")
+
+	var test_selection: Array = game.get("selected_units")
+	game.call("_select_unit", player_sentinel, false)
+	game.call("_select_unit", player_engineer, true)
+	_expect(test_selection.size() == 2, "Shift-additive selection must preserve multiple friendly units.")
+	game.call("_select_unit", player_sentinel, false)
+	_expect(test_selection.size() == 1 and test_selection[0] == player_sentinel, "A normal click must replace the current selection.")
+	var line_offset: Vector3 = game.call("_formation_offset", 0, 3, "LINE", Vector3(1.0, 0.0, 0.0))
+	_expect(absf(line_offset.length() - 2.1) < 0.01, "Line formation offsets must be oriented relative to the destination.")
+	var wedge_left: Vector3 = game.call("_formation_offset", 1, 6, "WEDGE", Vector3(1.0, 0.0, 0.0))
+	var wedge_right: Vector3 = game.call("_formation_offset", 2, 6, "WEDGE", Vector3(1.0, 0.0, 0.0))
+	_expect(absf(wedge_left.x - wedge_right.x) < 0.01 and absf(wedge_left.z + wedge_right.z) < 0.01, "Wedge formation must form symmetric rows along the travel direction.")
+
+	var research_flags: Dictionary = game.get("research_flags")
+	game.call("_perform_research", "armor")
+	_expect(not bool(research_flags["armor"]), "Doctrines must be locked before a Research Lab exists.")
+	game.call("_create_structure", 1, "research_lab", Vector3(-17.0, 0.0, 11.0))
+	var old_max_hp := float(player_sentinel["max_hp"])
+	game.call("_perform_research", "armor")
+	_expect(bool(research_flags["armor"]), "Armor doctrine must unlock after building a Research Lab.")
+	_expect(float(player_sentinel["max_hp"]) > old_max_hp, "Armor doctrine must improve current friendly units.")
+	game.call("_perform_research", "optics")
+	game.call("_perform_research", "logistics")
+	_expect(bool(research_flags["optics"]) and bool(research_flags["logistics"]), "All three field doctrines must be researchable.")
+
+	var site: Dictionary = sites[0]
+	site["owner"] = 1
+	var resources: Dictionary = game.get("resources")
+	resources["energy"] = 200.0
+	game.call("_activate_signal_surge")
+	_expect(float(game.get("signal_surge_timer")) > 0.0, "Signal Surge must activate when its requirements are met.")
+	_expect(float(resources["energy"]) < 200.0, "Signal Surge must consume Energy.")
+
+	var sentinel_node := player_sentinel["node"] as Node3D
+	var target_node := enemy_surveyor["node"] as Node3D
+	sentinel_node.position = Vector3(-3.0, 0.0, -4.0)
+	target_node.position = Vector3(-1.0, 0.0, -4.0)
+	var target_hp := float(enemy_surveyor["hp"])
+	game.call("_select_unit", player_sentinel)
+	game.call("_issue_attack_order", enemy_surveyor)
+	game.call("_update_combat", 2.0)
+	_expect(not game.call("_can_target_unit", player_sentinel, {"kind": "wraith", "is_air": true}), "Ordinary ground units must not target aircraft.")
+	_expect(float(game.get("projectiles").size()) > 0, "Weapons must create visible traveling projectiles.")
+	game.call("_update_projectiles", 2.0)
+	_expect(float(enemy_surveyor["hp"]) < target_hp, "A direct Attack order must resolve projectile combat damage.")
+
+	game.call("_create_unit", 1, "bulwark", Vector3(4.0, 0.0, -2.0))
+	var player_bulwark: Dictionary = units[units.size() - 1]
+	_expect(is_instance_valid(player_bulwark.get("turret_node")), "Bulwark must have a traversing tank turret.")
+	game.call("_create_unit", 1, "vanguard", Vector3(5.0, 0.0, -2.0))
+	var player_vanguard: Dictionary = units[units.size() - 1]
+	_expect(is_instance_valid(player_vanguard.get("turret_node")), "Vanguard must have its own tank model and turret.")
+	game.call("_create_unit", 1, "skyguard", Vector3(-2.0, 0.0, -6.0))
+	var player_skyguard: Dictionary = units[units.size() - 1]
+	_expect(is_instance_valid(player_skyguard.get("turret_node")), "Skyguard must have a visible anti-air launcher turret.")
+	game.call("_create_unit", -1, "wraith", Vector3(1.0, 0.0, -6.0))
+	var rival_wraith: Dictionary = units[units.size() - 1]
+	_expect(bool(rival_wraith["is_air"]) and float(rival_wraith["node"].position.y) > 6.0, "Wraith aircraft must stay airborne.")
+	_expect(not game.call("_can_target_unit", player_sentinel, rival_wraith), "Ground squads must not directly engage Wraith aircraft.")
+	_expect(game.call("_can_target_unit", player_skyguard, rival_wraith), "Skyguard must be able to engage Wraith aircraft.")
+	_expect(not game.call("_can_target_unit", player_skyguard, player_sentinel), "Skyguard must not waste its air-defense role on ground targets.")
+	var air_hp := float(rival_wraith["hp"])
+	game.call("_select_unit", player_skyguard)
+	game.call("_issue_attack_order", rival_wraith)
+	game.call("_update_combat", 3.0)
+	_expect(game.get("projectiles").size() > 0, "Skyguard must launch air-intercept projectiles.")
+	game.call("_update_projectiles", 3.0)
+	_expect(float(rival_wraith["hp"]) < air_hp, "Skyguard projectiles must damage hostile aircraft.")
+
+	game.call("_create_structure", 1, "hangar", Vector3(-10.0, 0.0, 13.0))
+	var player_hangar: Dictionary = structures[structures.size() - 1]
+	resources["alloy"] = 1200.0
+	resources["energy"] = 1200.0
+	game.call("_queue_unit", "wraith")
+	_expect((player_hangar["queue"] as Array).has("wraith"), "Wraith aircraft must queue at a Hangar.")
+	game.call("_update_production", 23.0)
+	var produced_wraith_found := false
+	for actor in units:
+		if int(actor["team"]) == 1 and String(actor["kind"]) == "wraith":
+			produced_wraith_found = true
+			_expect(float(actor["node"].position.y) > 6.0, "Produced aircraft must spawn at flight altitude.")
+	_expect(produced_wraith_found, "A Hangar must complete and deploy its aircraft queue.")
+
+	game.call("_select_unit", player_sentinel)
+	game.call("_issue_attack_move_order")
+	game.call("_assign_attack_move_order", Vector3(2.0, 0.0, 1.0))
+	_expect(not bool(game.get("attack_move_mode")), "Choosing an Attack-Move destination should exit targeting mode.")
+	_expect(bool(player_sentinel["attack_move_enabled"]), "Attack-Move should persist as a squad order.")
+	_expect(String(player_sentinel["order_mode"]) == "attack_move", "Attack-Move must be represented as a distinct order mode.")
+
+	var building_hp := float(player_generator["hp"])
+	player_engineer["node"].position = (player_generator["node"] as Node3D).position + Vector3(2.0, 0.0, 0.0)
+	player_generator["hp"] = maxf(1.0, building_hp - 100.0)
+	var damaged_hp := float(player_generator["hp"])
+	game.call("_select_unit", player_engineer)
+	game.call("_issue_repair_order", player_generator)
+	game.call("_update_support_actions", 2.0)
+	_expect(float(player_generator["hp"]) > damaged_hp, "An Engineer repair order must restore a friendly structure.")
+
+	var command_points_before_relay := int(game.get("command_points"))
+	game.call("_award_relay_command_point", site)
+	game.call("_award_relay_command_point", site)
+	_expect(int(game.get("command_points")) == command_points_before_relay + 1, "A secured Relay must award one Command Point only once.")
+	game.call("_promote_general")
+	_expect(int(game.get("general_rank")) == 2 and int(game.get("command_points_cap")) == 4, "General promotion must unlock rank two and expand Command Point capacity.")
+	var allied_workshop: Dictionary = {}
+	for building in structures:
+		if int(building["team"]) == 1 and String(building["kind"]) == "workshop":
+			allied_workshop = building
+			break
+	_expect(not allied_workshop.is_empty(), "A player Workshop must exist for the General logistics test.")
+	var general_queue: Array = allied_workshop["queue"]
+	var old_queue_timer := float(allied_workshop["production_timer"])
+	general_queue.clear()
+	general_queue.append("sentinel")
+	allied_workshop["production_timer"] = 20.0
+	game.call("_update_production", 1.0)
+	_expect(absf(float(allied_workshop["production_timer"]) - 18.9) < 0.02, "Rank two must accelerate friendly production by 10%.")
+	general_queue.clear()
+	allied_workshop["production_timer"] = old_queue_timer
+	var command_points_before_convoy := int(game.get("command_points"))
+	var alloy_before_convoy := float(resources["alloy"])
+	var energy_before_convoy := float(resources["energy"])
+	game.call("_use_supply_convoy")
+	_expect(int(game.get("command_points")) == command_points_before_convoy - 1, "Supply Convoys must spend one Command Point.")
+	_expect(float(resources["alloy"]) == alloy_before_convoy + 150.0 and float(resources["energy"]) == energy_before_convoy + 100.0, "A Supply Convoy must deliver its defined resource bundle.")
+
+	_expect(String(game.get("general_passive_label").text).contains("10%"), "Rank two should show production and Relay capture bonuses.")
+
+	var cache_material_a: StandardMaterial3D = game.call("_make_material", Color(0.14, 0.22, 0.28), 0.3, 0.7)
+	var cache_material_b: StandardMaterial3D = game.call("_make_material", Color(0.14, 0.22, 0.28), 0.3, 0.7)
+	_expect(cache_material_a == cache_material_b, "Repeated material definitions should share a cached resource.")
+	var cache_root := Node3D.new()
+	root.add_child(cache_root)
+	var cache_mesh_a: MeshInstance3D = game.call("_add_box", cache_root, Vector3(1.2, 0.8, 1.6), cache_material_a, Vector3.ZERO)
+	var cache_mesh_b: MeshInstance3D = game.call("_add_box", cache_root, Vector3(1.2, 0.8, 1.6), cache_material_b, Vector3(3.0, 0.0, 0.0))
+	_expect(cache_mesh_a.mesh == cache_mesh_b.mesh, "Repeated box dimensions should share one immutable mesh resource.")
+	cache_root.queue_free()
+
+	game.call("_update_economy", 1.0)
+	_expect(float(game.get("alloy_income_rate")) >= 1.5 and float(game.get("energy_income_rate")) >= 2.0, "The economy should expose current resource income rates.")
+	var report_before_finish: Dictionary = game.call("_build_match_report")
+	_expect(int(report_before_finish.get("player_units", 0)) > 0 and int(report_before_finish.get("rival_units", 0)) > 0, "The match report should count surviving forces for both teams.")
+	_expect(int(report_before_finish.get("player_score", 0)) > 0 and int(report_before_finish.get("rival_score", 0)) > 0, "The match report should include both field scores.")
+	_expect(float(player_sentinel.get("target_scan_timer", -1.0)) >= 0.0 and player_sentinel.has("separation_vector"), "Units should initialize staggered target and spacing state.")
+
+	var command_points_after_convoy := int(game.get("command_points"))
+	var alloy_after_convoy := float(resources["alloy"])
+	var energy_after_convoy := float(resources["energy"])
+	game.set("command_points", 1)
+	resources["alloy"] = 2490.0
+	resources["energy"] = 2490.0
+	game.call("_use_supply_convoy")
+	_expect(float(resources["alloy"]) == 2500.0 and float(resources["energy"]) == 2500.0, "Supply Convoys must respect the resource storage cap.")
+	game.set("command_points", command_points_after_convoy)
+	resources["alloy"] = alloy_after_convoy
+	resources["energy"] = energy_after_convoy
+
+	game.call("_select_unit", player_sentinel)
+	game.call("_assign_control_group", "1")
+	var saved_alloy := float(resources["alloy"])
+	game.call("_save_game")
+	resources["alloy"] = 1.0
+	game.call("_load_game")
+	_expect(float(resources["alloy"]) == saved_alloy, "Local save/load must restore the economy.")
+	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 6, "The operations/navigation build must write save schema version six.")
+	_expect(String(saved_payload.get("mission_key", "")) == "relay_belt", "The save must preserve the operation profile.")
+	_expect(float(game.call("_calculate_match_score", 1)) > 0.0, "The timeout scoring system must value territory and surviving forces.")
+	var restored_groups: Dictionary = game.get("control_groups")
+	_expect((restored_groups["1"] as Array).size() == 1, "Local save/load must preserve control group membership.")
+	_expect(int(game.get("general_rank")) == 2 and int(game.get("command_points_cap")) == 4, "Local save/load must restore General progression.")
+	_expect(int(game.get("command_points")) == command_points_before_convoy - 1, "Local save/load must restore remaining Command Points.")
+	game.call("_recall_control_group", "1")
+	var restored_selection: Array = game.get("selected_units")
+	_expect(restored_selection.size() == 1, "Control group recall must restore a live friendly squad.")
+
+	game.call("_finish_match", true, "relay")
+	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
+	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")
+	game.queue_free()
+	await process_frame
+	print("FRONTLINE RTS SYSTEM TESTS: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed > 0 else 0)

@@ -1,0 +1,105 @@
+extends RefCounted
+
+# Small, deterministic strategy layer. It scores fictional Relay objectives and
+# keeps orders stable so the rival reads as an opponent rather than a waypoint spinner.
+
+func role_for_unit(kind: String, capture_value: float, siege_value: float) -> String:
+	if kind == "aegis":
+		return "support"
+	if kind == "skyguard":
+		return "air_defense"
+	if capture_value >= 0.75:
+		return "capture"
+	if siege_value >= 0.90:
+		return "assault"
+	return "escort"
+
+
+func should_keep_assignment(context: Dictionary, role: String, is_guard_candidate: bool) -> bool:
+	var owner := int(context.get("owner", 0))
+	var visible_player_presence := int(context.get("player_presence", 0))
+
+	# A site under direct pressure stays a valid task for its assigned force.
+	if visible_player_presence > 0:
+		return true
+
+	# Neutral and player-held sites still need to be captured or contested.
+	if owner != -1:
+		return true
+
+	# Once the rival owns a quiet site, only its selected guard remains there.
+	return is_guard_candidate
+
+
+func should_hold_guard(context: Dictionary, distance_to_site: float, is_guard_candidate: bool) -> bool:
+	return (
+		is_guard_candidate
+		and int(context.get("owner", 0)) == -1
+		and int(context.get("player_presence", 0)) == 0
+		and distance_to_site <= 6.6
+	)
+
+
+func score_objective(context: Dictionary, role: String) -> float:
+	var score := float(context.get("distance", 100.0))
+	var owner := int(context.get("owner", 0))
+	var assigned := int(context.get("assigned", 0))
+	var rival_presence := int(context.get("rival_presence", 0))
+	var player_presence := int(context.get("player_presence", 0))
+	var player_air_presence := int(context.get("player_air_presence", 0))
+	var capture_assignments := int(context.get("capture_assignments", 0))
+	var is_current := bool(context.get("current", false))
+
+	match role:
+		"capture":
+			if owner == -1:
+				score += 17.0
+			elif owner == 0:
+				score -= 11.0
+			else:
+				score -= 4.0
+			score += float(assigned) * 8.0
+			score += float(player_presence) * 3.8
+		"support":
+			if owner == -1:
+				score -= 2.5
+			elif owner == 0:
+				score -= 4.5
+			else:
+				score -= 5.0
+			score += float(assigned) * 4.8
+			score -= float(mini(player_presence, 3)) * 4.0
+			score -= float(mini(capture_assignments, 2)) * 2.5
+		"air_defense":
+			if owner == -1:
+				score += 2.0
+			elif owner == 0:
+				score -= 2.0
+			else:
+				score -= 5.0
+			score += float(assigned) * 5.0
+			score -= float(mini(player_air_presence, 3)) * 12.0
+		"assault":
+			if owner == -1:
+				score += 15.0
+			elif owner == 0:
+				score -= 2.0
+			else:
+				score -= 10.0
+			score += float(assigned) * 4.5
+			score -= float(mini(player_presence, 3)) * 5.0
+		_:
+			if owner == -1:
+				score += 2.0
+			elif owner == 0:
+				score -= 3.0
+			else:
+				score -= 8.0
+			score += float(assigned) * 5.0
+			score += float(rival_presence) * 2.2
+			score -= float(mini(player_presence, 3)) * 3.5
+			score -= float(mini(capture_assignments, 3)) * 2.0
+
+	if is_current:
+		score -= 6.0
+	return score

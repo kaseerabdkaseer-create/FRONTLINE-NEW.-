@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070d12">
+  <meta name="description" content="FRONTLINE — لعبة استراتيجية آنية ثلاثية الأبعاد. ابنِ اقتصادك، طوّر قواتك، وسيطر على شبكة الإرسال.">
+  <meta name="keywords" content="FRONTLINE, RTS, strategy game, Godot, Android, real-time strategy">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FRONTLINE — Own the Network">
+  <meta property="og:description" content="ثلاث عمليات. ثمانية أدوار ميدانية. شبكة واحدة تتغير مع كل قرار.">
+  <meta property="og:image" content="./assets/frontline-hero.svg">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" type="image/svg+xml" href="./assets/frontline-icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>FRONTLINE — Own the Network</title>
+  <style>
+    :root{
+      --bg:#070d12;--bg-2:#0b141a;--panel:#101c23;--panel-2:#14232b;
+      --line:rgba(175,204,205,.16);--line-strong:rgba(175,204,205,.28);
+      --ink:#eff7f5;--muted:#9aacae;--soft:#64797e;
+      --cyan:#68e0db;--cyan-2:#2eaaa8;--amber:#e3ae70;--red:#d87a63;
+      --max:1240px;--radius:18px;--ease:cubic-bezier(.2,.72,.24,1);
+      --shadow:0 28px 80px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px;background:var(--bg)}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.7;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 12% 8%,rgba(31,104,111,.12),transparent 36%),radial-gradient(ellipse at 88% 55%,rgba(160,105,66,.055),transparent 32%),linear-gradient(180deg,#071016 0%,#091118 58%,#070d12 100%)}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit}
+    button,a{-webkit-tap-highlight-color:transparent}
+    button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+    img{max-width:100%;display:block}
+    .shell{width:min(var(--max),calc(100% - 48px));margin-inline:auto}
+    .micro{font-family:Arial,sans-serif;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#8da5a7}
+    .eyebrow{display:flex;align-items:center;gap:12px;color:var(--cyan);font-family:Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:.19em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:30px;height:1px;background:var(--cyan);box-shadow:0 0 12px rgba(104,224,219,.6)}
+    .section{padding:104px 0;position:relative}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:36px;margin-bottom:38px}
+    .section-head h2{font-size:clamp(28px,4vw,47px);line-height:1.2;letter-spacing:-.04em;margin:15px 0 0;max-width:650px}
+    .section-head p{max-width:410px;color:var(--muted);font-size:14px;line-height:2;margin:0}
+    .section-index{font-family:Arial,sans-serif;color:rgba(104,224,219,.62);font-size:11px;letter-spacing:.16em}
+    .top-progress{height:2px;position:fixed;top:0;inset-inline:0;z-index:80;background:rgba(104,224,219,.08)}
+    .top-progress span{display:block;width:0;height:100%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+    /* Navigation */
+    .topbar{position:sticky;top:0;z-index:50;background:rgba(6,13,18,.84);backdrop-filter:blur(18px);border-bottom:1px solid rgba(175,204,205,.12)}
+    .topbar-inner{height:78px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+    .brand{display:flex;align-items:center;gap:12px;direction:ltr;min-width:210px}
+    .brand img{width:44px;height:44px;filter:drop-shadow(0 0 13px rgba(40,183,187,.2))}
+    .brand-copy{display:flex;flex-direction:column;line-height:1.05}
+    .brand-copy strong{font-family:Arial,sans-serif;font-size:15px;letter-spacing:.2em;font-weight:800}
+    .brand-copy small{color:#7f9699;font:9px Arial,sans-serif;letter-spacing:.19em;margin-top:7px}
+    .nav{display:flex;align-items:center;gap:30px;color:#aabbbd;font-size:12px}
+    .nav a{position:relative;transition:color .2s ease}
+    .nav a:after{content:"";position:absolute;inset-inline-start:0;bottom:-9px;width:0;height:1px;background:var(--cyan);transition:width .25s var(--ease)}
+    .nav a:hover{color:var(--ink)}
+    .nav a:hover:after{width:100%}
+    .nav-tools{display:flex;align-items:center;gap:10px}
+    .lang-btn,.menu-btn{border:1px solid var(--line);background:transparent;color:#c5d3d2;cursor:pointer;transition:.2s ease}
+    .lang-btn{padding:9px 13px;font:10px Arial,sans-serif;letter-spacing:.12em}
+    .lang-btn:hover,.menu-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+    .header-cta{padding:11px 16px;background:var(--cyan);color:#061316;font-size:11px;font-weight:800;letter-spacing:.02em;transition:transform .2s ease,background .2s ease}
+    .header-cta:hover{background:#9af3e9;transform:translateY(-2px)}
+    .menu-btn{display:none;width:42px;height:42px;place-items:center}
+    /* Hero */
+    .hero{position:relative;min-height:690px;padding:74px 0 48px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:54px}
+    .hero:before{content:"";position:absolute;inset-inline-start:50%;top:7%;bottom:7%;width:1px;background:linear-gradient(transparent,rgba(104,224,219,.14),transparent)}
+    .hero-copy{position:relative;z-index:2;padding-block:20px}
+    .hero-kicker{display:flex;align-items:center;gap:11px;color:#a4bcbd;font:10px Arial,sans-serif;letter-spacing:.16em}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#79e3bc;box-shadow:0 0 0 5px rgba(121,227,188,.1),0 0 13px #79e3bc}
+    h1{font-size:clamp(48px,7vw,88px);line-height:1.06;letter-spacing:-.055em;font-weight:900;margin:27px 0 24px;max-width:650px}
+    h1 span{display:block;color:var(--cyan);text-shadow:0 0 42px rgba(104,224,219,.16)}
+    .hero-lead{font-size:16px;line-height:2.05;color:#b8c8c8;max-width:560px;margin:0}
+    .hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:32px}
+    .btn{min-height:50px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:12px;font-size:12px;font-weight:800;transition:transform .22s var(--ease),background .22s ease,border-color .22s ease}
+    .btn svg{width:16px;height:16px}
+    .btn-primary{background:var(--cyan);color:#061316;border:1px solid var(--cyan)}
+    .btn-primary:hover{background:#a2f4e9;transform:translateY(-3px)}
+    .btn-quiet{border:1px solid var(--line-strong);color:#d6e0df;background:rgba(8,18,23,.4)}
+    .btn-quiet:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-3px)}
+    .hero-foot{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:32px;color:#768d91;font:9px Arial,sans-serif;letter-spacing:.13em}
+    .hero-foot span{display:flex;align-items:center;gap:8px}
+    .hero-foot span:before{content:"";width:5px;height:5px;background:var(--amber);border-radius:50%}
+    .hero-art-wrap{position:relative;min-width:0}
+    .hero-art{position:relative;overflow:hidden;border:1px solid rgba(148,205,202,.29);background:#101a20;box-shadow:var(--shadow);isolation:isolate}
+    .hero-art:before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,rgba(5,12,17,.83),transparent 38%),linear-gradient(90deg,rgba(5,12,17,.3),transparent 55%);pointer-events:none}
+    .hero-art:after{content:"";position:absolute;z-index:2;inset:0;background:linear-gradient(115deg,transparent 0 43%,rgba(104,224,219,.09) 50%,transparent 57%);transform:translateX(-120%);animation:scan 8s linear infinite;pointer-events:none}
+    .hero-art img{width:100%;aspect-ratio:1.28/1;object-fit:cover;filter:saturate(.88) contrast(1.05);transform:scale(1.015);animation:art-drift 24s ease-in-out infinite alternate}
+    .art-corner{position:absolute;z-index:3;top:16px;inset-inline-start:17px;border:1px solid rgba(213,240,235,.25);padding:7px 10px;color:#e2f2ef;background:rgba(3,12,17,.42);font:9px Arial,sans-serif;letter-spacing:.15em}
+    .art-coordinates{position:absolute;z-index:3;top:17px;inset-inline-end:18px;color:rgba(225,243,238,.76);font:9px Arial,sans-serif;letter-spacing:.12em;text-align:end}
+    .art-caption{position:absolute;z-index:3;bottom:16px;inset-inline:18px;display:flex;justify-content:space-between;align-items:end;gap:15px}
+    .art-caption strong{display:block;font:800 17px Arial,sans-serif;letter-spacing:.09em}
+    .art-caption small{display:block;color:#a2bab7;font-size:10px;margin-top:4px}
+    .art-caption .concept{border-inline-start:1px solid rgba(225,243,238,.3);padding-inline-start:13px;color:#c0d0ce;font-size:9px;max-width:170px;line-height:1.7}
+    .art-rail{position:absolute;top:9%;inset-inline-end:-19px;bottom:9%;width:3px;background:linear-gradient(transparent,var(--cyan),transparent);opacity:.55}
+    .art-note{display:flex;justify-content:space-between;gap:16px;color:#718589;font-size:9px;margin-top:12px}
+    .art-note b{font-family:Arial,sans-serif;letter-spacing:.1em;color:#9eb2b3;font-weight:500}
+    .hero-index{position:absolute;bottom:4%;inset-inline-start:-18px;color:rgba(104,224,219,.42);font:10px Arial,sans-serif;letter-spacing:.2em;writing-mode:vertical-rl}
+    .hero-gridline{position:absolute;z-index:-1;inset-inline-start:0;top:8%;width:38%;height:65%;opacity:.18;background-image:linear-gradient(rgba(104,224,219,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(104,224,219,.18) 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(90deg,#000,transparent)}
+    /* Signal strip */
+    .signal-strip{border-block:1px solid var(--line);background:rgba(13,24,30,.76)}
+    .signal-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+    .signal{padding:24px 20px;border-inline-start:1px solid var(--line)}
+    .signal:first-child{border-inline-start:0}
+    .signal-label{display:flex;align-items:center;gap:8px;color:#789094;font:9px Arial,sans-serif;letter-spacing:.16em}
+    .signal-label:before{content:"";width:5px;height:5px;border:1px solid var(--cyan);transform:rotate(45deg)}
+    .signal strong{display:block;margin-top:9px;font-size:18px;font-weight:800;letter-spacing:-.02em}
+    .signal small{display:block;color:#708489;font-size:10px;margin-top:2px}
+    /* Core loop */
+    .loop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .loop-card{position:relative;min-height:265px;padding:27px 26px;background:linear-gradient(145deg,rgba(21,37,44,.96),rgba(12,23,29,.92));border:1px solid var(--line);overflow:hidden;transition:border-color .25s ease,transform .25s var(--ease)}
+    .loop-card:hover{border-color:rgba(104,224,219,.48);transform:translateY(-5px)}
+    .loop-card:after{content:"";position:absolute;width:170px;height:170px;border:1px solid rgba(104,224,219,.14);border-radius:50%;bottom:-92px;inset-inline-end:-46px;box-shadow:0 0 0 18px rgba(104,224,219,.025),0 0 0 38px rgba(104,224,219,.018)}
+    .loop-num{display:flex;justify-content:space-between;align-items:center;color:var(--cyan);font:10px Arial,sans-serif;letter-spacing:.16em}
+    .loop-num i{width:32px;height:32px;border:1px solid rgba(104,224,219,.35);display:grid;place-items:center;font-style:normal}
+    .loop-card h3{font-size:22px;margin:42px 0 12px;letter-spacing:-.02em}
+    .loop-card p{color:#9eafb1;font-size:13px;line-height:1.95;margin:0;max-width:310px}
+    .loop-line{width:48px;height:2px;background:var(--cyan);margin-top:24px;box-shadow:0 0 12px rgba(104,224,219,.5)}
+    /* Operations */
+    .operations{background:linear-gradient(180deg,rgba(13,24,30,.5),rgba(9,17,23,.94));border-block:1px solid rgba(175,204,205,.08)}
+    .operation-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .operation{position:relative;min-height:360px;background:#0d1a21;border:1px solid var(--line);overflow:hidden;padding:0;display:flex;flex-direction:column;transition:transform .3s var(--ease),border-color .25s ease}
+    .operation:hover{transform:translateY(-6px);border-color:rgba(104,224,219,.5)}
+    .operation-visual{height:148px;position:relative;overflow:hidden;background:radial-gradient(circle at 54% 46%,rgba(68,199,191,.16),transparent 38%),linear-gradient(135deg,#102630,#0a151d)}
+    .operation:nth-child(2) .operation-visual{background:radial-gradient(circle at 50% 45%,rgba(225,174,112,.17),transparent 39%),linear-gradient(135deg,#25221d,#0b171d)}
+    .operation:nth-child(3) .operation-visual{background:radial-gradient(circle at 52% 43%,rgba(216,122,99,.17),transparent 40%),linear-gradient(135deg,#251e20,#0b171d)}
+    .operation-visual:before{content:"";position:absolute;inset:0;opacity:.38;background-image:linear-gradient(rgba(154,195,193,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(154,195,193,.12) 1px,transparent 1px);background-size:23px 23px}
+    .operation-visual svg{position:absolute;inset:0;width:100%;height:100%}
+    .operation-index{position:absolute;top:16px;inset-inline-start:17px;color:#b7d4d1;font:10px Arial,sans-serif;letter-spacing:.14em}
+    .operation-visual-tag{position:absolute;bottom:13px;inset-inline-start:17px;color:#9bb2b1;font:9px Arial,sans-serif;letter-spacing:.15em}
+    .operation-body{padding:23px 23px 24px;display:flex;flex:1;flex-direction:column}
+    .operation-kicker{color:var(--cyan);font:9px Arial,sans-serif;letter-spacing:.15em}
+    .operation h3{font-size:21px;line-height:1.3;margin:10px 0}
+    .operation p{font-size:12px;color:#9aabad;line-height:1.95;margin:0}
+    .operation-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:22px}
+    .chip{border:1px solid rgba(175,204,205,.17);padding:6px 9px;color:#9eb1b2;font:9px Arial,sans-serif;letter-spacing:.08em}
+    /* Unit roster */
+    .roster-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .unit-card{min-height:192px;position:relative;padding:20px;background:linear-gradient(150deg,#14242b,#0d181f);border:1px solid var(--line);overflow:hidden;transition:transform .25s var(--ease),border-color .2s ease}
+    .unit-card:hover{transform:translateY(-4px);border-color:rgba(104,224,219,.44)}
+    .unit-card:before{content:"";position:absolute;top:0;inset-inline-start:0;width:48px;height:2px;background:var(--unit-color,var(--cyan))}
+    .unit-top{display:flex;justify-content:space-between;align-items:center}
+    .unit-tag{color:var(--unit-color,var(--cyan));font:9px Arial,sans-serif;letter-spacing:.13em}
+    .unit-shape{width:40px;height:40px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--unit-color,var(--cyan)) 45%,transparent);color:var(--unit-color,var(--cyan));background:color-mix(in srgb,var(--unit-color,var(--cyan)) 9%,transparent)}
+    .unit-shape svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+    .unit-card h3{font-family:Arial,sans-serif;font-size:18px;letter-spacing:.08em;margin:20px 0 5px}
+    .unit-card p{font-size:11px;line-height:1.85;color:#9dafb0;margin:0;max-width:260px}
+    .unit-serial{position:absolute;bottom:14px;inset-inline-end:17px;color:rgba(190,213,211,.26);font:9px Arial,sans-serif;letter-spacing:.16em}
+    /* Systems panel */
+    .systems{padding-top:76px}
+    .systems-panel{display:grid;grid-template-columns:1.02fr .98fr;border:1px solid var(--line);background:linear-gradient(140deg,#12232b,#0c171e);box-shadow:var(--shadow)}
+    .systems-copy{padding:42px 42px 38px}
+    .systems-copy h2{font-size:clamp(29px,4vw,43px);line-height:1.2;margin:16px 0}
+    .systems-copy>p{font-size:13px;line-height:2;color:#a5b7b7;max-width:520px}
+    .system-list{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:28px}
+    .system-item{padding:15px 0;border-top:1px solid var(--line)}
+    .system-item strong{display:block;font-size:13px;color:#dce7e4}
+    .system-item span{display:block;color:#849b9d;font-size:10px;line-height:1.8;margin-top:5px}
+    .systems-map{position:relative;min-height:450px;background:#0b171e;border-inline-start:1px solid var(--line);overflow:hidden}
+    .systems-map:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(104,224,219,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(104,224,219,.09) 1px,transparent 1px);background-size:36px 36px;opacity:.35}
+    .systems-map svg{position:absolute;inset:0;width:100%;height:100%}
+    .map-label{position:absolute;top:18px;inset-inline-start:20px;color:#91acac;font:9px Arial,sans-serif;letter-spacing:.16em}
+    .map-legend{position:absolute;bottom:18px;inset-inline:20px;display:flex;justify-content:space-between;gap:10px;color:#809799;font:9px Arial,sans-serif;letter-spacing:.1em}
+    .map-legend b{color:var(--cyan);font-weight:500}
+    /* Feature band */
+    .feature-band{border-block:1px solid var(--line);background:linear-gradient(90deg,rgba(27,76,78,.16),transparent 50%,rgba(120,76,48,.09))}
+    .feature-row{display:grid;grid-template-columns:repeat(4,1fr)}
+    .feature-stat{padding:27px 20px;border-inline-start:1px solid var(--line)}
+    .feature-stat:first-child{border-inline-start:0}
+    .feature-stat strong{font-size:26px;line-height:1.1;display:block;color:var(--cyan);font-family:Arial,sans-serif}
+    .feature-stat span{display:block;color:#9cafb0;font-size:11px;margin-top:8px}
+    /* Release */
+    .release-section{padding:100px 0}
+    .release-panel{position:relative;overflow:hidden;border:1px solid rgba(104,224,219,.34);background:linear-gradient(115deg,#11282e,#0c1a21 60%,#111b20);padding:42px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:35px}
+    .release-panel:before{content:"";position:absolute;width:370px;height:370px;border:1px solid rgba(104,224,219,.14);border-radius:50%;inset-inline-start:-160px;top:-210px;box-shadow:0 0 0 30px rgba(104,224,219,.025),0 0 0 70px rgba(104,224,219,.02),0 0 0 120px rgba(104,224,219,.016)}
+    .release-copy,.release-action{position:relative;z-index:1}
+    .release-status{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(227,174,112,.35);background:rgba(227,174,112,.07);padding:7px 11px;color:#e8c99e;font:9px Arial,sans-serif;letter-spacing:.12em}
+    .release-status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+    .release-copy h2{font-size:clamp(30px,4vw,45px);line-height:1.2;margin:17px 0 11px}
+    .release-copy p{color:#a7bbbb;font-size:13px;line-height:2;max-width:650px;margin:0}
+    .release-facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:24px}
+    .release-facts span{color:#839b9d;font:9px Arial,sans-serif;letter-spacing:.1em}
+    .release-facts b{color:#dce8e5;font-weight:700;margin-inline-start:5px}
+    .release-action{min-width:200px;text-align:center}
+    .release-action .btn{width:100%;min-height:54px}
+    .btn-disabled{background:rgba(104,224,219,.13);color:#8eacab;border:1px solid rgba(104,224,219,.19);cursor:not-allowed}
+    .release-action small{display:block;color:#7e9698;font-size:10px;line-height:1.7;margin-top:10px}
+    .platform-note{margin-top:18px;padding-top:16px;border-top:1px solid rgba(175,204,205,.12);color:#8ea4a6;font-size:11px}
+    /* Footer */
+    footer{border-top:1px solid var(--line);background:#070d12}
+    .footer-main{padding:38px 0;display:flex;justify-content:space-between;align-items:center;gap:25px}
+    .footer-brand{display:flex;align-items:center;gap:12px}
+    .footer-brand img{width:36px;height:36px}
+    .footer-brand strong{display:block;font:800 13px Arial,sans-serif;letter-spacing:.19em}
+    .footer-brand small{display:block;color:#72898d;font-size:9px;margin-top:4px}
+    .footer-nav{display:flex;gap:22px;flex-wrap:wrap;color:#94a9aa;font-size:10px}
+    .footer-nav a:hover{color:var(--cyan)}
+    .footer-bottom{border-top:1px solid rgba(175,204,205,.08);padding:16px 0;display:flex;justify-content:space-between;gap:18px;color:#637a7d;font-size:9px}
+    /* Reveal and interaction */
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+    .reveal.is-visible{opacity:1;transform:none}
+    .cursor-glow{position:fixed;z-index:-1;pointer-events:none;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(63,164,168,.075),transparent 70%);transform:translate(-50%,-50%);opacity:0}
+    @keyframes scan{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+    @keyframes art-drift{0%{transform:scale(1.015) translate3d(0,0,0)}100%{transform:scale(1.07) translate3d(0,-6px,0)}}
+    @keyframes pulse{0%,100%{opacity:.42;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+    .pulse-node{animation:pulse 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    @media(max-width:980px){
+      .nav{gap:17px}.hero{gap:30px;min-height:620px}.hero:before{display:none}
+      .hero-art img{aspect-ratio:1.08/1}.roster-grid{grid-template-columns:repeat(2,1fr)}
+      .systems-panel{grid-template-columns:1fr}.systems-map{min-height:370px;border-inline-start:0;border-top:1px solid var(--line)}
+    }
+    @media(max-width:760px){
+      .shell{width:min(var(--max),calc(100% - 32px))}
+      .topbar-inner{height:68px;gap:10px}.brand{min-width:0}.brand img{width:38px;height:38px}
+      .brand-copy strong{font-size:13px}.brand-copy small{font-size:8px}
+      .nav{display:none;position:absolute;top:68px;inset-inline:0;padding:20px 24px;background:rgba(7,15,20,.98);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:18px}
+      .nav.open{display:flex}.nav a{padding:4px 0}
+      .menu-btn{display:grid}.header-cta{display:none}
+      .hero{padding:42px 0 35px;grid-template-columns:1fr;gap:28px;min-height:0}
+      h1{font-size:clamp(44px,12vw,66px);margin:21px 0 17px}
+      .hero-lead{font-size:14px}.hero-art img{aspect-ratio:1.25/1}
+      .art-rail,.hero-index{display:none}
+      .signal-grid{grid-template-columns:repeat(2,1fr)}
+      .signal{padding:18px 13px;border-bottom:1px solid var(--line)}
+      .signal:nth-child(2){border-inline-start:0}.signal:nth-child(n+3){border-bottom:0}
+      .section{padding:70px 0}.section-head{display:block;margin-bottom:28px}
+      .section-head p{margin-top:15px;font-size:12px}
+      .loop-grid,.operation-grid{grid-template-columns:1fr}
+      .loop-card{min-height:220px}.loop-card h3{margin-top:27px}
+      .operation{min-height:0}.operation-visual{height:130px}
+      .systems-copy{padding:28px 23px}.system-list{gap:0 12px}
+      .systems-map{min-height:295px}
+      .feature-row{grid-template-columns:repeat(2,1fr)}
+      .feature-stat{padding:19px 13px;border-bottom:1px solid var(--line)}
+      .feature-stat:nth-child(2){border-inline-start:0}
+      .feature-stat:nth-child(n+3){border-bottom:0}
+      .release-panel{grid-template-columns:1fr;padding:27px 22px;gap:26px}
+      .release-action{text-align:start;min-width:0}.release-action .btn{max-width:100%}
+      .footer-main{align-items:flex-start;flex-direction:column;padding:30px 0}
+      .footer-bottom{flex-direction:column;gap:7px}
+    }
+    @media(max-width:430px){
+      .lang-btn{padding:8px 9px;font-size:9px}
+      .hero-actions{align-items:stretch}.hero-actions .btn{width:100%}
+      .hero-foot{gap:12px}
+      .art-caption strong{font-size:13px}
+      .art-caption .concept{max-width:125px;font-size:8px}
+      .roster-grid{grid-template-columns:1fr 1fr;gap:8px}
+      .unit-card{padding:15px;min-height:194px}
+      .unit-card h3{font-size:15px}
+      .system-list{grid-template-columns:1fr}
+      .map-legend{font-size:8px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+      .reveal{opacity:1;transform:none}
+      .cursor-glow{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="top-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="FRONTLINE home">
+        <img src="./assets/frontline-icon.svg" alt="">
+        <span class="brand-copy"><strong>FRONTLINE</strong><small>TACTICAL NETWORKS / 3D RTS</small></span>
+      </a>
+
+      <nav class="nav" id="mainNav" aria-label="Main navigation">
+        <a href="#experience" data-ar="التجربة" data-en="Experience">التجربة</a>
+        <a href="#operations" data-ar="العمليات" data-en="Operations">العمليات</a>
+        <a href="#forces" data-ar="القوات" data-en="Forces">القوات</a>
+        <a href="#systems" data-ar="الأنظمة" data-en="Systems">الأنظمة</a>
+        <a href="#release" data-ar="الإصدار" data-en="Release">الإصدار</a>
+      </nav>
+
+      <div class="nav-tools">
+        <button class="lang-btn" id="languageToggle" type="button" aria-label="Switch language">EN / AR</button>
+        <a class="header-cta" href="#release" data-ar="حالة الإصدار" data-en="Release status">حالة الإصدار</a>
+        <button class="menu-btn" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h18M3 17h18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero shell">
+      <div class="hero-gridline" aria-hidden="true"></div>
+      <div class="hero-copy reveal">
+        <div class="hero-kicker"><span class="live-dot"></span><span data-ar="لعبة استراتيجية آنية / ثلاثية الأبعاد" data-en="REAL-TIME STRATEGY / 3D">لعبة استراتيجية آنية / ثلاثية الأبعاد</span></div>
+        <h1>
+          <span data-ar="لا تكتفِ بالسيطرة." data-en="Don't just take">لا تكتفِ بالسيطرة.</span>
+          <span data-ar="ابنِ ما يُبقيك فيها." data-en="the field. Own it.">ابنِ ما يُبقيك فيها.</span>
+        </h1>
+        <p class="hero-lead" data-ar="FRONTLINE لعبة استراتيجية ثلاثية الأبعاد عن الاقتصاد، وتطوير القوات، وإدارة الوحدات، والسيطرة على شبكة ميدانية لا تمنحك الفوز لمجرد امتلاك القوة؛ بل لحسن استخدامها." data-en="FRONTLINE is a 3D real-time strategy game about economy, force development, unit command and control of a contested network. Strength matters — but how you use it decides the field.">
+          FRONTLINE لعبة استراتيجية ثلاثية الأبعاد عن الاقتصاد، وتطوير القوات، وإدارة الوحدات، والسيطرة على شبكة ميدانية لا تمنحك الفوز لمجرد امتلاك القوة؛ بل لحسن استخدامها.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#operations">
+            <span data-ar="استكشف العمليات" data-en="Explore operations">استكشف العمليات</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </a>
+          <a class="btn btn-quiet" href="#experience">
+            <span data-ar="كيف تُلعب؟" data-en="How it plays">كيف تُلعب؟</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>
+          </a>
+        </div>
+        <div class="hero-foot">
+          <span data-ar="أندرويد أولاً" data-en="Android-first">أندرويد أولاً</span>
+          <span data-ar="تحكم لمس وفأرة" data-en="Touch & mouse control">تحكم لمس وفأرة</span>
+          <span data-ar="عربي / English" data-en="Arabic / English">عربي / English</span>
+        </div>
+      </div>
+
+      <div class="hero-art-wrap reveal">
+        <div class="hero-art">
+          <img src="./assets/frontline-hero.svg" alt="تصوّر فني لهضبة صناعية وقواعد ومركبات من عالم FRONTLINE" fetchpriority="high" decoding="async">
+          <div class="art-corner">FIELD VISUAL / 07</div>
+          <div class="art-coordinates">SECTOR 04<br>RELAY BELT — WEST RIDGE</div>
+          <div class="art-caption">
+            <div><strong>RELAY BELT</strong><small data-ar="الهضبة الصناعية / مسرح العمليات" data-en="Industrial plateau / theatre of operations">الهضبة الصناعية / مسرح العمليات</small></div>
+            <div class="concept" data-ar="تصوّر فني للعالم، وليس لقطة لعب فعلية." data-en="Concept artwork — not an in-game screenshot.">تصوّر فني للعالم، وليس لقطة لعب فعلية.</div>
+          </div>
+        </div>
+        <div class="art-rail" aria-hidden="true"></div>
+        <div class="art-note"><span data-ar="هوية بصرية أصلية / ألوان معدنية وإشارات ميدانية" data-en="Original visual identity / industrial materials and field signals">هوية بصرية أصلية / ألوان معدنية وإشارات ميدانية</span><b>FRONTLINE // 01</b></div>
+        <div class="hero-index">OPERATIONAL OVERVIEW — 01</div>
+      </div>
+    </section>
+
+    <section class="signal-strip" aria-label="Game facts">
+      <div class="shell signal-grid">
+        <div class="signal"><div class="signal-label">OPERATIONS</div><strong>03</strong><small data-ar="عمليات بأهداف مختلفة" data-en="Distinct mission objectives">عمليات بأهداف مختلفة</small></div>
+        <div class="signal"><div class="signal-label">UNIT ROLES</div><strong>08</strong><small data-ar="أدوار ميدانية متخصصة" data-en="Specialist battlefield roles">أدوار ميدانية متخصصة</small></div>
+        <div class="signal"><div class="signal-label">LANGUAGES</div><strong>02</strong><small data-ar="واجهة عربية وإنجليزية" data-en="Arabic and English UI">واجهة عربية وإنجليزية</small></div>
+        <div class="signal"><div class="signal-label">PLATFORM</div><strong>ANDROID</strong><small data-ar="أولوية التطوير الحالية" data-en="Current development priority">أولوية التطوير الحالية</small></div>
+      </div>
+    </section>
+
+    <section class="section shell" id="experience">
+      <div class="section-head reveal">
+        <div><div class="eyebrow">THE STRATEGIC LOOP <span class="section-index">/ 01</span></div><h2 data-ar="كل قرار له أثر في الميدان." data-en="Every decision leaves a mark.">كل قرار له أثر في الميدان.</h2></div>
+        <p data-ar="تدور FRONTLINE حول حلقة واضحة: اقرأ الميدان، اختر أولوياتك، أصدر الأوامر، ثم تعامل مع نتيجة قراراتك." data-en="FRONTLINE is built around a clear loop: read the field, choose your priorities, issue commands, then adapt to the consequences.">تدور FRONTLINE حول حلقة واضحة: اقرأ الميدان، اختر أولوياتك، أصدر الأوامر، ثم تعامل مع نتيجة قراراتك.</p>
+      </div>
+      <div class="loop-grid">
+        <article class="loop-card reveal">
+          <div class="loop-num"><span>01 / ECONOMY</span><i>01</i></div>
+          <h3 data-ar="ابنِ اقتصاداً يصمد" data-en="Build an economy that holds">ابنِ اقتصاداً يصمد</h3>
+          <p data-ar="وازن بين السبائك والطاقة، ووسّع الإنتاج، واحسب تكلفة كل خطوة قبل أن تدفع بقواتك إلى الأمام." data-en="Balance Alloy and Energy, expand production, and understand the cost of each move before committing your forces.">وازن بين السبائك والطاقة، ووسّع الإنتاج، واحسب تكلفة كل خطوة قبل أن تدفع بقواتك إلى الأمام.</p>
+          <div class="loop-line"></div>
+        </article>
+        <article class="loop-card reveal">
+          <div class="loop-num"><span>02 / NETWORK</span><i>02</i></div>
+          <h3 data-ar="أمسك نقاط الاتصال" data-en="Secure the network">أمسك نقاط الاتصال</h3>
+          <p data-ar="ثلاث محطات Relay تغيّر ميزان الجولة. التوسع المبكر وحده لا يكفي؛ عليك الحفاظ على المواقع التي تستولي عليها." data-en="Three Relay stations can turn the match. Early expansion is not enough — you must hold what you capture.">ثلاث محطات Relay تغيّر ميزان الجولة. التوسع المبكر وحده لا يكفي؛ عليك الحفاظ على المواقع التي تستولي عليها.</p>
+          <div class="loop-line"></div>
+        </article>
+        <article class="loop-card reveal">
+          <div class="loop-num"><span>03 / COMMAND</span><i>03</i></div>
+          <h3 data-ar="قُد وحداتك بذكاء" data-en="Command with intent">قُد وحداتك بذكاء</h3>
+          <p data-ar="حدّد مجموعة، اختر التشكيل، واضبط الحركة أو الهجوم أو الإصلاح. الوحدة المناسبة في المكان المناسب تصنع الفرق." data-en="Select a squad, choose a formation, and order movement, attack or repair. The right unit in the right place changes everything.">حدّد مجموعة، اختر التشكيل، واضبط الحركة أو الهجوم أو الإصلاح. الوحدة المناسبة في المكان المناسب تصنع الفرق.</p>
+          <div class="loop-line"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section operations" id="operations">
+      <div class="shell">
+        <div class="section-head reveal">
+          <div><div class="eyebrow">MISSION ARCHIVE <span class="section-index">/ 02</span></div><h2 data-ar="ثلاث عمليات. ثلاث طرق لقراءة الميدان." data-en="Three operations. Three ways to read the field.">ثلاث عمليات. ثلاث طرق لقراءة الميدان.</h2></div>
+          <p data-ar="كل عملية تغيّر شروط البداية والضغط والوقت؛ لا تدخل السيناريو نفسه بالقرار نفسه." data-en="Each operation changes its opening resources, pressure and time window. The same plan will not fit every field.">كل عملية تغيّر شروط البداية والضغط والوقت؛ لا تدخل السيناريو نفسه بالقرار نفسه.</p>
+        </div>
+
+        <div class="operation-grid">
+          <article class="operation reveal">
+            <div class="operation-visual">
+              <span class="operation-index">01 — NETWORK CONTROL</span>
+              <svg viewBox="0 0 400 150" aria-hidden="true">
+                <path d="M35 113L130 59L215 86L328 31" fill="none" stroke="#68e0db" stroke-width="2" stroke-dasharray="6 6" opacity=".8"/>
+                <path d="M35 113L130 59L215 86L328 31" fill="none" stroke="#68e0db" stroke-width="14" opacity=".07"/>
+                <g fill="#0a1a21" stroke="#68e0db" stroke-width="1.5"><circle cx="35" cy="113" r="13"/><circle cx="130" cy="59" r="10"/><circle cx="215" cy="86" r="10"/><circle cx="328" cy="31" r="13"/></g>
+                <g class="pulse-node" fill="#68e0db"><circle cx="130" cy="59" r="3"/><circle cx="215" cy="86" r="3"/></g>
+                <path d="M28 105h14m-7-7v14M321 23h14m-7-7v14" stroke="#c8f7ed" stroke-width="1"/>
+              </svg>
+              <span class="operation-visual-tag">RELAY BELT / 07</span>
+            </div>
+            <div class="operation-body">
+              <div class="operation-kicker">BALANCED OPENING / 07:00</div>
+              <h3>THE RELAY BELT</h3>
+              <p data-ar="عملية افتتاحية متوازنة. وسّع شبكة الإمداد وتنافس على محطات الإرسال الثلاث، ثم حافظ على السيطرة حتى الحسم." data-en="A balanced opening operation. Expand the supply network, contest three Relay stations, and hold your advantage until the match is decided.">عملية افتتاحية متوازنة. وسّع شبكة الإمداد وتنافس على محطات الإرسال الثلاث، ثم حافظ على السيطرة حتى الحسم.</p>
+              <div class="operation-meta"><span class="chip" data-ar="شبكة من 3 محطات" data-en="3 Relay stations">شبكة من 3 محطات</span><span class="chip" data-ar="نافذة 7 دقائق" data-en="7-minute window">نافذة 7 دقائق</span></div>
+            </div>
+          </article>
+
+          <article class="operation reveal">
+            <div class="operation-visual">
+              <span class="operation-index">02 — CENTRAL PRESSURE</span>
+              <svg viewBox="0 0 400 150" aria-hidden="true">
+                <circle cx="200" cy="76" r="53" fill="none" stroke="#e3ae70" stroke-width="1" opacity=".28"/>
+                <circle cx="200" cy="76" r="36" fill="none" stroke="#e3ae70" stroke-width="1" opacity=".6" stroke-dasharray="4 5"/>
+                <circle cx="200" cy="76" r="18" fill="rgba(227,174,112,.13)" stroke="#e3ae70" stroke-width="1.5"/>
+                <circle cx="200" cy="76" r="4" fill="#e3ae70"/>
+                <path d="M38 76H150M250 76H362M200 12V39M200 113V140" stroke="#e3ae70" stroke-width="1" stroke-dasharray="5 6" opacity=".55"/>
+                <path d="M45 30L80 50V101L45 121M355 30L320 50V101L355 121" fill="none" stroke="#b88b60" stroke-width="2" opacity=".7"/>
+              </svg>
+              <span class="operation-visual-tag">BLACKOUT PROTOCOL / 08</span>
+            </div>
+            <div class="operation-body">
+              <div class="operation-kicker">LOW-ENERGY / 08:00</div>
+              <h3>BLACKOUT PROTOCOL</h3>
+              <p data-ar="موارد بداية محدودة ومعركة تتمحور حول محطة الإرسال المركزية. تحتاج إلى إدارة الطاقة بدقة، بينما يبدأ المنافس بوجود ميداني إضافي." data-en="A low-energy operation focused on the central Relay. Manage your opening reserves carefully while the rival begins with an extra field unit.">موارد بداية محدودة ومعركة تتمحور حول محطة الإرسال المركزية. تحتاج إلى إدارة الطاقة بدقة، بينما يبدأ المنافس بوجود ميداني إضافي.</p>
+              <div class="operation-meta"><span class="chip" data-ar="هدف مركزي" data-en="Central objective">هدف مركزي</span><span class="chip" data-ar="طاقة محدودة" data-en="Limited Energy">طاقة محدودة</span></div>
+            </div>
+          </article>
+
+          <article class="operation reveal">
+            <div class="operation-visual">
+              <span class="operation-index">03 — FAST EXPANSION</span>
+              <svg viewBox="0 0 400 150" aria-hidden="true">
+                <path d="M34 104L115 74L190 47L264 68L363 24" fill="none" stroke="#d87a63" stroke-width="2" stroke-dasharray="5 5"/>
+                <g fill="#0c1b21" stroke="#d87a63" stroke-width="1.5"><rect x="25" y="95" width="18" height="18" transform="rotate(45 34 104)"/><rect x="106" y="65" width="18" height="18" transform="rotate(45 115 74)"/><rect x="181" y="38" width="18" height="18" transform="rotate(45 190 47)"/><rect x="255" y="59" width="18" height="18" transform="rotate(45 264 68)"/><rect x="354" y="15" width="18" height="18" transform="rotate(45 363 24)"/></g>
+                <path d="M25 129H375" stroke="#d87a63" stroke-opacity=".3"/>
+                <path d="M36 124V134M115 124V134M194 124V134M273 124V134M352 124V134" stroke="#d87a63" stroke-opacity=".55"/>
+              </svg>
+              <span class="operation-visual-tag">SUPPLY LINE / 06</span>
+            </div>
+            <div class="operation-body">
+              <div class="operation-kicker">HIGHER PRESSURE / 06:00</div>
+              <h3>SUPPLY LINE</h3>
+              <p data-ar="عملية أسرع باحتياطي موارد أكبر وحضور منافس أقوى. نافذة الوقت أقصر، لذلك تصبح الأولويات الاقتصادية والسيطرة المبكرة أكثر حسماً." data-en="A faster operation with a larger resource reserve and stronger rival presence. The shorter window makes early economy and map control more decisive.">عملية أسرع باحتياطي موارد أكبر وحضور منافس أقوى. نافذة الوقت أقصر، لذلك تصبح الأولويات الاقتصادية والسيطرة المبكرة أكثر حسماً.</p>
+              <div class="operation-meta"><span class="chip" data-ar="نافذة 6 دقائق" data-en="6-minute window">نافذة 6 دقائق</span><span class="chip" data-ar="ضغط أعلى" data-en="Higher pressure">ضغط أعلى</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="forces">
+      <div class="section-head reveal">
+        <div><div class="eyebrow">FIELD ROSTER <span class="section-index">/ 03</span></div><h2 data-ar="كل وحدة لها وظيفة. لا توجد قوة بلا دور." data-en="Every unit has a job. No force without a role.">كل وحدة لها وظيفة. لا توجد قوة بلا دور.</h2></div>
+        <p data-ar="تشكيلة FRONTLINE تضم ثمانية أدوار، من الاستطلاع والهندسة إلى الدروع الثقيلة والدفاع الجوي والطيران." data-en="The FRONTLINE roster includes eight roles, from reconnaissance and engineering to heavy armor, air defence and VTOL aviation.">تشكيلة FRONTLINE تضم ثمانية أدوار، من الاستطلاع والهندسة إلى الدروع الثقيلة والدفاع الجوي والطيران.</p>
+      </div>
+
+      <div class="roster-grid">
+        <article class="unit-card reveal" style="--unit-color:#7fd6c7">
+          <div class="unit-top"><span class="unit-tag">SCOUT / 01</span><span class="unit-shape"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M11 7v8M7 11h8"/></svg></span></div>
+          <h3>SURVEYOR</h3><p data-ar="استطلاع سريع والتقاط المواقع المفتوحة." data-en="Fast reconnaissance and objective capture.">استطلاع سريع والتقاط المواقع المفتوحة.</p><span class="unit-serial">FR-01</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#a9c5a4">
+          <div class="unit-top"><span class="unit-tag">SUPPORT / 02</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/></svg></span></div>
+          <h3>ENGINEER</h3><p data-ar="دعم ميداني وإصلاح المنشآت الصديقة." data-en="Field support and repair for allied structures.">دعم ميداني وإصلاح المنشآت الصديقة.</p><span class="unit-serial">FR-02</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#7fb7d1">
+          <div class="unit-top"><span class="unit-tag">FIELD / 03</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M5 18l7-13 7 13z"/><path d="M9 15h6"/></svg></span></div>
+          <h3>SENTINEL</h3><p data-ar="وحدة ميدانية متعددة الاستخدامات." data-en="A flexible general-purpose field unit.">وحدة ميدانية متعددة الاستخدامات.</p><span class="unit-serial">FR-03</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#d4a36f">
+          <div class="unit-top"><span class="unit-tag">HEAVY / 04</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M3 15h18l-2-5H6zM8 10V7h7l3 3M5 18h14"/></svg></span></div>
+          <h3>BULWARK</h3><p data-ar="دبابة ثقيلة مخصصة للضغط على المنشآت." data-en="Heavy armour built for structure pressure.">دبابة ثقيلة مخصصة للضغط على المنشآت.</p><span class="unit-serial">FR-04</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#8fb8d7">
+          <div class="unit-top"><span class="unit-tag">DEFENCE / 05</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3 8-8 9-5-1-8-4-8-9V7z"/><path d="M8 12l3 3 5-6"/></svg></span></div>
+          <h3>AEGIS</h3><p data-ar="دعم دفاعي ومساندة للقوات المتقدمة." data-en="Defensive support for advancing forces.">دعم دفاعي ومساندة للقوات المتقدمة.</p><span class="unit-serial">FR-05</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#d2a36f">
+          <div class="unit-top"><span class="unit-tag">ARMOUR / 06</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M2 14h20l-3-6H6zM7 8V5h8l4 3M5 18h14"/></svg></span></div>
+          <h3>VANGUARD</h3><p data-ar="دبابة ميدان ثقيلة بمدى اشتباك أوسع." data-en="Heavy field armour with extended engagement range.">دبابة ميدان ثقيلة بمدى اشتباك أوسع.</p><span class="unit-serial">FR-06</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#78c7d9">
+          <div class="unit-top"><span class="unit-tag">ANTI-AIR / 07</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18l3-7h6l3 7M12 11V4M9 7l3-3 3 3"/></svg></span></div>
+          <h3>SKYGUARD</h3><p data-ar="دفاع جوي متخصص لحماية المجال فوق قواتك." data-en="Specialist air defence for your field forces.">دفاع جوي متخصص لحماية المجال فوق قواتك.</p><span class="unit-serial">FR-07</span>
+        </article>
+        <article class="unit-card reveal" style="--unit-color:#d58c78">
+          <div class="unit-top"><span class="unit-tag">VTOL / 08</span><span class="unit-shape"><svg viewBox="0 0 24 24"><path d="M12 3l3 8 7 4-10-2-10 2 7-4zM8 19h8M5 7h14"/></svg></span></div>
+          <h3>WRAITH</h3><p data-ar="طائرة VTOL هجومية سريعة تُنتج من الحظيرة." data-en="Fast attack VTOL aircraft produced at the Hangar.">طائرة VTOL هجومية سريعة تُنتج من الحظيرة.</p><span class="unit-serial">FR-08</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="section systems" id="systems">
+      <div class="shell">
+        <div class="systems-panel reveal">
+          <div class="systems-copy">
+            <div class="eyebrow">COMMAND SYSTEMS <span class="section-index">/ 04</span></div>
+            <h2 data-ar="من غرفة القيادة إلى آخر نقطة على الخريطة." data-en="From command hub to the edge of the map.">من غرفة القيادة إلى آخر نقطة على الخريطة.</h2>
+            <p data-ar="قوة الجيش لا تأتي من عدد الوحدات فقط. الاقتصاد، والترقيات، والمعلومة، وطريقة إصدار الأوامر تتداخل لتصنع قراراً استراتيجياً متكاملاً." data-en="An army is not defined by unit count alone. Economy, progression, intelligence and command flow combine into a connected strategic decision.">قوة الجيش لا تأتي من عدد الوحدات فقط. الاقتصاد، والترقيات، والمعلومة، وطريقة إصدار الأوامر تتداخل لتصنع قراراً استراتيجياً متكاملاً.</p>
+            <div class="system-list">
+              <div class="system-item"><strong data-ar="اقتصاد متوازن" data-en="Resource economy">اقتصاد متوازن</strong><span data-ar="سبائك وطاقة، إنتاج، ومخزون محدود." data-en="Alloy, Energy, production and storage limits.">سبائك وطاقة، إنتاج، ومخزون محدود.</span></div>
+              <div class="system-item"><strong data-ar="تقدم الجنرال" data-en="General progression">تقدم الجنرال</strong><span data-ar="ثلاث رتب ونقاط قيادة ومكافآت." data-en="Three ranks, Command Points and bonuses.">ثلاث رتب ونقاط قيادة ومكافآت.</span></div>
+              <div class="system-item"><strong data-ar="أوامر وتشكيلات" data-en="Orders and formations">أوامر وتشكيلات</strong><span data-ar="LINE وCOLUMN وWEDGE وأوامر متخصصة." data-en="LINE, COLUMN, WEDGE and contextual orders.">LINE وCOLUMN وWEDGE وأوامر متخصصة.</span></div>
+              <div class="system-item"><strong data-ar="رؤية ميدانية" data-en="Field intelligence">رؤية ميدانية</strong><span data-ar="ضباب حرب ومسح راداري مؤقت." data-en="Fog of war and temporary radar sweeps.">ضباب حرب ومسح راداري مؤقت.</span></div>
+            </div>
+          </div>
+          <div class="systems-map">
+            <div class="map-label">NETWORK COMMAND / TACTICAL GRID</div>
+            <svg viewBox="0 0 600 460" role="img" aria-label="Tactical network connecting two command sites and relay stations">
+              <defs>
+                <linearGradient id="routeGlow" x1="0" x2="1"><stop stop-color="#68e0db"/><stop offset="1" stop-color="#d87a63"/></linearGradient>
+                <filter id="nodeGlow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <g fill="none" stroke="#527176" stroke-width="1" opacity=".2">
+                <path d="M20 70L155 20 295 88 430 35 580 102M10 320L125 265 270 330 420 268 590 338M70 440L175 370 315 420 475 364"/>
+                <path d="M40 150L150 105 250 155 350 110 470 160 560 130M50 225L180 195 280 235 390 190 525 230"/>
+              </g>
+              <path d="M85 344L213 238L305 278L395 178L515 95" stroke="url(#routeGlow)" stroke-width="3" stroke-dasharray="8 8" fill="none"/>
+              <path d="M85 344L213 238L305 278L395 178L515 95" stroke="#68e0db" stroke-opacity=".12" stroke-width="18" fill="none"/>
+              <g filter="url(#nodeGlow)">
+                <g transform="translate(85 344)"><circle r="31" fill="#68e0db" fill-opacity=".08" stroke="#68e0db"/><rect x="-13" y="-13" width="26" height="26" fill="#12363a" stroke="#68e0db"/><path d="M-5 0H5M0-5V5" stroke="#d8fffa"/><text x="-28" y="53" fill="#9adbd4" font-size="10">HQ-01</text></g>
+                <g transform="translate(213 238)" class="pulse-node"><circle r="18" fill="#68e0db" fill-opacity=".12" stroke="#68e0db"/><circle r="4" fill="#68e0db"/></g>
+                <g transform="translate(305 278)" class="pulse-node"><circle r="22" fill="#e3ae70" fill-opacity=".12" stroke="#e3ae70"/><circle r="4" fill="#e3ae70"/></g>
+                <g transform="translate(395 178)" class="pulse-node"><circle r="18" fill="#d87a63" fill-opacity=".12" stroke="#d87a63"/><circle r="4" fill="#d87a63"/></g>
+                <g transform="translate(515 95)"><circle r="31" fill="#d87a63" fill-opacity=".08" stroke="#d87a63"/><rect x="-13" y="-13" width="26" height="26" fill="#482821" stroke="#d87a63"/><path d="M-5 0H5M0-5V5" stroke="#ffe0d7"/><text x="-30" y="-42" fill="#dca18e" font-size="10">RIVAL HQ</text></g>
+              </g>
+              <g fill="#8fa9a7" font-size="9" letter-spacing="1"><text x="35" y="35">SECTOR / 04</text><text x="450" y="430">RELAY GRID / 03</text></g>
+            </svg>
+            <div class="map-legend"><span>PLAYER NETWORK <b>●</b></span><span>RELAY SITES <b>◇</b></span><span>RIVAL ZONE <b>●</b></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-band">
+      <div class="shell feature-row">
+        <div class="feature-stat"><strong>3</strong><span data-ar="رتب لتقدم الجنرال" data-en="General progression ranks">رتب لتقدم الجنرال</span></div>
+        <div class="feature-stat"><strong>2</strong><span data-ar="موردان أساسيان للاقتصاد" data-en="Core resource types">موردان أساسيان للاقتصاد</span></div>
+        <div class="feature-stat"><strong>4</strong><span data-ar="مجموعات تحكم للوحدات" data-en="Unit control groups">مجموعات تحكم للوحدات</span></div>
+        <div class="feature-stat"><strong>AR / EN</strong><span data-ar="واجهة بلغتين واتجاهين" data-en="Two languages and layouts">واجهة بلغتين واتجاهين</span></div>
+      </div>
+    </section>
+
+    <section class="release-section shell" id="release">
+      <div class="release-panel reveal">
+        <div class="release-copy">
+          <div class="release-status" data-ar="حزمة التسليم قيد التحقق" data-en="HANDOFF BUILD IN VERIFICATION">حزمة التسليم قيد التحقق</div>
+          <h2 data-ar="FRONTLINE 1.0.0" data-en="FRONTLINE 1.0.0">FRONTLINE 1.0.0</h2>
+          <p data-ar="يجري تجهيز حزمة Android الجديدة مع الأيقونة الخاصة وإعدادات الشاشة الأفقية. لن نعرض رابط تنزيل حتى ينجح التحقق الآلي من المشروع ويُنشأ ملف APK فعلي." data-en="The new Android handoff is being prepared with the custom app identity and landscape configuration. A download link will appear only after project checks pass and a real APK has been generated.">يجري تجهيز حزمة Android الجديدة مع الأيقونة الخاصة وإعدادات الشاشة الأفقية. لن نعرض رابط تنزيل حتى ينجح التحقق الآلي من المشروع ويُنشأ ملف APK فعلي.</p>
+          <div class="release-facts">
+            <span>ANDROID <b>ARM64</b></span>
+            <span>PACKAGE <b>com.aaage.frontline</b></span>
+            <span>BUILD <b>1.0.0</b></span>
+          </div>
+          <div class="platform-note" data-ar="الكمبيوتر: توجد أوامر بالفأرة ولوحة المفاتيح داخل المشروع، لكن لم تُنشر حزمة تثبيت مستقلة للكمبيوتر بعد." data-en="PC: mouse and keyboard controls exist in the project, but a separate desktop installer has not been published yet.">الكمبيوتر: توجد أوامر بالفأرة ولوحة المفاتيح داخل المشروع، لكن لم تُنشر حزمة تثبيت مستقلة للكمبيوتر بعد.</div>
+        </div>
+        <div class="release-action">
+          <span class="btn btn-disabled" aria-disabled="true">
+            <span data-ar="التنزيل غير متاح بعد" data-en="Download not available yet">التنزيل غير متاح بعد</span>
+          </span>
+          <small data-ar="يُفعّل الرابط بعد اكتمال البناء والتحقق." data-en="The link activates after build and verification.">يُفعّل الرابط بعد اكتمال البناء والتحقق.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-main">
+      <div class="footer-brand">
+        <img src="./assets/frontline-icon.svg" alt="">
+        <div><strong>FRONTLINE</strong><small data-ar="شبكة الميدان / مشروع مستقل" data-en="FIELD NETWORK / INDEPENDENT PROJECT">شبكة الميدان / مشروع مستقل</small></div>
+      </div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="#experience" data-ar="التجربة" data-en="Experience">التجربة</a>
+        <a href="#operations" data-ar="العمليات" data-en="Operations">العمليات</a>
+        <a href="#forces" data-ar="القوات" data-en="Forces">القوات</a>
+        <a href="#release" data-ar="الإصدار" data-en="Release">الإصدار</a>
+      </nav>
+    </div>
+    <div class="shell footer-bottom">
+      <span>© <span id="year"></span> FRONTLINE. <span data-ar="جميع الحقوق محفوظة." data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
+      <span data-ar="هوية وعالم وشخصيات أصلية. الصور الفنية لا تمثل لقطات لعب فعلية." data-en="Original identity, world and units. Concept visuals are not in-game screenshots.">هوية وعالم وشخصيات أصلية. الصور الفنية لا تمثل لقطات لعب فعلية.</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const languageButton = document.getElementById("languageToggle");
+      const menuButton = document.getElementById("menuToggle");
+      const navigation = document.getElementById("mainNav");
+      const progress = document.getElementById("scrollProgress");
+      const year = document.getElementById("year");
+      const glow = document.getElementById("cursorGlow");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      year.textContent = new Date().getFullYear();
+
+      function setLanguage(language) {
+        const lang = language === "en" ? "en" : "ar";
+        root.lang = lang;
+        root.dir = lang === "ar" ? "rtl" : "ltr";
+        document.querySelectorAll("[data-ar][data-en]").forEach((element) => {
+          element.textContent = element.getAttribute("data-" + lang);
+        });
+        document.title = lang === "ar" ? "FRONTLINE — امتلك الشبكة" : "FRONTLINE — Own the Network";
+        languageButton.textContent = lang === "ar" ? "EN / AR" : "AR / EN";
+        languageButton.setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
+        document.querySelectorAll("img[alt][data-alt-ar][data-alt-en]").forEach((image) => {
+          image.alt = image.getAttribute("data-alt-" + lang);
+        });
+        try { localStorage.setItem("frontline-language", lang); } catch (_) {}
+      }
+
+      let savedLanguage = "ar";
+      try {
+        const saved = localStorage.getItem("frontline-language");
+        if (saved === "en" || saved === "ar") savedLanguage = saved;
+      } catch (_) {}
+      setLanguage(savedLanguage);
+
+      languageButton.addEventListener("click", () => {
+        setLanguage(root.lang === "ar" ? "en" : "ar");
+      });
+
+      menuButton.addEventListener("click", () => {
+        const isOpen = navigation.classList.toggle("open");
+        menuButton.setAttribute("aria-expanded", String(isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? (root.lang === "ar" ? "إغلاق القائمة" : "Close menu") : (root.lang === "ar" ? "فتح القائمة" : "Open menu"));
+      });
+
+      navigation.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          navigation.classList.remove("open");
+          menuButton.setAttribute("aria-expanded", "false");
+        });
+      });
+
+      function updateScrollProgress() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const percent = max > 0 ? (window.scrollY / max) * 100 : 0;
+        progress.style.width = percent + "%";
+      }
+      window.addEventListener("scroll", updateScrollProgress, {passive:true});
+      updateScrollProgress();
+
+      if ("IntersectionObserver" in window && !reduceMotion) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, {threshold:0.14,rootMargin:"0px 0px -35px 0px"});
+        document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+      } else {
+        document.querySelectorAll(".reveal").forEach((element) => element.classList.add("is-visible"));
+      }
+
+      if (glow && window.matchMedia("(pointer:fine)").matches && !reduceMotion) {
+        window.addEventListener("pointermove", (event) => {
+          glow.style.left = event.clientX + "px";
+          glow.style.top = event.clientY + "px";
+          glow.style.opacity = "1";
+        }, {passive:true});
+      }
+    })();
+  </script>
+</body>
+</html>

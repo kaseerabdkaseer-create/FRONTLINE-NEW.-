@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+<defs><radialGradient id="bg" cx=".5" cy=".45" r=".72"><stop offset="0" stop-color="#102941"/><stop offset=".62" stop-color="#081726"/><stop offset="1" stop-color="#030811"/></radialGradient></defs>
+<rect width="432" height="432" fill="url(#bg)"/>
+<circle cx="216" cy="216" r="188" fill="none" stroke="#17658b" stroke-width="2" opacity=".58"/>
+<circle cx="216" cy="216" r="156" fill="none" stroke="#1f719a" stroke-width="1.4" opacity=".35"/>
+<circle cx="216" cy="216" r="118" fill="none" stroke="#1c4d6e" stroke-width="1" opacity=".42"/>
+<g fill="none" stroke="#286087" stroke-width="1" opacity=".22">
+<path d="M0 70 C62 16 108 30 134 72 S213 117 253 69 S358 16 432 72"/>
+<path d="M-10 115 C47 67 104 76 139 117 S216 168 260 114 S359 67 442 116"/>
+<path d="M-10 315 C48 265 101 278 142 318 S217 365 260 318 S364 267 442 314"/>
+<path d="M0 365 C65 314 111 328 146 366 S218 414 258 366 S356 318 432 365"/>
+</g>
+<path d="M216 18 L230 38 L202 38 Z M216 394 L230 414 L202 414 Z" fill="#18a7df" opacity=".7"/>
+</svg>
