@@ -11,6 +11,7 @@ var _pilot_name := ""
 var _pilot_label: Label
 var _manual_panel: PanelContainer
 var _main_panel: PanelContainer
+var _main_row: BoxContainer
 var _mission_selector: OptionButton
 var _map_selector: OptionButton
 var _map_description: Label
@@ -26,7 +27,7 @@ var _difficulty_ids := ["easy", "standard", "advanced"]
 var _mission_objective: Label
 var _status_dot: ColorRect
 var _mission_ids := ["relay_belt", "blackout_protocol", "supply_line", "frontier_hold"]
-var _map_ids := ["relay_plateau", "frostline", "redstone", "greenbelt"]
+var _map_ids := ["relay_plateau", "frostline", "redstone", "greenbelt", "harbor_district"]
 
 
 func _ready() -> void:
@@ -197,10 +198,11 @@ func _build_screen() -> void:
 	content.add_child(divider)
 
 	# Mission briefing column and tactical intelligence column.
-	var main_row := HBoxContainer.new()
-	main_row.add_theme_constant_override("separation", 14)
-	main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_child(main_row)
+	_main_row = BoxContainer.new()
+	_main_row.vertical = false
+	_main_row.add_theme_constant_override("separation", 14)
+	_main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(_main_row)
 
 	var mission_panel := PanelContainer.new()
 	mission_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -208,7 +210,7 @@ func _build_screen() -> void:
 	mission_panel.add_theme_stylebox_override(
 		"panel", _panel_style(Color(0.025, 0.055, 0.064, 0.98), 15, Color(0.20, 0.48, 0.51, 0.74))
 	)
-	main_row.add_child(mission_panel)
+	_main_row.add_child(mission_panel)
 
 	var mission_column := VBoxContainer.new()
 	mission_column.add_theme_constant_override("separation", 9)
@@ -341,7 +343,7 @@ func _build_screen() -> void:
 	intelligence_panel.add_theme_stylebox_override(
 		"panel", _panel_style(Color(0.016, 0.041, 0.051, 0.98), 15, Color(0.12, 0.37, 0.43, 0.70))
 	)
-	main_row.add_child(intelligence_panel)
+	_main_row.add_child(intelligence_panel)
 
 	var intel_column := VBoxContainer.new()
 	intel_column.add_theme_constant_override("separation", 9)
@@ -690,6 +692,10 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 
 func _resize_layout() -> void:
 	var viewport_size := get_viewport_rect().size
+	if is_instance_valid(_main_row):
+		# Stack briefing cards on narrow landscape phones; keep the two-column command room on desktop.
+		_main_row.vertical = viewport_size.x < 900.0
+		_main_row.add_theme_constant_override("separation", 10 if viewport_size.x < 900.0 else 14)
 	if is_instance_valid(_main_panel):
 		var main_width := maxf(320.0, minf(1160.0, viewport_size.x - 32.0))
 		var main_height := maxf(300.0, minf(700.0, viewport_size.y - 28.0))
