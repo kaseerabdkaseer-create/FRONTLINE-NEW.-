@@ -55,6 +55,19 @@ func get_map(map_id: String) -> Dictionary:
 				Vector3(36.0, 0.0, -4.0),
 				Vector3(0.0, 0.0, 43.0)
 			]
+		"harbor_district":
+			player_start = Vector3(-34.0, 0.0, 0.0)
+			rival_start = Vector3(34.0, 0.0, 0.0)
+			sites = [
+				Vector3(-12.0, 0.0, -18.0),
+				Vector3(0.0, 0.0, 0.0),
+				Vector3(12.0, 0.0, 18.0)
+			]
+			deposits = [
+				Vector3(-26.0, 0.0, -28.0),
+				Vector3(26.0, 0.0, 28.0),
+				Vector3(0.0, 0.0, -44.0)
+			]
 	return {
 		"sites": sites,
 		"deposits": deposits,
