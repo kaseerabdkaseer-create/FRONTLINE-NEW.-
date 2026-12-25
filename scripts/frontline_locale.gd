@@ -331,8 +331,6 @@ const STRINGS := {
 	"start.close": {"en": "CLOSE", "ar": "إغلاق"},
 	"menu.pilot_default": {"en": "LOCAL COMMANDER PROFILE", "ar": "ملف القائد المحلي"},
 	"menu.pilot_name": {"en": "COMMANDER / %s", "ar": "القائد / %s"}
-
-},
 }
 
 
