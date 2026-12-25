@@ -57,15 +57,17 @@ func _draw() -> void:
 		tree_tint = Color(0.42, 0.67, 0.75, 0.86)
 	elif map_id == "redstone":
 		tree_tint = Color(0.49, 0.31, 0.15, 0.88)
-	for grove in [
+	var grove_points: Array[Vector2] = [
 		Vector2(field.position.x + field.size.x * 0.14, field.position.y + field.size.y * 0.16),
 		Vector2(field.position.x + field.size.x * 0.86, field.position.y + field.size.y * 0.16),
 		Vector2(field.position.x + field.size.x * 0.14, field.position.y + field.size.y * 0.84),
 		Vector2(field.position.x + field.size.x * 0.86, field.position.y + field.size.y * 0.84)
-	]:
+	]
+	for grove_value in grove_points:
+		var grove: Vector2 = grove_value
 		for tree_index in range(5):
-			var offset := Vector2(float(tree_index % 3) * 4.0 - 4.0, float(tree_index / 3) * 4.0 - 2.0)
-			var canopy_point := grove + offset
+			var offset: Vector2 = Vector2(float(tree_index % 3) * 4.0 - 4.0, float(tree_index / 3) * 4.0 - 2.0)
+			var canopy_point: Vector2 = grove + offset
 			draw_circle(canopy_point, 3.2, tree_tint)
 			draw_arc(canopy_point, 3.2, 0.0, TAU, 12, Color(0.78, 0.88, 0.78, 0.40), 0.7, true)
 
