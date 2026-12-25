@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.7.0**  
+**Android handoff milestone: 1.7.1**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -13,7 +13,8 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
 - Grid-based navigation around blocked structures, rival composition adaptation and fog of war.
 - Victory, defeat, timeout scoring and a match report.
-- Four distinct gameplay theatres: Relay Plateau, Frostline, Redstone and Greenbelt; each has its own Relay and resource-deposit layout.\n- Arabic RTL and English LTR interface localization.
+- Four distinct gameplay theatres: Relay Plateau, Frostline, Redstone and Greenbelt; each has its own Relay and resource-deposit layout.
+- Arabic RTL and English LTR interface localization.
 
 ## First launch and local profile
 
@@ -42,5 +43,7 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [Art direction](docs/ART_DIRECTION_BIBLE.md)
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
+- [Asset sources and licences](docs/ASSET_LICENSES.md)
+- [1.7.1 release notes](docs/RELEASE_1.7.1.md)
 
-FRONTLINE uses an original visual identity and fictional setting. The current 3D environment and vehicle forms are procedural; the 1.6.0 handoff does not claim authored AAA asset quality.
+FRONTLINE uses an original visual identity and fictional setting. The battlefield combines original procedural geometry with CC0 city and nature models, shared texture atlases, and instanced foliage. Vehicle silhouettes and combat animation remain stylized original game assets rather than photorealistic scans.

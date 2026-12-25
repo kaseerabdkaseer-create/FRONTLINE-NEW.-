@@ -522,6 +522,38 @@ func _apply_map_layout(map_id: String) -> void:
 	var layout: Dictionary = catalog.call("get_map", map_id)
 	var site_positions: Array = layout.get("sites", [])
 	var deposit_positions: Array = layout.get("deposits", [])
+	var player_start: Vector3 = layout.get("player_start", Vector3(-24.0, 0.0, 0.0))
+	var rival_start: Vector3 = layout.get("rival_start", Vector3(24.0, 0.0, 0.0))
+
+	for building in structures:
+		if not building.has("map_start_offset"):
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		var team_start: Vector3 = player_start if int(building.get("team", -1)) == 1 else rival_start
+		var building_offset: Vector3 = building.get("map_start_offset", Vector3.ZERO)
+		building_node.position = team_start + building_offset
+
+	for actor in units:
+		if not actor.has("map_start_offset"):
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node):
+			continue
+		var team_start: Vector3 = player_start if int(actor.get("team", -1)) == 1 else rival_start
+		var actor_offset: Vector3 = actor.get("map_start_offset", Vector3.ZERO)
+		actor_node.position = team_start + actor_offset
+		actor["goal"] = actor_node.position
+		actor["attack_move_goal"] = actor_node.position
+		actor["navigation_path"] = []
+		actor["navigation_index"] = 0
+		actor["navigation_target"] = Vector3(INF, 0.0, INF)
+		actor["navigation_revision"] = -1
+
+	player_rally_point = player_start + Vector3(17.0, 0.0, -10.5)
+	if is_instance_valid(rally_marker):
+		rally_marker.position = player_rally_point
 
 	for index in range(mini(sites.size(), site_positions.size())):
 		var site_node := sites[index].get("node") as Node3D
@@ -841,6 +873,21 @@ func _create_initial_bases() -> void:
 	_create_unit(-1, "engineer", Vector3(25.0, 0.0, -6.0))
 	_create_unit(-1, "sentinel", Vector3(22.5, 0.0, 4.5))
 	_create_unit(-1, "aegis", Vector3(19.0, 0.0, 1.5))
+
+	var default_player_start := Vector3(-24.0, 0.0, 0.0)
+	var default_rival_start := Vector3(24.0, 0.0, 0.0)
+	for building in structures:
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		var original_base: Vector3 = default_player_start if int(building.get("team", -1)) == 1 else default_rival_start
+		building["map_start_offset"] = building_node.position - original_base
+	for actor in units:
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node):
+			continue
+		var original_base: Vector3 = default_player_start if int(actor.get("team", -1)) == 1 else default_rival_start
+		actor["map_start_offset"] = actor_node.position - original_base
 
 
 func _create_structure(team: int, kind: String, at: Vector3) -> void:

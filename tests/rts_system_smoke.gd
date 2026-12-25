@@ -147,6 +147,18 @@ func _run_tests() -> void:
 	greenbelt_art.free()
 
 	var rival_tactics = load("res://scripts/frontline_rival_tactics.gd").new()
+	var theatre_ids := ["relay_plateau", "frostline", "redstone", "greenbelt"]
+	var theatre_signatures: Array[String] = []
+	for theatre_id in theatre_ids:
+		var theatre: Dictionary = map_catalog.call("get_map", theatre_id)
+		var theatre_sites: Array = theatre.get("sites", [])
+		var theatre_deposits: Array = theatre.get("deposits", [])
+		var player_start: Vector3 = theatre.get("player_start", Vector3.ZERO)
+		var rival_start: Vector3 = theatre.get("rival_start", Vector3.ZERO)
+		_expect(theatre_sites.size() == 3 and theatre_deposits.size() == 3, theatre_id + " must have three Relay sites and three finite resource deposits.")
+		_expect(player_start.distance_to(rival_start) >= 45.0, theatre_id + " must give both command bases distinct, playable starts.")
+		theatre_signatures.append("%s|%s|%s" % [str(theatre_sites[0]), str(theatre_deposits[0]), str(player_start)])
+	_expect(theatre_signatures.size() == 4 and theatre_signatures[0] != theatre_signatures[1] and theatre_signatures[1] != theatre_signatures[2] and theatre_signatures[2] != theatre_signatures[3], "All four supported theatres must use distinct objective/resource/base layouts.")
 	_expect(String(rival_tactics.call("role_for_unit", "engineer", 2.0, 0.0)) == "capture", "Engineers must be assigned the capture role.")
 	_expect(String(rival_tactics.call("role_for_unit", "aegis", 0.45, 0.0)) == "support", "Aegis must be assigned the support role.")
 	_expect(String(rival_tactics.call("role_for_unit", "skyguard", 0.0, 0.0)) == "air_defense", "Skyguard must receive an air-defence role.")
@@ -503,10 +515,26 @@ func _run_tests() -> void:
 	var restored_selection: Array = game.get("selected_units")
 	_expect(restored_selection.size() == 1, "Control group recall must restore a live friendly squad.")
 
-	game.call("_start_operation", "relay_belt", "relay_plateau", "northwatch_recon", "standard")
+	game.call("_start_operation", "relay_belt", "greenbelt", "northwatch_recon", "standard")
 	_expect(boot_camera.current and not menu_camera.current, "Deploying must switch to the tactical RTS camera.")
 	_expect(String(game.get("active_command_profile")) == "northwatch_recon", "The selected command doctrine must be applied to the operation.")
 	_expect(String((game.get("general_doctrine_label") as Label).text).contains("NORTHWATCH") or String((game.get("general_doctrine_label") as Label).text).contains("نورث"), "The General board must display the selected doctrine.")
+	_expect(String(game.get("selected_map_id")) == "greenbelt", "The selected Greenbelt theatre must become the active match map.")
+	var greenbelt_sites: Array = game.get("sites")
+	var greenbelt_first_site := (greenbelt_sites[0].get("node") as Node3D).position
+	_expect(greenbelt_first_site.distance_to(Vector3(-14.0, 0.0, -22.0)) < 0.05, "Greenbelt must move its first Relay to its own layout coordinate.")
+	var greenbelt_player_command := Vector3.ZERO
+	var greenbelt_rival_command := Vector3.ZERO
+	for building in game.get("structures"):
+		if String(building.get("kind", "")) == "command":
+			if int(building.get("team", 0)) == 1:
+				greenbelt_player_command = (building.get("node") as Node3D).position
+			else:
+				greenbelt_rival_command = (building.get("node") as Node3D).position
+		_expect(greenbelt_player_command.distance_to(Vector3(-32.0, 0.0, -3.0)) < 0.05, "Greenbelt must move the player command base to its own starting position.")
+	_expect(greenbelt_rival_command.distance_to(Vector3(32.0, 0.0, 3.0)) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
+	var greenbelt_visuals := game.get("map_visuals") as Node3D
+	_expect(greenbelt_visuals != null and greenbelt_visuals.get_node_or_null("Greenbelt_Dense_Canopy") is MultiMeshInstance3D, "Greenbelt must render its instanced forest canopy.")
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")

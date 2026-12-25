@@ -1,0 +1,44 @@
+# FRONTLINE asset sources and licence register
+
+Last reviewed: 26 December 2026  
+Scope: the assets currently included under `assets/environment/` in FRONTLINE 1.7.1.
+
+## Kenney — City Kit (Suburban)
+
+- Source: https://kenney-assets.itch.io/city-kit-suburban
+- Licence stated by the publisher: Creative Commons CC0 1.0 Universal.
+- Included project paths: `assets/environment/city/` (the `building-type-*.glb`, `house-*.glb`, `tower-*.glb`, `tree-*.glb` and the matching `Textures/colormap.png` atlas).
+- CC0 permits use, adaptation and redistribution without requiring attribution. FRONTLINE credits Kenney here as a courtesy.
+
+## Quaternius — Ultimate Nature Pack
+
+- Source: https://quaternius.com/packs/ultimatenature.html
+- Licence stated by the publisher: CC0.
+- Included project paths: `assets/environment/nature/` (bush, dead-tree, fern, grass, pine and tree GLB assets).
+- The publisher's FAQ confirms that the pack licence is stated on the pack page and included with the downloaded kit. FRONTLINE credits Quaternius here as a courtesy.
+
+## Project-authored and reassembled content
+
+The following content is authored or assembled inside FRONTLINE's repository:
+- map layouts, resource/Relay coordinates, deployment descriptions and mission configuration;
+- procedural terrain dressing, Greenbelt river/bridge scenery, instanced foliage, industrial landmarks and gameplay structures;
+- the terrain shader, material configuration, HUD, icons, menus, and the synthesized interface/ambience cues.
+
+The `assets/environment/modular/` GLB variants and atlas are stored as project modular exports. Their original source package was not independently verified in this register; do not redistribute those files as a standalone asset pack until the source archive and included licence are matched.
+
+## Audio and recordings
+
+The menu tones, ambience beds and vehicle-presence cues in this build are synthesized in-project. This register does not claim that they are field recordings or recordings of real equipment. No third-party sound library is redistributed by this release.
+
+## Skill and code references
+
+The project-local skills in `.agents/skills/` include upstream skill material. Their source repositories and licence notices are recorded under `.agents/skills/THIRD_PARTY_LICENSES/`. The skill packs are development references, not runtime game assets.
+
+## Release checklist
+
+Before adding any new external asset pack:
+1. Record the publisher and exact pack URL.
+2. Copy the licence text from the source archive into the project licence register.
+3. Keep the original attribution/notice file when the licence requires it.
+4. Check whether the asset is permitted in a redistributed Android game package.
+5. Check texture size, import compression, mipmaps, draw calls and memory on a target Android device.
