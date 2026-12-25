@@ -564,6 +564,7 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 	var hull := _make_material(Color(0.33, 0.39, 0.39), 0.42, 0.62)
 	var trim := _make_material(trim_color.darkened(0.10), 0.24, 0.42, trim_color * 0.32)
 	var glass := _make_material(Color(0.11, 0.29, 0.32), 0.52, 0.22, trim_color * 0.4)
+	var hazard := _make_material(Color(0.66, 0.48, 0.20), 0.28, 0.62, Color(0.20, 0.12, 0.025))
 
 	if kind == "command":
 		_add_box(node, Vector3(4.5, 1.5, 3.5), hull, Vector3(0.0, 0.95, 0.0))
@@ -4001,8 +4002,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if active_touch_positions.size() >= 2:
 				multi_touch_active = true
 				var points: Array = active_touch_positions.values()
-				var center := (points[0] + points[1]) * 0.5
-				var distance := points[0].distance_to(points[1])
+				var first_point: Vector2 = points[0]
+				var second_point: Vector2 = points[1]
+				var center: Vector2 = (first_point + second_point) * 0.5
+				var distance: float = first_point.distance_to(second_point)
 				if pinch_last_distance > 0.0:
 					_pan_camera(center - pinch_last_center)
 					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.014, 30.0, 62.0)
