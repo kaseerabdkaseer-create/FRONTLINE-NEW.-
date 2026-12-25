@@ -21,10 +21,11 @@ func generate(map_id: String) -> void:
 		accent = _material(Color(0.90, 0.55, 0.23), 0.12, 0.82, Color(0.15, 0.055, 0.01))
 
 	# Extended map shoulders frame the playable plateau and add distant scale.
-	for side in [-1.0, 1.0]:
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
 		for i in range(7):
-			var z := -43.0 + float(i) * 14.0
-			var x := side * rng.randf_range(40.0, 45.0)
+			var z: float = -43.0 + float(i) * 14.0
+			var x: float = side * rng.randf_range(40.0, 45.0)
 			_rock(Vector3(x, rng.randf_range(0.8, 1.8), z), rng.randf_range(3.0, 5.2), rock_a if i % 2 == 0 else rock_b, rng)
 		_box(Vector3(0.48, 0.46, 74.0), metal, Vector3(side * 39.0, 0.28, 0.0))
 		for z in [-32.0, -16.0, 0.0, 16.0, 32.0]:

@@ -214,6 +214,7 @@ func _build_world() -> void:
 	world_root.add_child(unit_root)
 
 	var environment_node := WorldEnvironment.new()
+	environment_node.name = "WorldEnvironment"
 	var environment := Environment.new()
 	world_environment = environment
 	var sky_material := ProceduralSkyMaterial.new()
