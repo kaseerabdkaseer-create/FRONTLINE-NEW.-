@@ -1001,10 +1001,7 @@ func _spawn_hit_flash(at: Vector3, tint: Color) -> void:
 	flash.material_override = _make_material(tint, 0.05, 0.22, tint * 0.9)
 	flash.position = at + Vector3(0.0, 1.0, 0.0)
 	world_root.add_child(flash)
-	get_tree().create_timer(0.14).timeout.connect(func():
-		if is_instance_valid(flash):
-			flash.queue_free()
-	)
+	get_tree().create_timer(0.14).timeout.connect(flash.queue_free)
 
 
 func _award_unit_xp(actor: Dictionary, amount: float) -> void:
