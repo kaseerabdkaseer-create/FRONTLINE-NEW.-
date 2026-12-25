@@ -79,3 +79,13 @@ Two substations and two storage yards extend the industrial skyline on the map s
 - Existing GLB files in the repository were not added by this milestone. Their source and redistribution rights must be confirmed from their accompanying provenance before being advertised as cleared for public redistribution.
 - MultiMesh is used for repeated foliage only. It does not imply LOD, wind animation, physical tree collision or obstacle-aware pathfinding.
 - Maintain the actual Android render budget and verify the forest on a physical phone before increasing its density further.
+
+
+## 1.10.0 — layered model-fidelity pass
+
+- Tracked vehicles receive denser deck plating, wheel-face rings, hub caps, batched fasteners, engine vents, utility stowage and a dedicated turret surface pass.
+- The Wraith aircraft receives a shaped cockpit visor, segmented wing panels, engine-rim details, landing skids and tail-fin layers.
+- Surveyor, Engineer, Sentinel and Aegis support rovers receive a clearer cabin, windshield, wheel hubs, bumpers and role-specific exterior equipment.
+- Every gameplay facility gets its own architecture detail kit: foundations, access frames, roof panels, cooling fins, vents, service pipes and signal elements.
+- Repeating wheel hubs and fasteners use MultiMesh batches; shared mesh resources are cached. Keep the pass art-only and verify mobile frame pacing before increasing instance density.
+- This milestone uses project-authored procedural geometry. It does not claim bespoke sculpted or scanned AAA assets.

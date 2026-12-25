@@ -33,6 +33,7 @@ var splash_screen: Control
 var pilot_name := ""
 var navigation: RefCounted
 var mission_director: RefCounted
+var model_fidelity: RefCounted
 var rival_tactics: RefCounted
 var mission_key := "relay_belt"
 var mission_objective_mode := "network"
@@ -181,6 +182,7 @@ const STRUCTURE_UPKEEP := {
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	model_fidelity = load("res://scripts/frontline_model_fidelity.gd").new() as RefCounted
 	_build_world()
 	battle_fx = load("res://scripts/battle_fx.gd").new() as Node3D
 	battle_fx.name = "BattleFX"
@@ -991,6 +993,8 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		_add_torus(node, 0.48, 0.39, trim, Vector3(0.0, 2.65, 0.0))
 		_add_cylinder(node, 0.42, 0.20, glass, Vector3(0.0, 3.22, 0.0))
 
+	model_fidelity.call("dress_structure", node, kind, hull, dark, trim, glass, hazard)
+
 	var profile: Dictionary = STRUCTURE_RULES.get(kind, STRUCTURE_RULES["relay"])
 	var health := _create_health_display(node, 4.35 if kind == "command" else 3.45, trim_color)
 	structures.append({
@@ -1140,6 +1144,9 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 		else:
 			_add_box(node, Vector3(0.10, 0.12, 1.25), accent, Vector3(0.0, 0.45, -1.06))
 
+	if model_fidelity != null and ["surveyor", "engineer", "sentinel", "aegis"].has(kind):
+		model_fidelity.call("dress_support_rover", node, kind, hull, dark, accent, sensor)
+
 	if kind == "wraith":
 		node.position.y = 7.4
 		scale_factor = 1.55
@@ -1252,6 +1259,7 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		for side in [-1.0, 1.0]:
 			var beacon := _add_box(detail_root, Vector3(0.18, 0.15, 0.20), sensor, Vector3(side * 0.38, 0.34, 1.62))
 			beacon.name = "NavigationBeacon_%s" % ("L" if side < 0.0 else "R")
+		model_fidelity.call("dress_aircraft", detail_root, hull, dark, accent, sensor)
 		node.set_meta("rotors", rotor_parts)
 		return null
 
@@ -1347,6 +1355,8 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 				_add_box(detail_root, Vector3(0.22, 0.46, 1.05), accent, Vector3(side * 1.20, 1.02, -0.08))
 		elif kind == "vanguard":
 			_add_box(turret, Vector3(1.30, 0.12, 0.36), sensor, Vector3(0.0, 1.03, -0.58))
+	model_fidelity.call("dress_tracked_vehicle", detail_root, kind, hull, dark, accent, sensor)
+	model_fidelity.call("dress_tracked_turret", turret, kind, hull, dark, accent, sensor)
 	return turret
 
 

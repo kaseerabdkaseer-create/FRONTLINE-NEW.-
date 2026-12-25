@@ -318,17 +318,32 @@ func _run_tests() -> void:
 			armour_tile_count += 1
 	_expect(tread_pad_count == 16 and armour_tile_count == 6, "Tracked vehicles must show complete decorative tread pads and modular side armour.")
 	_expect(tank_details.get_node_or_null("ServiceHatch") is MeshInstance3D, "Tracked vehicles must include visible maintenance hatches.")
+	_expect(tank_details.get_node_or_null("SurfaceFidelity_TrackAndDeck") is Node3D, "Tracked vehicles must receive the high-detail deck and running-gear pass.")
+	var turret_surface := tank_probe.get_node_or_null("WeaponTurret/SurfaceFidelity_Turret") as Node3D
+	_expect(turret_surface != null and turret_surface.get_child_count() >= 8, "Tracked vehicle turrets must receive a separate surface-detail layer.")
 	tank_probe.free()
 	var aircraft_probe := Node3D.new()
 	game.call("_build_vehicle_visual", aircraft_probe, "wraith", visual_material, visual_material, visual_material, visual_material)
 	var aircraft_details := aircraft_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
 	_expect(aircraft_details != null and aircraft_details.get_child_count() >= 11 and aircraft_details.find_child("NavigationBeacon_L", true, false) is MeshInstance3D, "VTOL aircraft must use distinct service panels, engine details and navigation beacons.")
+	_expect(aircraft_details.get_node_or_null("SurfaceFidelity_Airframe") is Node3D, "The VTOL must receive a layered cockpit, wing and landing-gear detail pass.")
 	aircraft_probe.free()
 	var anti_air_probe := Node3D.new()
 	game.call("_build_vehicle_visual", anti_air_probe, "skyguard", visual_material, visual_material, visual_material, visual_material)
 	var anti_air_details := anti_air_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
 	_expect(anti_air_details != null and anti_air_details.get_child_count() >= 17, "The specialist vehicle must have its own radar profile.")
 	anti_air_probe.free()
+
+	var fidelity_probe: RefCounted = load("res://scripts/frontline_model_fidelity.gd").new() as RefCounted
+	var support_probe := Node3D.new()
+	fidelity_probe.call("dress_support_rover", support_probe, "surveyor", visual_material, visual_material, visual_material, visual_material)
+	_expect(support_probe.get_node_or_null("SurfaceFidelity_SupportRover") is Node3D, "Support rovers must have a dedicated high-detail exterior kit.")
+	var building_probe := Node3D.new()
+	fidelity_probe.call("dress_structure", building_probe, "warehouse", visual_material, visual_material, visual_material, visual_material, visual_material)
+	var architecture_probe := building_probe.get_node_or_null("ArchitectureDetailPass") as Node3D
+	_expect(architecture_probe != null and architecture_probe.get_child_count() >= 10, "Facilities must have a building-specific architecture detail pass.")
+	support_probe.free()
+	building_probe.free()
 
 	var roles := ["surveyor", "engineer", "sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"]
 	for role in roles:
