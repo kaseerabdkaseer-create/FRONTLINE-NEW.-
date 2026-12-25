@@ -1332,10 +1332,11 @@ func _animate_vehicle_recoil(actor: Dictionary) -> void:
 	var turret := actor.get("turret_node") as Node3D
 	if not is_instance_valid(turret):
 		return
-	var previous: Variant = turret.get_meta("recoil_tween", null)
-	if previous is Tween and (previous as Tween).is_running():
-		(previous as Tween).kill()
-	var base_z := float(turret.get_meta("recoil_base_z", turret.position.z))
+	if turret.has_meta("recoil_tween"):
+		var previous: Variant = turret.get_meta("recoil_tween")
+		if previous is Tween and (previous as Tween).is_running():
+			(previous as Tween).kill()
+	var base_z := float(turret.get_meta("recoil_base_z")) if turret.has_meta("recoil_base_z") else turret.position.z
 	turret.set_meta("recoil_base_z", base_z)
 	var tween := turret.create_tween()
 	tween.tween_property(turret, "position:z", base_z - 0.14, 0.045)
@@ -3889,10 +3890,7 @@ func _show_order_marker(destination: Vector3, marker_text: String, tint: Color =
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.modulate = tint.lightened(0.18)
 	marker.add_child(label)
-	get_tree().create_timer(1.35).timeout.connect(func():
-		if is_instance_valid(marker):
-			marker.queue_free()
-	)
+	get_tree().create_timer(1.35).timeout.connect(marker.queue_free)
 
 
 func _issue_move_order(point: Vector3) -> void:
