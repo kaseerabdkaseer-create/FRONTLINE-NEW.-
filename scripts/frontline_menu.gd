@@ -1,6 +1,6 @@
 extends Control
 
-signal deploy_requested(mission_id: String, map_id: String)
+signal deploy_requested(mission_id: String, map_id: String, doctrine_id: String, difficulty_id: String)
 signal sound_changed(enabled: bool)
 signal ui_sound_requested
 
@@ -14,6 +14,13 @@ var _map_selector: OptionButton
 var _map_description: Label
 var _map_preview: Control
 var _mission_briefing: Label
+var _doctrine_button_group: ButtonGroup
+var _doctrine_cards: Dictionary = {}
+var _doctrine_description: Label
+var _difficulty_selector: OptionButton
+var _difficulty_selector_index := 1
+var _selected_doctrine_id := "atlas_logistics"
+var _difficulty_ids := ["easy", "standard", "advanced"]
 var _mission_objective: Label
 var _status_dot: ColorRect
 var _mission_ids := ["relay_belt", "blackout_protocol", "supply_line"]
@@ -39,12 +46,25 @@ func _load_settings() -> void:
 	var settings := ConfigFile.new()
 	if settings.load(SETTINGS_PATH) == OK:
 		_sound_enabled = bool(settings.get_value("display", "sound", true))
+		var saved_doctrine := String(settings.get_value("gameplay", "doctrine", "atlas_logistics"))
+		_selected_doctrine_id = saved_doctrine if ["atlas_logistics", "northwatch_recon", "bastion_engineering"].has(saved_doctrine) else "atlas_logistics"
+		var saved_difficulty := String(settings.get_value("gameplay", "difficulty", "standard"))
+		if _difficulty_ids.has(saved_difficulty):
+			_difficulty_selector_index = _difficulty_ids.find(saved_difficulty)
 
 
 func _save_sound_setting() -> void:
 	var settings := ConfigFile.new()
 	settings.load(SETTINGS_PATH)
 	settings.set_value("display", "sound", _sound_enabled)
+	settings.save(SETTINGS_PATH)
+
+
+func _save_gameplay_settings() -> void:
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS_PATH)
+	settings.set_value("gameplay", "doctrine", _selected_doctrine_id)
+	settings.set_value("gameplay", "difficulty", _selected_difficulty_id())
 	settings.save(SETTINGS_PATH)
 
 
@@ -217,6 +237,54 @@ func _build_screen() -> void:
 	_map_description.custom_minimum_size = Vector2(0.0, 42.0)
 	mission_column.add_child(_map_description)
 
+	var doctrine_heading := _label("menu.commander_select", 15, Color(0.90, 0.68, 0.40))
+	mission_column.add_child(doctrine_heading)
+
+	var doctrine_row := HBoxContainer.new()
+	doctrine_row.add_theme_constant_override("separation", 7)
+	mission_column.add_child(doctrine_row)
+	_doctrine_button_group = ButtonGroup.new()
+	_doctrine_button_group.allow_unpress = false
+	for doctrine_id in ["atlas_logistics", "northwatch_recon", "bastion_engineering"]:
+		var card := Button.new()
+		card.name = "Doctrine_" + doctrine_id
+		card.toggle_mode = true
+		card.button_group = _doctrine_button_group
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0.0, 76.0)
+		card.add_theme_font_size_override("font_size", 13)
+		card.add_theme_color_override("font_color", Color(0.94, 0.97, 0.93))
+		card.add_theme_stylebox_override("normal", _panel_style(Color(0.035, 0.082, 0.095, 0.98), 10))
+		card.add_theme_stylebox_override("hover", _panel_style(Color(0.075, 0.15, 0.16, 0.99), 10))
+		card.add_theme_stylebox_override("pressed", _panel_style(Color(0.25, 0.13, 0.075, 0.98), 10))
+		card.add_theme_stylebox_override("focus", _panel_style(Color(0.07, 0.17, 0.18, 1.0), 10))
+		card.pressed.connect(_on_doctrine_selected.bind(doctrine_id))
+		doctrine_row.add_child(card)
+		_doctrine_cards[doctrine_id] = card
+
+	_doctrine_description = _label("doctrine.atlas_logistics.description", 13, Color(0.78, 0.88, 0.83))
+	_doctrine_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_doctrine_description.custom_minimum_size = Vector2(0.0, 34.0)
+	mission_column.add_child(_doctrine_description)
+
+	var difficulty_row := HBoxContainer.new()
+	difficulty_row.add_theme_constant_override("separation", 9)
+	mission_column.add_child(difficulty_row)
+	var difficulty_heading := _label("menu.ai_difficulty", 14, Color(0.75, 0.86, 0.82))
+	difficulty_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	difficulty_row.add_child(difficulty_heading)
+	_difficulty_selector = OptionButton.new()
+	_difficulty_selector.name = "AIDifficultySelector"
+	_difficulty_selector.custom_minimum_size = Vector2(210.0, 48.0)
+	_difficulty_selector.add_theme_font_size_override("font_size", 14)
+	_difficulty_selector.add_theme_color_override("font_color", Color(0.94, 0.98, 0.96))
+	_difficulty_selector.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.15, 0.99), 10))
+	for difficulty_id in _difficulty_ids:
+		_difficulty_selector.add_item(FrontlineLocale.text_for("difficulty." + difficulty_id))
+	_difficulty_selector.select(_difficulty_selector_index)
+	_difficulty_selector.item_selected.connect(_on_difficulty_selected)
+	difficulty_row.add_child(_difficulty_selector)
+
 	_mission_briefing = _label("menu.briefing", 16, Color(0.86, 0.92, 0.89))
 	_mission_briefing.name = "MissionBriefing"
 	_mission_briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -294,7 +362,8 @@ func _build_screen() -> void:
 	deploy.custom_minimum_size = Vector2(0.0, 56.0)
 	deploy.pressed.connect(func():
 		ui_sound_requested.emit()
-		deploy_requested.emit(_selected_mission_id(), _selected_map_id())
+		_save_gameplay_settings()
+		deploy_requested.emit(_selected_mission_id(), _selected_map_id(), _selected_doctrine_id, _selected_difficulty_id())
 	)
 	content.add_child(deploy)
 
@@ -464,6 +533,34 @@ func _build_manual() -> void:
 	column.add_child(close)
 
 
+func _on_doctrine_selected(doctrine_id: String) -> void:
+	_selected_doctrine_id = doctrine_id
+	_save_gameplay_settings()
+	_refresh_doctrine_copy()
+
+
+func _on_difficulty_selected(index: int) -> void:
+	_difficulty_selector_index = clampi(index, 0, _difficulty_ids.size() - 1)
+	_save_gameplay_settings()
+
+
+func _selected_difficulty_id() -> String:
+	return _difficulty_ids[clampi(_difficulty_selector_index, 0, _difficulty_ids.size() - 1)]
+
+
+func _refresh_doctrine_copy() -> void:
+	for doctrine_id in ["atlas_logistics", "northwatch_recon", "bastion_engineering"]:
+		var card := _doctrine_cards.get(doctrine_id) as Button
+		if is_instance_valid(card):
+			card.text = FrontlineLocale.text_for("doctrine." + doctrine_id + ".card")
+			card.button_pressed = doctrine_id == _selected_doctrine_id
+	if is_instance_valid(_doctrine_description):
+		_doctrine_description.text = FrontlineLocale.text_for("doctrine." + _selected_doctrine_id + ".description")
+	if is_instance_valid(_difficulty_selector):
+		for index in range(_difficulty_ids.size()):
+			_difficulty_selector.set_item_text(index, FrontlineLocale.text_for("difficulty." + _difficulty_ids[index]))
+
+
 func _selected_mission_id() -> String:
 	if _mission_ids.is_empty() or not is_instance_valid(_mission_selector):
 		return "relay_belt"
@@ -574,7 +671,7 @@ func _resize_layout() -> void:
 	var viewport_size := get_viewport_rect().size
 	if is_instance_valid(_main_panel):
 		var main_width := maxf(320.0, minf(1160.0, viewport_size.x - 32.0))
-		var main_height := maxf(300.0, minf(680.0, viewport_size.y - 32.0))
+		var main_height := maxf(300.0, minf(700.0, viewport_size.y - 28.0))
 		_main_panel.offset_left = -main_width * 0.5
 		_main_panel.offset_right = main_width * 0.5
 		_main_panel.offset_top = -main_height * 0.5
@@ -595,6 +692,7 @@ func _apply_language(_language: String = "") -> void:
 	_apply_localized_controls(self)
 	_refresh_mission_copy()
 	_refresh_map_copy()
+	_refresh_doctrine_copy()
 
 
 func _apply_localized_controls(parent: Node) -> void:

@@ -8,7 +8,7 @@ var site_points: Array = []
 var camera_focus := Vector2.ZERO
 var camera_half_extents := Vector2(12.0, 8.0)
 
-const LIMIT := 48.0
+const LIMIT := 70.0
 const PLAYER := Color(0.12, 0.76, 0.92)
 const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
@@ -67,7 +67,16 @@ func _draw() -> void:
 		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(0.45, 0.56, 0.51, 0.18), 1.0)
 		draw_line(Vector2(inner.position.x, y), Vector2(inner.end.x, y), Color(0.45, 0.56, 0.51, 0.18), 1.0)
 
-	draw_line(_map(Vector2(-24.0, 0.0)), _map(Vector2(24.0, 0.0)), Color(0.65, 0.70, 0.62, 0.22), 2.0)
+	# Readable terrain landmarks: forest belts and a clear service route.
+	var grove_color := Color(0.14, 0.37, 0.22, 0.50)
+	for grove in [Vector2(-49.0, -44.0), Vector2(49.0, -44.0), Vector2(-49.0, 44.0), Vector2(49.0, 44.0)]:
+		var point := _map(grove)
+		draw_circle(point, 11.0, Color(grove_color.r, grove_color.g, grove_color.b, 0.18))
+		for tree_index in range(4):
+			var offset := Vector2(float(tree_index % 2) * 7.0 - 3.5, float(tree_index / 2) * 7.0 - 3.5)
+			draw_circle(point + offset, 2.7, grove_color)
+	draw_line(_map(Vector2(-27.0, 0.0)), _map(Vector2(27.0, 0.0)), Color(0.76, 0.72, 0.58, 0.42), 3.0)
+	draw_line(_map(Vector2(-24.0, 0.0)), _map(Vector2(24.0, 0.0)), Color(0.65, 0.70, 0.62, 0.22), 1.2)
 
 	for site in site_points:
 		var point := _map(Vector2(float(site.get("x", 0.0)), float(site.get("z", 0.0))))

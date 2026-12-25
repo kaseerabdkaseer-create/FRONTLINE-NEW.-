@@ -1,8 +1,8 @@
 extends RefCounted
 
-const MAP_LIMIT := 48.0
+const MAP_LIMIT := 70.0
 const CELL_SIZE := 1.5
-const GRID_CELLS := 65
+const GRID_CELLS := 95
 
 var _grid: AStarGrid2D
 var revision := 0

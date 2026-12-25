@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 48.0
+const MAP_LIMIT := 70.0
 
 func generate(map_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -24,12 +24,12 @@ func generate(map_id: String) -> void:
 	for side_value in [-1.0, 1.0]:
 		var side: float = float(side_value)
 		for i in range(7):
-			var z: float = -43.0 + float(i) * 14.0
-			var x: float = side * rng.randf_range(40.0, 45.0)
+			var z: float = -57.0 + float(i) * 14.0
+			var x: float = side * rng.randf_range(56.0, 63.0)
 			_rock(Vector3(x, rng.randf_range(0.8, 1.8), z), rng.randf_range(3.0, 5.2), rock_a if i % 2 == 0 else rock_b, rng)
-		_box(Vector3(0.48, 0.46, 74.0), metal, Vector3(side * 39.0, 0.28, 0.0))
+		_box(Vector3(0.48, 0.46, 74.0), metal, Vector3(side * 54.0, 0.28, 0.0))
 		for z in [-32.0, -16.0, 0.0, 16.0, 32.0]:
-			_cylinder(0.28, 0.72, accent, Vector3(side * 38.7, 0.58, z))
+			_cylinder(0.28, 0.72, accent, Vector3(side * 53.7, 0.58, z))
 
 	if map_id == "relay_plateau":
 		_build_relay_outskirts(rock_a, rock_b, metal, accent, rng)
@@ -37,45 +37,168 @@ func generate(map_id: String) -> void:
 		_build_frostline(rock_a, rock_b, metal, accent, rng)
 	else:
 		_build_redstone(rock_a, rock_b, metal, accent, rng)
+	_build_forests(map_id, rng)
+
+func _build_forests(map_id: String, rng: RandomNumberGenerator) -> void:
+	var trunk_material := _material(Color(0.20, 0.15, 0.11), 0.0, 1.0)
+	var crown_a := _material(Color(0.13, 0.29, 0.20), 0.0, 0.96)
+	var crown_b := _material(Color(0.20, 0.39, 0.25), 0.0, 0.94)
+	var crown_c := _material(Color(0.28, 0.46, 0.29), 0.0, 0.92)
+	var snow := _material(Color(0.80, 0.88, 0.91), 0.0, 0.92)
+	var shrub_material := _material(Color(0.18, 0.31, 0.22), 0.0, 1.0)
+	if map_id == "frostline":
+		trunk_material = _material(Color(0.13, 0.17, 0.20), 0.0, 1.0)
+		crown_a = _material(Color(0.07, 0.20, 0.29), 0.0, 0.96)
+		crown_b = _material(Color(0.11, 0.30, 0.40), 0.0, 0.94)
+		crown_c = _material(Color(0.22, 0.43, 0.53), 0.0, 0.93)
+		shrub_material = _material(Color(0.28, 0.40, 0.45), 0.0, 1.0)
+	elif map_id == "redstone":
+		trunk_material = _material(Color(0.28, 0.16, 0.10), 0.0, 1.0)
+		crown_a = _material(Color(0.35, 0.25, 0.14), 0.0, 1.0)
+		crown_b = _material(Color(0.48, 0.32, 0.16), 0.0, 1.0)
+		crown_c = _material(Color(0.60, 0.41, 0.20), 0.0, 1.0)
+		shrub_material = _material(Color(0.43, 0.31, 0.19), 0.0, 1.0)
+
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 2.8
+	trunk_mesh.radial_segments = 7
+	var cone_low := ConeMesh.new()
+	cone_low.bottom_radius = 1.65
+	cone_low.top_radius = 0.0
+	cone_low.height = 2.45
+	cone_low.radial_segments = 7
+	var cone_mid := ConeMesh.new()
+	cone_mid.bottom_radius = 1.26
+	cone_mid.top_radius = 0.0
+	cone_mid.height = 2.05
+	cone_mid.radial_segments = 7
+	var cone_high := ConeMesh.new()
+	cone_high.bottom_radius = 0.88
+	cone_high.top_radius = 0.0
+	cone_high.height = 1.62
+	cone_high.radial_segments = 7
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.0
+	canopy_mesh.height = 1.8
+	canopy_mesh.radial_segments = 8
+	canopy_mesh.rings = 5
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.25
+	shrub_mesh.radial_segments = 7
+	shrub_mesh.rings = 4
+
+	# Four perimeter groves frame the arena; bases and the central routes remain open.
+	var grove_centres := [
+		Vector2(-49.0, -44.0), Vector2(49.0, -44.0),
+		Vector2(-49.0, 44.0), Vector2(49.0, 44.0)
+	]
+	for grove_index in range(grove_centres.size()):
+		var centre: Vector2 = grove_centres[grove_index]
+		for tree_index in range(8):
+			var at := Vector3(
+				centre.x + rng.randf_range(-4.2, 4.2),
+				0.0,
+				centre.y + rng.randf_range(-4.2, 4.2)
+			)
+			var scale_factor := rng.randf_range(0.78, 1.28)
+			var tree := Node3D.new()
+			tree.name = "ForestTree_%02d_%02d" % [grove_index, tree_index]
+			tree.position = at
+			tree.rotation.y = rng.randf_range(-PI, PI)
+			tree.scale = Vector3.ONE * scale_factor
+			add_child(tree)
+			if map_id == "redstone":
+				var trunk := _mesh_part(trunk_mesh, trunk_material, Vector3(0.0, 1.25, 0.0))
+				trunk.scale = Vector3(1.0, 0.72, 1.0)
+				tree.add_child(trunk)
+				for branch_index in range(5):
+					var angle := TAU * float(branch_index) / 5.0
+					var branch := _mesh_part(cone_mid, crown_b if branch_index % 2 == 0 else crown_c, Vector3(cos(angle) * 0.66, 2.35, sin(angle) * 0.66))
+					branch.scale = Vector3(0.52, 0.54, 0.52)
+					branch.rotation.z = cos(angle) * 0.35
+					tree.add_child(branch)
+			else:
+				var trunk := _mesh_part(trunk_mesh, trunk_material, Vector3(0.0, 1.38, 0.0))
+				tree.add_child(trunk)
+				if map_id == "frostline":
+					var low := _mesh_part(cone_low, crown_a, Vector3(0.0, 2.35, 0.0))
+					var mid := _mesh_part(cone_mid, crown_b, Vector3(0.0, 3.28, 0.0))
+					var high := _mesh_part(cone_high, snow if tree_index % 3 == 0 else crown_c, Vector3(0.0, 4.15, 0.0))
+					tree.add_child(low)
+					tree.add_child(mid)
+					tree.add_child(high)
+				else:
+					for crown_index in range(3):
+						var offset := Vector3(
+							rng.randf_range(-0.45, 0.45),
+							2.4 + float(crown_index) * 0.56,
+							rng.randf_range(-0.40, 0.40)
+						)
+						var crown := _mesh_part(canopy_mesh, crown_a if crown_index == 0 else (crown_b if crown_index == 1 else crown_c), offset)
+						crown.scale = Vector3(1.25 - float(crown_index) * 0.13, 0.95, 1.18 - float(crown_index) * 0.10)
+						tree.add_child(crown)
+
+		# Small bushes soften the transition from natural ground to the arena floor.
+		for shrub_index in range(7):
+			var shrub_at := Vector3(
+				centre.x + rng.randf_range(-7.0, 7.0),
+				0.35,
+				centre.y + rng.randf_range(-7.0, 7.0)
+			)
+			var shrub := _mesh_part(shrub_mesh, shrub_material, shrub_at)
+			shrub.scale = Vector3(rng.randf_range(0.55, 1.05), rng.randf_range(0.42, 0.78), rng.randf_range(0.65, 1.12))
+			add_child(shrub)
+
+
+func _mesh_part(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = at
+	return part
+
 
 func _build_relay_outskirts(rock_a: Material, rock_b: Material, metal: Material, accent: Material, rng: RandomNumberGenerator) -> void:
 	for i in range(14):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var at := Vector3(side * rng.randf_range(31.0, 40.0), 0.08, rng.randf_range(-43.0, 43.0))
+		var at := Vector3(side * rng.randf_range(48.0, 59.0), 0.08, rng.randf_range(-57.0, 57.0))
 		_box(Vector3(rng.randf_range(1.0, 2.6), 0.16, rng.randf_range(1.2, 3.2)), rock_b, at).rotation.y = rng.randf_range(-0.4, 0.4)
 		if i % 3 == 0:
 			_box(Vector3(0.18, 3.6, 0.18), metal, at + Vector3(0.7, 1.8, 0.3))
 			_box(Vector3(1.45, 0.10, 0.16), accent, at + Vector3(0.7, 3.2, 0.3))
 	for i in range(10):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		_rock(Vector3(side * rng.randf_range(35.0, 43.0), 0.55, rng.randf_range(-43.0, 43.0)), rng.randf_range(1.0, 2.7), rock_a, rng)
+		_rock(Vector3(side * rng.randf_range(35.0, 57.0), 0.55, rng.randf_range(-57.0, 57.0)), rng.randf_range(1.0, 2.7), rock_a, rng)
 
 func _build_frostline(rock_a: Material, rock_b: Material, metal: Material, ice: Material, rng: RandomNumberGenerator) -> void:
 	for i in range(18):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(31.0, 43.0)
-		var z := rng.randf_range(-44.0, 44.0)
+		var x := side * rng.randf_range(31.0, 57.0)
+		var z := rng.randf_range(-58.0, 58.0)
 		var shard := _rock(Vector3(x, 1.1, z), rng.randf_range(1.7, 3.8), rock_b if i % 3 == 0 else rock_a, rng)
 		shard.scale.y *= 1.6
 		if i % 4 == 0:
 			_box(Vector3(3.8, 0.18, 1.3), ice, Vector3(x - side * 2.1, 0.10, z + 2.4)).rotation.y = 0.2 * side
 	for i in range(6):
 		var z := -40.0 + float(i) * 16.0
-		_box(Vector3(0.22, 2.6, 0.22), metal, Vector3(-40.0, 1.3, z))
-		_box(Vector3(0.22, 2.6, 0.22), metal, Vector3(40.0, 1.3, z))
+		_box(Vector3(0.22, 2.6, 0.22), metal, Vector3(-56.0, 1.3, z))
+		_box(Vector3(0.22, 2.6, 0.22), metal, Vector3(56.0, 1.3, z))
 
 func _build_redstone(rock_a: Material, rock_b: Material, metal: Material, amber: Material, rng: RandomNumberGenerator) -> void:
 	for i in range(12):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(32.0, 43.0)
-		var z := rng.randf_range(-44.0, 44.0)
+		var x := side * rng.randf_range(32.0, 57.0)
+		var z := rng.randf_range(-58.0, 58.0)
 		var mesa := _rock(Vector3(x, rng.randf_range(1.1, 2.2), z), rng.randf_range(3.2, 5.0), rock_b if i % 2 == 0 else rock_a, rng)
 		mesa.scale.y *= 0.68
 		_box(Vector3(rng.randf_range(2.5, 5.0), 0.18, rng.randf_range(1.5, 3.5)), rock_b, Vector3(x - side * 3.2, 0.10, z + 2.4))
 	for i in range(8):
 		var z := -38.0 + float(i) * 11.0
-		_box(Vector3(0.16, 2.0, 0.16), metal, Vector3(-39.0, 1.0, z))
-		_box(Vector3(0.16, 2.0, 0.16), metal, Vector3(39.0, 1.0, z))
+		_box(Vector3(0.16, 2.0, 0.16), metal, Vector3(-55.0, 1.0, z))
+		_box(Vector3(0.16, 2.0, 0.16), metal, Vector3(55.0, 1.0, z))
 
 func _material(color: Color, metallic: float, roughness: float, glow: Color = Color.BLACK) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()

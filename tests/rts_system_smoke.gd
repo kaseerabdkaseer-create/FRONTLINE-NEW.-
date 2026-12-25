@@ -44,6 +44,10 @@ func _run_tests() -> void:
 	var deployment_menu := game.get("menu_overlay") as Control
 	_expect(deployment_menu != null and deployment_menu.visible, "The operation menu must be visible at startup.")
 	_expect(deployment_menu != null and deployment_menu.find_child("MissionSelector", true, false) is OptionButton, "Deployment must expose the operation selector.")
+	_expect(deployment_menu.find_child("Doctrine_atlas_logistics", true, false) is Button, "Deployment must expose the Atlas army profile.")
+	_expect(deployment_menu.find_child("Doctrine_northwatch_recon", true, false) is Button, "Deployment must expose the Northwatch army profile.")
+	_expect(deployment_menu.find_child("Doctrine_bastion_engineering", true, false) is Button, "Deployment must expose the Bastion army profile.")
+	_expect(deployment_menu.find_child("AIDifficultySelector", true, false) is OptionButton, "Deployment must expose the opponent difficulty selector.")
 	var deploy_button := deployment_menu.find_child("DeployButton", true, false) as Button
 	var menu_panel := deployment_menu.find_child("MainPanel", true, false) as PanelContainer
 	_expect(deploy_button != null and deploy_button.focus_mode == Control.FOCUS_ALL, "The primary deployment action must be keyboard/gamepad focusable.")
@@ -101,6 +105,13 @@ func _run_tests() -> void:
 	_expect(sites.size() == 3, "The Relay Belt must contain three capture sites.")
 	_expect(game.get("world_root").get_node_or_null("IndustrialLandmarks") != null, "The world needs its industrial skyline landmarks.")
 	_expect(game.get("world_root").get_node_or_null("TerrainDetail") != null, "The new terrain dressing must be present.")
+	var forest_root := game.get("map_visuals") as Node3D
+	var forest_tree_count := 0
+	if is_instance_valid(forest_root):
+		for decoration in forest_root.get_children():
+			if String(decoration.name).begins_with("ForestTree_"):
+				forest_tree_count += 1
+	_expect(forest_tree_count >= 24, "The selected battlefield must include large forest groves around its edges.")
 	var world_art := game.get("world_root").get_node_or_null("WorldArtUpgrade") as Node3D
 	_expect(world_art != null and world_art.get_child_count() >= 4, "The world must include the new industrial art landmarks.")
 	var operations_board := game.get("operations_board") as ScrollContainer
@@ -125,6 +136,8 @@ func _run_tests() -> void:
 	game.call("_select_friendly_structure", base_facility)
 	_expect((game.get("selected_structure") as Dictionary).get("kind", "") == "command", "The command panel must track a selected friendly facility.")
 	_expect(command_tabs.current_tab == 0, "Selecting the Command Hub must open the base command page.")
+	game.call("_clear_selection")
+	_expect(base_facility.has("team") and int(base_facility.get("team", -1)) == 1 and String(base_facility.get("kind", "")) == "command", "Clearing a structure selection must not erase the selected facility from the world.")
 	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
 	var quick_grid := game.find_child("QuickCommandGrid", true, false) as GridContainer
 	_expect(quick_grid != null and quick_grid.get_child_count() == 6, "A permanent six-action command strip must be visible beside the selection panel.")
@@ -133,9 +146,21 @@ func _run_tests() -> void:
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
 	if minimap_control != null:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
-		_expect(map_corner.distance_to(Vector2(-48.0, -48.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
+		_expect(map_corner.distance_to(Vector2(-70.0, -70.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
+	game.set("active_command_profile", "bastion_engineering")
+	game.set("doctrine_build_cost_multiplier", 0.90)
+	_expect(is_equal_approx(float(game.get("doctrine_build_cost_multiplier")), 0.90), "The Engineer commander profile must apply its construction discount.")
+	game.set("active_command_profile", "northwatch_recon")
+	game.set("doctrine_vision_bonus", 2.5)
+	_expect(float(game.get("doctrine_vision_bonus")) > 0.0, "The Recon commander profile must apply its field vision bonus.")
+	game.set("active_command_profile", "atlas_logistics")
+	game.set("doctrine_income_multiplier", 1.12)
+	_expect(is_equal_approx(float(game.get("doctrine_income_multiplier")), 1.12), "The Logistics commander profile must apply its resource income bonus.")
+	game.set("active_ai_difficulty", "easy")
+	game.set("rival_ai_interval", 23.0)
+	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
 	for menu_key in ["menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")

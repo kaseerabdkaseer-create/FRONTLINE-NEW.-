@@ -1,12 +1,13 @@
 extends Node3D
 
-const MAP_LIMIT := 48.0
+const MAP_LIMIT := 70.0
 const SITE_RADIUS := 5.6
 const WIN_HOLD_SECONDS := 32.0
 
 var camera: Camera3D
 var world_environment: Environment
 var terrain_surface_material: ShaderMaterial
+var backdrop_material: StandardMaterial3D
 var map_visuals: Node3D
 var selected_map_id := "relay_plateau"
 var camera_zoom_target := 60.0
@@ -43,6 +44,13 @@ var deposit_stock: Array[Dictionary] = []
 var cover_zones: Array[Dictionary] = []
 var selected_units: Array[Dictionary] = []
 var selected_structure: Dictionary = {}
+var active_command_profile := "atlas_logistics"
+var active_ai_difficulty := "standard"
+var doctrine_income_multiplier := 1.0
+var doctrine_vision_bonus := 0.0
+var doctrine_build_cost_multiplier := 1.0
+var rival_income_multiplier := 1.0
+var rival_ai_interval := 17.0
 var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
@@ -258,9 +266,21 @@ func _build_world() -> void:
 	fill.omni_range = 48.0
 	world_root.add_child(fill)
 
+	var backdrop := MeshInstance3D.new()
+	backdrop.name = "WorldBackdrop"
+	var backdrop_mesh := PlaneMesh.new()
+	backdrop_mesh.size = Vector2(220.0, 220.0)
+	backdrop.mesh = backdrop_mesh
+	backdrop.position.y = -0.24
+	backdrop_material = StandardMaterial3D.new()
+	backdrop_material.albedo_color = Color(0.12, 0.16, 0.16)
+	backdrop_material.roughness = 1.0
+	backdrop.material_override = backdrop_material
+	world_root.add_child(backdrop)
+
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(110.0, 110.0)
+	ground_mesh.size = Vector2(156.0, 156.0)
 	ground_mesh.subdivide_width = 48
 	ground_mesh.subdivide_depth = 48
 	ground.name = "TerrainGround"
@@ -356,6 +376,7 @@ func _apply_map_visuals(map_id: String) -> void:
 	var ground_bottom := Color(0.075, 0.092, 0.086)
 	var ground_horizon := Color(0.25, 0.30, 0.28)
 	var fog_color := Color(0.29, 0.37, 0.37)
+	var backdrop_color := Color(0.16, 0.20, 0.18)
 	if selected_map_id == "frostline":
 		base_tone = Color(0.35, 0.43, 0.46)
 		mineral_tone = Color(0.53, 0.61, 0.63)
@@ -365,6 +386,7 @@ func _apply_map_visuals(map_id: String) -> void:
 		ground_bottom = Color(0.14, 0.21, 0.26)
 		ground_horizon = Color(0.24, 0.34, 0.40)
 		fog_color = Color(0.30, 0.44, 0.56)
+		backdrop_color = Color(0.15, 0.22, 0.29)
 	elif selected_map_id == "redstone":
 		base_tone = Color(0.35, 0.20, 0.14)
 		mineral_tone = Color(0.48, 0.30, 0.20)
@@ -374,6 +396,9 @@ func _apply_map_visuals(map_id: String) -> void:
 		ground_bottom = Color(0.15, 0.08, 0.07)
 		ground_horizon = Color(0.32, 0.18, 0.12)
 		fog_color = Color(0.44, 0.29, 0.22)
+		backdrop_color = Color(0.28, 0.15, 0.11)
+	if is_instance_valid(backdrop_material):
+		backdrop_material.albedo_color = backdrop_color
 	if is_instance_valid(terrain_surface_material):
 		terrain_surface_material.set_shader_parameter("base_tone", base_tone)
 		terrain_surface_material.set_shader_parameter("mineral_tone", mineral_tone)
@@ -850,6 +875,8 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 
 	var unit_max_hp := float(profile["hp"])
 	var unit_vision := float(profile["vision"])
+	if team == 1:
+		unit_vision += doctrine_vision_bonus
 	if team == 1 and bool(research_flags["armor"]):
 		unit_max_hp *= 1.15
 	if team == 1 and bool(research_flags["optics"]):
@@ -1818,12 +1845,38 @@ func _build_main_menu() -> void:
 	_set_audio_enabled(bool(menu_overlay.call("is_sound_enabled")))
 
 
-func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau") -> void:
+func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau", selected_doctrine: String = "atlas_logistics", selected_difficulty: String = "standard") -> void:
 	if is_instance_valid(menu_overlay):
 		menu_overlay.queue_free()
 		menu_overlay = null
 	var profile: Dictionary = mission_director.call("get_mission", selected_mission)
 	_apply_map_visuals(selected_map)
+	active_command_profile = selected_doctrine if ["atlas_logistics", "northwatch_recon", "bastion_engineering"].has(selected_doctrine) else "atlas_logistics"
+	active_ai_difficulty = selected_difficulty if ["easy", "standard", "advanced"].has(selected_difficulty) else "standard"
+	doctrine_income_multiplier = 1.0
+	doctrine_vision_bonus = 0.0
+	doctrine_build_cost_multiplier = 1.0
+	match active_command_profile:
+		"atlas_logistics":
+			doctrine_income_multiplier = 1.12
+		"northwatch_recon":
+			doctrine_vision_bonus = 2.5
+		"bastion_engineering":
+			doctrine_build_cost_multiplier = 0.90
+	for actor in units:
+		if int(actor.get("team", -1)) == 1 and doctrine_vision_bonus > 0.0:
+			actor["vision"] = float(actor.get("vision", 0.0)) + doctrine_vision_bonus
+	match active_ai_difficulty:
+		"easy":
+			rival_income_multiplier = 0.78
+			rival_ai_interval = 23.0
+		"advanced":
+			rival_income_multiplier = 1.18
+			rival_ai_interval = 12.0
+		_:
+			rival_income_multiplier = 1.0
+			rival_ai_interval = 17.0
+	ai_production_tick = rival_ai_interval
 	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line"].has(selected_mission) else "relay_belt"
 	mission_objective_mode = String(profile.get("objective", "network"))
 	win_hold_seconds = float(profile.get("hold_seconds", WIN_HOLD_SECONDS))
@@ -1906,50 +1959,51 @@ func _build_hud() -> void:
 	hud_timer = _make_label("hud.time", 14, Color(0.70, 0.84, 0.83))
 	top_row.add_child(hud_timer)
 
-	var objective := _make_label("hud.objective", 16, Color(0.76, 0.85, 0.83))
-	objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	objective.offset_left = -280.0
-	objective.offset_right = 280.0
-	objective.offset_top = 94.0
-	objective.offset_bottom = 126.0
-	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui_root.add_child(objective)
-	hud_objective = objective
+	var objective_panel := PanelContainer.new()
+	objective_panel.name = "ObjectiveBanner"
+	objective_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	objective_panel.offset_left = -280.0
+	objective_panel.offset_right = 280.0
+	objective_panel.offset_top = 92.0
+	objective_panel.offset_bottom = 184.0
+	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.038, 0.046, 0.94), 12, Color(0.28, 0.49, 0.50, 0.78)))
+	ui_root.add_child(objective_panel)
 
-	hud_production = _make_label("hud.production", 13, Color(0.61, 0.78, 0.79))
-	hud_production.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	hud_production.offset_left = -230.0
-	hud_production.offset_right = 230.0
-	hud_production.offset_top = 128.0
-	hud_production.offset_bottom = 154.0
+	var objective_column := VBoxContainer.new()
+	objective_column.add_theme_constant_override("separation", 3)
+	objective_panel.add_child(objective_column)
+
+	hud_objective = _make_label("hud.objective", 15, Color(0.96, 0.95, 0.88))
+	hud_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective_column.add_child(hud_objective)
+
+	hud_production = _make_label("hud.production", 12, Color(0.76, 0.86, 0.87))
 	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ui_root.add_child(hud_production)
+	objective_column.add_child(hud_production)
 
 	hud_hold = ProgressBar.new()
 	hud_hold.min_value = 0.0
 	hud_hold.max_value = win_hold_seconds
 	hud_hold.value = 0.0
 	hud_hold.show_percentage = false
-	hud_hold.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	hud_hold.offset_left = -190.0
-	hud_hold.offset_right = 190.0
-	hud_hold.offset_top = 158.0
-	hud_hold.offset_bottom = 172.0
+	hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
 	var hold_background := StyleBoxFlat.new()
-	hold_background.bg_color = Color(0.04, 0.08, 0.09, 0.95)
-	hold_background.corner_radius_top_left = 6
-	hold_background.corner_radius_top_right = 6
-	hold_background.corner_radius_bottom_left = 6
-	hold_background.corner_radius_bottom_right = 6
+	hold_background.bg_color = Color(0.035, 0.065, 0.072, 0.98)
+	hold_background.corner_radius_top_left = 5
+	hold_background.corner_radius_top_right = 5
+	hold_background.corner_radius_bottom_left = 5
+	hold_background.corner_radius_bottom_right = 5
 	hud_hold.add_theme_stylebox_override("background", hold_background)
 	hud_hold_fill = StyleBoxFlat.new()
 	hud_hold_fill.bg_color = PLAYER_COLOR
-	hud_hold_fill.corner_radius_top_left = 6
-	hud_hold_fill.corner_radius_top_right = 6
-	hud_hold_fill.corner_radius_bottom_left = 6
-	hud_hold_fill.corner_radius_bottom_right = 6
+	hud_hold_fill.corner_radius_top_left = 5
+	hud_hold_fill.corner_radius_top_right = 5
+	hud_hold_fill.corner_radius_bottom_left = 5
+	hud_hold_fill.corner_radius_bottom_right = 5
 	hud_hold.add_theme_stylebox_override("fill", hud_hold_fill)
-	ui_root.add_child(hud_hold)
+	objective_column.add_child(hud_hold)
+
 
 	var minimap_script = preload("res://scripts/minimap.gd")
 	minimap = minimap_script.new() as Control
@@ -2148,7 +2202,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	deck_panel.offset_left = 16.0
 	deck_panel.offset_right = -16.0
-	deck_panel.offset_top = -206.0
+	deck_panel.offset_top = -228.0
 	deck_panel.offset_bottom = -10.0
 	deck_panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 14))
 	ui_root.add_child(deck_panel)
@@ -2157,12 +2211,12 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.add_child(deck)
 
 	var map_column := VBoxContainer.new()
-	map_column.custom_minimum_size = Vector2(220.0, 0.0)
+	map_column.custom_minimum_size = Vector2(254.0, 0.0)
 	map_column.add_theme_constant_override("separation", 4)
 	deck.add_child(map_column)
 	map_column.add_child(_make_label("hud.map", 14, Color(0.47, 0.84, 0.85)))
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	minimap.custom_minimum_size = Vector2(216.0, 104.0)
+	minimap.custom_minimum_size = Vector2(244.0, 138.0)
 	minimap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_column.add_child(minimap)
 	if is_instance_valid(camera_controls):
@@ -2171,7 +2225,7 @@ func _rebuild_hud_command_deck() -> void:
 		map_column.add_child(camera_controls)
 
 	var selection_panel := PanelContainer.new()
-	selection_panel.custom_minimum_size = Vector2(236.0, 0.0)
+	selection_panel.custom_minimum_size = Vector2(210.0, 0.0)
 	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	selection_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.055, 0.064, 0.95), 12))
 	deck.add_child(selection_panel)
@@ -2211,7 +2265,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck.add_child(command_panel)
 	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	command_tabs.add_theme_font_size_override("font_size", 13)
+	command_tabs.add_theme_font_size_override("font_size", 14)
 	command_tabs.add_theme_color_override("font_selected_color", Color(1.0, 0.78, 0.36))
 	command_tabs.add_theme_color_override("font_unselected_color", Color(0.70, 0.80, 0.82))
 	command_tabs.add_theme_color_override("font_hovered_color", Color(0.95, 0.96, 0.91))
@@ -2884,7 +2938,9 @@ func _place_structure(at: Vector3) -> void:
 		"hangar": [265.0, 170.0]
 	}
 	var cost: Array = costs.get(kind, [9999.0, 9999.0])
-	if float(resources["alloy"]) < float(cost[0]) or float(resources["energy"]) < float(cost[1]):
+	var alloy_cost := float(cost[0]) * doctrine_build_cost_multiplier
+	var energy_cost := float(cost[1]) * doctrine_build_cost_multiplier
+	if float(resources["alloy"]) < alloy_cost or float(resources["energy"]) < energy_cost:
 		hud_status.text = FrontlineLocale.text_for("status.construction_funds")
 		placement_mode = ""
 		return
@@ -2927,8 +2983,8 @@ func _place_structure(at: Vector3) -> void:
 			hud_status.text = FrontlineLocale.text_for("status.extractor_depleted")
 			return
 
-	resources["alloy"] = float(resources["alloy"]) - float(cost[0])
-	resources["energy"] = float(resources["energy"]) - float(cost[1])
+	resources["alloy"] = float(resources["alloy"]) - alloy_cost
+	resources["energy"] = float(resources["energy"]) - energy_cost
 	_create_structure(1, kind, Vector3(at.x, 0.0, at.z))
 	_rebuild_navigation()
 	if kind == "extractor":
@@ -2975,6 +3031,9 @@ func _update_economy(delta: float) -> void:
 	if bool(research_flags["logistics"]):
 		alloy_rate += 1.3
 		energy_rate += 0.8
+	alloy_rate *= doctrine_income_multiplier
+	energy_rate *= doctrine_income_multiplier
+	rival_rate *= rival_income_multiplier
 	alloy_income_rate = alloy_rate
 	energy_income_rate = energy_rate
 	resources["alloy"] = minf(2500.0, float(resources["alloy"]) + alloy_rate * seconds)
@@ -3373,7 +3432,7 @@ func _update_rival_ai(delta: float) -> void:
 				_assign_rival_objective(actor, objective)
 
 	if ai_production_tick <= 0.0:
-		ai_production_tick = 17.0
+		ai_production_tick = rival_ai_interval
 		var workshop: Dictionary = {}
 		for building in structures:
 			if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "workshop":
@@ -3748,7 +3807,7 @@ func _clear_selection() -> void:
 		actor["selected"] = false
 		_update_health_display(actor)
 	selected_units.clear()
-	selected_structure.clear()
+	selected_structure = {}
 
 
 func _unit_display_name(kind: String) -> String:
@@ -4173,12 +4232,13 @@ func _owner_name(owner: int) -> String:
 
 
 func _zoom_camera(direction: float) -> void:
-	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 78.0)
+	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 90.0)
 
 
 func _update_camera_zoom(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
+	camera_zoom_target = clampf(camera_zoom_target, 36.0, 90.0)
 	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-10.0 * delta))
 
 
@@ -4205,16 +4265,27 @@ func _on_minimap_location_requested(world_position: Vector2) -> void:
 func _focus_camera_on(world_point: Vector3, zoom: float = -1.0) -> void:
 	if not is_instance_valid(camera):
 		return
-	var focus := Vector3(clampf(world_point.x, -42.0, 42.0), 0.0, clampf(world_point.z, -42.0, 42.0))
+	var focus := Vector3(clampf(world_point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(world_point.z, -MAP_LIMIT, MAP_LIMIT))
 	camera.global_position = focus + Vector3(0.0, 38.0, 32.0)
 	camera.look_at(focus, Vector3.UP)
 	if zoom > 0.0:
-		camera_zoom_target = clampf(zoom, 36.0, 78.0)
+		camera_zoom_target = clampf(zoom, 36.0, 90.0)
+	_clamp_camera_to_map()
 
 
 func _clamp_camera_to_map() -> void:
-	camera.global_position.x = clampf(camera.global_position.x, -42.0, 42.0)
-	camera.global_position.z = clampf(camera.global_position.z, -42.0, 42.0)
+	if not is_instance_valid(camera):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
+	var half_x := camera.size * aspect * 0.48
+	var half_z := camera.size * 0.52
+	var max_x := maxf(0.0, MAP_LIMIT - half_x)
+	var max_z := maxf(0.0, MAP_LIMIT - half_z)
+	var focus := _screen_to_ground(viewport_size * 0.5)
+	var bounded_x := clampf(focus.x, -max_x, max_x)
+	var bounded_z := clampf(focus.z, -max_z, max_z)
+	camera.global_position += Vector3(bounded_x - focus.x, 0.0, bounded_z - focus.z)
 
 func _pan_camera(screen_delta: Vector2) -> void:
 	var right := camera.global_transform.basis.x
@@ -4416,7 +4487,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var distance: float = first_point.distance_to(second_point)
 				if pinch_last_distance > 0.0:
 					_pan_camera(center - pinch_last_center)
-					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 78.0)
+					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 90.0)
 				pinch_last_center = center
 				pinch_last_distance = distance
 			else:

@@ -25,15 +25,15 @@ float value_noise(vec2 p) {
 
 void fragment() {
 	vec2 p = UV * 82.0 * surface_scale;
-	float broad = value_noise(p * 0.095);
-	float mid = value_noise(p * 0.62);
-	float fine = value_noise(p * 3.8);
-	float strata = sin(p.y * 0.13 + broad * 4.2) * 0.5 + 0.5;
-	float mineral_mask = smoothstep(0.38, 0.82, broad * 0.68 + strata * 0.32);
-	vec3 ground = mix(base_tone, mineral_tone, mineral_mask * 0.56);
-	ground = mix(dark_tone, ground, smoothstep(0.18, 0.72, mid));
-	float fleck = (fine - 0.5) * 0.10;
-	ALBEDO = clamp(ground + vec3(fleck * 0.84, fleck, fleck * 0.68), vec3(0.0), vec3(1.0));
-	ROUGHNESS = 0.91 + (fine - 0.5) * 0.08;
+	float broad = value_noise(p * 0.035);
+	float mid = value_noise(p * 0.22);
+	float fine = value_noise(p * 0.92);
+	float strata = sin(p.y * 0.065 + broad * 2.0) * 0.5 + 0.5;
+	float mineral_mask = smoothstep(0.32, 0.78, broad * 0.78 + strata * 0.22);
+	vec3 ground = mix(base_tone, mineral_tone, mineral_mask * 0.40);
+	ground = mix(dark_tone, ground, smoothstep(0.22, 0.78, mid));
+	float fleck = (fine - 0.5) * 0.035;
+	ALBEDO = clamp(ground + vec3(fleck * 0.8, fleck, fleck * 0.7), vec3(0.0), vec3(1.0));
+	ROUGHNESS = 0.95 + (fine - 0.5) * 0.035;
 	METALLIC = 0.015;
 }

@@ -51,6 +51,29 @@ func _draw() -> void:
 	else:
 		draw_line(Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.50), Vector2(field.end.x - 8.0, field.position.y + field.size.y * 0.50), water, 13.0)
 		draw_line(Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.50), Vector2(field.end.x - 8.0, field.position.y + field.size.y * 0.50), accent, 1.3)
+	# Forest belts and natural landmarks make each theatre readable before deployment.
+	var tree_tint := Color(0.10, 0.24, 0.16, 0.82)
+	if map_id == "frostline":
+		tree_tint = Color(0.42, 0.67, 0.75, 0.86)
+	elif map_id == "redstone":
+		tree_tint = Color(0.49, 0.31, 0.15, 0.88)
+	for grove in [
+		Vector2(field.position.x + field.size.x * 0.14, field.position.y + field.size.y * 0.16),
+		Vector2(field.position.x + field.size.x * 0.86, field.position.y + field.size.y * 0.16),
+		Vector2(field.position.x + field.size.x * 0.14, field.position.y + field.size.y * 0.84),
+		Vector2(field.position.x + field.size.x * 0.86, field.position.y + field.size.y * 0.84)
+	]:
+		for tree_index in range(5):
+			var offset := Vector2(float(tree_index % 3) * 4.0 - 4.0, float(tree_index / 3) * 4.0 - 2.0)
+			var canopy_point := grove + offset
+			draw_circle(canopy_point, 3.2, tree_tint)
+			draw_arc(canopy_point, 3.2, 0.0, TAU, 12, Color(0.78, 0.88, 0.78, 0.40), 0.7, true)
+
+	# Command bases, neutral relays and the route are shown with separate symbols.
+	for base_side in [-1.0, 1.0]:
+		var base_point := Vector2(field.position.x + field.size.x * (0.22 if base_side < 0.0 else 0.78), field.position.y + field.size.y * 0.50)
+		draw_rect(Rect2(base_point - Vector2(8.0, 6.0), Vector2(16.0, 12.0)), Color(0.055, 0.095, 0.11, 0.92), true)
+		draw_rect(Rect2(base_point - Vector2(8.0, 6.0), Vector2(16.0, 12.0)), accent, false, 1.2)
 	for i in range(7):
 		var px := field.position.x + field.size.x * (0.12 + float(i % 4) * 0.24)
 		var py := field.position.y + field.size.y * (0.22 + float(i / 4) * 0.48)

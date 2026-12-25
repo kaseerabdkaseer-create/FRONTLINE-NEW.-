@@ -15,10 +15,10 @@ func generate() -> void:
 	# Weathered shoulders and worn edge markings around the central service road.
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.42, 0.055, 92.0), concrete, Vector3(side * 2.15, 0.035, 0.0))
-		for z in range(-30, 31, 8):
+		for z in range(-56, 57, 8):
 			_box(Vector3(0.12, 0.045, 3.2), hazard, Vector3(side * 1.86, 0.075, float(z)))
 	for i in range(10):
-		var z := -43.0 + float(i) * 9.2
+		var z := -57.0 + float(i) * 9.2
 		var patch := _box(Vector3(rng.randf_range(1.0, 2.4), 0.035, rng.randf_range(1.1, 2.8)), rock_dark, Vector3(rng.randf_range(-1.0, 1.0), 0.045, z))
 		patch.rotation.y = rng.randf_range(-0.2, 0.2)
 
@@ -34,14 +34,14 @@ func generate() -> void:
 	# Low-poly rock field and eroded berms along both outer shoulders.
 	for i in range(58):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(26.0, 43.0)
-		var z := rng.randf_range(-44.0, 44.0)
+		var x := side * rng.randf_range(42.0, 59.0)
+		var z := rng.randf_range(-58.0, 58.0)
 		var size := rng.randf_range(0.36, 1.55)
 		_rock(Vector3(x, size * 0.34, z), size, rock_dark if i % 3 == 0 else rock_warm, rng)
 	for i in range(22):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(25.0, 36.0)
-		var z := -44.0 if i < 11 else 44.0
+		var x := side * rng.randf_range(41.0, 55.0)
+		var z := -58.0 if i < 11 else 58.0
 		var size := rng.randf_range(1.2, 2.8)
 		_rock(Vector3(x, size * 0.22, z + rng.randf_range(-2.2, 2.2)), size, rock_dark, rng)
 
@@ -61,8 +61,8 @@ func generate() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			var z := -25.0 + float(i) * 16.0
-			_box(Vector3(0.22, 2.8, 0.22), metal, Vector3(side * 40.0, 1.4, z))
-			_box(Vector3(1.2, 0.18, 0.18), hazard, Vector3(side * 40.0, 2.3, z))
+			_box(Vector3(0.22, 2.8, 0.22), metal, Vector3(side * 58.0, 1.4, z))
+			_box(Vector3(1.2, 0.18, 0.18), hazard, Vector3(side * 58.0, 2.3, z))
 			_box(Vector3(2.8, 0.28, 0.48), concrete, Vector3(side * 37.0, 0.24, z + 2.7)).rotation.y = side * 0.20
 
 
