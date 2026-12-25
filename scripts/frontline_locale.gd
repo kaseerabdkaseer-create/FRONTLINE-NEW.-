@@ -27,7 +27,7 @@ const STRINGS := {
 	"menu.manual": {"en": "FIELD MANUAL", "ar": "دليل الميدان"},
 	"menu.sound_on": {"en": "SOUND: ON", "ar": "الصوت: يعمل"},
 	"menu.sound_off": {"en": "SOUND: OFF", "ar": "الصوت: متوقف"},
-	"menu.preview": {"en": "FIELD BUILD 1.0.0  •  PRE-RELEASE  •  LANDSCAPE RTS", "ar": "بناء ميداني ١.٠.٠  •  مرشح قبل الإصدار  •  استراتيجية أفقية"},
+	"menu.preview": {"en": "FIELD BUILD 1.1.0  •  PRE-RELEASE  •  LANDSCAPE RTS", "ar": "بناء ميداني ١.١.٠  •  مرشح قبل الإصدار  •  استراتيجية أفقية"},
 	"menu.network_status": {"en": "NETWORK\nSIGNAL STABLE", "ar": "الشبكة\nالإشارة مستقرة"},
 	"menu.objective_heading": {"en": "PRIMARY OBJECTIVE", "ar": "الهدف الرئيسي"},
 	"menu.stat_relays": {"en": "RELAY STATIONS", "ar": "محطات الإرسال"},
