@@ -22,6 +22,11 @@ func _draw() -> void:
 		land = Color(0.43, 0.25, 0.16)
 		accent = Color(0.95, 0.64, 0.31)
 		water = Color(0.26, 0.22, 0.18)
+	elif map_id == "greenbelt":
+		background = Color(0.025, 0.085, 0.065)
+		land = Color(0.15, 0.31, 0.18)
+		accent = Color(0.55, 0.78, 0.38)
+		water = Color(0.08, 0.38, 0.39)
 	elif map_id == "harbor_district":
 		background = Color(0.045, 0.12, 0.16)
 		land = Color(0.28, 0.37, 0.38)
@@ -74,6 +79,17 @@ func _draw() -> void:
 		for i in range(4):
 			var x := field.position.x + field.size.x * (0.16 + 0.21 * float(i))
 			draw_arc(Vector2(x, field.position.y + field.size.y * 0.50), 22.0 + float(i) * 4.0, 0.2, 2.8, 24, Color(accent.r, accent.g, accent.b, 0.32), 2.2, true)
+	elif map_id == "greenbelt":
+		var river := PackedVector2Array([
+			Vector2(field.position.x + field.size.x * 0.70, field.position.y),
+			Vector2(field.position.x + field.size.x * 0.62, field.position.y + field.size.y * 0.22),
+			Vector2(field.position.x + field.size.x * 0.76, field.position.y + field.size.y * 0.43),
+			Vector2(field.position.x + field.size.x * 0.64, field.position.y + field.size.y * 0.66),
+			Vector2(field.position.x + field.size.x * 0.72, field.end.y)
+		])
+		draw_polyline(river, water, 16.0, true)
+		draw_line(river[1] + Vector2(-14.0, 0.0), river[1] + Vector2(14.0, 0.0), accent, 3.0)
+		draw_line(river[3] + Vector2(-14.0, 0.0), river[3] + Vector2(14.0, 0.0), accent, 3.0)
 	else:
 		draw_line(Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.50), Vector2(field.end.x - 8.0, field.position.y + field.size.y * 0.50), water, 13.0)
 		draw_line(Vector2(field.position.x + 8.0, field.position.y + field.size.y * 0.50), Vector2(field.end.x - 8.0, field.position.y + field.size.y * 0.50), accent, 1.3)
@@ -83,6 +99,8 @@ func _draw() -> void:
 		tree_tint = Color(0.42, 0.67, 0.75, 0.86)
 	elif map_id == "redstone":
 		tree_tint = Color(0.49, 0.31, 0.15, 0.88)
+	elif map_id == "greenbelt":
+		tree_tint = Color(0.065, 0.23, 0.12, 0.92)
 	var grove_points: Array[Vector2] = [
 		Vector2(field.position.x + field.size.x * 0.14, field.position.y + field.size.y * 0.16),
 		Vector2(field.position.x + field.size.x * 0.86, field.position.y + field.size.y * 0.16),
