@@ -142,7 +142,7 @@ func _build_screen() -> void:
 	subheading.name = "WizardSubheading"
 	content.add_child(subheading)
 
-	var region_page := HBoxContainer.new()
+	var region_page := BoxContainer.new()
 	region_page.name = "RegionPage"
 	region_page.add_theme_constant_override("separation", 18)
 	region_page.size_flags_vertical = Control.SIZE_EXPAND_FILL

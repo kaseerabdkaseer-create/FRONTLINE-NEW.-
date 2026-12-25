@@ -126,7 +126,7 @@ func _build_screen() -> void:
 	margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margins)
 
-	var body := HBoxContainer.new()
+	var body := BoxContainer.new()
 	body.name = "HomeBody"
 	body.add_theme_constant_override("separation", 24)
 	margins.add_child(body)

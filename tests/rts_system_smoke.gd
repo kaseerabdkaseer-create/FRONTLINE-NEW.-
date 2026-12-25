@@ -260,7 +260,7 @@ func _run_tests() -> void:
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
 	if minimap_control != null:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
-		_expect(map_corner.distance_to(Vector2(-92.0, -92.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
+		_expect(map_corner.distance_to(Vector2(-276.0, -276.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
 	game.set("active_command_profile", "bastion_engineering")
@@ -560,9 +560,9 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 8, "The exploration and construction build must write save schema version eight.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 9, "The expanded exploration build must write save schema version nine.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
-	_expect((saved_payload.get("fog_explored", []) as Array).size() == 256, "Local save/load must preserve the 16x16 exploration state.")
+	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
 	for saved_structure in saved_payload.get("structures", []):
 		if bool(saved_structure.get("has_map_start_offset", false)):
