@@ -292,7 +292,7 @@ func _run_tests() -> void:
 	var terrain_ground := game.get("world_root").get_node_or_null("TerrainGround") as MeshInstance3D
 	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
 	var terrain_mesh := terrain_ground.mesh as PlaneMesh if is_instance_valid(terrain_ground) else null
-	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(600.0, 600.0)) < 0.1, "The expanded playable terrain plane must cover the full 552-unit theatre.")
+	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(1400.0, 1400.0)) < 0.1, "The terrain plane must extend beyond the camera bounds at maximum zoom.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "The camera, map and fog bounds must include remote edge sectors.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")

@@ -442,7 +442,7 @@ func _build_world() -> void:
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "WorldBackdrop"
 	var backdrop_mesh := PlaneMesh.new()
-	backdrop_mesh.size = Vector2(650.0, 650.0)
+	backdrop_mesh.size = Vector2(1500.0, 1500.0)
 	backdrop.mesh = backdrop_mesh
 	backdrop.position.y = -0.24
 	backdrop_material = StandardMaterial3D.new()
@@ -453,7 +453,7 @@ func _build_world() -> void:
 
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(600.0, 600.0)
+	ground_mesh.size = Vector2(1400.0, 1400.0)
 	ground_mesh.subdivide_width = 128
 	ground_mesh.subdivide_depth = 128
 	ground.name = "TerrainGround"

@@ -4,7 +4,7 @@ signal closed
 signal legal_requested
 signal sound_requested
 
-const PANEL_FILL := Color(0.012, 0.023, 0.031, 0.985)
+const PANEL_FILL := Color(0.035, 0.085, 0.080, 0.985)
 const PANEL_BORDER := Color(0.28, 0.51, 0.53, 0.72)
 const TEXT_MAIN := Color(0.91, 0.95, 0.92)
 const TEXT_MUTED := Color(0.60, 0.72, 0.71)
@@ -55,7 +55,7 @@ func _build_shell() -> void:
 	var shade := ColorRect.new()
 	shade.name = "SettingsShade"
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.002, 0.006, 0.010, 0.82)
+	shade.color = Color(0.020, 0.052, 0.047, 0.76)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
 
@@ -111,7 +111,7 @@ func _build_shell() -> void:
 	var sidebar := PanelContainer.new()
 	sidebar.name = "SettingsSidebar"
 	sidebar.custom_minimum_size = Vector2(176.0, 0.0)
-	sidebar.add_theme_stylebox_override("panel", _panel_style(Color(0.019, 0.039, 0.047, 0.96), 12, Color(0.19, 0.39, 0.42, 0.55)))
+	sidebar.add_theme_stylebox_override("panel", _panel_style(Color(0.055, 0.105, 0.098, 0.96), 12, Color(0.19, 0.39, 0.42, 0.55)))
 	body.add_child(sidebar)
 
 	var sidebar_column := VBoxContainer.new()
