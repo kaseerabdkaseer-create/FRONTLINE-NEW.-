@@ -125,6 +125,7 @@ var user_paused := false
 
 var hud_tick := 0.0
 var economy_tick := 0.0
+var economy_alert_cooldown := 0.0
 var ai_tick := 0.0
 var ai_production_tick := 14.0
 var touch_origin := Vector2.ZERO
@@ -582,7 +583,7 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 
 
 func _apply_map_visuals(map_id: String) -> void:
-	selected_map_id = map_id if ["relay_plateau", "frostline", "redstone", "greenbelt"].has(map_id) else "relay_plateau"
+	selected_map_id = map_id if ["relay_plateau", "frostline", "redstone", "greenbelt", "harbor_district"].has(map_id) else "relay_plateau"
 	if is_instance_valid(map_visuals):
 		map_visuals.queue_free()
 	var visuals_script = load("res://scripts/frontline_map_visuals.gd")
@@ -629,6 +630,16 @@ func _apply_map_visuals(map_id: String) -> void:
 		ground_horizon = Color(0.18, 0.31, 0.23)
 		fog_color = Color(0.22, 0.36, 0.29)
 		backdrop_color = Color(0.08, 0.20, 0.15)
+	elif selected_map_id == "harbor_district":
+		base_tone = Color(0.19, 0.27, 0.29)
+		mineral_tone = Color(0.34, 0.39, 0.38)
+		dark_tone = Color(0.075, 0.15, 0.18)
+		sky_top = Color(0.025, 0.105, 0.17)
+		sky_horizon = Color(0.25, 0.43, 0.48)
+		ground_bottom = Color(0.06, 0.14, 0.17)
+		ground_horizon = Color(0.19, 0.31, 0.34)
+		fog_color = Color(0.19, 0.34, 0.40)
+		backdrop_color = Color(0.06, 0.18, 0.22)
 	if is_instance_valid(backdrop_material):
 		backdrop_material.albedo_color = backdrop_color
 	if is_instance_valid(terrain_surface_material):
@@ -2801,7 +2812,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
-	if ["relay_plateau", "frostline", "redstone", "greenbelt"].has(saved_map_id):
+	if ["relay_plateau", "frostline", "redstone", "greenbelt", "harbor_district"].has(saved_map_id):
 		selected_map_id = saved_map_id
 
 	_clear_selection()
@@ -3315,6 +3326,7 @@ func _update_economy(delta: float) -> void:
 		return
 	var seconds := economy_tick
 	economy_tick = 0.0
+	economy_alert_cooldown = maxf(0.0, economy_alert_cooldown - seconds)
 	var alloy_rate := 1.5
 	var energy_rate := 2.0
 	var rival_rate := 2.5
@@ -3335,8 +3347,12 @@ func _update_economy(delta: float) -> void:
 					var reserve_label := deposit_stock[index]["label"] as Label3D
 					if is_instance_valid(reserve_label):
 						reserve_label.text = "FIELD RESERVE  %d" % int(deposit_stock[index]["amount"])
-		elif String(building["kind"]) == "generator" and team == 1:
-			energy_rate += 4.8
+		elif String(building["kind"]) == "generator":
+			if team == 1:
+				energy_rate += 4.8
+			else:
+				# The rival's unified field reserve receives a smaller generator credit.
+				rival_rate += 1.6
 
 	for site in sites:
 		if int(site["owner"]) == 1:
@@ -3359,6 +3375,9 @@ func _update_economy(delta: float) -> void:
 	resources["alloy"] = minf(5000.0, float(resources["alloy"]) + alloy_rate * seconds)
 	resources["energy"] = clampf(float(resources["energy"]) + energy_income_rate * seconds, 0.0, 5000.0)
 	enemy_resources = clampf(enemy_resources + (rival_rate - rival_upkeep_rate) * seconds, 0.0, 4500.0)
+	if energy_income_rate < -0.5 and float(resources["energy"]) < 90.0 and economy_alert_cooldown <= 0.0:
+		FrontlineAudio.play_objective_alert()
+		economy_alert_cooldown = 32.0
 
 
 
@@ -3601,6 +3620,10 @@ func _update_capture(delta: float) -> void:
 			_update_site_visual(site)
 			if new_owner != 0:
 				_award_capture_xp(site_node.position, new_owner)
+				if new_owner == 1:
+					FrontlineAudio.play_capture()
+				else:
+					FrontlineAudio.play_objective_alert()
 			if new_owner == 1:
 				_award_relay_command_point(site)
 
@@ -3765,6 +3788,8 @@ func _update_rival_ai(delta: float) -> void:
 				break
 		if workshop.is_empty():
 			return
+		if _rival_try_economic_expansion():
+			return
 		var player_sentinels := 0
 		var rival_sentinels := 0
 		var rival_aegis := 0
@@ -3822,6 +3847,89 @@ func _update_rival_ai(delta: float) -> void:
 			var objective := _choose_rival_objective(workshop_node.position, String(new_unit.get("ai_role", "escort")))
 			if not objective.is_empty():
 				_assign_rival_objective(new_unit, objective)
+
+
+
+func _rival_try_economic_expansion() -> bool:
+	var rival_extractors := 0
+	var rival_generators := 0
+	var used_deposits: Dictionary = {}
+	for building in structures:
+		if int(building.get("team", 0)) != -1:
+			continue
+		var kind := String(building.get("kind", ""))
+		if kind == "extractor":
+			rival_extractors += 1
+			var deposit_index := int(building.get("deposit_index", -1))
+			if deposit_index >= 0:
+				used_deposits[deposit_index] = true
+		elif kind == "generator":
+			rival_generators += 1
+	var free_deposits: Array[int] = []
+	for index in range(mini(resource_deposits.size(), deposit_stock.size())):
+		if used_deposits.has(index):
+			continue
+		if float(deposit_stock[index].get("amount", 0.0)) > 180.0:
+			free_deposits.append(index)
+	var action := String(rival_tactics.call("choose_economy_action", {
+		"bank": enemy_resources,
+		"extractors": rival_extractors,
+		"generators": rival_generators,
+		"free_deposits": free_deposits.size()
+	}))
+	if action == "extractor" and not free_deposits.is_empty() and enemy_resources >= 330.0:
+		var rival_command_position := Vector3(24.0, 0.0, 0.0)
+		for building in structures:
+			if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "command":
+				var command_node := building.get("node") as Node3D
+				if is_instance_valid(command_node):
+					rival_command_position = command_node.position
+				break
+		var best_index := free_deposits[0]
+		var best_distance := INF
+		for index in free_deposits:
+			var deposit_position: Vector3 = resource_deposits[index]
+			var distance := Vector2(deposit_position.x - rival_command_position.x, deposit_position.z - rival_command_position.z).length()
+			if distance < best_distance:
+				best_distance = distance
+				best_index = index
+		enemy_resources -= 330.0
+		_create_structure(-1, "extractor", resource_deposits[best_index] + Vector3(-3.0, 0.0, 0.0))
+		structures[structures.size() - 1]["deposit_index"] = best_index
+		_rebuild_navigation()
+		return true
+	if action == "generator" and enemy_resources >= 260.0:
+		var rival_base := Vector3(24.0, 0.0, 0.0)
+		for building in structures:
+			if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "command":
+				var command_node := building.get("node") as Node3D
+				if is_instance_valid(command_node):
+					rival_base = command_node.position
+				break
+		var offsets: Array[Vector3] = [
+			Vector3(8.0, 0.0, 8.0),
+			Vector3(8.0, 0.0, -8.0),
+			Vector3(-8.0, 0.0, 8.0),
+			Vector3(-8.0, 0.0, -8.0),
+			Vector3(12.0, 0.0, 0.0)
+		]
+		for offset in offsets:
+			var candidate := rival_base + offset
+			var clear_slot := true
+			for building in structures:
+				var building_node := building.get("node") as Node3D
+				if not is_instance_valid(building_node):
+					continue
+				var distance := Vector2(candidate.x - building_node.position.x, candidate.z - building_node.position.z).length()
+				if distance < 5.8:
+					clear_slot = false
+					break
+			if clear_slot:
+				enemy_resources -= 260.0
+				_create_structure(-1, "generator", candidate)
+				_rebuild_navigation()
+				return true
+	return false
 
 
 func _find_rival_site_by_name(site_name: String) -> Dictionary:
@@ -4063,6 +4171,7 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 		return
 	_set_paused(false)
 	match_finished = true
+	FrontlineAudio.play_match_result(player_won and reason != "draw")
 	end_panel.visible = true
 	var report := _build_match_report()
 	var column := VBoxContainer.new()
@@ -4194,6 +4303,7 @@ func _select_unit(unit: Dictionary, additive: bool = false) -> void:
 	ring.visible = true
 	_update_health_display(unit)
 	_set_command_tab_for_unit(String(unit["kind"]))
+	FrontlineAudio.play_selection()
 	hud_status.text = FrontlineLocale.text_for("status.unit_selected") % _unit_display_name(String(unit["kind"]))
 	_refresh_hud()
 
@@ -4338,6 +4448,7 @@ func _formation_offset(index: int, count: int, mode: String, forward: Vector3) -
 
 
 func _show_order_marker(destination: Vector3, marker_text: String, tint: Color = Color(0.22, 0.88, 0.42)) -> void:
+	FrontlineAudio.play_order_issued()
 	var marker := Node3D.new()
 	marker.name = "OrderMarker"
 	marker.position = Vector3(destination.x, 0.0, destination.z)
