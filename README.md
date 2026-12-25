@@ -2,18 +2,18 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.6.0**  
+**Android handoff milestone: 1.7.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
 
-- Three operations with distinct objectives, time limits and starting conditions.
+- Four operations with distinct objectives, time limits and starting conditions, including an 18-minute Frontier Hold operation.
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
-- Alloy and Energy economy, finite resource deposits, Supply Convoys and Relay capture.
+- Alloy and Energy economy, finite resource deposits, income from controlled Relays, unit/building energy upkeep, Supply Convoys and Relay capture.
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
 - Grid-based navigation around blocked structures, rival composition adaptation and fog of war.
 - Victory, defeat, timeout scoring and a match report.
-- Arabic RTL and English LTR interface localization.
+- Four distinct gameplay theatres: Relay Plateau, Frostline, Redstone and Greenbelt; each has its own Relay and resource-deposit layout.\n- Arabic RTL and English LTR interface localization.
 
 ## First launch and local profile
 
@@ -21,7 +21,7 @@ The first-run sequence uses a live 3D menu camera over the existing FRONTLINE ba
 
 The start menu provides compact navigation for operations, the field manual, settings and legal information. Settings use dedicated Audio, Display, Controls and Language pages. Master/music/effects levels, graphics quality, camera speed, desktop edge scrolling, fullscreen/VSync on desktop, and Arabic/English localization are saved locally and applied to their corresponding systems. The menu camera has a subtle cinematic drift; deployment switches back to the top-down RTS camera.
 
-The original interface tones and low-level ambient beds are synthesized in-project; vehicle presence cues remain stylized game audio rather than licensed engine recordings.
+The original interface tones, ambient beds and vehicle presence cues are synthesized in-project. This build does not claim licensed engine recordings or use realistic real-world weapon recordings.
 
 ## Android build
 
