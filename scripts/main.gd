@@ -2,7 +2,7 @@ extends Node3D
 
 const MAP_LIMIT := 70.0
 const SITE_RADIUS := 5.6
-const WIN_HOLD_SECONDS := 32.0
+const WIN_HOLD_SECONDS := 65.0
 
 var camera: Camera3D
 var menu_camera: Camera3D
@@ -36,8 +36,8 @@ var mission_director: RefCounted
 var rival_tactics: RefCounted
 var mission_key := "relay_belt"
 var mission_objective_mode := "network"
-var win_hold_seconds := 32.0
-var match_time_limit := 420.0
+var win_hold_seconds := 65.0
+var match_time_limit := 900.0
 var match_elapsed := 0.0
 var player_units_lost := 0
 var rival_units_lost := 0
@@ -52,6 +52,7 @@ var cover_zones: Array[Dictionary] = []
 var selected_units: Array[Dictionary] = []
 var selected_structure: Dictionary = {}
 var active_command_profile := "atlas_logistics"
+var player_faction_color := PLAYER_COLOR
 var active_ai_difficulty := "standard"
 var doctrine_income_multiplier := 1.0
 var doctrine_vision_bonus := 0.0
@@ -93,6 +94,8 @@ var _material_cache: Dictionary = {}
 var _mesh_cache: Dictionary = {}
 var alloy_income_rate := 1.5
 var energy_income_rate := 2.0
+var energy_upkeep_rate := 0.0
+var rival_upkeep_rate := 0.0
 
 var resources := {"alloy": 620.0, "energy": 360.0}
 var enemy_resources := 420.0
@@ -143,14 +146,14 @@ const LIGHT_TEXT := Color(0.88, 0.93, 0.92)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
 const UNIT_RULES := {
-	"surveyor": {"alloy": 95.0, "energy": 30.0, "build": 5.0, "hp": 125.0, "speed": 6.2, "capture": 1.2, "damage": 4.0, "range": 5.2, "cooldown": 1.65, "vision": 16.0, "siege": 0.10, "shield": 0.0},
-	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0},
-	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0},
-	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0},
-	"aegis": {"alloy": 225.0, "energy": 145.0, "build": 11.0, "hp": 245.0, "speed": 3.7, "capture": 0.45, "damage": 8.0, "range": 6.0, "cooldown": 1.75, "vision": 11.0, "siege": 0.0, "shield": 0.22},
-	"vanguard": {"alloy": 325.0, "energy": 155.0, "build": 16.0, "hp": 510.0, "speed": 3.55, "capture": 0.0, "damage": 31.0, "range": 10.5, "cooldown": 1.85, "vision": 13.0, "siege": 1.05, "shield": 0.0},
-	"skyguard": {"alloy": 285.0, "energy": 175.0, "build": 15.0, "hp": 390.0, "speed": 3.25, "capture": 0.0, "damage": 29.0, "range": 14.0, "cooldown": 2.05, "vision": 16.0, "siege": 0.0, "shield": 0.0},
-	"wraith": {"alloy": 420.0, "energy": 260.0, "build": 22.0, "hp": 300.0, "speed": 7.2, "capture": 0.0, "damage": 36.0, "range": 11.5, "cooldown": 2.35, "vision": 18.0, "siege": 0.65, "shield": 0.0}
+	"surveyor": {"alloy": 95.0, "energy": 30.0, "build": 5.0, "hp": 125.0, "speed": 6.2, "capture": 1.2, "damage": 4.0, "range": 5.2, "cooldown": 1.65, "vision": 16.0, "siege": 0.10, "shield": 0.0 , "upkeep": 0.08},
+	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.12},
+	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0 , "upkeep": 0.28},
+	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0 , "upkeep": 0.58},
+	"aegis": {"alloy": 225.0, "energy": 145.0, "build": 11.0, "hp": 245.0, "speed": 3.7, "capture": 0.45, "damage": 8.0, "range": 6.0, "cooldown": 1.75, "vision": 11.0, "siege": 0.0, "shield": 0.22 , "upkeep": 0.32},
+	"vanguard": {"alloy": 325.0, "energy": 155.0, "build": 16.0, "hp": 510.0, "speed": 3.55, "capture": 0.0, "damage": 31.0, "range": 10.5, "cooldown": 1.85, "vision": 13.0, "siege": 1.05, "shield": 0.0 , "upkeep": 0.48},
+	"skyguard": {"alloy": 285.0, "energy": 175.0, "build": 15.0, "hp": 390.0, "speed": 3.25, "capture": 0.0, "damage": 29.0, "range": 14.0, "cooldown": 2.05, "vision": 16.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.42},
+	"wraith": {"alloy": 420.0, "energy": 260.0, "build": 22.0, "hp": 300.0, "speed": 7.2, "capture": 0.0, "damage": 36.0, "range": 11.5, "cooldown": 2.35, "vision": 18.0, "siege": 0.65, "shield": 0.0 , "upkeep": 0.68}
 }
 
 const STRUCTURE_RULES := {
@@ -162,6 +165,11 @@ const STRUCTURE_RULES := {
 	"bastion": {"hp": 760.0, "vision": 12.0},
 	"research_lab": {"hp": 620.0, "vision": 13.0},
 	"hangar": {"hp": 900.0, "vision": 14.0}
+}
+
+const STRUCTURE_UPKEEP := {
+	"command": 0.20, "workshop": 0.70, "generator": 0.12, "extractor": 0.42,
+	"relay": 0.18, "bastion": 0.65, "research_lab": 0.72, "hangar": 0.95
 }
 
 func _ready() -> void:
@@ -492,8 +500,57 @@ func _build_world() -> void:
 	rally_marker.add_child(rally_label)
 
 
+func _apply_faction_accent() -> void:
+	if not is_instance_valid(world_root):
+		return
+	var pending: Array[Node] = [world_root]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			var material := mesh_node.material_override as StandardMaterial3D
+			if material != null and material.has_meta("frontline_faction_accent"):
+				material.albedo_color = player_faction_color
+				if material.emission_enabled:
+					material.emission = player_faction_color * 0.34
+		for child in current.get_children():
+			pending.append(child)
+
+
+func _apply_map_layout(map_id: String) -> void:
+	var catalog := load("res://scripts/frontline_map_catalog.gd").new() as RefCounted
+	var layout: Dictionary = catalog.call("get_map", map_id)
+	var site_positions: Array = layout.get("sites", [])
+	var deposit_positions: Array = layout.get("deposits", [])
+
+	for index in range(mini(sites.size(), site_positions.size())):
+		var site_node := sites[index].get("node") as Node3D
+		if is_instance_valid(site_node):
+			var site_position: Vector3 = site_positions[index]
+			site_node.position = site_position
+
+	for index in range(mini(resource_deposits.size(), deposit_positions.size())):
+		var deposit_position: Vector3 = deposit_positions[index]
+		resource_deposits[index] = deposit_position
+		if index < deposit_stock.size():
+			var stock_node := deposit_stock[index].get("node") as Node3D
+			if is_instance_valid(stock_node):
+				stock_node.position = deposit_position
+
+	for building in structures:
+		if String(building.get("kind", "")) != "extractor":
+			continue
+		var deposit_index := int(building.get("deposit_index", -1))
+		if deposit_index < 0 or deposit_index >= resource_deposits.size():
+			continue
+		var extractor_node := building.get("node") as Node3D
+		if is_instance_valid(extractor_node):
+			var side_offset := 3.0 if int(building.get("team", 0)) == 1 else -3.0
+			extractor_node.position = resource_deposits[deposit_index] + Vector3(side_offset, 0.0, 0.0)
+
+
 func _apply_map_visuals(map_id: String) -> void:
-	selected_map_id = map_id if ["relay_plateau", "frostline", "redstone"].has(map_id) else "relay_plateau"
+	selected_map_id = map_id if ["relay_plateau", "frostline", "redstone", "greenbelt"].has(map_id) else "relay_plateau"
 	if is_instance_valid(map_visuals):
 		map_visuals.queue_free()
 	var visuals_script = load("res://scripts/frontline_map_visuals.gd")
@@ -530,6 +587,16 @@ func _apply_map_visuals(map_id: String) -> void:
 		ground_horizon = Color(0.32, 0.18, 0.12)
 		fog_color = Color(0.44, 0.29, 0.22)
 		backdrop_color = Color(0.28, 0.15, 0.11)
+	elif selected_map_id == "greenbelt":
+		base_tone = Color(0.15, 0.25, 0.17)
+		mineral_tone = Color(0.30, 0.35, 0.20)
+		dark_tone = Color(0.08, 0.16, 0.12)
+		sky_top = Color(0.045, 0.14, 0.12)
+		sky_horizon = Color(0.25, 0.43, 0.34)
+		ground_bottom = Color(0.06, 0.13, 0.10)
+		ground_horizon = Color(0.18, 0.31, 0.23)
+		fog_color = Color(0.22, 0.36, 0.29)
+		backdrop_color = Color(0.08, 0.20, 0.15)
 	if is_instance_valid(backdrop_material):
 		backdrop_material.albedo_color = backdrop_color
 	if is_instance_valid(terrain_surface_material):
@@ -788,6 +855,9 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 	var trim := _make_material(trim_color.darkened(0.10), 0.24, 0.42, trim_color * 0.32)
 	var glass := _make_material(Color(0.11, 0.29, 0.32), 0.52, 0.22, trim_color * 0.4)
 	var hazard := _make_material(Color(0.66, 0.48, 0.20), 0.28, 0.62, Color(0.20, 0.12, 0.025))
+	if team == 1:
+		trim.set_meta("frontline_faction_accent", true)
+		glass.set_meta("frontline_faction_accent", true)
 
 	if kind == "command":
 		_add_box(node, Vector3(4.5, 1.5, 3.5), hull, Vector3(0.0, 0.95, 0.0))
@@ -936,11 +1006,13 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	node.position = at
 	unit_root.add_child(node)
 
-	var faction_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
+	var faction_color := player_faction_color if team == 1 else RIVAL_COLOR
 	var hull := _make_material(Color(0.31, 0.39, 0.40), 0.44, 0.48)
 	var dark := _make_material(Color(0.075, 0.10, 0.12), 0.62, 0.40)
 	var accent := _make_material(faction_color, 0.28, 0.32, faction_color * 0.42)
 	var sensor := _make_material(Color(0.50, 0.76, 0.75), 0.30, 0.22, faction_color * 0.48)
+	if team == 1:
+		accent.set_meta("frontline_faction_accent", true)
 
 	var scale_factor := 1.0
 	var turret_node: Node3D = null
@@ -1987,6 +2059,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 		menu_overlay = null
 	var profile: Dictionary = mission_director.call("get_mission", selected_mission)
 	_apply_map_visuals(selected_map)
+	_apply_map_layout(selected_map)
 	active_command_profile = selected_doctrine if ["atlas_logistics", "northwatch_recon", "bastion_engineering"].has(selected_doctrine) else "atlas_logistics"
 	active_ai_difficulty = selected_difficulty if ["easy", "standard", "advanced"].has(selected_difficulty) else "standard"
 	doctrine_income_multiplier = 1.0
@@ -1995,10 +2068,14 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	match active_command_profile:
 		"atlas_logistics":
 			doctrine_income_multiplier = 1.12
+			player_faction_color = Color(0.12, 0.76, 0.92)
 		"northwatch_recon":
 			doctrine_vision_bonus = 2.5
+			player_faction_color = Color(0.30, 0.78, 0.48)
 		"bastion_engineering":
 			doctrine_build_cost_multiplier = 0.90
+			player_faction_color = Color(0.94, 0.57, 0.25)
+	_apply_faction_accent()
 	for actor in units:
 		if int(actor.get("team", -1)) == 1 and doctrine_vision_bonus > 0.0:
 			actor["vision"] = float(actor.get("vision", 0.0)) + doctrine_vision_bonus
@@ -2013,7 +2090,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 			rival_income_multiplier = 1.0
 			rival_ai_interval = 17.0
 	ai_production_tick = rival_ai_interval
-	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line"].has(selected_mission) else "relay_belt"
+	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line", "frontier_hold"].has(selected_mission) else "relay_belt"
 	mission_objective_mode = String(profile.get("objective", "network"))
 	win_hold_seconds = float(profile.get("hold_seconds", WIN_HOLD_SECONDS))
 	match_time_limit = float(profile.get("time_limit", 420.0))
@@ -2902,7 +2979,9 @@ func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
 	hud_alloy.text = "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), alloy_income_rate]
-	hud_energy.text = "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), energy_income_rate]
+	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
+	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
+	hud_energy.text = "%s  %d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
 	var player_sites := 0
 	var rival_sites := 0
 	for site in sites:
@@ -3155,6 +3234,18 @@ func _place_structure(at: Vector3) -> void:
 	hud_status.text = FrontlineLocale.text_for("status.construction_site") % _structure_display_name(kind)
 	_refresh_hud()
 
+func _calculate_upkeep(team: int) -> float:
+	var total := 0.0
+	for actor in units:
+		if int(actor.get("team", 0)) == team:
+			var unit_rules := _unit_rules(String(actor.get("kind", "surveyor")))
+			total += float(unit_rules.get("upkeep", 0.0))
+	for building in structures:
+		if int(building.get("team", 0)) == team:
+			total += float(STRUCTURE_UPKEEP.get(String(building.get("kind", "")), 0.0))
+	return total
+
+
 func _update_economy(delta: float) -> void:
 	economy_tick += delta
 	if economy_tick < 1.0:
@@ -3196,11 +3287,15 @@ func _update_economy(delta: float) -> void:
 	alloy_rate *= doctrine_income_multiplier
 	energy_rate *= doctrine_income_multiplier
 	rival_rate *= rival_income_multiplier
+
+	energy_upkeep_rate = _calculate_upkeep(1)
+	# The rival has one combined stock, so its maintenance debit is scaled to keep the two pools comparable.
+	rival_upkeep_rate = _calculate_upkeep(-1) * 0.45
 	alloy_income_rate = alloy_rate
-	energy_income_rate = energy_rate
-	resources["alloy"] = minf(2500.0, float(resources["alloy"]) + alloy_rate * seconds)
-	resources["energy"] = minf(2500.0, float(resources["energy"]) + energy_rate * seconds)
-	enemy_resources = minf(2200.0, enemy_resources + rival_rate * seconds)
+	energy_income_rate = energy_rate - energy_upkeep_rate
+	resources["alloy"] = minf(5000.0, float(resources["alloy"]) + alloy_rate * seconds)
+	resources["energy"] = clampf(float(resources["energy"]) + energy_income_rate * seconds, 0.0, 5000.0)
+	enemy_resources = clampf(enemy_resources + (rival_rate - rival_upkeep_rate) * seconds, 0.0, 4500.0)
 
 
 
@@ -3486,8 +3581,8 @@ func _use_supply_convoy() -> void:
 		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
 		return
 	command_points -= 1
-	resources["alloy"] = minf(2500.0, float(resources["alloy"]) + 150.0)
-	resources["energy"] = minf(2500.0, float(resources["energy"]) + 100.0)
+	resources["alloy"] = minf(5000.0, float(resources["alloy"]) + 150.0)
+	resources["energy"] = minf(5000.0, float(resources["energy"]) + 100.0)
 	hud_status.text = FrontlineLocale.text_for("general.supply_received")
 	_refresh_hud()
 
@@ -3828,9 +3923,9 @@ func _update_match_state(delta: float) -> void:
 	else:
 		player_hold = player_hold + delta if player_sites >= 2 else 0.0
 		rival_hold = rival_hold + delta if rival_sites >= 2 else 0.0
-	if player_hold >= win_hold_seconds:
+	if match_elapsed >= 300.0 and player_hold >= win_hold_seconds:
 		_finish_match(true, "relay")
-	elif rival_hold >= win_hold_seconds:
+	elif match_elapsed >= 300.0 and rival_hold >= win_hold_seconds:
 		_finish_match(false, "relay")
 	elif match_elapsed >= match_time_limit:
 		var player_score := _calculate_match_score(1)
