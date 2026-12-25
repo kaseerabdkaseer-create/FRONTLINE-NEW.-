@@ -1966,7 +1966,7 @@ func _build_hud() -> void:
 	objective_panel.offset_right = 280.0
 	objective_panel.offset_top = 92.0
 	objective_panel.offset_bottom = 184.0
-	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.038, 0.046, 0.94), 12, Color(0.28, 0.49, 0.50, 0.78)))
+	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.038, 0.046, 0.94), 12))
 	ui_root.add_child(objective_panel)
 
 	var objective_column := VBoxContainer.new()
