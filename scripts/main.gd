@@ -1092,8 +1092,8 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	unit_root.add_child(node)
 
 	var faction_color := player_faction_color if team == 1 else RIVAL_COLOR
-	var hull := _make_material(Color(0.31, 0.39, 0.40), 0.44, 0.48)
-	var dark := _make_material(Color(0.075, 0.10, 0.12), 0.62, 0.40)
+	var hull := _make_material(Color(0.31, 0.39, 0.40), 0.38, 0.62)
+	var dark := _make_material(Color(0.075, 0.10, 0.12), 0.54, 0.62)
 	var accent := _make_material(faction_color, 0.28, 0.32, faction_color * 0.42)
 	var sensor := _make_material(Color(0.50, 0.76, 0.75), 0.30, 0.22, faction_color * 0.48)
 	if team == 1:
@@ -1247,6 +1247,11 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		_add_box(node, Vector3(0.16, 0.22, 0.48), accent, Vector3(0.8, -0.02, -1.78))
 		_add_box(detail_root, Vector3(0.70, 0.08, 0.62), dark, Vector3(0.0, 0.10, 0.95))
 		_add_box(detail_root, Vector3(0.24, 0.12, 0.95), sensor, Vector3(0.0, 0.23, 1.12))
+		_add_box(detail_root, Vector3(0.48, 0.09, 0.62), dark, Vector3(0.0, 0.36, -0.72))
+		_add_box(detail_root, Vector3(0.28, 0.07, 0.38), accent, Vector3(0.0, 0.43, -0.72))
+		for side in [-1.0, 1.0]:
+			var beacon := _add_box(detail_root, Vector3(0.18, 0.15, 0.20), sensor, Vector3(side * 0.38, 0.34, 1.62))
+			beacon.name = "NavigationBeacon_%s" % ("L" if side < 0.0 else "R")
 		node.set_meta("rotors", rotor_parts)
 		return null
 
@@ -1264,6 +1269,40 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, -0.86))
 		_add_box(detail_root, Vector3(0.05, 0.10, 0.62), sensor, Vector3(side * 1.47, 0.78, 0.86))
 	node.set_meta("road_wheels", road_wheels)
+
+	# Decorative tread shoes, side armour tiles and maintenance fasteners.
+	# These are art-only meshes; movement, hitboxes and balance remain unchanged.
+	var tread_material := _make_material(Color(0.13, 0.17, 0.18), 0.36, 0.82)
+	var plate_material := _make_material(Color(0.22, 0.29, 0.30), 0.42, 0.72)
+	var edge_material := _make_material(Color(0.09, 0.13, 0.15), 0.50, 0.68)
+	for side in [-1.0, 1.0]:
+		for pad_index in range(8):
+			var pad_z := -1.34 + float(pad_index) * 0.38
+			var tread_pad := _add_box(detail_root, Vector3(0.075, 0.13, 0.29), tread_material, Vector3(side * 1.275, 0.48, pad_z))
+			tread_pad.name = "TreadPad_%s_%02d" % ["L" if side < 0.0 else "R", pad_index]
+		for panel_index in range(3):
+			var panel_z := -0.75 + float(panel_index) * 0.78
+			var armour_panel := _add_box(detail_root, Vector3(0.14, 0.43, 0.68), plate_material, Vector3(side * 1.13, 0.98, panel_z))
+			armour_panel.name = "ArmourTile_%s_%02d" % ["L" if side < 0.0 else "R", panel_index]
+			var panel_seam := _add_box(detail_root, Vector3(0.035, 0.055, 0.56), edge_material, Vector3(side * 1.215, 1.10, panel_z))
+			panel_seam.name = "ArmourSeam_%s_%02d" % ["L" if side < 0.0 else "R", panel_index]
+			for bolt_side in [-1.0, 1.0]:
+				var fastener := _add_cylinder(detail_root, 0.045, 0.045, sensor, Vector3(side * 1.225, 0.86, panel_z + bolt_side * 0.23))
+				fastener.rotation.z = PI / 2.0
+				fastener.name = "PanelFastener_%s_%02d" % ["L" if side < 0.0 else "R", panel_index]
+
+	# Roof maintenance covers, cooling louvers and protected navigation lights.
+	var service_hatch := _add_box(detail_root, Vector3(0.68, 0.10, 0.56), edge_material, Vector3(-0.58, 1.23, -0.46))
+	service_hatch.name = "ServiceHatch"
+	_add_box(detail_root, Vector3(0.48, 0.045, 0.34), plate_material, Vector3(-0.58, 1.30, -0.46))
+	for vent_index in range(4):
+		var vent := _add_box(detail_root, Vector3(0.48, 0.035, 0.075), edge_material, Vector3(0.62, 1.24, -1.46 + float(vent_index) * 0.15))
+		vent.name = "CoolingLouver_%02d" % vent_index
+	for side in [-1.0, 1.0]:
+		var running_light := _add_box(detail_root, Vector3(0.22, 0.14, 0.15), sensor, Vector3(side * 0.76, 1.06, 1.78))
+		running_light.name = "NavigationLight_%s" % ("L" if side < 0.0 else "R")
+		var tow_point := _add_cylinder(detail_root, 0.09, 0.12, edge_material, Vector3(side * 0.90, 0.50, -1.82))
+		tow_point.rotation.x = PI / 2.0
 
 	_add_box(node, Vector3(2.12, 0.72, 3.55), hull, Vector3(0.0, 0.78, 0.0))
 	_add_box(node, Vector3(1.92, 0.18, 1.12), accent, Vector3(0.0, 1.20, -1.10))

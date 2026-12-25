@@ -309,11 +309,20 @@ func _run_tests() -> void:
 	_expect(tank_details != null and tank_details.get_child_count() >= 14, "Tracked vehicles must use layered surface details.")
 	var tank_wheels: Array = tank_probe.get_meta("road_wheels", [])
 	_expect(tank_wheels.size() == 10, "Tracked armor must expose ten individually animated road wheels.")
+	var tread_pad_count := 0
+	var armour_tile_count := 0
+	for detail in tank_details.get_children():
+		if String(detail.name).begins_with("TreadPad_"):
+			tread_pad_count += 1
+		elif String(detail.name).begins_with("ArmourTile_"):
+			armour_tile_count += 1
+	_expect(tread_pad_count == 16 and armour_tile_count == 6, "Tracked vehicles must show complete decorative tread pads and modular side armour.")
+	_expect(tank_details.get_node_or_null("ServiceHatch") is MeshInstance3D, "Tracked vehicles must include visible maintenance hatches.")
 	tank_probe.free()
 	var aircraft_probe := Node3D.new()
 	game.call("_build_vehicle_visual", aircraft_probe, "wraith", visual_material, visual_material, visual_material, visual_material)
 	var aircraft_details := aircraft_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
-	_expect(aircraft_details != null and aircraft_details.get_child_count() >= 8, "VTOL aircraft must use distinct surface panels and engine details.")
+	_expect(aircraft_details != null and aircraft_details.get_child_count() >= 11 and aircraft_details.find_child("NavigationBeacon_L", true, false) is MeshInstance3D, "VTOL aircraft must use distinct service panels, engine details and navigation beacons.")
 	aircraft_probe.free()
 	var anti_air_probe := Node3D.new()
 	game.call("_build_vehicle_visual", anti_air_probe, "skyguard", visual_material, visual_material, visual_material, visual_material)
