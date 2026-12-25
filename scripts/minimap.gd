@@ -12,7 +12,7 @@ var unit_points: Array = []
 var structure_points: Array = []
 var site_points: Array = []
 
-const LIMIT := 36.0
+const LIMIT := 48.0
 const PLAYER := Color(0.12, 0.76, 0.92)
 const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
@@ -56,7 +56,7 @@ func _draw() -> void:
 		var tint := PLAYER if int(unit.get("team", 1)) == 1 else RIVAL
 		draw_circle(point, 2.0, tint)
 
-	draw_string(get_theme_default_font(), Vector2(9.0, 19.0), FrontlineLocale.text_for("minimap.field_map"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color(0.83, 0.90, 0.87))
+	draw_string(get_theme_default_font(), Vector2(9.0, 19.0), FrontlineLocale.text_for("minimap.field_map"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.83, 0.90, 0.87))
 
 
 func _map(world_point: Vector2) -> Vector2:

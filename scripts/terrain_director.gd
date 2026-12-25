@@ -14,11 +14,11 @@ func generate() -> void:
 
 	# Weathered shoulders and worn edge markings around the central service road.
 	for side in [-1.0, 1.0]:
-		_box(Vector3(0.42, 0.055, 68.0), concrete, Vector3(side * 2.15, 0.035, 0.0))
+		_box(Vector3(0.42, 0.055, 92.0), concrete, Vector3(side * 2.15, 0.035, 0.0))
 		for z in range(-30, 31, 8):
 			_box(Vector3(0.12, 0.045, 3.2), hazard, Vector3(side * 1.86, 0.075, float(z)))
 	for i in range(10):
-		var z := -31.0 + float(i) * 6.7
+		var z := -43.0 + float(i) * 9.2
 		var patch := _box(Vector3(rng.randf_range(1.0, 2.4), 0.035, rng.randf_range(1.1, 2.8)), rock_dark, Vector3(rng.randf_range(-1.0, 1.0), 0.045, z))
 		patch.rotation.y = rng.randf_range(-0.2, 0.2)
 
@@ -34,21 +34,21 @@ func generate() -> void:
 	# Low-poly rock field and eroded berms along both outer shoulders.
 	for i in range(58):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(23.0, 35.2)
-		var z := rng.randf_range(-35.0, 35.0)
+		var x := side * rng.randf_range(26.0, 43.0)
+		var z := rng.randf_range(-44.0, 44.0)
 		var size := rng.randf_range(0.36, 1.55)
 		_rock(Vector3(x, size * 0.34, z), size, rock_dark if i % 3 == 0 else rock_warm, rng)
 	for i in range(22):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := side * rng.randf_range(18.5, 28.0)
-		var z := -35.0 if i < 11 else 35.0
+		var x := side * rng.randf_range(25.0, 36.0)
+		var z := -44.0 if i < 11 else 44.0
 		var size := rng.randf_range(1.2, 2.8)
 		_rock(Vector3(x, size * 0.22, z + rng.randf_range(-2.2, 2.2)), size, rock_dark, rng)
 
 	# Rusted fragments, cable spools and abandoned supply crates.
 	for i in range(22):
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var at := Vector3(side * rng.randf_range(18.0, 31.0), 0.18, rng.randf_range(-31.0, 31.0))
+		var at := Vector3(side * rng.randf_range(24.0, 38.0), 0.18, rng.randf_range(-42.0, 42.0))
 		var scrap := _box(Vector3(rng.randf_range(0.35, 1.45), rng.randf_range(0.12, 0.34), rng.randf_range(0.3, 1.2)), rust if i % 2 == 0 else metal, at)
 		scrap.rotation.y = rng.randf_range(-PI, PI)
 		if i % 4 == 0:
@@ -61,9 +61,9 @@ func generate() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			var z := -25.0 + float(i) * 16.0
-			_box(Vector3(0.22, 2.8, 0.22), metal, Vector3(side * 32.0, 1.4, z))
-			_box(Vector3(1.2, 0.18, 0.18), hazard, Vector3(side * 32.0, 2.3, z))
-			_box(Vector3(2.8, 0.28, 0.48), concrete, Vector3(side * 29.0, 0.24, z + 2.7)).rotation.y = side * 0.20
+			_box(Vector3(0.22, 2.8, 0.22), metal, Vector3(side * 40.0, 1.4, z))
+			_box(Vector3(1.2, 0.18, 0.18), hazard, Vector3(side * 40.0, 2.3, z))
+			_box(Vector3(2.8, 0.28, 0.48), concrete, Vector3(side * 37.0, 0.24, z + 2.7)).rotation.y = side * 0.20
 
 
 func _material(color: Color, metallic: float, roughness: float, glow: Color = Color.BLACK) -> StandardMaterial3D:

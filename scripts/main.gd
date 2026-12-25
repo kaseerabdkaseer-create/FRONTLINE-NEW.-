@@ -1,11 +1,15 @@
 extends Node3D
 
-const MAP_LIMIT := 36.0
+const MAP_LIMIT := 48.0
 const SITE_RADIUS := 5.6
 const WIN_HOLD_SECONDS := 32.0
 
 var camera: Camera3D
-var camera_zoom_target := 47.0
+var world_environment: Environment
+var terrain_surface_material: ShaderMaterial
+var map_visuals: Node3D
+var selected_map_id := "relay_plateau"
+var camera_zoom_target := 60.0
 var active_touch_positions: Dictionary = {}
 var pinch_last_distance := 0.0
 var pinch_last_center := Vector2.ZERO
@@ -204,6 +208,7 @@ func _build_world() -> void:
 
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
+	world_environment = environment
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.055, 0.105, 0.135)
 	sky_material.sky_horizon_color = Color(0.31, 0.40, 0.40)
@@ -222,8 +227,8 @@ func _build_world() -> void:
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color(0.29, 0.37, 0.37)
 	environment.fog_light_energy = 0.72
-	environment.fog_depth_begin = 44.0
-	environment.fog_depth_end = 118.0
+	environment.fog_depth_begin = 56.0
+	environment.fog_depth_end = 148.0
 	environment.fog_depth_curve = 1.25
 	environment.fog_sky_affect = 0.72
 	environment_node.environment = environment
@@ -233,7 +238,7 @@ func _build_world() -> void:
 	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 82.0
+	sun.directional_shadow_max_distance = 112.0
 	world_root.add_child(sun)
 
 	var fill := OmniLight3D.new()
@@ -245,7 +250,7 @@ func _build_world() -> void:
 
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(82.0, 82.0)
+	ground_mesh.size = Vector2(110.0, 110.0)
 	ground_mesh.subdivide_width = 48
 	ground_mesh.subdivide_depth = 48
 	ground.name = "TerrainGround"
@@ -257,6 +262,7 @@ func _build_world() -> void:
 	terrain_material.set_shader_parameter("mineral_tone", Color(0.34, 0.32, 0.26))
 	terrain_material.set_shader_parameter("dark_tone", Color(0.13, 0.18, 0.17))
 	terrain_material.set_shader_parameter("surface_scale", 1.0)
+	terrain_surface_material = terrain_material
 	ground.material_override = terrain_material
 	world_root.add_child(ground)
 
@@ -282,8 +288,8 @@ func _build_world() -> void:
 		world_root.add_child(ridge)
 
 	# A subtle central service track provides a visual line between both command sites.
-	_add_box(world_root, Vector3(3.0, 0.035, 66.0), _make_material(Color(0.30, 0.32, 0.29), 0.0, 0.95), Vector3(0.0, 0.025, 0.0))
-	for z in range(-30, 31, 6):
+	_add_box(world_root, Vector3(3.0, 0.035, 96.0), _make_material(Color(0.30, 0.32, 0.29), 0.0, 0.95), Vector3(0.0, 0.025, 0.0))
+	for z in range(-44, 45, 8):
 		_add_box(world_root, Vector3(0.16, 0.045, 2.0), _make_material(Color(0.55, 0.58, 0.50), 0.0, 0.8), Vector3(0.0, 0.06, float(z)))
 
 	_create_scenic_landmarks()
@@ -300,9 +306,9 @@ func _build_world() -> void:
 	camera = Camera3D.new()
 	camera.name = "RTSCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 47.0
-	camera_zoom_target = 47.0
-	camera.position = Vector3(0.0, 38.0, 32.0)
+	camera.size = 60.0
+	camera_zoom_target = 60.0
+	camera.position = Vector3(0.0, 49.0, 40.0)
 	world_root.add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.current = true
@@ -321,6 +327,55 @@ func _build_world() -> void:
 	rally_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rally_label.modulate = PLAYER_COLOR
 	rally_marker.add_child(rally_label)
+
+
+func _apply_map_visuals(map_id: String) -> void:
+	selected_map_id = map_id if ["relay_plateau", "frostline", "redstone"].has(map_id) else "relay_plateau"
+	if is_instance_valid(map_visuals):
+		map_visuals.queue_free()
+	var visuals_script = load("res://scripts/frontline_map_visuals.gd")
+	map_visuals = visuals_script.new() as Node3D
+	map_visuals.name = "MapVisuals_" + selected_map_id
+	world_root.add_child(map_visuals)
+	map_visuals.call("generate", selected_map_id)
+	var base_tone := Color(0.22, 0.27, 0.25)
+	var mineral_tone := Color(0.34, 0.32, 0.26)
+	var dark_tone := Color(0.13, 0.18, 0.17)
+	var sky_top := Color(0.055, 0.105, 0.135)
+	var sky_horizon := Color(0.31, 0.40, 0.40)
+	var ground_bottom := Color(0.075, 0.092, 0.086)
+	var ground_horizon := Color(0.25, 0.30, 0.28)
+	var fog_color := Color(0.29, 0.37, 0.37)
+	if selected_map_id == "frostline":
+		base_tone = Color(0.35, 0.43, 0.46)
+		mineral_tone = Color(0.53, 0.61, 0.63)
+		dark_tone = Color(0.18, 0.26, 0.31)
+		sky_top = Color(0.035, 0.12, 0.22)
+		sky_horizon = Color(0.30, 0.46, 0.56)
+		ground_bottom = Color(0.14, 0.21, 0.26)
+		ground_horizon = Color(0.24, 0.34, 0.40)
+		fog_color = Color(0.30, 0.44, 0.56)
+	elif selected_map_id == "redstone":
+		base_tone = Color(0.35, 0.20, 0.14)
+		mineral_tone = Color(0.48, 0.30, 0.20)
+		dark_tone = Color(0.21, 0.11, 0.09)
+		sky_top = Color(0.12, 0.07, 0.06)
+		sky_horizon = Color(0.50, 0.28, 0.17)
+		ground_bottom = Color(0.15, 0.08, 0.07)
+		ground_horizon = Color(0.32, 0.18, 0.12)
+		fog_color = Color(0.44, 0.29, 0.22)
+	if is_instance_valid(terrain_surface_material):
+		terrain_surface_material.set_shader_parameter("base_tone", base_tone)
+		terrain_surface_material.set_shader_parameter("mineral_tone", mineral_tone)
+		terrain_surface_material.set_shader_parameter("dark_tone", dark_tone)
+	if is_instance_valid(world_environment) and world_environment.sky != null:
+		var sky_material := world_environment.sky.sky_material as ProceduralSkyMaterial
+		if is_instance_valid(sky_material):
+			sky_material.sky_top_color = sky_top
+			sky_material.sky_horizon_color = sky_horizon
+			sky_material.ground_bottom_color = ground_bottom
+			sky_material.ground_horizon_color = ground_horizon
+		world_environment.fog_light_color = fog_color
 
 
 func _create_scenic_landmarks() -> void:
@@ -1753,11 +1808,12 @@ func _build_main_menu() -> void:
 	_set_audio_enabled(bool(menu_overlay.call("is_sound_enabled")))
 
 
-func _start_operation(selected_mission: String = "relay_belt") -> void:
+func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau") -> void:
 	if is_instance_valid(menu_overlay):
 		menu_overlay.queue_free()
 		menu_overlay = null
 	var profile: Dictionary = mission_director.call("get_mission", selected_mission)
+	_apply_map_visuals(selected_map)
 	mission_key = selected_mission if ["relay_belt", "blackout_protocol", "supply_line"].has(selected_mission) else "relay_belt"
 	mission_objective_mode = String(profile.get("objective", "network"))
 	win_hold_seconds = float(profile.get("hold_seconds", WIN_HOLD_SECONDS))
@@ -1894,6 +1950,7 @@ func _build_hud() -> void:
 	ui_root.add_child(minimap)
 
 	var camera_row := HBoxContainer.new()
+	camera_row.name = "CameraControls"
 	camera_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	camera_row.offset_left = -178.0
 	camera_row.offset_right = -18.0
@@ -2012,10 +2069,10 @@ func _build_hud() -> void:
 
 	end_panel = PanelContainer.new()
 	end_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	end_panel.offset_left = -270.0
-	end_panel.offset_right = 270.0
-	end_panel.offset_top = -180.0
-	end_panel.offset_bottom = 180.0
+	end_panel.offset_left = -310.0
+	end_panel.offset_right = 310.0
+	end_panel.offset_top = -230.0
+	end_panel.offset_bottom = 230.0
 	end_panel.visible = false
 	end_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.055, 0.98), 20))
 	ui_root.add_child(end_panel)
@@ -2050,8 +2107,79 @@ func _build_hud() -> void:
 	marquee_style.border_width_bottom = 2
 	selection_rect.add_theme_stylebox_override("panel", marquee_style)
 	ui_root.add_child(selection_rect)
+	_rebuild_hud_command_deck()
 	_build_pause_overlay()
 	_apply_localization()
+
+
+func _rebuild_hud_command_deck() -> void:
+	var old_bottom := command_tabs.get_parent().get_parent() as PanelContainer
+	var old_tabs_parent := command_tabs.get_parent()
+	old_tabs_parent.remove_child(command_tabs)
+	var old_selection_parent := hud_selection.get_parent()
+	old_selection_parent.remove_child(hud_selection)
+	var old_status_parent := hud_status.get_parent()
+	old_status_parent.remove_child(hud_status)
+	var old_minimap_parent := minimap.get_parent()
+	old_minimap_parent.remove_child(minimap)
+	var camera_controls := ui_root.get_node_or_null("CameraControls") as HBoxContainer
+	if is_instance_valid(camera_controls) and camera_controls.get_parent() == ui_root:
+		ui_root.remove_child(camera_controls)
+	if is_instance_valid(old_bottom):
+		old_bottom.queue_free()
+
+	var deck_panel := PanelContainer.new()
+	deck_panel.name = "CommandDeck"
+	deck_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	deck_panel.offset_left = 16.0
+	deck_panel.offset_right = -16.0
+	deck_panel.offset_top = -206.0
+	deck_panel.offset_bottom = -10.0
+	deck_panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 14))
+	ui_root.add_child(deck_panel)
+	var deck := HBoxContainer.new()
+	deck.add_theme_constant_override("separation", 12)
+	deck_panel.add_child(deck)
+
+	var map_column := VBoxContainer.new()
+	map_column.custom_minimum_size = Vector2(220.0, 0.0)
+	map_column.add_theme_constant_override("separation", 4)
+	deck.add_child(map_column)
+	map_column.add_child(_make_label("hud.map", 14, Color(0.47, 0.84, 0.85)))
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	minimap.custom_minimum_size = Vector2(216.0, 104.0)
+	minimap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_column.add_child(minimap)
+	if is_instance_valid(camera_controls):
+		camera_controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		map_column.add_child(camera_controls)
+
+	var selection_panel := PanelContainer.new()
+	selection_panel.custom_minimum_size = Vector2(236.0, 0.0)
+	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	selection_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.055, 0.064, 0.95), 12))
+	deck.add_child(selection_panel)
+	var selection_column := VBoxContainer.new()
+	selection_column.add_theme_constant_override("separation", 8)
+	selection_panel.add_child(selection_column)
+	selection_column.add_child(_make_label("hud.selection_header", 14, Color(0.48, 0.83, 0.84)))
+	hud_selection.add_theme_font_size_override("font_size", 16)
+	hud_selection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selection_column.add_child(hud_selection)
+	hud_status.add_theme_font_size_override("font_size", 14)
+	hud_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selection_column.add_child(hud_status)
+
+	var command_panel := PanelContainer.new()
+	command_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	command_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.042, 0.050, 0.90), 12))
+	deck.add_child(command_panel)
+	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	command_tabs.add_theme_font_size_override("font_size", 15)
+	command_panel.add_child(command_tabs)
 
 
 func _build_pause_overlay() -> void:
@@ -2105,7 +2233,7 @@ func _build_pause_overlay() -> void:
 	save_button.set_meta("frontline_translation_key", "pause.save")
 	save_button.custom_minimum_size = Vector2(150.0, 42.0)
 	save_button.focus_mode = Control.FOCUS_NONE
-	save_button.add_theme_font_size_override("font_size", 12)
+	save_button.add_theme_font_size_override("font_size", 14)
 	save_button.pressed.connect(_save_game)
 	save_row.add_child(save_button)
 
@@ -2141,6 +2269,22 @@ func _build_pause_overlay() -> void:
 	restart.pressed.connect(_restart_match)
 	buttons.add_child(restart)
 
+
+	var return_button := Button.new()
+	return_button.text = FrontlineLocale.text_for("pause.main_menu")
+	return_button.set_meta("frontline_translation_key", "pause.main_menu")
+	return_button.custom_minimum_size = Vector2(280.0, 48.0)
+	return_button.add_theme_font_size_override("font_size", 15)
+	return_button.pressed.connect(_restart_match)
+	column.add_child(return_button)
+
+	var quit_button := Button.new()
+	quit_button.text = FrontlineLocale.text_for("pause.quit")
+	quit_button.set_meta("frontline_translation_key", "pause.quit")
+	quit_button.custom_minimum_size = Vector2(280.0, 48.0)
+	quit_button.add_theme_font_size_override("font_size", 15)
+	quit_button.pressed.connect(func(): get_tree().quit())
+	column.add_child(quit_button)
 
 func _toggle_pause() -> void:
 	if match_finished:
@@ -2396,7 +2540,7 @@ func _load_game() -> void:
 	if not ["LINE", "COLUMN", "WEDGE"].has(formation_mode):
 		formation_mode = "LINE"
 	camera.position = _vec3_from_array(parsed.get("camera_position", []), camera.position)
-	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 30.0, 62.0)
+	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 36.0, 78.0)
 	last_tapped_unit_id = 0
 	_rebuild_navigation()
 	if is_instance_valid(formation_button):
@@ -2465,7 +2609,7 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 		button.text = FrontlineLocale.text_for(title)
 	else:
 		button.text = title
-	button.custom_minimum_size = Vector2(0.0, 42.0)
+	button.custom_minimum_size = Vector2(0.0, 48.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 12)
@@ -3476,10 +3620,10 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 			title_key = "end.win_title" if player_won else "end.loss_title"
 			detail_key = "end.win_time" if player_won else "end.loss_time"
 	var result_color := Color(0.72, 0.79, 0.83) if reason == "draw" else (PLAYER_COLOR if player_won else RIVAL_COLOR)
-	var heading := _make_label(title_key, 23, result_color)
+	var heading := _make_label(title_key, 28, result_color)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
-	var detail := _make_label(detail_key, 14, LIGHT_TEXT)
+	var detail := _make_label(detail_key, 16, LIGHT_TEXT)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(detail)
@@ -3495,20 +3639,28 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	report_text += "\n" + (FrontlineLocale.text_for("end.forces_line") % [report["player_units"], report["rival_units"]])
 	report_text += "\n" + (FrontlineLocale.text_for("end.infrastructure_line") % [report["player_structures"], report["rival_structures"]])
 	report_text += "\n" + (FrontlineLocale.text_for("end.reserve_line") % [report["player_alloy"], report["player_energy"]])
-	var summary_label := _make_label(summary, 12, Color(0.72, 0.86, 0.84))
+	var summary_label := _make_label(summary, 15, Color(0.72, 0.86, 0.84))
 	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(summary_label)
-	var report_label := _make_label(report_text, 11, Color(0.59, 0.79, 0.79))
+	var report_label := _make_label(report_text, 14, Color(0.59, 0.79, 0.79))
 	report_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(report_label)
 	var restart := Button.new()
 	restart.text = FrontlineLocale.text_for("end.play_again")
 	restart.set_meta("frontline_translation_key", "end.play_again")
-	restart.custom_minimum_size = Vector2(210.0, 42.0)
+	restart.custom_minimum_size = Vector2(280.0, 50.0)
+	restart.add_theme_font_size_override("font_size", 16)
 	restart.pressed.connect(_restart_match)
 	column.add_child(restart)
+	var quit_button := Button.new()
+	quit_button.text = FrontlineLocale.text_for("end.quit")
+	quit_button.set_meta("frontline_translation_key", "end.quit")
+	quit_button.custom_minimum_size = Vector2(280.0, 48.0)
+	quit_button.add_theme_font_size_override("font_size", 15)
+	quit_button.pressed.connect(func(): get_tree().quit())
+	column.add_child(quit_button)
 
 func _clear_selection() -> void:
 	for actor in selected_units:
@@ -3827,7 +3979,7 @@ func _owner_name(owner: int) -> String:
 
 
 func _zoom_camera(direction: float) -> void:
-	camera_zoom_target = clampf(camera_zoom_target + direction * 2.5, 30.0, 62.0)
+	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 78.0)
 
 
 func _update_camera_zoom(delta: float) -> void:
@@ -3850,8 +4002,8 @@ func _pan_camera(screen_delta: Vector2) -> void:
 	right = right.normalized()
 	forward = forward.normalized()
 	camera.global_position += (-right * screen_delta.x + forward * screen_delta.y) * camera.size * 0.00145
-	camera.global_position.x = clampf(camera.global_position.x, -28.0, 28.0)
-	camera.global_position.z = clampf(camera.global_position.z, -30.0, 30.0)
+	camera.global_position.x = clampf(camera.global_position.x, -42.0, 42.0)
+	camera.global_position.z = clampf(camera.global_position.z, -42.0, 42.0)
 
 
 func _update_camera_keyboard(delta: float) -> void:
@@ -4008,7 +4160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var distance: float = first_point.distance_to(second_point)
 				if pinch_last_distance > 0.0:
 					_pan_camera(center - pinch_last_center)
-					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.014, 30.0, 62.0)
+					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 78.0)
 				pinch_last_center = center
 				pinch_last_distance = distance
 			else:
