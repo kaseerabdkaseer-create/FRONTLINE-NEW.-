@@ -402,7 +402,7 @@ func _run_tests() -> void:
 	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
 	_expect((game.get("hud_energy") as Label).text.contains("UP") or (game.get("hud_energy") as Label).text.contains("ص"), "The compact energy indicator must preserve visible net income and upkeep.")
 	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
-	_expect(minimap_control.size.y <= 72.0, "The floating minimap must shrink on a short phone viewport.")
+	_expect(floating_minimap_control.size.y <= 72.0, "The floating minimap must shrink on a short phone viewport.")
 	game.call("_apply_hud_responsive_layout", Vector2(1920.0, 1080.0))
 	_expect(not bool(game.get("hud_compact_layout")), "A desktop viewport must restore the expanded HUD layout.")
 	_expect((game.get("hud_title") as Label).text == locale_node.call("text_for", "hud.title"), "Desktop must restore the full resource rail title.")
