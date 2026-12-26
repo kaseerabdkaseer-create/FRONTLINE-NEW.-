@@ -95,7 +95,7 @@ jobs:
           grep -q 'version/code=34' export_presets.cfg
           grep -q 'version/name="1.22.0"' export_presets.cfg
           grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.png"' export_presets.cfg
-          grep -q 'launcher_icons/adaptive_foreground_432x432="res://assets/branding/frontline_adaptive_foreground.png"' export_presets.cfg
+          grep -q 'launcher_icons/adaptive_foreground_432x432="res://assets/branding/frontline_icon.png"' export_presets.cfg
           grep -q 'launcher_icons/adaptive_background_432x432="res://assets/branding/frontline_adaptive_background.png"' export_presets.cfg
           grep -q 'splash_screen/icon="res://assets/branding/frontline_icon.png"' export_presets.cfg
           grep -q 'window/handheld/orientation=0' project.godot
