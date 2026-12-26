@@ -91,14 +91,14 @@ func _save_settings() -> void:
 func _build_screen() -> void:
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.035, 0.075, 0.076, 0.45)
+	shade.color = Color(0.93, 0.89, 0.80, 0.36)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
 
 	_panel = PanelContainer.new()
 	_panel.name = "DeploymentWizardPanel"
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.05, 0.12, 0.12, 0.94), 20, Color(0.44, 0.72, 0.67, 0.76)))
+	_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.975, 0.958, 0.916, 0.98), 20, Color(0.78, 0.63, 0.36, 0.92)))
 	add_child(_panel)
 
 	var outer := MarginContainer.new()
@@ -118,14 +118,14 @@ func _build_screen() -> void:
 	var brand := VBoxContainer.new()
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(brand)
-	brand.add_child(_label("menu.title", 32, Color(0.97, 0.98, 0.94)))
-	_pilot_label = _label("menu.pilot_default", 14, Color(0.86, 0.75, 0.52))
+	brand.add_child(_label("menu.title", 32, Color(0.18, 0.23, 0.21)))
+	_pilot_label = _label("menu.pilot_default", 14, Color(0.55, 0.43, 0.23))
 	brand.add_child(_pilot_label)
 	var step_column := VBoxContainer.new()
 	step_column.custom_minimum_size = Vector2(190.0, 0.0)
 	step_column.add_theme_constant_override("separation", 4)
 	header.add_child(step_column)
-	_step_label = _label("menu.step_region", 14, Color(0.72, 0.90, 0.82))
+	_step_label = _label("menu.step_region", 14, Color(0.38, 0.49, 0.40))
 	step_column.add_child(_step_label)
 	_step_progress = ProgressBar.new()
 	_step_progress.custom_minimum_size = Vector2(0.0, 8.0)
@@ -135,11 +135,11 @@ func _build_screen() -> void:
 
 	var separator := ColorRect.new()
 	separator.custom_minimum_size = Vector2(0.0, 1.0)
-	separator.color = Color(0.35, 0.62, 0.58, 0.55)
+	separator.color = Color(0.69, 0.61, 0.43, 0.65)
 	content.add_child(separator)
 
-	content.add_child(_label("menu.step_intro", 22, Color(0.96, 0.97, 0.92)))
-	var subheading := _label("menu.step_region_title", 18, Color(0.96, 0.84, 0.63))
+	content.add_child(_label("menu.step_intro", 22, Color(0.18, 0.23, 0.21)))
+	var subheading := _label("menu.step_region_title", 18, Color(0.61, 0.46, 0.22))
 	subheading.name = "WizardSubheading"
 	content.add_child(subheading)
 
@@ -174,18 +174,18 @@ func _build_screen() -> void:
 	map_copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	map_copy.add_theme_constant_override("separation", 9)
 	region_page.add_child(map_copy)
-	_map_name_label = _label("map.relay_plateau.title", 23, Color(0.94, 0.82, 0.57))
+	_map_name_label = _label("map.relay_plateau.title", 23, Color(0.63, 0.47, 0.22))
 	map_copy.add_child(_map_name_label)
-	_map_description = _label("map.relay_plateau.description", 16, Color(0.87, 0.92, 0.88))
+	_map_description = _label("map.relay_plateau.description", 16, Color(0.31, 0.40, 0.35))
 	_map_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_copy.add_child(_map_description)
-	map_copy.add_child(_label("menu.region_hint", 14, Color(0.62, 0.81, 0.77)))
+	map_copy.add_child(_label("menu.region_hint", 14, Color(0.40, 0.49, 0.40)))
 
 	var command_page := VBoxContainer.new()
 	command_page.name = "CommandPage"
 	command_page.add_theme_constant_override("separation", 12)
 	content.add_child(command_page)
-	command_page.add_child(_label("menu.command_intro", 16, Color(0.76, 0.88, 0.82)))
+	command_page.add_child(_label("menu.command_intro", 16, Color(0.34, 0.44, 0.37)))
 	var doctrine_row := HBoxContainer.new()
 	doctrine_row.add_theme_constant_override("separation", 10)
 	command_page.add_child(doctrine_row)
@@ -196,14 +196,14 @@ func _build_screen() -> void:
 		card.custom_minimum_size = Vector2(0.0, 112.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_font_size_override("font_size", 17)
-		card.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
-		card.add_theme_stylebox_override("normal", _panel_style(Color(0.08, 0.18, 0.18, 0.98), 12, Color(0.31, 0.54, 0.51, 0.72)))
-		card.add_theme_stylebox_override("hover", _panel_style(Color(0.11, 0.27, 0.25, 1.0), 12, Color(0.54, 0.80, 0.70, 0.96)))
-		card.add_theme_stylebox_override("pressed", _panel_style(Color(0.13, 0.32, 0.29, 1.0), 12, Color(0.75, 0.87, 0.69, 1.0)))
+		card.add_theme_color_override("font_color", Color(0.18, 0.23, 0.21))
+		card.add_theme_stylebox_override("normal", _panel_style(Color(0.93, 0.90, 0.82, 1.0), 12, Color(0.73, 0.63, 0.42, 0.86)))
+		card.add_theme_stylebox_override("hover", _panel_style(Color(0.98, 0.96, 0.89, 1.0), 12, Color(0.76, 0.56, 0.26, 1.0)))
+		card.add_theme_stylebox_override("pressed", _panel_style(Color(0.86, 0.75, 0.51, 1.0), 12, Color(0.65, 0.48, 0.22, 1.0)))
 		card.pressed.connect(_select_doctrine.bind(doctrine_id))
 		doctrine_row.add_child(card)
 		_doctrine_buttons[doctrine_id] = card
-	var doctrine_description := _label("doctrine.atlas_logistics.description", 15, Color(0.82, 0.91, 0.85))
+	var doctrine_description := _label("doctrine.atlas_logistics.description", 15, Color(0.34, 0.44, 0.37))
 	doctrine_description.name = "DoctrineDescription"
 	doctrine_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	command_page.add_child(doctrine_description)
@@ -218,7 +218,7 @@ func _build_screen() -> void:
 	var mission_column := VBoxContainer.new()
 	mission_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	selectors.add_child(mission_column)
-	mission_column.add_child(_label("menu.operation_select", 14, Color(0.80, 0.90, 0.84)))
+	mission_column.add_child(_label("menu.operation_select", 14, Color(0.38, 0.49, 0.40)))
 	_mission_selector = OptionButton.new()
 	_mission_selector.name = "MissionSelector"
 	_mission_selector.custom_minimum_size = Vector2(0.0, 52.0)
@@ -246,11 +246,11 @@ func _build_screen() -> void:
 	_difficulty_selector.select(_difficulty_ids.find(_difficulty_id))
 	difficulty_column.add_child(_difficulty_selector)
 
-	_mission_briefing = _label("mission.frontier_survey.briefing", 16, Color(0.88, 0.93, 0.88))
+	_mission_briefing = _label("mission.frontier_survey.briefing", 16, Color(0.29, 0.39, 0.34))
 	_mission_briefing.name = "MissionBriefing"
 	_mission_briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	operation_page.add_child(_mission_briefing)
-	_mission_objective = _label("mission.frontier_survey.objective", 15, Color(0.92, 0.82, 0.59))
+	_mission_objective = _label("mission.frontier_survey.objective", 15, Color(0.63, 0.46, 0.22))
 	_mission_objective.name = "MissionObjective"
 	_mission_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	operation_page.add_child(_mission_objective)
@@ -296,7 +296,7 @@ func _build_screen() -> void:
 	close.pressed.connect(func(): visible = false)
 	footer.add_child(close)
 
-	var legal_note := _label("menu.offline_note", 12, Color(0.62, 0.78, 0.73))
+	var legal_note := _label("menu.offline_note", 12, Color(0.42, 0.49, 0.40))
 	legal_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(legal_note)
 
@@ -317,12 +317,12 @@ func _build_manual_panel() -> PanelContainer:
 	panel.offset_right = 320.0
 	panel.offset_top = -190.0
 	panel.offset_bottom = 190.0
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.06, 0.13, 0.13, 0.99), 16, Color(0.48, 0.73, 0.66, 0.9)))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.985, 0.97, 0.93, 1.0), 16, Color(0.74, 0.62, 0.38, 0.92)))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
-	column.add_child(_label("menu.manual_title", 24, Color(0.95, 0.80, 0.56)))
-	var help := _label("menu.manual_body", 16, Color(0.91, 0.94, 0.89))
+	column.add_child(_label("menu.manual_title", 24, Color(0.62, 0.46, 0.21)))
+	var help := _label("menu.manual_body", 16, Color(0.25, 0.34, 0.30))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(help)
 	var close := _button("menu.close", true)
@@ -460,11 +460,11 @@ func _button(key: String, primary: bool) -> Button:
 	button.custom_minimum_size = Vector2(0.0, 54.0)
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 17 if primary else 16)
-	button.add_theme_color_override("font_color", Color(0.95, 0.98, 0.93))
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.34, 0.31, 0.97) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.57, 0.75)))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.43, 0.37, 1.0) if primary else Color(0.10, 0.25, 0.23, 1.0), 10, Color(0.59, 0.82, 0.71, 0.95)))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.07, 0.25, 0.24, 1.0), 10, Color(0.84, 0.68, 0.40, 0.95)))
-	button.add_theme_stylebox_override("focus", _panel_style(Color(0.08, 0.23, 0.22, 1.0), 10, Color(0.95, 0.72, 0.39, 1.0)))
+	button.add_theme_color_override("font_color", Color(0.18, 0.23, 0.21))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.83, 0.68, 0.39, 1.0) if primary else Color(0.92, 0.89, 0.81, 1.0), 10, Color(0.72, 0.57, 0.30, 0.82)))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.91, 0.76, 0.46, 1.0) if primary else Color(0.98, 0.96, 0.90, 1.0), 10, Color(0.69, 0.50, 0.22, 1.0)))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.77, 0.62, 0.33, 1.0), 10, Color(0.55, 0.40, 0.19, 0.95)))
+	button.add_theme_stylebox_override("focus", _panel_style(Color(0.98, 0.95, 0.84, 1.0), 10, Color(0.72, 0.49, 0.19, 1.0)))
 	return button
 
 
@@ -474,7 +474,7 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(radius)
-	style.shadow_color = Color(0.0, 0.012, 0.016, 0.36)
+	style.shadow_color = Color(0.24, 0.20, 0.12, 0.15)
 	style.shadow_size = 7
 	style.shadow_offset = Vector2(0.0, 3.0)
 	style.content_margin_left = 14.0
