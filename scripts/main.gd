@@ -256,8 +256,15 @@ const TUTORIAL_STEP_BODY_KEYS := [
 const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
 const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
 const NEUTRAL_COLOR := Color(0.72, 0.75, 0.70)
-const DARK_PANEL := Color(0.055, 0.105, 0.105, 0.95)
-const LIGHT_TEXT := Color(0.88, 0.93, 0.92)
+const DARK_PANEL := Color(0.145, 0.245, 0.225, 0.98)
+const LIGHT_TEXT := Color(0.97, 0.95, 0.88)
+const UI_PAPER := Color(0.925, 0.905, 0.835, 0.99)
+const UI_PAPER_LIGHT := Color(0.985, 0.972, 0.925, 1.0)
+const UI_PAPER_INSET := Color(0.855, 0.842, 0.755, 1.0)
+const UI_INK := Color(0.145, 0.235, 0.205, 1.0)
+const UI_MUTED := Color(0.315, 0.405, 0.355, 1.0)
+const UI_GOLD := Color(0.56, 0.385, 0.125, 1.0)
+const UI_BORDER := Color(0.72, 0.555, 0.285, 0.94)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
 const UNIT_RULES := {
@@ -522,10 +529,10 @@ func _build_world() -> void:
 	var environment := Environment.new()
 	world_environment = environment
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.055, 0.105, 0.135)
-	sky_material.sky_horizon_color = Color(0.31, 0.40, 0.40)
-	sky_material.ground_bottom_color = Color(0.075, 0.092, 0.086)
-	sky_material.ground_horizon_color = Color(0.25, 0.30, 0.28)
+	sky_material.sky_top_color = Color(0.29, 0.43, 0.48)
+	sky_material.sky_horizon_color = Color(0.72, 0.72, 0.64)
+	sky_material.ground_bottom_color = Color(0.36, 0.37, 0.32)
+	sky_material.ground_horizon_color = Color(0.56, 0.57, 0.49)
 	sky_material.sky_curve = 0.24
 	sky_material.ground_curve = 0.16
 	var sky := Sky.new()
@@ -533,16 +540,16 @@ func _build_world() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.61
+	environment.ambient_light_energy = 0.76
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.adjustment_enabled = true
-	environment.adjustment_brightness = 1.015
-	environment.adjustment_contrast = 1.055
+	environment.adjustment_brightness = 1.035
+	environment.adjustment_contrast = 1.025
 	environment.adjustment_saturation = 1.075
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color(0.31, 0.39, 0.39)
-	environment.fog_light_energy = 0.68
+	environment.fog_light_color = Color(0.47, 0.52, 0.46)
+	environment.fog_light_energy = 0.76
 	environment.fog_depth_begin = 132.0
 	environment.fog_depth_end = 410.0
 	environment.fog_depth_curve = 1.22
@@ -581,7 +588,7 @@ func _build_world() -> void:
 	backdrop.mesh = backdrop_mesh
 	backdrop.position.y = -0.24
 	backdrop_material = StandardMaterial3D.new()
-	backdrop_material.albedo_color = Color(0.22, 0.28, 0.25)
+	backdrop_material.albedo_color = Color(0.33, 0.36, 0.30)
 	backdrop_material.roughness = 1.0
 	backdrop.material_override = backdrop_material
 	world_root.add_child(backdrop)
@@ -596,9 +603,9 @@ func _build_world() -> void:
 	var terrain_shader := load("res://shaders/industrial_terrain.gdshader") as Shader
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = terrain_shader
-	terrain_material.set_shader_parameter("base_tone", Color(0.27, 0.31, 0.27))
-	terrain_material.set_shader_parameter("mineral_tone", Color(0.39, 0.37, 0.29))
-	terrain_material.set_shader_parameter("dark_tone", Color(0.18, 0.22, 0.19))
+	terrain_material.set_shader_parameter("base_tone", Color(0.32, 0.35, 0.29))
+	terrain_material.set_shader_parameter("mineral_tone", Color(0.46, 0.43, 0.34))
+	terrain_material.set_shader_parameter("dark_tone", Color(0.22, 0.26, 0.22))
 	terrain_material.set_shader_parameter("surface_scale", 3.66)
 	terrain_surface_material = terrain_material
 	ground.material_override = terrain_material
@@ -777,15 +784,15 @@ func _apply_map_visuals(map_id: String) -> void:
 	map_visuals.name = "MapVisuals_" + selected_map_id
 	world_root.add_child(map_visuals)
 	map_visuals.call("generate", selected_map_id)
-	var base_tone := Color(0.27, 0.31, 0.27)
-	var mineral_tone := Color(0.39, 0.37, 0.29)
-	var dark_tone := Color(0.18, 0.22, 0.19)
-	var sky_top := Color(0.055, 0.105, 0.135)
-	var sky_horizon := Color(0.31, 0.40, 0.40)
-	var ground_bottom := Color(0.075, 0.092, 0.086)
-	var ground_horizon := Color(0.25, 0.30, 0.28)
-	var fog_color := Color(0.29, 0.37, 0.37)
-	var backdrop_color := Color(0.16, 0.20, 0.18)
+	var base_tone := Color(0.32, 0.35, 0.29)
+	var mineral_tone := Color(0.46, 0.43, 0.34)
+	var dark_tone := Color(0.22, 0.26, 0.22)
+	var sky_top := Color(0.29, 0.43, 0.48)
+	var sky_horizon := Color(0.72, 0.72, 0.64)
+	var ground_bottom := Color(0.36, 0.37, 0.32)
+	var ground_horizon := Color(0.56, 0.57, 0.49)
+	var fog_color := Color(0.47, 0.52, 0.46)
+	var backdrop_color := Color(0.30, 0.34, 0.29)
 	if selected_map_id == "frostline":
 		base_tone = Color(0.35, 0.43, 0.46)
 		mineral_tone = Color(0.53, 0.61, 0.63)
@@ -3028,7 +3035,7 @@ func _build_hud() -> void:
 	hud_structure_preview.add_child(hud_structure_preview_root)
 	var preview_environment := Environment.new()
 	preview_environment.background_mode = Environment.BG_COLOR
-	preview_environment.background_color = Color(0.018, 0.045, 0.055)
+	preview_environment.background_color = UI_PAPER_LIGHT
 	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	preview_environment.ambient_light_color = Color(0.70, 0.79, 0.76)
 	preview_environment.ambient_light_energy = 0.82
@@ -3094,19 +3101,19 @@ func _build_hud() -> void:
 	objective_panel.offset_right = 280.0
 	objective_panel.offset_top = 92.0
 	objective_panel.offset_bottom = 184.0
-	objective_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.045, 0.10, 0.105, 0.96), 12))
+	objective_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	ui_root.add_child(objective_panel)
 
 	var objective_column := VBoxContainer.new()
 	objective_column.add_theme_constant_override("separation", 3)
 	objective_panel.add_child(objective_column)
 
-	hud_objective = _make_label("hud.objective", 17, Color(0.96, 0.95, 0.88))
+	hud_objective = _make_label("hud.objective", 17, UI_INK)
 	hud_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	objective_column.add_child(hud_objective)
 
-	hud_production = _make_label("hud.production", 14, Color(0.76, 0.86, 0.87))
+	hud_production = _make_label("hud.production", 14, UI_MUTED)
 	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	objective_column.add_child(hud_production)
 
@@ -3117,7 +3124,7 @@ func _build_hud() -> void:
 	hud_hold.show_percentage = false
 	hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
 	var hold_background := StyleBoxFlat.new()
-	hold_background.bg_color = Color(0.035, 0.065, 0.072, 0.98)
+	hold_background.bg_color = UI_PAPER_INSET
 	hold_background.corner_radius_top_left = 5
 	hold_background.corner_radius_top_right = 5
 	hold_background.corner_radius_bottom_left = 5
@@ -3174,7 +3181,7 @@ func _build_hud() -> void:
 	bottom_content.add_theme_constant_override("separation", 4)
 	bottom.add_child(bottom_content)
 
-	hud_selection = _make_label("hud.no_selection", 15, LIGHT_TEXT)
+	hud_selection = _make_label("hud.no_selection", 15, UI_INK)
 	hud_selection.custom_minimum_size = Vector2(0.0, 20.0)
 	bottom_content.add_child(hud_selection)
 
@@ -3246,7 +3253,7 @@ func _build_hud() -> void:
 	general_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	general_content.add_theme_constant_override("separation", 5)
 	general_board.add_child(general_content)
-	general_rank_label = _make_label("general.rank", 16, LIGHT_TEXT)
+	general_rank_label = _make_label("general.rank", 16, UI_INK)
 	general_content.add_child(general_rank_label)
 	general_rank_progress = ProgressBar.new()
 	general_rank_progress.name = "GeneralRankProgress"
@@ -3256,30 +3263,30 @@ func _build_hud() -> void:
 	general_rank_progress.show_percentage = false
 	general_rank_progress.custom_minimum_size = Vector2(0.0, 12.0)
 	var rank_track := StyleBoxFlat.new()
-	rank_track.bg_color = Color(0.07, 0.12, 0.14, 0.98)
+	rank_track.bg_color = UI_PAPER_INSET
 	rank_track.corner_radius_top_left = 5
 	rank_track.corner_radius_top_right = 5
 	rank_track.corner_radius_bottom_left = 5
 	rank_track.corner_radius_bottom_right = 5
 	general_rank_progress.add_theme_stylebox_override("background", rank_track)
 	var rank_fill := StyleBoxFlat.new()
-	rank_fill.bg_color = Color(0.34, 0.78, 0.73, 1.0)
+	rank_fill.bg_color = Color(0.16, 0.56, 0.45, 1.0)
 	rank_fill.corner_radius_top_left = 5
 	rank_fill.corner_radius_top_right = 5
 	rank_fill.corner_radius_bottom_left = 5
 	rank_fill.corner_radius_bottom_right = 5
 	general_rank_progress.add_theme_stylebox_override("fill", rank_fill)
 	general_content.add_child(general_rank_progress)
-	general_doctrine_label = _make_label("general.active_doctrine", 13, Color(0.90, 0.69, 0.42))
+	general_doctrine_label = _make_label("general.active_doctrine", 13, UI_GOLD)
 	general_content.add_child(general_doctrine_label)
-	general_doctrine_description = _make_label("general.doctrine_description", 12, LIGHT_TEXT)
+	general_doctrine_description = _make_label("general.doctrine_description", 12, UI_INK)
 	general_doctrine_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	general_content.add_child(general_doctrine_description)
-	command_points_label = _make_label("general.points", 13, Color(0.54, 0.85, 0.91))
+	command_points_label = _make_label("general.points", 13, Color(0.12, 0.40, 0.43))
 	general_content.add_child(command_points_label)
-	general_passive_label = _make_label("general.passive", 12, Color(0.70, 0.82, 0.74))
+	general_passive_label = _make_label("general.passive", 12, UI_MUTED)
 	general_content.add_child(general_passive_label)
-	general_supply_info_label = _make_label("general.supply_info", 11, Color(0.66, 0.78, 0.77))
+	general_supply_info_label = _make_label("general.supply_info", 11, UI_MUTED)
 	general_supply_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	general_content.add_child(general_supply_info_label)
 	_add_action_button(general_content, "action.general_promote", _promote_general)
@@ -3293,7 +3300,7 @@ func _build_hud() -> void:
 	_build_market_board()
 
 
-	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, Color(0.70, 0.81, 0.80))
+	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, UI_MUTED)
 	hud_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hud_status.offset_left = -420.0
 	hud_status.offset_right = 420.0
@@ -3309,7 +3316,7 @@ func _build_hud() -> void:
 	end_panel.offset_top = -230.0
 	end_panel.offset_bottom = 230.0
 	end_panel.visible = false
-	end_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.055, 0.98), 20))
+	end_panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 20, UI_BORDER))
 	ui_root.add_child(end_panel)
 
 	pause_button = Button.new()
@@ -3374,7 +3381,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.offset_right = -16.0
 	deck_panel.offset_top = -262.0
 	deck_panel.offset_bottom = -10.0
-	deck_panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 14))
+	deck_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER, 14, UI_BORDER))
 	ui_root.add_child(deck_panel)
 	var deck := HBoxContainer.new()
 	deck.add_theme_constant_override("separation", 12)
@@ -3384,7 +3391,7 @@ func _rebuild_hud_command_deck() -> void:
 	map_column.custom_minimum_size = Vector2(302.0, 0.0)
 	map_column.add_theme_constant_override("separation", 4)
 	deck.add_child(map_column)
-	map_column.add_child(_make_label("hud.map", 14, Color(0.47, 0.84, 0.85)))
+	map_column.add_child(_make_label("hud.map", 14, Color(0.13, 0.43, 0.43)))
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	minimap.custom_minimum_size = Vector2(292.0, 148.0)
 	minimap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3395,14 +3402,15 @@ func _rebuild_hud_command_deck() -> void:
 		map_column.add_child(camera_controls)
 
 	var selection_panel := PanelContainer.new()
+	selection_panel.name = "SelectionReadoutPanel"
 	selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
 	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.055, 0.064, 0.95), 12))
+	selection_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	deck.add_child(selection_panel)
 	var selection_column := VBoxContainer.new()
 	selection_column.add_theme_constant_override("separation", 8)
 	selection_panel.add_child(selection_column)
-	selection_column.add_child(_make_label("hud.selection_header", 15, Color(0.48, 0.83, 0.84)))
+	selection_column.add_child(_make_label("hud.selection_header", 15, Color(0.13, 0.43, 0.43)))
 	hud_structure_image = TextureRect.new()
 	hud_structure_image.name = "SelectedStructureImage"
 	hud_structure_image.custom_minimum_size = Vector2(222.0, 92.0)
@@ -3411,7 +3419,7 @@ func _rebuild_hud_command_deck() -> void:
 	hud_structure_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hud_structure_image.visible = false
 	selection_column.add_child(hud_structure_image)
-	hud_structure_description = _make_label("", 12, Color(0.80, 0.88, 0.84))
+	hud_structure_description = _make_label("", 12, UI_MUTED)
 	hud_structure_description.name = "SelectedStructureDescription"
 	hud_structure_description.custom_minimum_size = Vector2(0.0, 34.0)
 	hud_structure_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3443,9 +3451,10 @@ func _rebuild_hud_command_deck() -> void:
 			quick_button.add_theme_font_size_override("font_size", 14)
 
 	var command_panel := PanelContainer.new()
+	command_panel.name = "CommandActionsPanel"
 	command_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	command_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.042, 0.050, 0.90), 12))
+	command_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	deck.add_child(command_panel)
 	var command_content := VBoxContainer.new()
 	command_content.add_theme_constant_override("separation", 5)
@@ -3458,9 +3467,9 @@ func _rebuild_hud_command_deck() -> void:
 	context_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_copy.add_theme_constant_override("separation", 1)
 	context_header.add_child(context_copy)
-	command_context_title = _make_label("context.empty_title", 15, Color(0.49, 0.85, 0.83))
+	command_context_title = _make_label("context.empty_title", 15, Color(0.13, 0.43, 0.43))
 	context_copy.add_child(command_context_title)
-	command_context_hint = _make_label("context.empty_body", 11, LIGHT_TEXT)
+	command_context_hint = _make_label("context.empty_body", 11, UI_MUTED)
 	command_context_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	context_copy.add_child(command_context_hint)
 
@@ -3495,20 +3504,27 @@ func _rebuild_hud_command_deck() -> void:
 	general_shortcut.add_theme_font_size_override("font_size", 11)
 	general_shortcut.pressed.connect(_show_management_page.bind(7))
 	context_shortcuts.add_child(general_shortcut)
+	for shortcut in context_shortcuts.get_children():
+		var shortcut_button := shortcut as Button
+		shortcut_button.add_theme_color_override("font_color", UI_INK)
+		shortcut_button.add_theme_color_override("font_hover_color", UI_INK)
+		shortcut_button.add_theme_stylebox_override("normal", _panel_style(UI_PAPER_INSET, 8, UI_BORDER))
+		shortcut_button.add_theme_stylebox_override("hover", _panel_style(Color(0.88, 0.74, 0.47, 1.0), 8, UI_GOLD))
+		shortcut_button.add_theme_stylebox_override("pressed", _panel_style(Color(0.82, 0.67, 0.39, 1.0), 8, UI_GOLD))
 
-	command_context_empty = _make_label("context.empty_body", 14, Color(0.77, 0.86, 0.82))
+	command_context_empty = _make_label("context.empty_body", 14, UI_MUTED)
 	command_context_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	command_context_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	command_content.add_child(command_context_empty)
 	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	command_tabs.add_theme_font_size_override("font_size", 14)
-	command_tabs.add_theme_color_override("font_selected_color", Color(1.0, 0.78, 0.36))
-	command_tabs.add_theme_color_override("font_unselected_color", Color(0.70, 0.80, 0.82))
-	command_tabs.add_theme_color_override("font_hovered_color", Color(0.95, 0.96, 0.91))
-	command_tabs.add_theme_stylebox_override("tab_selected", _panel_style(Color(0.26, 0.12, 0.075, 0.98), 9))
-	command_tabs.add_theme_stylebox_override("tab_unselected", _panel_style(Color(0.045, 0.078, 0.090, 0.98), 9))
-	command_tabs.add_theme_stylebox_override("tab_hovered", _panel_style(Color(0.11, 0.16, 0.16, 0.98), 9))
+	command_tabs.add_theme_color_override("font_selected_color", UI_PAPER_LIGHT)
+	command_tabs.add_theme_color_override("font_unselected_color", UI_INK)
+	command_tabs.add_theme_color_override("font_hovered_color", UI_INK)
+	command_tabs.add_theme_stylebox_override("tab_selected", _panel_style(Color(0.13, 0.31, 0.27, 1.0), 9, UI_GOLD))
+	command_tabs.add_theme_stylebox_override("tab_unselected", _panel_style(UI_PAPER_INSET, 9, UI_BORDER))
+	command_tabs.add_theme_stylebox_override("tab_hovered", _panel_style(Color(0.88, 0.74, 0.47, 1.0), 9, UI_GOLD))
 	command_tabs.add_theme_constant_override("h_separation", 3)
 	command_tabs.tabs_visible = false
 	command_content.add_child(command_tabs)
@@ -3524,7 +3540,7 @@ func _build_pause_overlay() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.025, 0.055, 0.055, 0.70)
+	shade.color = Color(0.13, 0.22, 0.20, 0.48)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	pause_overlay.add_child(shade)
 
@@ -3534,7 +3550,7 @@ func _build_pause_overlay() -> void:
 	panel.offset_right = 238.0
 	panel.offset_top = -205.0
 	panel.offset_bottom = 205.0
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.045, 0.055, 0.99), 20))
+	panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 20, UI_BORDER))
 	pause_overlay.add_child(panel)
 
 	var column := VBoxContainer.new()
@@ -4063,16 +4079,16 @@ func _build_market_board() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 7)
 	market_board.add_child(content)
-	content.add_child(_make_label("market.title", 18, Color(0.96, 0.78, 0.43)))
-	var note := _make_label("market.offline_note", 12, LIGHT_TEXT)
+	content.add_child(_make_label("market.title", 18, UI_GOLD))
+	var note := _make_label("market.offline_note", 12, UI_INK)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)
-	market_balance_label = _make_label("market.balance", 15, Color(1.0, 0.82, 0.48))
+	market_balance_label = _make_label("market.balance", 15, UI_GOLD)
 	content.add_child(market_balance_label)
 	var amount_row := HBoxContainer.new()
 	amount_row.add_theme_constant_override("separation", 8)
 	content.add_child(amount_row)
-	amount_row.add_child(_make_label("market.amount_label", 13, LIGHT_TEXT))
+	amount_row.add_child(_make_label("market.amount_label", 13, UI_INK))
 	var decrease := Button.new()
 	decrease.name = "MarketQuantityDecrease"
 	decrease.text = "− 50"
@@ -4089,8 +4105,8 @@ func _build_market_board() -> void:
 	increase.custom_minimum_size = Vector2(76.0, 48.0)
 	increase.pressed.connect(_change_market_quantity.bind(50))
 	amount_row.add_child(increase)
-	content.add_child(_make_label("market.alloy_heading", 14, Color(0.70, 0.85, 0.91)))
-	market_alloy_quote_label = _make_label("", 12, LIGHT_TEXT)
+	content.add_child(_make_label("market.alloy_heading", 14, Color(0.12, 0.40, 0.43)))
+	market_alloy_quote_label = _make_label("", 12, UI_INK)
 	market_alloy_quote_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(market_alloy_quote_label)
 	var alloy_actions := HBoxContainer.new()
@@ -4098,8 +4114,8 @@ func _build_market_board() -> void:
 	content.add_child(alloy_actions)
 	_add_market_button(alloy_actions, "market.buy_alloy", func(): _execute_market_transaction("alloy", market_quantity, true))
 	_add_market_button(alloy_actions, "market.sell_alloy", func(): _execute_market_transaction("alloy", market_quantity, false))
-	content.add_child(_make_label("market.energy_heading", 14, Color(0.70, 0.85, 0.91)))
-	market_energy_quote_label = _make_label("", 12, LIGHT_TEXT)
+	content.add_child(_make_label("market.energy_heading", 14, Color(0.12, 0.40, 0.43)))
+	market_energy_quote_label = _make_label("", 12, UI_INK)
 	market_energy_quote_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(market_energy_quote_label)
 	var energy_actions := HBoxContainer.new()
@@ -4107,7 +4123,7 @@ func _build_market_board() -> void:
 	content.add_child(energy_actions)
 	_add_market_button(energy_actions, "market.buy_energy", func(): _execute_market_transaction("energy", market_quantity, true))
 	_add_market_button(energy_actions, "market.sell_energy", func(): _execute_market_transaction("energy", market_quantity, false))
-	market_last_trade_label = _make_label("market.no_trades", 11, Color(0.77, 0.84, 0.80))
+	market_last_trade_label = _make_label("market.no_trades", 11, UI_MUTED)
 	market_last_trade_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(market_last_trade_label)
 	_refresh_market_board()
@@ -4929,6 +4945,7 @@ func _place_structure(at: Vector3) -> void:
 		"bastion":
 			build_duration = 11.0
 	_begin_structure_construction(structures[structures.size() - 1], build_duration)
+	FrontlineAudio.play_construction_started()
 	placement_mode = ""
 	if training_mode:
 		if (training_step == 3 and kind == "generator") or (training_step == 6 and kind == "extractor") or (training_step == 9 and kind == "workshop"):
