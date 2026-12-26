@@ -137,3 +137,12 @@ The BASE, UNITS, ORDERS, GROUPS and INTEL command pages now wrap their action gr
 - The opening background now loads through Godot's imported texture resource pipeline, so the artwork is packaged with Android exports.
 - The splash regression test verifies that the displayed background keeps its original imported resource path.
 - Version: 1.26.0 · Android versionCode: 38. The debug APK still requires direct device testing; splash visibility has not been physically verified on a handset.
+
+
+## 1.27.0 — new cinematic startup
+
+- Startup now begins with gold particles assembling the FRONT LINE wordmark on a dark cinematic field.
+- The second supplied artwork appears with an original synthesized whoosh, followed by the supplied Arabic title artwork as the final full-screen start cover.
+- Tap anywhere on the final title artwork, click, or press Enter/Space to open the existing start menu. The cover does not disappear automatically.
+- Audio cues respect the existing global sound preference and volume mix. Version: 1.27.0 · Android versionCode: 39.
+- Confirm the full intro, sound level and touch response on a physical Android device; CI validates imported assets and scene logic only.
