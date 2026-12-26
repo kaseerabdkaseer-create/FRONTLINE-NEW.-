@@ -79,7 +79,7 @@ func _has_saved_progress() -> bool:
 	if not parsed is Dictionary:
 		return false
 	var version := int(parsed.get("version", 0))
-	return version >= 1 and version <= 9 and String(parsed.get("mission_key", "")).length() > 0
+	return version >= 1 and version <= 10 and String(parsed.get("mission_key", "")).length() > 0
 
 
 func _refresh_continue_availability() -> void:
