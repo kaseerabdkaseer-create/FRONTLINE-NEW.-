@@ -5040,7 +5040,7 @@ func _building_art_texture(kind: String) -> Texture2D:
 	var cell: Vector2i = cells.get(kind, Vector2i.ZERO)
 	var tile := AtlasTexture.new()
 	tile.atlas = _building_atlas
-	tile.region = Rect2(float(cell.x) * 288.0, float(cell.y) * 288.0, 288.0, 288.0)
+	tile.region = Rect2(float(cell.x) * 170.0, float(cell.y) * 170.0, 170.0, 170.0)
 	_building_art_cache[kind] = tile
 	return tile
 
