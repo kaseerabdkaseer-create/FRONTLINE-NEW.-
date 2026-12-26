@@ -84,6 +84,12 @@ var signal_surge_cooldown := 0.0
 var attack_move_mode := false
 var research_flags := {"armor": false, "optics": false, "logistics": false}
 var command_tabs: TabContainer
+var command_context_title: Label
+var command_context_hint: Label
+var command_context_empty: Label
+var command_context_override_page := -1
+var operations_shortcut: Button
+var general_shortcut: Button
 var operations_board: ScrollContainer
 var general_board: ScrollContainer
 var general_rank_label: Label
@@ -165,6 +171,60 @@ var minimap: Control
 var rally_marker: Node3D
 var last_tapped_unit_id := 0
 var last_tapped_unit_time := 0
+
+var _training_launch_pending := false
+var training_mode := false
+var training_step := -1
+var training_workshop_id := -1
+var training_target_unit_id := -1
+var tutorial_panel: PanelContainer
+var tutorial_progress: Label
+var tutorial_title: Label
+var tutorial_body: Label
+var tutorial_arrow: Label
+var tutorial_next_button: Button
+var tutorial_skip_button: Button
+var tutorial_marker: Node3D
+var tutorial_target_node: Node3D
+
+const TUTORIAL_STEP_TITLE_KEYS := [
+	"tutorial.step.camera.title",
+	"tutorial.step.builder.title",
+	"tutorial.step.generator.title",
+	"tutorial.step.generator_place.title",
+	"tutorial.step.generator_wait.title",
+	"tutorial.step.extractor.title",
+	"tutorial.step.extractor_place.title",
+	"tutorial.step.extractor_wait.title",
+	"tutorial.step.workshop.title",
+	"tutorial.step.workshop_place.title",
+	"tutorial.step.workshop_wait.title",
+	"tutorial.step.select_workshop.title",
+	"tutorial.step.queue_surveyor.title",
+	"tutorial.step.wait_surveyor.title",
+	"tutorial.step.select_surveyor.title",
+	"tutorial.step.move_surveyor.title",
+	"tutorial.step.complete.title"
+]
+const TUTORIAL_STEP_BODY_KEYS := [
+	"tutorial.step.camera.body",
+	"tutorial.step.builder.body",
+	"tutorial.step.generator.body",
+	"tutorial.step.generator_place.body",
+	"tutorial.step.generator_wait.body",
+	"tutorial.step.extractor.body",
+	"tutorial.step.extractor_place.body",
+	"tutorial.step.extractor_wait.body",
+	"tutorial.step.workshop.body",
+	"tutorial.step.workshop_place.body",
+	"tutorial.step.workshop_wait.body",
+	"tutorial.step.select_workshop.body",
+	"tutorial.step.queue_surveyor.body",
+	"tutorial.step.wait_surveyor.body",
+	"tutorial.step.select_surveyor.body",
+	"tutorial.step.move_surveyor.body",
+	"tutorial.step.complete.body"
+]
 
 const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
 const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
@@ -364,16 +424,20 @@ func _open_deployment_menu() -> void:
 
 
 func _open_training_from_start() -> void:
-	_open_deployment_menu()
-	if is_instance_valid(menu_overlay):
-		menu_overlay.call("open_manual")
+	if is_instance_valid(start_screen):
+		start_screen.visible = false
+	_training_launch_pending = true
+	_start_operation("frontier_survey", "relay_plateau", "atlas_logistics", "easy")
+	_training_launch_pending = false
 
 
 func _process(delta: float) -> void:
 	_update_menu_camera(delta)
+	if training_mode:
+		_update_training_marker()
 	if match_finished or get_tree().paused:
 		return
-	if operation_active:
+	if operation_active and not training_mode:
 		autosave_timer += delta
 		if autosave_timer >= 45.0:
 			autosave_timer = 0.0
@@ -400,11 +464,13 @@ func _process(delta: float) -> void:
 	_update_capture(delta)
 	_update_economy(delta)
 	_update_production(delta)
-	_update_rival_ai(delta)
+	if not training_mode:
+		_update_rival_ai(delta)
 	if fog_refresh_timer <= 0.0:
 		fog_refresh_timer = 0.35
 		_update_fog_of_war()
-	_update_match_state(delta) 
+	if not training_mode:
+		_update_match_state(delta)
 	hud_tick += delta
 	if hud_tick >= 0.18:
 		hud_tick = 0.0
@@ -2233,6 +2299,280 @@ func _prepare_frontier_survey() -> void:
 	_clear_selection()
 
 
+func _prepare_training_scenario() -> void:
+	# Keep one Command Hub for each team so the match's world assumptions remain valid.
+	var kept_player_command := false
+	var kept_rival_command := false
+	for index in range(structures.size() - 1, -1, -1):
+		var building: Dictionary = structures[index]
+		var team := int(building.get("team", 0))
+		var kind := String(building.get("kind", ""))
+		var keep_building := false
+		if team == 1 and kind == "command" and not kept_player_command:
+			kept_player_command = true
+			keep_building = true
+		elif team == -1 and kind == "command" and not kept_rival_command:
+			kept_rival_command = true
+			keep_building = true
+		if keep_building:
+			continue
+		var building_node := building.get("node") as Node3D
+		if is_instance_valid(building_node):
+			building_node.queue_free()
+		structures.remove_at(index)
+
+	var kept_engineer := false
+	for index in range(units.size() - 1, -1, -1):
+		var actor: Dictionary = units[index]
+		var keep_actor := (
+			int(actor.get("team", 0)) == 1
+			and String(actor.get("kind", "")) == "engineer"
+			and not kept_engineer
+		)
+		if keep_actor:
+			kept_engineer = true
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if is_instance_valid(actor_node):
+			actor_node.queue_free()
+		units.remove_at(index)
+
+	resources["alloy"] = 900.0
+	resources["energy"] = 560.0
+	enemy_resources = 0.0
+	mission_opening_seconds = 999999.0
+	match_time_limit = 999999.0
+	player_hold = 0.0
+	rival_hold = 0.0
+	_clear_selection()
+	_rebuild_navigation()
+
+
+func _find_training_actor(kind: String) -> Dictionary:
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == kind:
+			return actor
+	return {}
+
+
+func _find_training_structure(building_id: int) -> Dictionary:
+	for building in structures:
+		if int(building.get("team", 0)) == 1 and int(building.get("id", -1)) == building_id:
+			return building
+	return {}
+
+
+func _build_tutorial_overlay() -> void:
+	tutorial_panel = PanelContainer.new()
+	tutorial_panel.name = "InteractiveTrainingPanel"
+	tutorial_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	tutorial_panel.offset_left = -280.0
+	tutorial_panel.offset_right = 280.0
+	tutorial_panel.offset_top = 194.0
+	tutorial_panel.offset_bottom = 360.0
+	tutorial_panel.z_index = 90
+	tutorial_panel.visible = false
+	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	tutorial_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.075, 0.075, 0.97), 16, Color(0.28, 0.76, 0.65, 0.92)))
+	ui_root.add_child(tutorial_panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 7)
+	tutorial_panel.add_child(content)
+
+	tutorial_progress = _make_label("tutorial.progress", 12, Color(0.52, 0.83, 0.77))
+	content.add_child(tutorial_progress)
+
+	tutorial_title = Label.new()
+	tutorial_title.name = "TrainingStepTitle"
+	tutorial_title.add_theme_font_size_override("font_size", 19)
+	tutorial_title.add_theme_color_override("font_color", Color(0.96, 0.82, 0.55))
+	tutorial_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(tutorial_title)
+
+	tutorial_body = Label.new()
+	tutorial_body.name = "TrainingStepBody"
+	tutorial_body.add_theme_font_size_override("font_size", 14)
+	tutorial_body.add_theme_color_override("font_color", LIGHT_TEXT)
+	tutorial_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial_body.custom_minimum_size = Vector2(0.0, 56.0)
+	content.add_child(tutorial_body)
+
+	tutorial_arrow = Label.new()
+	tutorial_arrow.name = "TrainingDirectionArrow"
+	tutorial_arrow.text = "▼"
+	tutorial_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tutorial_arrow.add_theme_font_size_override("font_size", 22)
+	tutorial_arrow.add_theme_color_override("font_color", PLAYER_COLOR)
+	content.add_child(tutorial_arrow)
+	var arrow_tween := create_tween().set_loops()
+	arrow_tween.tween_property(tutorial_arrow, "modulate:a", 0.38, 0.55)
+	arrow_tween.tween_property(tutorial_arrow, "modulate:a", 1.0, 0.55)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	content.add_child(buttons)
+	tutorial_skip_button = Button.new()
+	tutorial_skip_button.text = FrontlineLocale.text_for("tutorial.skip")
+	tutorial_skip_button.set_meta("frontline_translation_key", "tutorial.skip")
+	tutorial_skip_button.custom_minimum_size = Vector2(150.0, 42.0)
+	tutorial_skip_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tutorial_skip_button.pressed.connect(_leave_training_to_operations)
+	buttons.add_child(tutorial_skip_button)
+
+	tutorial_next_button = Button.new()
+	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.begin")
+	tutorial_next_button.set_meta("frontline_translation_key", "tutorial.begin")
+	tutorial_next_button.custom_minimum_size = Vector2(170.0, 42.0)
+	tutorial_next_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tutorial_next_button.pressed.connect(_on_tutorial_next_pressed)
+	buttons.add_child(tutorial_next_button)
+
+
+func _on_tutorial_next_pressed() -> void:
+	if not training_mode:
+		return
+	if training_step == 0:
+		_set_tutorial_step(1)
+	elif training_step >= 16:
+		_leave_training_to_operations()
+
+
+func _set_tutorial_step(step: int) -> void:
+	if not training_mode or not is_instance_valid(tutorial_panel):
+		return
+	training_step = clampi(step, 0, TUTORIAL_STEP_TITLE_KEYS.size() - 1)
+	tutorial_panel.visible = true
+	tutorial_progress.text = (
+		FrontlineLocale.text_for("tutorial.complete_progress")
+		if training_step >= 16
+		else (FrontlineLocale.text_for("tutorial.progress") % [mini(training_step + 1, 15), 15])
+	)
+	tutorial_title.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_TITLE_KEYS[training_step]))
+	tutorial_body.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_BODY_KEYS[training_step]))
+	var is_complete := training_step >= 16
+	tutorial_next_button.visible = training_step == 0 or is_complete
+	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.continue" if is_complete else "tutorial.begin")
+	tutorial_skip_button.visible = not is_complete
+	tutorial_arrow.visible = [2, 5, 8, 12].has(training_step)
+	_highlight_tutorial_action("")
+	_clear_training_target()
+
+	match training_step:
+		1:
+			var engineer := _find_training_actor("engineer")
+			_set_training_target(engineer.get("node") as Node3D)
+		2:
+			_highlight_tutorial_action("action.generator")
+		5:
+			_highlight_tutorial_action("action.extractor")
+		8:
+			_highlight_tutorial_action("action.workshop")
+		11:
+			var workshop := _find_training_structure(training_workshop_id)
+			_set_training_target(workshop.get("node") as Node3D)
+		12:
+			_highlight_tutorial_action("action.surveyor")
+		14:
+			for actor in units:
+				if int(actor.get("id", -1)) == training_target_unit_id:
+					_set_training_target(actor.get("node") as Node3D)
+					break
+
+
+func _highlight_tutorial_action(action_key: String) -> void:
+	if not is_instance_valid(command_tabs):
+		return
+	for page in command_tabs.get_children():
+		for node in page.find_children("*", "Button", true, false):
+			var button := node as Button
+			if button.has_meta("frontline_normal_style"):
+				button.add_theme_stylebox_override("normal", button.get_meta("frontline_normal_style"))
+	if action_key.is_empty():
+		return
+	var current_page := command_tabs.get_child(command_tabs.current_tab)
+	for node in current_page.find_children("*", "Button", true, false):
+		var button := node as Button
+		if String(button.get_meta("frontline_translation_key", "")) == action_key:
+			button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.30, 0.24, 1.0), 10, PLAYER_COLOR))
+			button.add_theme_stylebox_override("focus", _panel_style(Color(0.10, 0.30, 0.24, 1.0), 10, PLAYER_COLOR))
+			return
+
+
+func _set_training_target(target: Node3D) -> void:
+	_clear_training_target()
+	if not is_instance_valid(target) or not is_instance_valid(world_root):
+		return
+	tutorial_target_node = target
+	tutorial_marker = Node3D.new()
+	tutorial_marker.name = "TrainingWorldMarker"
+	world_root.add_child(tutorial_marker)
+	var marker_material := _make_material(Color(0.17, 0.90, 0.69), 0.16, 0.32, Color(0.12, 0.76, 0.58))
+	_add_torus(tutorial_marker, 2.0, 1.72, marker_material, Vector3(0.0, 0.16, 0.0))
+	var arrow := Label3D.new()
+	arrow.text = "▼"
+	arrow.position = Vector3(0.0, 5.2, 0.0)
+	arrow.font_size = 34
+	arrow.pixel_size = 0.012
+	arrow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	arrow.modulate = Color(0.40, 1.0, 0.79)
+	tutorial_marker.add_child(arrow)
+	_update_training_marker()
+
+
+func _update_training_marker() -> void:
+	if is_instance_valid(tutorial_marker) and is_instance_valid(tutorial_target_node):
+		tutorial_marker.global_position = tutorial_target_node.global_position
+
+
+func _clear_training_target() -> void:
+	tutorial_target_node = null
+	if is_instance_valid(tutorial_marker):
+		tutorial_marker.queue_free()
+	tutorial_marker = null
+
+
+func _on_training_structure_completed(building: Dictionary) -> void:
+	if not training_mode:
+		return
+	var kind := String(building.get("kind", ""))
+	if training_step == 4 and kind == "generator":
+		_set_tutorial_step(5)
+	elif training_step == 7 and kind == "extractor":
+		_set_tutorial_step(8)
+	elif training_step == 10 and kind == "workshop":
+		training_workshop_id = int(building.get("id", -1))
+		_set_tutorial_step(11)
+
+
+func _leave_training_to_operations() -> void:
+	if not training_mode:
+		return
+	training_mode = false
+	training_step = -1
+	training_workshop_id = -1
+	training_target_unit_id = -1
+	_clear_training_target()
+	if is_instance_valid(tutorial_panel):
+		tutorial_panel.visible = false
+	operation_active = false
+	match_finished = false
+	_set_paused(false)
+	if is_instance_valid(camera):
+		camera.current = false
+	if is_instance_valid(menu_camera):
+		menu_camera.current = true
+	if is_instance_valid(start_screen):
+		start_screen.visible = true
+	if is_instance_valid(menu_overlay):
+		menu_overlay.queue_free()
+		menu_overlay = null
+	_build_main_menu()
+	if is_instance_valid(menu_overlay):
+		menu_overlay.visible = false
+	FrontlineAudio.play_menu_music()
+
+
 func _update_fog_of_war() -> void:
 	if is_instance_valid(fog_shroud_multimesh):
 		for x in range(FOG_GRID_COUNT):
@@ -2513,12 +2853,18 @@ func _build_main_menu() -> void:
 	menu_overlay.name = "FrontlineMainMenu"
 	ui_root.add_child(menu_overlay)
 	menu_overlay.connect("deploy_requested", _start_operation)
+	menu_overlay.connect("training_requested", _open_training_from_start)
 	menu_overlay.connect("sound_changed", _set_audio_enabled)
 	menu_overlay.connect("ui_sound_requested", _play_ui_feedback)
 	_set_audio_enabled(bool(menu_overlay.call("is_sound_enabled")))
 
 
 func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau", selected_doctrine: String = "atlas_logistics", selected_difficulty: String = "standard") -> void:
+	training_mode = _training_launch_pending
+	training_step = -1
+	training_workshop_id = -1
+	training_target_unit_id = -1
+	command_context_override_page = -1
 	operation_active = true
 	autosave_timer = 0.0
 	if is_instance_valid(menu_camera):
@@ -2578,6 +2924,8 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	gather_target_mode = false
 	if mission_key == "frontier_survey":
 		_prepare_frontier_survey()
+	if training_mode:
+		_prepare_training_scenario()
 	if is_instance_valid(hud_hold):
 		hud_hold.max_value = win_hold_seconds
 	var player_bonus_index := 0
@@ -2605,6 +2953,8 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	_set_paused(false)
 	FrontlineAudio.play_field_ambience()
 	hud_status.text = FrontlineLocale.text_for("status.operation_start")
+	if training_mode:
+		_set_tutorial_step(0)
 	_refresh_hud()
 
 func _set_audio_enabled(enabled: bool) -> void:
@@ -2795,6 +3145,7 @@ func _build_hud() -> void:
 	_add_action_button(build_tab, "action.research_lab", func(): _begin_placement("research_lab"))
 	_add_action_button(build_tab, "action.hangar", func(): _begin_placement("hangar"))
 	_add_action_button(build_tab, "action.warehouse", func(): _begin_placement("warehouse"))
+	_add_action_button(build_tab, "action.workshop", func(): _begin_placement("workshop"))
 
 	var infantry_tab := _create_command_grid_tab("INFANTRY", 3)
 	_add_action_button(infantry_tab, "action.surveyor", func(): _queue_unit("surveyor"))
@@ -2803,6 +3154,7 @@ func _build_hud() -> void:
 	_add_action_button(infantry_tab, "action.sentinel", func(): _queue_unit("sentinel"))
 
 	var vehicles_tab := _create_command_grid_tab("VEHICLES", 3)
+	_add_action_button(vehicles_tab, "action.surveyor", func(): _queue_unit("surveyor"))
 	_add_action_button(vehicles_tab, "action.bulwark", func(): _queue_unit("bulwark"))
 	_add_action_button(vehicles_tab, "action.aegis", func(): _queue_unit("aegis"))
 	_add_action_button(vehicles_tab, "action.vanguard", func(): _queue_unit("vanguard"))
@@ -2945,7 +3297,9 @@ func _build_hud() -> void:
 	ui_root.add_child(selection_rect)
 	_rebuild_hud_command_deck()
 	_build_pause_overlay()
+	_build_tutorial_overlay()
 	_apply_localization()
+	_refresh_command_context()
 
 
 func _rebuild_hud_command_deck() -> void:
@@ -3035,7 +3389,7 @@ func _rebuild_hud_command_deck() -> void:
 	_add_action_button(quick_command_grid, "quick.clear", _cancel_current_command)
 	for quick_button in quick_command_grid.get_children():
 		if quick_button is Button:
-			quick_button.custom_minimum_size = Vector2(0.0, 40.0)
+			quick_button.custom_minimum_size = Vector2(0.0, 48.0)
 			quick_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			quick_button.add_theme_font_size_override("font_size", 14)
 
@@ -3044,6 +3398,45 @@ func _rebuild_hud_command_deck() -> void:
 	command_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	command_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.018, 0.042, 0.050, 0.90), 12))
 	deck.add_child(command_panel)
+	var command_content := VBoxContainer.new()
+	command_content.add_theme_constant_override("separation", 5)
+	command_panel.add_child(command_content)
+
+	var context_header := HBoxContainer.new()
+	context_header.add_theme_constant_override("separation", 10)
+	command_content.add_child(context_header)
+	var context_copy := VBoxContainer.new()
+	context_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_copy.add_theme_constant_override("separation", 1)
+	context_header.add_child(context_copy)
+	command_context_title = _make_label("context.empty_title", 15, Color(0.49, 0.85, 0.83))
+	context_copy.add_child(command_context_title)
+	command_context_hint = _make_label("context.empty_body", 11, LIGHT_TEXT)
+	command_context_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	context_copy.add_child(command_context_hint)
+
+	var context_shortcuts := HBoxContainer.new()
+	context_shortcuts.add_theme_constant_override("separation", 5)
+	context_header.add_child(context_shortcuts)
+	operations_shortcut = Button.new()
+	operations_shortcut.text = FrontlineLocale.text_for("context.operations")
+	operations_shortcut.set_meta("frontline_translation_key", "context.operations")
+	operations_shortcut.custom_minimum_size = Vector2(92.0, 38.0)
+	operations_shortcut.add_theme_font_size_override("font_size", 11)
+	operations_shortcut.pressed.connect(_show_management_page.bind(6))
+	context_shortcuts.add_child(operations_shortcut)
+	general_shortcut = Button.new()
+	general_shortcut.text = FrontlineLocale.text_for("context.general")
+	general_shortcut.set_meta("frontline_translation_key", "context.general")
+	general_shortcut.custom_minimum_size = Vector2(84.0, 38.0)
+	general_shortcut.add_theme_font_size_override("font_size", 11)
+	general_shortcut.pressed.connect(_show_management_page.bind(7))
+	context_shortcuts.add_child(general_shortcut)
+
+	command_context_empty = _make_label("context.empty_body", 14, Color(0.77, 0.86, 0.82))
+	command_context_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	command_context_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	command_content.add_child(command_context_empty)
 	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	command_tabs.add_theme_font_size_override("font_size", 14)
@@ -3054,7 +3447,8 @@ func _rebuild_hud_command_deck() -> void:
 	command_tabs.add_theme_stylebox_override("tab_unselected", _panel_style(Color(0.045, 0.078, 0.090, 0.98), 9))
 	command_tabs.add_theme_stylebox_override("tab_hovered", _panel_style(Color(0.11, 0.16, 0.16, 0.98), 9))
 	command_tabs.add_theme_constant_override("h_separation", 3)
-	command_panel.add_child(command_tabs)
+	command_tabs.tabs_visible = false
+	command_content.add_child(command_tabs)
 
 
 func _build_pause_overlay() -> void:
@@ -3194,6 +3588,9 @@ func _vec3_from_array(value: Variant, fallback: Vector3 = Vector3.ZERO) -> Vecto
 
 
 func _save_game(show_toast: bool = true) -> void:
+	if training_mode:
+		hud_status.text = FrontlineLocale.text_for("tutorial.save_disabled")
+		return
 	var saved_units: Array[Dictionary] = []
 	for actor in units:
 		var node := actor["node"] as Node3D
@@ -3297,6 +3694,9 @@ func _save_game(show_toast: bool = true) -> void:
 
 
 func _load_game() -> void:
+	if training_mode:
+		hud_status.text = FrontlineLocale.text_for("tutorial.save_disabled")
+		return
 	var save_path := "user://frontline_save.json"
 	if not FileAccess.file_exists(save_path):
 		hud_status.text = FrontlineLocale.text_for("status.no_save")
@@ -3552,7 +3952,8 @@ func _command_button_caption(title: String) -> String:
 		"relay": [100, 125],
 		"bastion": [230, 150],
 		"research_lab": [210, 135],
-		"hangar": [265, 170]
+		"hangar": [265, 170],
+		"workshop": [210, 120]
 	}
 	if building_costs.has(kind):
 		var cost: Array = building_costs[kind]
@@ -3578,7 +3979,9 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 	button.add_theme_color_override("font_color", Color(0.93, 0.97, 0.95))
 	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.83))
 	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.91, 0.68))
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.075, 0.16, 0.18, 0.98), 10))
+	var normal_style := _panel_style(Color(0.075, 0.16, 0.18, 0.98), 10)
+	button.set_meta("frontline_normal_style", normal_style)
+	button.add_theme_stylebox_override("normal", normal_style)
 	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.29, 0.29, 1.0), 10))
 	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.09, 0.30, 0.30, 1.0), 10))
 	button.add_theme_stylebox_override("focus", _panel_style(Color(0.09, 0.24, 0.25, 1.0), 10, Color(0.92, 0.70, 0.39, 1.0)))
@@ -3653,8 +4056,7 @@ func _refresh_hud() -> void:
 			hud_structure_image.texture = null
 			hud_structure_description.text = ""
 			_refresh_building_preview()
-	if is_instance_valid(quick_command_grid):
-		quick_command_grid.visible = not has_structure_selection
+	_refresh_command_context()
 	if placement_mode != "":
 		hud_status.text = FrontlineLocale.text_for("status.build_mode")
 	elif rally_mode:
@@ -3789,6 +4191,9 @@ func _begin_placement(kind: String) -> void:
 	rally_mode = false
 	attack_move_mode = false
 	placement_mode = kind
+	if training_mode:
+		if (training_step == 2 and kind == "generator") or (training_step == 5 and kind == "extractor") or (training_step == 8 and kind == "workshop"):
+			_set_tutorial_step(training_step + 1)
 	hud_status.text = FrontlineLocale.text_for("status.place_structure") % kind.to_upper()
 	_refresh_hud()
 
@@ -3849,6 +4254,8 @@ func _queue_unit(kind: String) -> void:
 	if queue.size() == 1:
 		workshop["production_timer"] = float(profile["build"])
 	hud_status.text = FrontlineLocale.text_for("status.queue_added") % [_unit_display_name(kind), _structure_display_name(production_kind)]
+	if training_mode and training_step == 12 and kind == "surveyor" and int(workshop.get("id", -1)) == training_workshop_id:
+		_set_tutorial_step(13)
 	_refresh_hud()
 
 func _place_structure(at: Vector3) -> void:
@@ -3862,7 +4269,8 @@ func _place_structure(at: Vector3) -> void:
 		"bastion": [230.0, 150.0],
 		"research_lab": [210.0, 135.0],
 		"hangar": [265.0, 170.0],
-		"warehouse": [190.0, 95.0]
+		"warehouse": [190.0, 95.0],
+		"workshop": [210.0, 120.0]
 	}
 	var cost: Array = costs.get(kind, [9999.0, 9999.0])
 	var alloy_cost := float(cost[0]) * doctrine_build_cost_multiplier
@@ -3920,6 +4328,8 @@ func _place_structure(at: Vector3) -> void:
 	match kind:
 		"generator", "extractor":
 			build_duration = 9.0
+		"workshop":
+			build_duration = 12.0
 		"warehouse":
 			build_duration = 13.0
 		"hangar", "research_lab":
@@ -3928,6 +4338,9 @@ func _place_structure(at: Vector3) -> void:
 			build_duration = 11.0
 	_begin_structure_construction(structures[structures.size() - 1], build_duration)
 	placement_mode = ""
+	if training_mode:
+		if (training_step == 3 and kind == "generator") or (training_step == 6 and kind == "extractor") or (training_step == 9 and kind == "workshop"):
+			_set_tutorial_step(training_step + 1)
 	hud_status.text = FrontlineLocale.text_for("status.construction_site") % _structure_display_name(kind)
 	_refresh_hud()
 
@@ -4106,6 +4519,7 @@ func _update_construction(delta: float) -> void:
 			building["construction_label"] = null
 			if int(building.get("team", 0)) == 1:
 				FrontlineAudio.play_structure_completed()
+				_on_training_structure_completed(building)
 
 
 func _update_production(delta: float) -> void:
@@ -4137,6 +4551,9 @@ func _update_production(delta: float) -> void:
 			var new_unit: Dictionary = units[units.size() - 1]
 			if team == 1:
 				new_unit["goal"] = player_rally_point
+				if training_mode and training_step == 13 and kind == "surveyor":
+					training_target_unit_id = int(new_unit.get("id", -1))
+					_set_tutorial_step(14)
 			else:
 				var objective := _choose_rival_objective(spawn)
 				if not objective.is_empty():
@@ -4694,6 +5111,9 @@ func _apply_localization(_language: String = "") -> void:
 		pause_button.set_meta("frontline_translation_key", pause_key)
 		pause_button.text = FrontlineLocale.text_for(pause_key)
 	_refresh_general_board()
+	if training_mode and training_step >= 0:
+		_set_tutorial_step(training_step)
+	_refresh_command_context()
 
 
 func _apply_localized_controls(parent: Node) -> void:
@@ -5223,6 +5643,7 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 
 func _clear_selection() -> void:
 	gather_target_mode = false
+	command_context_override_page = -1
 	for actor in selected_units:
 		var ring := actor["ring"] as MeshInstance3D
 		if is_instance_valid(ring):
@@ -5313,13 +5734,9 @@ func _set_command_tab_for_unit(kind: String) -> void:
 		return
 	var tab_index := 4
 	if kind == "surveyor":
-		tab_index = 0
-	elif kind in ["engineer", "sentinel"]:
 		tab_index = 1
-	elif kind in ["bulwark", "aegis", "vanguard", "skyguard"]:
-		tab_index = 2
-	elif kind == "wraith":
-		tab_index = 3
+	elif kind == "engineer":
+		tab_index = 0
 	command_tabs.current_tab = tab_index
 
 
@@ -5337,6 +5754,8 @@ func _select_friendly_structure(building: Dictionary) -> void:
 	if is_instance_valid(command_tabs):
 		command_tabs.current_tab = tab_index
 	hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(kind)
+	if training_mode and training_step == 11 and kind == "workshop" and int(building.get("id", -1)) == training_workshop_id:
+		_set_tutorial_step(12)
 	_refresh_hud()
 
 
@@ -5359,6 +5778,10 @@ func _select_unit(unit: Dictionary, additive: bool = false) -> void:
 	ring.visible = true
 	_update_health_display(unit)
 	_set_command_tab_for_unit(String(unit["kind"]))
+	if training_mode and training_step == 1 and String(unit.get("kind", "")) == "engineer":
+		_set_tutorial_step(2)
+	elif training_mode and training_step == 14 and int(unit.get("id", -1)) == training_target_unit_id:
+		_set_tutorial_step(15)
 	FrontlineAudio.play_selection()
 	hud_status.text = FrontlineLocale.text_for("status.unit_selected") % _unit_display_name(String(unit["kind"]))
 	_refresh_hud()
@@ -5569,6 +5992,11 @@ func _issue_move_order(point: Vector3) -> void:
 	rally_mode = false
 	attack_move_mode = false
 	_show_order_marker(destination, "MOVE", Color(0.22, 0.90, 0.40))
+	if training_mode and training_step == 15:
+		for actor in selected_units:
+			if int(actor.get("id", -1)) == training_target_unit_id:
+				_set_tutorial_step(16)
+				break
 	hud_status.text = FrontlineLocale.text_for("status.moving") % [selected_units.size(), FrontlineLocale.text_for("formation." + formation_mode.to_lower())]
 	_refresh_hud()
 
