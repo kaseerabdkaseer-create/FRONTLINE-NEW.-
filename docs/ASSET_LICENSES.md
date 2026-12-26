@@ -64,5 +64,5 @@ Before adding any new external asset pack:
 
 - The active application/launcher icon is `assets/branding/frontline_icon.png`, a project-specific raster game-art image (PNG).
 - Android adaptive icon layers are raster PNG files: `frontline_icon.png` as the adaptive foreground and `frontline_adaptive_background.png` as the adaptive background.
-- The native Android splash and the in-game cinematic opening use raster image assets; the in-game background is `frontline_splash_background.png` and the emblem is the PNG launcher art.
+- The native Android splash and the in-game cinematic opening use raster image assets; the in-game background is `frontline_splash_background.jpg` and the emblem is the PNG launcher art.
 - The previous SVG branding files are legacy source assets only and are no longer referenced by the application icon, Android launcher preset or splash scene.
