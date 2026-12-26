@@ -72,3 +72,8 @@ Godot 4.8 import, all 448 integration tests and the main-scene smoke run passed 
 - SHA-256: `e38840f02d119d2557b7ccd6492a5fffdf3749fe7240fd09cc40d5d9b5e1225a`
 
 The package is debug-signed and intended for direct device testing. Real Android touch/visual/performance/thermal verification has not yet been performed.
+
+
+## Branding format update — 26 December 2026
+
+The original SVG launcher and adaptive-layer artwork listed above has been superseded. The active application, Android launcher and splash now use raster PNG/JPG art under `assets/branding/`, following the user's explicit preference for rendered image artwork rather than vector logos.
