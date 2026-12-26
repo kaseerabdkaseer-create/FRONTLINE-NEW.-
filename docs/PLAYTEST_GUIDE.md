@@ -157,3 +157,20 @@ The BASE, UNITS, ORDERS, GROUPS and INTEL command pages now wrap their action gr
 - Harbor District keeps its port cranes, quays and cargo vessel as its distinctive skyline.
 - These are visual landmarks only: they do not block units or change map objectives, resources or movement. Version: 1.28.0 · Android versionCode: 40.
 - Check scale, visibility and sustained performance on a physical Android device.
+
+
+## 1.29.0 — mobile controls and economy guide
+
+- **Move a unit:** tap a friendly vehicle or squad, then tap open ground at the desired destination. A visible rival contact gives the corresponding in-game order. Drag briefly to pan; press and hold, then drag to select a group. Pinch with two fingers to zoom and pan.
+- The selected-unit panel now repeats the essential tap-to-move instruction. Units ease into motion and slow as they reach their destination; heavier vehicle classes turn more slowly.
+- Tap the **? / ؟** button on the resource rail to open the scrollable Economy Guide:
+  - Extractor beside a deposit → Alloy.
+  - Generator → Energy; units and completed facilities consume Energy as upkeep.
+  - Controlled Relay → additional Alloy and Energy income.
+  - Market sale → Credits.
+  - Trade Exchange → automatic sale of surplus Alloy, keeping a 160-Alloy reserve.
+- Build a **Trade Exchange** from the BASE page (260 Alloy + 110 Energy). A completed facility sells up to 1.25 surplus Alloy per second at the current market price. It pauses when market stock or the Credits cap is full, and does not operate in guided training.
+- **Dismantle:** select one of your non-Command-Hub facilities, tap Dismantle, then tap the confirmation button again. A completed facility returns 35% of its Alloy and Energy build cost; an unfinished one returns less. The Command Hub cannot be dismantled.
+- Guided training now presents its instructions as a commander speech bubble with a portrait and a brief UI cue. This is on-screen text guidance, not recorded voice acting.
+- The battlefield uses one batched, soft contact-shadow layer for structures and ground units. The Android launcher icon remains; the extra logo on the home screen and system splash is removed.
+- Version: 1.29.0 · Android versionCode: 41. Physical Android touch, layout and sustained-performance verification remain outstanding.
