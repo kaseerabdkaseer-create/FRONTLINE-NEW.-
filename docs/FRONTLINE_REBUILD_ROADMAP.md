@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.28.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.29.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -173,3 +173,16 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - New setpieces are scenery-only MeshInstance3D assemblies. They add no collision bodies, do not change navigation or resource/objective placement, and have detail shadows disabled to limit mobile rendering cost.
 - Regression tests verify each new landmark's identity, perimeter placement, layered geometry, no-collision contract and disabled detail shadows.
 - Project version 1.28.0 / Android versionCode 40. Device visual and sustained-performance acceptance remains pending.
+
+
+## 10. Release 1.29.0 — mobile clarity, economy and facility handling
+
+- Added an in-match Economy Guide with Arabic/English explanations for Alloy, Energy, Relay income, Credits and Trade Exchange.
+- Added the original Trade Exchange facility. When complete, it sells up to 1.25 surplus Alloy per second at the live Market quote, retains at least 160 Alloy, respects market stock and the Credits wallet cap, and does not operate in guided training.
+- Added a two-tap facility dismantle action with partial resource recovery. The Command Hub is protected; unfinished facilities return a smaller fraction, and construction markers are removed with the facility.
+- Added a commander portrait and speech-bubble instructions to the guided training overlay. It uses existing local text and a short UI confirmation cue; it does not claim voice acting or recorded speech.
+- Added a batched soft contact-shadow layer for buildings and ground units, refreshed at a limited cadence with no extra shadow-casting pass.
+- Added shared foundation rails, access markers and status lamps to procedural facility signatures, plus a unique Trade Exchange model.
+- Improved unit movement with eased acceleration and arrival braking, and class-specific turning rates. The existing tap-ground movement order remains the primary mobile action and now has clearer on-screen instruction.
+- Removed the duplicate home-screen logo while retaining the Android launcher icon. The Android system splash uses a transparent icon image to avoid repeating the mark before the in-game cinematic.
+- Project version 1.29.0 / Android versionCode 41. CI and physical-device acceptance are separate gates; touch feel, visual quality, audio level and sustained performance still require handset review.
