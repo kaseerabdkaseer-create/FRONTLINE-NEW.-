@@ -2,8 +2,9 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.13.0**  
-Package: `com.aaage.frontline` · Landscape orientation · ARM64
+**Current Android handoff release: 1.17.0**  
+APK: `FRONTLINE-1.17.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.0
 
 ## Game systems
 
