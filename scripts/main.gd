@@ -90,8 +90,31 @@ var command_context_empty: Label
 var command_context_override_page := -1
 var operations_shortcut: Button
 var general_shortcut: Button
+var market_shortcut: Button
+var layout_edit_shortcut: Button
 var operations_board: ScrollContainer
 var general_board: ScrollContainer
+var market_board: ScrollContainer
+var market_balance_label: Label
+var market_quantity_label: Label
+var market_alloy_quote_label: Label
+var market_energy_quote_label: Label
+var market_last_trade_label: Label
+var market_quantity := 100
+var layout_edit_panel: PanelContainer
+var layout_edit_status_label: Label
+var layout_rotate_button: Button
+var layout_confirm_button: Button
+var layout_cancel_button: Button
+var layout_preview: MeshInstance3D
+var layout_preview_material: StandardMaterial3D
+var layout_edit_mode := false
+var layout_edit_building: Dictionary = {}
+var layout_edit_origin_position := Vector3.ZERO
+var layout_edit_origin_rotation := 0.0
+var layout_edit_candidate_position := Vector3.ZERO
+var layout_edit_candidate_rotation := 0.0
+var layout_edit_valid := true
 var general_rank_label: Label
 var general_rank_progress: ProgressBar
 var general_doctrine_label: Label
@@ -130,6 +153,9 @@ var energy_upkeep_rate := 0.0
 var rival_upkeep_rate := 0.0
 
 var resources := {"alloy": 620.0, "energy": 360.0}
+var credits := 1000.0
+var market_stock := {"alloy": 1200.0, "energy": 1200.0}
+var market_ledger: Array[Dictionary] = []
 var enemy_resources := 420.0
 var placement_mode := ""
 var gather_target_mode := false
@@ -141,6 +167,7 @@ var rival_hold := 0.0
 
 var hud_alloy: Label
 var hud_energy: Label
+var hud_credits: Label
 var hud_network: Label
 var hud_force: Label
 var hud_status: Label
@@ -2861,6 +2888,8 @@ func _build_main_menu() -> void:
 
 
 func _start_operation(selected_mission: String = "relay_belt", selected_map: String = "relay_plateau", selected_doctrine: String = "atlas_logistics", selected_difficulty: String = "standard") -> void:
+	if layout_edit_mode:
+		_cancel_structure_layout_edit(false)
 	training_mode = _training_launch_pending
 	training_step = -1
 	training_workshop_id = -1
@@ -2922,6 +2951,16 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	resources["alloy"] = float(profile.get("player_alloy", 620.0))
 	resources["energy"] = float(profile.get("player_energy", 360.0))
 	enemy_resources = float(profile.get("rival_resources", 420.0))
+	credits = 1000.0 if not training_mode else 0.0
+	market_stock = {"alloy": 1200.0, "energy": 1200.0}
+	market_ledger.clear()
+	market_quantity = 100
+	layout_edit_mode = false
+	layout_edit_building = {}
+	if is_instance_valid(layout_preview):
+		layout_preview.visible = false
+	if is_instance_valid(layout_edit_panel):
+		layout_edit_panel.visible = false
 	gather_target_mode = false
 	if mission_key == "frontier_survey":
 		_prepare_frontier_survey()
@@ -3039,6 +3078,8 @@ func _build_hud() -> void:
 	top_row.add_child(hud_alloy)
 	hud_energy = _make_label("hud.energy", 17, Color(0.47, 0.84, 0.95))
 	top_row.add_child(hud_energy)
+	hud_credits = _make_label("hud.credits", 17, Color(1.0, 0.79, 0.43))
+	top_row.add_child(hud_credits)
 	hud_network = _make_label("hud.network", 16, Color(0.94, 0.79, 0.54))
 	top_row.add_child(hud_network)
 	hud_force = _make_label("hud.force", 16, Color(0.82, 0.85, 0.95))
@@ -3249,6 +3290,7 @@ func _build_hud() -> void:
 	general_power_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
 	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
+	_build_market_board()
 
 
 	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, Color(0.70, 0.81, 0.80))
@@ -3301,6 +3343,8 @@ func _build_hud() -> void:
 	selection_rect.add_theme_stylebox_override("panel", marquee_style)
 	ui_root.add_child(selection_rect)
 	_rebuild_hud_command_deck()
+	_build_layout_preview()
+	_build_layout_editor_panel()
 	_build_pause_overlay()
 	_build_tutorial_overlay()
 	_apply_localization()
@@ -3421,8 +3465,22 @@ func _rebuild_hud_command_deck() -> void:
 	context_copy.add_child(command_context_hint)
 
 	var context_shortcuts := HBoxContainer.new()
-	context_shortcuts.add_theme_constant_override("separation", 5)
+	context_shortcuts.add_theme_constant_override("separation", 4)
 	context_header.add_child(context_shortcuts)
+	market_shortcut = Button.new()
+	market_shortcut.text = FrontlineLocale.text_for("context.market")
+	market_shortcut.set_meta("frontline_translation_key", "context.market")
+	market_shortcut.custom_minimum_size = Vector2(70.0, 38.0)
+	market_shortcut.add_theme_font_size_override("font_size", 10)
+	market_shortcut.pressed.connect(_show_management_page.bind(8))
+	context_shortcuts.add_child(market_shortcut)
+	layout_edit_shortcut = Button.new()
+	layout_edit_shortcut.text = FrontlineLocale.text_for("layout.edit")
+	layout_edit_shortcut.set_meta("frontline_translation_key", "layout.edit")
+	layout_edit_shortcut.custom_minimum_size = Vector2(88.0, 38.0)
+	layout_edit_shortcut.add_theme_font_size_override("font_size", 10)
+	layout_edit_shortcut.pressed.connect(_begin_structure_layout_edit)
+	context_shortcuts.add_child(layout_edit_shortcut)
 	operations_shortcut = Button.new()
 	operations_shortcut.text = FrontlineLocale.text_for("context.operations")
 	operations_shortcut.set_meta("frontline_translation_key", "context.operations")
@@ -3563,6 +3621,8 @@ func _build_pause_overlay() -> void:
 func _toggle_pause() -> void:
 	if match_finished:
 		return
+	if layout_edit_mode:
+		_cancel_structure_layout_edit(false)
 	_set_paused(not user_paused)
 
 
@@ -3593,6 +3653,8 @@ func _vec3_from_array(value: Variant, fallback: Vector3 = Vector3.ZERO) -> Vecto
 
 
 func _save_game(show_toast: bool = true) -> void:
+	if layout_edit_mode:
+		_cancel_structure_layout_edit(false)
 	if training_mode:
 		hud_status.text = FrontlineLocale.text_for("tutorial.save_disabled")
 		return
@@ -3626,6 +3688,7 @@ func _save_game(show_toast: bool = true) -> void:
 			"team": int(building["team"]),
 			"kind": String(building["kind"]),
 			"position": _vec3_to_array(node.position),
+			"rotation_y": node.rotation.y,
 			"queue": building["queue"].duplicate(),
 			"production_timer": float(building["production_timer"]),
 			"hp": float(building["hp"]),
@@ -3655,10 +3718,13 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 11,
+		"version": 12,
 		"map_id": selected_map_id,
 		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
+		"credits": credits,
+		"market_stock": market_stock.duplicate(),
+		"market_ledger": market_ledger.duplicate(true),
 		"enemy_resources": enemy_resources,
 		"player_rally_point": _vec3_to_array(player_rally_point),
 		"player_hold": player_hold,
@@ -3711,7 +3777,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 11:
+	if version < 1 or version > 12:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -3756,6 +3822,9 @@ func _load_game() -> void:
 				_vec3_from_array(entry.get("position", []))
 			)
 			var created: Dictionary = structures[structures.size() - 1]
+			var created_node := created.get("node") as Node3D
+			if is_instance_valid(created_node):
+				created_node.rotation.y = float(entry.get("rotation_y", 0.0))
 			var saved_queue: Variant = entry.get("queue", [])
 			created["queue"] = saved_queue.duplicate() if saved_queue is Array else []
 			created["production_timer"] = float(entry.get("production_timer", 0.0))
@@ -3841,6 +3910,17 @@ func _load_game() -> void:
 	if saved_resources is Dictionary:
 		resources["alloy"] = float(saved_resources.get("alloy", resources["alloy"]))
 		resources["energy"] = float(saved_resources.get("energy", resources["energy"]))
+	credits = clampf(float(parsed.get("credits", 1000.0)), 0.0, 9999999.0)
+	var saved_market_stock: Variant = parsed.get("market_stock", {})
+	if saved_market_stock is Dictionary:
+		market_stock["alloy"] = clampf(float(saved_market_stock.get("alloy", market_stock["alloy"])), 0.0, 5000.0)
+		market_stock["energy"] = clampf(float(saved_market_stock.get("energy", market_stock["energy"])), 0.0, 5000.0)
+	market_ledger.clear()
+	var saved_market_ledger: Variant = parsed.get("market_ledger", [])
+	if saved_market_ledger is Array:
+		for entry in saved_market_ledger.slice(maxi(0, saved_market_ledger.size() - 12)):
+			if entry is Dictionary and ["alloy", "energy"].has(String(entry.get("resource", ""))) and ["buy", "sell"].has(String(entry.get("side", ""))):
+				market_ledger.append(entry.duplicate(true))
 	enemy_resources = float(parsed.get("enemy_resources", enemy_resources))
 	player_rally_point = _vec3_from_array(parsed.get("player_rally_point", []), player_rally_point)
 	rally_marker.position = player_rally_point
@@ -3970,6 +4050,401 @@ func _command_button_caption(title: String) -> String:
 	return label
 
 
+
+func _build_market_board() -> void:
+	market_board = ScrollContainer.new()
+	market_board.name = "MarketBoard"
+	market_board.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	market_board.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	market_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	market_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	command_tabs.add_child(market_board)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 7)
+	market_board.add_child(content)
+	content.add_child(_make_label("market.title", 18, Color(0.96, 0.78, 0.43)))
+	var note := _make_label("market.offline_note", 12, LIGHT_TEXT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(note)
+	market_balance_label = _make_label("market.balance", 15, Color(1.0, 0.82, 0.48))
+	content.add_child(market_balance_label)
+	var amount_row := HBoxContainer.new()
+	amount_row.add_theme_constant_override("separation", 8)
+	content.add_child(amount_row)
+	amount_row.add_child(_make_label("market.amount_label", 13, LIGHT_TEXT))
+	var decrease := Button.new()
+	decrease.name = "MarketQuantityDecrease"
+	decrease.text = "− 50"
+	decrease.custom_minimum_size = Vector2(76.0, 48.0)
+	decrease.pressed.connect(_change_market_quantity.bind(-50))
+	amount_row.add_child(decrease)
+	market_quantity_label = _make_label("", 15, Color(0.95, 0.89, 0.72))
+	market_quantity_label.custom_minimum_size = Vector2(92.0, 0.0)
+	market_quantity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	amount_row.add_child(market_quantity_label)
+	var increase := Button.new()
+	increase.name = "MarketQuantityIncrease"
+	increase.text = "+ 50"
+	increase.custom_minimum_size = Vector2(76.0, 48.0)
+	increase.pressed.connect(_change_market_quantity.bind(50))
+	amount_row.add_child(increase)
+	content.add_child(_make_label("market.alloy_heading", 14, Color(0.70, 0.85, 0.91)))
+	market_alloy_quote_label = _make_label("", 12, LIGHT_TEXT)
+	market_alloy_quote_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(market_alloy_quote_label)
+	var alloy_actions := HBoxContainer.new()
+	alloy_actions.add_theme_constant_override("separation", 6)
+	content.add_child(alloy_actions)
+	_add_market_button(alloy_actions, "market.buy_alloy", func(): _execute_market_transaction("alloy", market_quantity, true))
+	_add_market_button(alloy_actions, "market.sell_alloy", func(): _execute_market_transaction("alloy", market_quantity, false))
+	content.add_child(_make_label("market.energy_heading", 14, Color(0.70, 0.85, 0.91)))
+	market_energy_quote_label = _make_label("", 12, LIGHT_TEXT)
+	market_energy_quote_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(market_energy_quote_label)
+	var energy_actions := HBoxContainer.new()
+	energy_actions.add_theme_constant_override("separation", 6)
+	content.add_child(energy_actions)
+	_add_market_button(energy_actions, "market.buy_energy", func(): _execute_market_transaction("energy", market_quantity, true))
+	_add_market_button(energy_actions, "market.sell_energy", func(): _execute_market_transaction("energy", market_quantity, false))
+	market_last_trade_label = _make_label("market.no_trades", 11, Color(0.77, 0.84, 0.80))
+	market_last_trade_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(market_last_trade_label)
+	_refresh_market_board()
+
+
+func _add_market_button(parent: Container, key: String, action: Callable) -> void:
+	var button := Button.new()
+	button.set_meta("frontline_translation_key", key)
+	button.text = FrontlineLocale.text_for(key)
+	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", LIGHT_TEXT)
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.075, 0.16, 0.18, 0.98), 9))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.29, 0.29, 1.0), 9))
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+
+func _change_market_quantity(delta: int) -> void:
+	market_quantity = clampi(market_quantity + delta, 50, 500)
+	_refresh_market_board()
+
+
+func _market_unit_price(resource: String, buying: bool) -> float:
+	if not ["alloy", "energy"].has(resource):
+		return 0.0
+	var stock := float(market_stock.get(resource, 0.0))
+	var supply_factor := clampf(1.0 + (1200.0 - stock) / 4000.0, 0.75, 1.25)
+	var base_price := 1.25 if resource == "alloy" and buying else (0.82 if resource == "alloy" else (1.05 if buying else 0.70))
+	return base_price * supply_factor
+
+
+func _market_quote(resource: String, quantity: int, buying: bool) -> int:
+	if quantity <= 0 or not ["alloy", "energy"].has(resource):
+		return 0
+	var value := _market_unit_price(resource, buying) * float(quantity)
+	return maxi(1, int(ceil(value))) if buying else maxi(0, int(floor(value)))
+
+
+func _execute_market_transaction(resource: String, quantity: int, buying: bool) -> bool:
+	if training_mode or not operation_active or match_finished:
+		hud_status.text = FrontlineLocale.text_for("status.market_unavailable")
+		return false
+	if not ["alloy", "energy"].has(resource) or quantity < 50 or quantity > 500 or quantity % 50 != 0:
+		hud_status.text = FrontlineLocale.text_for("status.market_invalid")
+		return false
+	var current_stock := float(market_stock.get(resource, 0.0))
+	var total := _market_quote(resource, quantity, buying)
+	if buying:
+		if current_stock < float(quantity):
+			hud_status.text = FrontlineLocale.text_for("status.market_stock_short")
+			return false
+		var free_capacity := _resource_storage_capacity(1) - float(resources.get(resource, 0.0))
+		if free_capacity < float(quantity):
+			hud_status.text = FrontlineLocale.text_for("status.market_storage_short")
+			return false
+		if credits < float(total):
+			hud_status.text = FrontlineLocale.text_for("status.market_credit_short")
+			return false
+		credits -= float(total)
+		resources[resource] = float(resources[resource]) + float(quantity)
+		market_stock[resource] = current_stock - float(quantity)
+	else:
+		if float(resources.get(resource, 0.0)) < float(quantity):
+			hud_status.text = FrontlineLocale.text_for("status.market_resource_short")
+			return false
+		if current_stock + float(quantity) > 5000.0:
+			hud_status.text = FrontlineLocale.text_for("status.market_market_full")
+			return false
+		credits += float(total)
+		resources[resource] = float(resources[resource]) - float(quantity)
+		market_stock[resource] = current_stock + float(quantity)
+	credits = clampf(credits, 0.0, 9999999.0)
+	market_ledger.append({"resource": resource, "quantity": quantity, "side": "buy" if buying else "sell", "credits": total})
+	while market_ledger.size() > 12:
+		market_ledger.pop_front()
+	var side_name := FrontlineLocale.text_for("market.bought" if buying else "market.sold")
+	hud_status.text = FrontlineLocale.text_for("status.market_success") % [side_name, quantity, FrontlineLocale.text_for("hud." + resource), total]
+	_refresh_hud()
+	return true
+
+
+func _refresh_market_board() -> void:
+	if not is_instance_valid(market_board):
+		return
+	if is_instance_valid(market_balance_label):
+		market_balance_label.text = FrontlineLocale.text_for("market.balance") % int(credits)
+	if is_instance_valid(market_quantity_label):
+		market_quantity_label.text = FrontlineLocale.text_for("market.quantity") % market_quantity
+	if is_instance_valid(market_alloy_quote_label):
+		market_alloy_quote_label.text = FrontlineLocale.text_for("market.quote") % [int(market_stock.get("alloy", 0.0)), _market_quote("alloy", 100, true), _market_quote("alloy", 100, false)]
+	if is_instance_valid(market_energy_quote_label):
+		market_energy_quote_label.text = FrontlineLocale.text_for("market.quote") % [int(market_stock.get("energy", 0.0)), _market_quote("energy", 100, true), _market_quote("energy", 100, false)]
+	if is_instance_valid(market_last_trade_label):
+		if market_ledger.is_empty():
+			market_last_trade_label.text = FrontlineLocale.text_for("market.no_trades")
+		else:
+			var last: Dictionary = market_ledger.back()
+			var bought := String(last.get("side", "buy")) == "buy"
+			market_last_trade_label.text = FrontlineLocale.text_for("market.last_trade") % [FrontlineLocale.text_for("market.bought" if bought else "market.sold"), int(last.get("quantity", 0)), FrontlineLocale.text_for("hud." + String(last.get("resource", "alloy"))), int(last.get("credits", 0))]
+
+
+func _build_layout_preview() -> void:
+	layout_preview = MeshInstance3D.new()
+	layout_preview.name = "BaseLayoutPlacementPreview"
+	var footprint := BoxMesh.new()
+	footprint.size = Vector3(6.0, 0.08, 6.0)
+	layout_preview.mesh = footprint
+	layout_preview.position.y = 0.12
+	layout_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layout_preview_material = StandardMaterial3D.new()
+	layout_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	layout_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	layout_preview_material.albedo_color = Color(0.25, 0.82, 0.52, 0.38)
+	layout_preview.material_override = layout_preview_material
+	layout_preview.visible = false
+	world_root.add_child(layout_preview)
+
+
+func _build_layout_editor_panel() -> void:
+	layout_edit_panel = PanelContainer.new()
+	layout_edit_panel.name = "StructureLayoutEditor"
+	layout_edit_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	layout_edit_panel.offset_left = -282.0
+	layout_edit_panel.offset_right = 282.0
+	layout_edit_panel.offset_top = 188.0
+	layout_edit_panel.offset_bottom = 302.0
+	layout_edit_panel.visible = false
+	layout_edit_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layout_edit_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.91, 0.88, 0.78, 0.97), 14))
+	ui_root.add_child(layout_edit_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 5)
+	layout_edit_panel.add_child(content)
+	layout_edit_status_label = _make_label("layout.instruction", 13, Color(0.12, 0.20, 0.18))
+	layout_edit_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(layout_edit_status_label)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 5)
+	content.add_child(actions)
+	layout_rotate_button = _make_layout_button(actions, "layout.rotate", _rotate_structure_layout)
+	layout_confirm_button = _make_layout_button(actions, "layout.confirm", _confirm_structure_layout_edit)
+	layout_cancel_button = _make_layout_button(actions, "layout.cancel", _cancel_structure_layout_edit)
+
+
+func _make_layout_button(parent: Container, key: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.set_meta("frontline_translation_key", key)
+	button.text = FrontlineLocale.text_for(key)
+	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", Color(0.97, 0.96, 0.89))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.20, 0.19, 0.98), 9))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.16, 0.32, 0.28, 1.0), 9))
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _can_edit_selected_structure() -> bool:
+	if training_mode or match_finished or selected_structure.is_empty():
+		return false
+	if int(selected_structure.get("team", -1)) != 1 or String(selected_structure.get("kind", "")) == "command":
+		return false
+	return float(selected_structure.get("construction_progress", 1.0)) >= 0.999
+
+
+func _begin_structure_layout_edit() -> void:
+	if not _can_edit_selected_structure():
+		hud_status.text = FrontlineLocale.text_for("status.layout_locked")
+		return
+	var node := selected_structure.get("node") as Node3D
+	if not is_instance_valid(node):
+		return
+	placement_mode = ""
+	gather_target_mode = false
+	rally_mode = false
+	attack_move_mode = false
+	layout_edit_building = selected_structure
+	layout_edit_origin_position = node.position
+	layout_edit_origin_rotation = node.rotation.y
+	layout_edit_candidate_position = node.position
+	layout_edit_candidate_rotation = node.rotation.y
+	layout_edit_mode = true
+	layout_edit_valid = true
+	layout_preview.visible = true
+	layout_edit_panel.visible = true
+	_update_layout_preview()
+	hud_status.text = FrontlineLocale.text_for("status.layout_active")
+	_refresh_hud()
+
+
+func _structure_layout_radius(kind: String) -> float:
+	match kind:
+		"command":
+			return 5.6
+		"workshop", "research_lab":
+			return 3.5
+		"warehouse", "hangar":
+			return 4.2
+		"extractor":
+			return 2.6
+		"generator", "relay", "bastion":
+			return 2.9
+		_:
+			return 3.2
+
+
+func _snap_layout_position(point: Vector3) -> Vector3:
+	return Vector3(round(point.x / 4.0) * 4.0, 0.0, round(point.z / 4.0) * 4.0)
+
+
+func _is_structure_layout_valid(building: Dictionary, candidate: Vector3) -> bool:
+	if building.is_empty() or not structures.has(building):
+		return false
+	var node := building.get("node") as Node3D
+	if not is_instance_valid(node):
+		return false
+	var kind := String(building.get("kind", ""))
+	if int(building.get("team", -1)) != 1 or kind == "command":
+		return false
+	var radius := _structure_layout_radius(kind)
+	if absf(candidate.x) > MAP_LIMIT - radius or absf(candidate.z) > MAP_LIMIT - radius:
+		return false
+	var network_link := false
+	for other in structures:
+		if other == building:
+			continue
+		var other_node := other.get("node") as Node3D
+		if not is_instance_valid(other_node):
+			continue
+		var distance := Vector2(other_node.position.x - candidate.x, other_node.position.z - candidate.z).length()
+		if int(other.get("team", -1)) == 1 and distance <= 17.0:
+			network_link = true
+		var other_radius := _structure_layout_radius(String(other.get("kind", "")))
+		var clearance := maxf(5.2, (radius + other_radius) * 0.72)
+		if distance < clearance:
+			return false
+	if not network_link:
+		return false
+	if kind == "extractor":
+		var deposit_index := int(building.get("deposit_index", -1))
+		if deposit_index < 0 or deposit_index >= resource_deposits.size():
+			return false
+		var deposit := resource_deposits[deposit_index]
+		if Vector2(deposit.x - candidate.x, deposit.z - candidate.z).length() > 5.2:
+			return false
+	return true
+
+
+func _preview_structure_layout_at(point: Vector3) -> void:
+	if not layout_edit_mode or layout_edit_building.is_empty():
+		return
+	var node := layout_edit_building.get("node") as Node3D
+	if not is_instance_valid(node):
+		_cancel_structure_layout_edit(false)
+		return
+	layout_edit_candidate_position = _snap_layout_position(point)
+	node.position = layout_edit_candidate_position
+	node.rotation.y = layout_edit_candidate_rotation
+	layout_edit_valid = _is_structure_layout_valid(layout_edit_building, layout_edit_candidate_position)
+	_update_layout_preview()
+	if is_instance_valid(layout_edit_status_label):
+		layout_edit_status_label.text = FrontlineLocale.text_for("layout.valid" if layout_edit_valid else "layout.invalid")
+	_refresh_hud()
+
+
+func _update_layout_preview() -> void:
+	if not layout_edit_mode or layout_edit_building.is_empty() or not is_instance_valid(layout_preview):
+		return
+	var kind := String(layout_edit_building.get("kind", ""))
+	var radius := _structure_layout_radius(kind)
+	var footprint := layout_preview.mesh as BoxMesh
+	if is_instance_valid(footprint):
+		footprint.size = Vector3(radius * 2.0, 0.08, radius * 2.0)
+	layout_preview.position = Vector3(layout_edit_candidate_position.x, 0.12, layout_edit_candidate_position.z)
+	layout_preview.rotation.y = layout_edit_candidate_rotation
+	layout_preview_material.albedo_color = Color(0.23, 0.78, 0.43, 0.40) if layout_edit_valid else Color(0.90, 0.23, 0.18, 0.40)
+
+
+func _rotate_structure_layout() -> void:
+	if not layout_edit_mode:
+		return
+	layout_edit_candidate_rotation = wrapf(layout_edit_candidate_rotation + PI * 0.5, 0.0, TAU)
+	var node := layout_edit_building.get("node") as Node3D
+	if is_instance_valid(node):
+		node.rotation.y = layout_edit_candidate_rotation
+	_update_layout_preview()
+	if is_instance_valid(layout_edit_status_label):
+		layout_edit_status_label.text = FrontlineLocale.text_for("layout.rotated")
+
+
+func _confirm_structure_layout_edit() -> void:
+	if not layout_edit_mode:
+		return
+	var node := layout_edit_building.get("node") as Node3D
+	if not is_instance_valid(node):
+		_cancel_structure_layout_edit(false)
+		return
+	layout_edit_valid = _is_structure_layout_valid(layout_edit_building, layout_edit_candidate_position)
+	if not layout_edit_valid:
+		hud_status.text = FrontlineLocale.text_for("status.layout_invalid")
+		if is_instance_valid(layout_edit_status_label):
+			layout_edit_status_label.text = FrontlineLocale.text_for("layout.invalid")
+		return
+	node.position = layout_edit_candidate_position
+	node.rotation.y = layout_edit_candidate_rotation
+	layout_edit_mode = false
+	layout_edit_building = {}
+	layout_preview.visible = false
+	layout_edit_panel.visible = false
+	_rebuild_navigation()
+	hud_status.text = FrontlineLocale.text_for("status.layout_saved")
+	_refresh_hud()
+	_save_game(false)
+
+
+func _cancel_structure_layout_edit(show_status: bool = true) -> void:
+	if not layout_edit_mode:
+		return
+	var node := layout_edit_building.get("node") as Node3D
+	if is_instance_valid(node):
+		node.position = layout_edit_origin_position
+		node.rotation.y = layout_edit_origin_rotation
+	layout_edit_mode = false
+	layout_edit_building = {}
+	layout_preview.visible = false
+	layout_edit_panel.visible = false
+	if show_status and is_instance_valid(hud_status):
+		hud_status.text = FrontlineLocale.text_for("status.layout_cancelled")
+	_refresh_hud()
+
+
 func _add_action_button(parent: Container, title: String, action: Callable) -> void:
 	var button := Button.new()
 	if title.find(".") >= 0:
@@ -4056,6 +4531,10 @@ func _refresh_command_context() -> void:
 		page_index = 7
 		title_key = "context.general"
 		hint_key = "context.general_hint"
+	elif command_context_override_page == 8:
+		page_index = 8
+		title_key = "context.market"
+		hint_key = "context.market_hint"
 
 	if page_index >= 0:
 		command_tabs.current_tab = page_index
@@ -4066,6 +4545,10 @@ func _refresh_command_context() -> void:
 	command_context_empty.text = FrontlineLocale.text_for("context.passive_hint" if not selected_structure.is_empty() else "context.empty_body")
 	if is_instance_valid(quick_command_grid):
 		quick_command_grid.visible = show_quick
+	if is_instance_valid(market_shortcut):
+		market_shortcut.visible = not layout_edit_mode
+	if is_instance_valid(layout_edit_shortcut):
+		layout_edit_shortcut.visible = _can_edit_selected_structure() and not layout_edit_mode
 
 	for page in command_tabs.get_children():
 		for node in page.find_children("*", "Button", true, false):
@@ -4078,6 +4561,8 @@ func _refresh_command_context() -> void:
 
 
 func _show_management_page(page_index: int) -> void:
+	if layout_edit_mode:
+		_cancel_structure_layout_edit(false)
 	_clear_selection()
 	command_context_override_page = page_index
 	_refresh_hud()
@@ -4088,6 +4573,7 @@ func _refresh_hud() -> void:
 		return
 	var storage_capacity := int(_resource_storage_capacity(1))
 	hud_alloy.text = "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
+	hud_credits.text = "%s  %d" % [FrontlineLocale.text_for("hud.credits"), int(credits)]
 	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
 	hud_energy.text = "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
@@ -4150,8 +4636,13 @@ func _refresh_hud() -> void:
 			hud_structure_description.text = ""
 			_refresh_building_preview()
 	_refresh_command_context()
+	_refresh_market_board()
+	if is_instance_valid(layout_edit_panel):
+		layout_edit_panel.visible = layout_edit_mode
 	if placement_mode != "":
 		hud_status.text = FrontlineLocale.text_for("status.build_mode")
+	elif layout_edit_mode:
+		hud_status.text = FrontlineLocale.text_for("status.layout_active")
 	elif rally_mode:
 		hud_status.text = FrontlineLocale.text_for("status.rally_mode")
 	elif match_finished:
@@ -5196,7 +5687,7 @@ func _apply_localization(_language: String = "") -> void:
 		ui_root.layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
 		_apply_localized_controls(ui_root)
 	if is_instance_valid(command_tabs):
-		var keys := ["tab.base", "tab.infantry", "tab.vehicles", "tab.air", "tab.command", "tab.upgrades", "tab.operations", "tab.general"]
+		var keys := ["tab.base", "tab.infantry", "tab.vehicles", "tab.air", "tab.command", "tab.upgrades", "tab.operations", "tab.general", "tab.market"]
 		for index in range(mini(command_tabs.get_tab_count(), keys.size())):
 			command_tabs.set_tab_title(index, FrontlineLocale.text_for(keys[index]))
 	if is_instance_valid(pause_button):
@@ -5670,6 +6161,8 @@ func _build_match_report() -> Dictionary:
 func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	if match_finished:
 		return
+	if layout_edit_mode:
+		_cancel_structure_layout_edit(false)
 	_set_paused(false)
 	match_finished = true
 	FrontlineAudio.play_match_result(player_won and reason != "draw")
@@ -6155,6 +6648,9 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 	if match_finished:
 		return
 	var point := _screen_to_ground(screen_point)
+	if layout_edit_mode:
+		_preview_structure_layout_at(point)
+		return
 	if rally_mode:
 		player_rally_point = Vector3(point.x, 0.0, point.z)
 		rally_marker.position = player_rally_point
@@ -6441,7 +6937,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
-			_toggle_pause()
+			if layout_edit_mode:
+				_cancel_structure_layout_edit()
+			else:
+				_toggle_pause()
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.pressed and not key_event.echo:
