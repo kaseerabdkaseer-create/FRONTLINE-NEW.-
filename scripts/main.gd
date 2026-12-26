@@ -94,6 +94,10 @@ var general_promote_button: Button
 var general_power_button: Button
 var supply_convoy_button: Button
 var selection_rect: Panel
+var hud_structure_image: TextureRect
+var hud_structure_description: Label
+var _building_atlas: Texture2D
+var _building_art_cache: Dictionary = {}
 var quick_command_grid: GridContainer
 var right_drag_origin := Vector2.ZERO
 var right_drag_moved := false
@@ -2797,15 +2801,29 @@ func _rebuild_hud_command_deck() -> void:
 		map_column.add_child(camera_controls)
 
 	var selection_panel := PanelContainer.new()
-	selection_panel.custom_minimum_size = Vector2(210.0, 0.0)
+	selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
 	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	selection_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.055, 0.064, 0.95), 12))
 	deck.add_child(selection_panel)
 	var selection_column := VBoxContainer.new()
 	selection_column.add_theme_constant_override("separation", 8)
 	selection_panel.add_child(selection_column)
-	selection_column.add_child(_make_label("hud.selection_header", 14, Color(0.48, 0.83, 0.84)))
-	hud_selection.add_theme_font_size_override("font_size", 16)
+	selection_column.add_child(_make_label("hud.selection_header", 15, Color(0.48, 0.83, 0.84)))
+	hud_structure_image = TextureRect.new()
+	hud_structure_image.name = "SelectedStructureImage"
+	hud_structure_image.custom_minimum_size = Vector2(222.0, 92.0)
+	hud_structure_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hud_structure_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hud_structure_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	hud_structure_image.visible = false
+	selection_column.add_child(hud_structure_image)
+	hud_structure_description = _make_label("", 12, Color(0.80, 0.88, 0.84))
+	hud_structure_description.name = "SelectedStructureDescription"
+	hud_structure_description.custom_minimum_size = Vector2(0.0, 34.0)
+	hud_structure_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_structure_description.visible = false
+	selection_column.add_child(hud_structure_description)
+	hud_selection.add_theme_font_size_override("font_size", 17)
 	hud_selection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selection_column.add_child(hud_selection)
 	hud_status.add_theme_font_size_override("font_size", 14)
@@ -3424,6 +3442,19 @@ func _refresh_hud() -> void:
 		var structure_kind := String(selected_structure.get("kind", ""))
 		var structure_health := int(100.0 * float(selected_structure.get("hp", 0.0)) / maxf(1.0, float(selected_structure.get("max_hp", 1.0))))
 		hud_selection.text = "%s  /  %s  /  %d%%" % [FrontlineLocale.text_for("hud.structure_selected"), _structure_display_name(structure_kind), structure_health]
+	var has_structure_selection := not selected_structure.is_empty()
+	if is_instance_valid(hud_structure_image):
+		hud_structure_image.visible = has_structure_selection
+		hud_structure_description.visible = has_structure_selection
+		if has_structure_selection:
+			var selected_kind := String(selected_structure.get("kind", ""))
+			hud_structure_image.texture = _building_art_texture(selected_kind)
+			hud_structure_description.text = _structure_info_copy(selected_kind)
+		else:
+			hud_structure_image.texture = null
+			hud_structure_description.text = ""
+	if is_instance_valid(quick_command_grid):
+		quick_command_grid.visible = not has_structure_selection
 	if placement_mode != "":
 		hud_status.text = FrontlineLocale.text_for("status.build_mode")
 	elif rally_mode:
@@ -4986,6 +5017,58 @@ func _clear_selection() -> void:
 		_update_health_display(actor)
 	selected_units.clear()
 	selected_structure = {}
+
+
+func _building_art_texture(kind: String) -> Texture2D:
+	if _building_art_cache.has(kind):
+		return _building_art_cache[kind] as Texture2D
+	if _building_atlas == null:
+		_building_atlas = load("res://assets/ui/frontline_building_atlas.jpg") as Texture2D
+	if _building_atlas == null:
+		return null
+	var cells := {
+		"command": Vector2i(0, 0),
+		"workshop": Vector2i(1, 0),
+		"generator": Vector2i(2, 0),
+		"extractor": Vector2i(0, 1),
+		"research_lab": Vector2i(1, 1),
+		"warehouse": Vector2i(2, 1),
+		"hangar": Vector2i(0, 2),
+		"bastion": Vector2i(1, 2),
+		"relay": Vector2i(2, 2)
+	}
+	var cell: Vector2i = cells.get(kind, Vector2i.ZERO)
+	var tile := AtlasTexture.new()
+	tile.atlas = _building_atlas
+	tile.region = Rect2(float(cell.x) * 288.0, float(cell.y) * 288.0, 288.0, 288.0)
+	_building_art_cache[kind] = tile
+	return tile
+
+
+func _structure_info_copy(kind: String) -> String:
+	var english := {
+		"command": "Main headquarters for base management and construction access.",
+		"workshop": "Industrial facility for production and routine maintenance.",
+		"generator": "Provides power for the settlement and its facilities.",
+		"extractor": "Collects Alloy from a discovered resource deposit.",
+		"relay": "Connects regional sites to the operations network.",
+		"bastion": "A fixed site-security and observation facility.",
+		"research_lab": "Unlocks general upgrades and technical improvements.",
+		"hangar": "An aviation-support building with its own service area.",
+		"warehouse": "Expands the amount of resources that can be stored."
+	}
+	var arabic := {
+		"command": "المقر الرئيسي لإدارة القاعدة وإتاحة إنشاء المنشآت.",
+		"workshop": "منشأة صناعية للإنتاج والصيانة الدورية.",
+		"generator": "يوفّر الطاقة للقاعدة والمنشآت المرتبطة بها.",
+		"extractor": "يجمع سبيكة Alloy من مكمن موارد مكتشف.",
+		"relay": "يربط المواقع الإقليمية بشبكة العمليات.",
+		"bastion": "منشأة ثابتة للمراقبة وحماية الموقع.",
+		"research_lab": "يفتح التحسينات العامة والتطويرات التقنية.",
+		"hangar": "منشأة دعم للطيران مع منطقة خدمات خاصة بها.",
+		"warehouse": "يزيد كمية الموارد التي يمكن تخزينها."
+	}
+	return String(arabic.get(kind, "منشأة من شبكة FRONTLINE.")) if FrontlineLocale.current_language == "ar" else String(english.get(kind, "A FRONTLINE network facility."))
 
 
 func _unit_display_name(kind: String) -> String:
