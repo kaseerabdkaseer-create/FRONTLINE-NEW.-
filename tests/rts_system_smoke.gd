@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.27.0",
-		"FRONTLINE cinematic golden-particle intro must publish version 1.27.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.28.0",
+		"FRONTLINE distinct theatre landmark pass must publish version 1.28.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -227,6 +227,31 @@ func _run_tests() -> void:
 		_expect(player_start.distance_to(rival_start) >= 45.0, theatre_id + " must give both command bases distinct, playable starts.")
 		theatre_signatures.append("%s|%s|%s" % [str(theatre_sites[0]), str(theatre_deposits[0]), str(player_start)])
 	_expect(theatre_signatures.size() == 5 and theatre_signatures[0] != theatre_signatures[1] and theatre_signatures[1] != theatre_signatures[2] and theatre_signatures[2] != theatre_signatures[3] and theatre_signatures[3] != theatre_signatures[4], "All five supported theatres must use distinct objective/resource/base layouts.")
+
+	var landmark_expectations := {
+		"relay_plateau": "RelayPlateau_Overwatch_Gantry",
+		"frostline": "Frostline_Sensor_Dome",
+		"redstone": "Redstone_Excavation_Derrick",
+		"greenbelt": "Greenbelt_Bioresearch_Pavilion"
+	}
+	for landmark_map_id in landmark_expectations:
+		var landmark_scene := Node3D.new()
+		root.add_child(landmark_scene)
+		landmark_scene.set_script(load("res://scripts/frontline_map_visuals.gd"))
+		landmark_scene.call("_build_theatre_landmark", landmark_map_id)
+		var landmark_node := landmark_scene.find_child(String(landmark_expectations[landmark_map_id]), true, false) as Node3D
+		_expect(landmark_node != null, landmark_map_id + " must have its own distinctive distant skyline landmark.")
+		if landmark_node != null:
+			_expect(landmark_node.position.length() >= 120.0, landmark_map_id + " landmark must stay outside the central combat lanes.")
+			var landmark_geometry := landmark_node.find_children("*", "GeometryInstance3D", true, false)
+			_expect(landmark_geometry.size() >= 10, landmark_map_id + " landmark must have enough layered geometry to read as a major setpiece.")
+			var low_shadow_cost := true
+			for landmark_part in landmark_geometry:
+				if (landmark_part as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					low_shadow_cost = false
+			_expect(low_shadow_cost, landmark_map_id + " landmark detail meshes must not cast extra mobile-expensive shadows.")
+			_expect(landmark_node.find_children("*", "CollisionObject3D", true, false).is_empty(), landmark_map_id + " scenic landmark must not block unit movement.")
+		landmark_scene.free()
 	_expect(String(rival_tactics.call("role_for_unit", "engineer", 2.0, 0.0)) == "capture", "Engineers must be assigned the capture role.")
 	_expect(String(rival_tactics.call("role_for_unit", "aegis", 0.45, 0.0)) == "support", "Aegis must be assigned the support role.")
 	_expect(String(rival_tactics.call("role_for_unit", "skyguard", 0.0, 0.0)) == "air_defense", "Skyguard must receive an air-defence role.")
