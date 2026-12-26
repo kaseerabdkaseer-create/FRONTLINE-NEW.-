@@ -1450,6 +1450,7 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	if team == 1 and bool(research_flags["optics"]):
 		unit_vision += 4.0
 	var actor := {
+		"id": int(node.get_instance_id()),
 		"node": node,
 		"team": team,
 		"kind": kind,
