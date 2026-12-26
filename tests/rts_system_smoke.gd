@@ -402,7 +402,7 @@ func _run_tests() -> void:
 	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
 	_expect((game.get("hud_energy") as Label).text.contains("UP") or (game.get("hud_energy") as Label).text.contains("ص"), "The compact energy indicator must preserve visible net income and upkeep.")
 	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
-	_expect(floating_minimap_control.size.y <= 72.0, "The floating minimap must shrink on a short phone viewport.")
+	_expect(floating_minimap_control.custom_minimum_size.y <= 72.0 and is_equal_approx(floating_minimap_control.offset_bottom - floating_minimap_control.offset_top, 70.0), "The floating minimap must use the compact 70-pixel phone height.")
 	game.call("_apply_hud_responsive_layout", Vector2(1920.0, 1080.0))
 	_expect(not bool(game.get("hud_compact_layout")), "A desktop viewport must restore the expanded HUD layout.")
 	_expect((game.get("hud_title") as Label).text == locale_node.call("text_for", "hud.title"), "Desktop must restore the full resource rail title.")
@@ -909,8 +909,9 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(float(game.get("resources")["alloy"]), 260.0) and is_equal_approx(float(game.get("resources")["energy"]), 130.0), "Frontier Survey must start with a small reserve, not a fully funded army budget.")
 	var fog_tiles: Array = game.get("fog_explored_tiles")
 	_expect(fog_tiles.size() == 576, "Frontier Survey must create a persistent 24x24 exploration field.")
-	var fog_batch := game.get("fog_shroud_instance") as MultiMeshInstance3D
-	_expect(is_instance_valid(fog_batch) and fog_batch.multimesh.instance_count == 576, "The expanded fog field must be drawn as one batched 24x24 MultiMesh.")
+	var fog_overlay := game.get("fog_shroud_instance") as MeshInstance3D
+	var fog_overlay_mesh := fog_overlay.mesh as PlaneMesh if is_instance_valid(fog_overlay) else null
+	_expect(is_instance_valid(fog_overlay) and fog_overlay.name == "SoftFogOfWar" and fog_overlay_mesh != null and fog_overlay_mesh.size.distance_to(Vector2(680.0, 680.0)) < 0.1, "The expanded fog field must be drawn as one continuous soft-mask plane.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "Fog exploration must cover remote resource sectors at the map edge.")
 	_expect(bool(game.call("_has_been_explored", survey_command_position)) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
 	var economy_building_count := 0
