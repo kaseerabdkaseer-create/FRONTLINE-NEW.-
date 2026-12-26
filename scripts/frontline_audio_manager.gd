@@ -26,6 +26,8 @@ var _victory_stream: AudioStreamWAV
 var _defeat_stream: AudioStreamWAV
 var _vehicle_stream: AudioStreamWAV
 var _supply_stream: AudioStreamWAV
+var _structure_ready_stream: AudioStreamWAV
+var _production_ready_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -44,6 +46,8 @@ func _ready() -> void:
 	_defeat_stream = _make_tone_stream([392.0, 330.0, 262.0], 0.62, 0.12)
 	_vehicle_stream = _make_vehicle_stream()
 	_supply_stream = _make_tone_stream([560.0, 740.0, 920.0], 0.30, 0.11)
+	_structure_ready_stream = _make_tone_stream([392.0, 523.0, 659.0, 784.0], 0.48, 0.12)
+	_production_ready_stream = _make_tone_stream([330.0, 440.0, 587.0], 0.34, 0.095)
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
 	for index in range(5):
@@ -235,6 +239,14 @@ func play_supply_delivery() -> void:
 	_play_ui_stream(_supply_stream, -9.0)
 
 
+func play_structure_completed() -> void:
+	_play_ui_stream(_structure_ready_stream, -8.0)
+
+
+func play_production_ready() -> void:
+	_play_ui_stream(_production_ready_stream, -9.0)
+
+
 func play_match_result(player_won: bool) -> void:
 	_play_ui_stream(_victory_stream if player_won else _defeat_stream, -6.5)
 
@@ -247,6 +259,8 @@ func has_event_cues() -> bool:
 		and _capture_stream != null
 		and _victory_stream != null
 		and _defeat_stream != null
+		and _structure_ready_stream != null
+		and _production_ready_stream != null
 	)
 
 
@@ -283,12 +297,12 @@ func _make_ambient_stream(field_version: bool) -> AudioStreamWAV:
 		var right_value := 0.0
 		if field_version:
 			var pulse := 0.68 + 0.32 * sin(TAU * 0.6 * t)
-			left_value = (0.022 * sin(TAU * 50.0 * t) + 0.011 * sin(TAU * 75.0 * t + 0.7) + 0.007 * sin(TAU * 100.0 * t + 1.2) + 0.003 * sin(TAU * 180.0 * t + 0.3)) * pulse
-			right_value = (0.021 * sin(TAU * 50.0 * t + 0.02) + 0.010 * sin(TAU * 75.0 * t + 0.82) + 0.006 * sin(TAU * 100.0 * t + 1.28) + 0.003 * sin(TAU * 180.0 * t + 0.36)) * pulse
+			left_value = (0.022 * sin(TAU * 50.0 * t) + 0.011 * sin(TAU * 75.0 * t + 0.7) + 0.007 * sin(TAU * 100.0 * t + 1.2) + 0.003 * sin(TAU * 180.0 * t + 0.3) + 0.0048 * sin(TAU * 38.0 * t + sin(TAU * 0.22 * t)) + 0.0026 * sin(TAU * 118.0 * t + 0.4)) * pulse
+			right_value = (0.021 * sin(TAU * 50.0 * t + 0.02) + 0.010 * sin(TAU * 75.0 * t + 0.82) + 0.006 * sin(TAU * 100.0 * t + 1.28) + 0.003 * sin(TAU * 180.0 * t + 0.36) + 0.0045 * sin(TAU * 38.0 * t + 0.12 + sin(TAU * 0.22 * t)) + 0.0024 * sin(TAU * 118.0 * t + 0.53)) * pulse
 		else:
 			var drift := 0.72 + 0.28 * sin(TAU * 0.4166667 * t)
-			left_value = (0.025 * sin(TAU * 55.0 * t) + 0.016 * sin(TAU * 82.5 * t + 0.4) + 0.010 * sin(TAU * 110.0 * t + 1.0) + 0.004 * sin(TAU * 165.0 * t + 0.6)) * drift
-			right_value = (0.024 * sin(TAU * 55.0 * t + 0.018) + 0.015 * sin(TAU * 82.5 * t + 0.46) + 0.009 * sin(TAU * 110.0 * t + 1.08) + 0.004 * sin(TAU * 165.0 * t + 0.68)) * drift
+			left_value = (0.025 * sin(TAU * 55.0 * t) + 0.016 * sin(TAU * 82.5 * t + 0.4) + 0.010 * sin(TAU * 110.0 * t + 1.0) + 0.004 * sin(TAU * 165.0 * t + 0.6) + 0.0038 * sin(TAU * 42.0 * t + sin(TAU * 0.19 * t))) * drift
+			right_value = (0.024 * sin(TAU * 55.0 * t + 0.018) + 0.015 * sin(TAU * 82.5 * t + 0.46) + 0.009 * sin(TAU * 110.0 * t + 1.08) + 0.004 * sin(TAU * 165.0 * t + 0.68) + 0.0036 * sin(TAU * 42.0 * t + 0.12 + sin(TAU * 0.19 * t))) * drift
 		data.encode_s16(index * 4, int(clampf(left_value, -0.9, 0.9) * 32767.0))
 		data.encode_s16(index * 4 + 2, int(clampf(right_value, -0.9, 0.9) * 32767.0))
 	var stream := AudioStreamWAV.new()

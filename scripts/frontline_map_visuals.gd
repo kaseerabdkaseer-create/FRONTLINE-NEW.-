@@ -1,6 +1,6 @@
 extends Node3D
 
-const MAP_LIMIT := 276.0
+const MAP_LIMIT := 340.0
 
 func generate(map_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -104,7 +104,9 @@ func _build_distant_forests(map_id: String, rng: RandomNumberGenerator) -> void:
 		Vector2(-150.0, -226.0), Vector2(0.0, -226.0), Vector2(150.0, -226.0),
 		Vector2(-150.0, 226.0), Vector2(0.0, 226.0), Vector2(150.0, 226.0),
 		Vector2(-112.0, -150.0), Vector2(-112.0, 150.0), Vector2(112.0, -150.0), Vector2(112.0, 150.0),
-		Vector2(-184.0, -75.0), Vector2(-184.0, 75.0), Vector2(184.0, -75.0), Vector2(184.0, 75.0)
+		Vector2(-184.0, -75.0), Vector2(-184.0, 75.0), Vector2(184.0, -75.0), Vector2(184.0, 75.0),
+		Vector2(-294.0, -116.0), Vector2(-294.0, 116.0), Vector2(294.0, -116.0), Vector2(294.0, 116.0),
+		Vector2(-118.0, -294.0), Vector2(118.0, -294.0), Vector2(-118.0, 294.0), Vector2(118.0, 294.0)
 	]
 	for grove_index in range(centres.size()):
 		var centre: Vector2 = centres[grove_index]

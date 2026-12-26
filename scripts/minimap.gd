@@ -10,9 +10,9 @@ var camera_half_extents := Vector2(12.0, 8.0)
 var explored_cells: Array = []
 var resource_points: Array = []
 
-const LIMIT := 276.0
+const LIMIT := 340.0
 const FOG_GRID_COUNT := 24
-const FOG_CELL_SIZE := 23.0
+const FOG_CELL_SIZE := 28.333333
 const PLAYER := Color(0.12, 0.76, 0.92)
 const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
@@ -95,7 +95,7 @@ func _draw() -> void:
 				var world_bottom_right := world_top_left + Vector2(FOG_CELL_SIZE, FOG_CELL_SIZE)
 				var screen_top_left := _map(world_top_left)
 				var screen_bottom_right := _map(world_bottom_right)
-				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.008, 0.016, 0.020, 0.96), true)
+				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.028, 0.046, 0.055, 0.88), true)
 
 	for resource in resource_points:
 		var point := _map(Vector2(float(resource.get("x", 0.0)), float(resource.get("z", 0.0))))

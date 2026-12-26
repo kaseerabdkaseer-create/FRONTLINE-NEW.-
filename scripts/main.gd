@@ -1,9 +1,9 @@
 extends Node3D
 
-const MAP_LIMIT := 276.0
+const MAP_LIMIT := 340.0
 const SITE_RADIUS := 5.6
 const FOG_GRID_COUNT := 24
-const FOG_CELL_SIZE := 23.0
+const FOG_CELL_SIZE := 28.333333
 const WIN_HOLD_SECONDS := 65.0
 const SUPPLY_CARGO_CAPACITY := 120.0
 const SUPPLY_GATHER_RATE := 18.0
@@ -436,8 +436,8 @@ func _build_world() -> void:
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color(0.29, 0.37, 0.37)
 	environment.fog_light_energy = 0.72
-	environment.fog_depth_begin = 105.0
-	environment.fog_depth_end = 430.0
+	environment.fog_depth_begin = 128.0
+	environment.fog_depth_end = 570.0
 	environment.fog_depth_curve = 1.25
 	environment.fog_sky_affect = 0.72
 	environment_node.environment = environment
@@ -447,7 +447,7 @@ func _build_world() -> void:
 	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 176.0
+	sun.directional_shadow_max_distance = 220.0
 	main_sun = sun
 	world_root.add_child(sun)
 
@@ -518,18 +518,20 @@ func _build_world() -> void:
 	var terrain_detail := load("res://scripts/terrain_director.gd").new() as Node3D
 	terrain_detail.name = "TerrainDetail"
 	world_root.add_child(terrain_detail)
+	terrain_detail.scale = Vector3.ONE * 1.10
 	terrain_detail.call("generate")
 
 	var world_art := load("res://scripts/world_art_upgrade.gd").new() as Node3D
 	world_art.name = "WorldArtUpgrade"
 	world_root.add_child(world_art)
+	world_art.scale = Vector3.ONE * 1.12
 	world_art.call("generate")
 
 	camera = Camera3D.new()
 	camera.name = "RTSCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 60.0
-	camera_zoom_target = 60.0
+	camera.size = 54.0
+	camera_zoom_target = 54.0
 	camera.position = Vector3(0.0, 49.0, 40.0)
 	world_root.add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
@@ -583,6 +585,16 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 	var deposit_positions: Array = layout.get("deposits", [])
 	var player_start: Vector3 = layout.get("player_start", Vector3(-24.0, 0.0, 0.0))
 	var rival_start: Vector3 = layout.get("rival_start", Vector3(24.0, 0.0, 0.0))
+	var theatre_scale := 1.22
+	player_start *= theatre_scale
+	rival_start *= theatre_scale
+	for index in range(site_positions.size()):
+		var site_position: Vector3 = site_positions[index]
+		site_positions[index] = Vector3(site_position.x * theatre_scale, site_position.y, site_position.z * theatre_scale)
+	for index in range(deposit_positions.size()):
+		var deposit_position_scaled: Vector3 = deposit_positions[index]
+		deposit_positions[index] = Vector3(deposit_position_scaled.x * theatre_scale, deposit_position_scaled.y, deposit_position_scaled.z * theatre_scale)
+
 
 	if move_starting_forces:
 		for building in structures:
@@ -592,7 +604,7 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 			if not is_instance_valid(building_node):
 				continue
 			var team_start: Vector3 = player_start if int(building.get("team", -1)) == 1 else rival_start
-			var building_offset: Vector3 = building.get("map_start_offset", Vector3.ZERO)
+			var building_offset: Vector3 = building.get("map_start_offset", Vector3.ZERO) * theatre_scale
 			building_node.position = team_start + building_offset
 
 		for actor in units:
@@ -602,7 +614,7 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 			if not is_instance_valid(actor_node):
 				continue
 			var team_start: Vector3 = player_start if int(actor.get("team", -1)) == 1 else rival_start
-			var actor_offset: Vector3 = actor.get("map_start_offset", Vector3.ZERO)
+			var actor_offset: Vector3 = actor.get("map_start_offset", Vector3.ZERO) * theatre_scale
 			actor_node.position = team_start + actor_offset
 			actor["goal"] = actor_node.position
 			actor["attack_move_goal"] = actor_node.position
@@ -611,7 +623,7 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 			actor["navigation_target"] = Vector3(INF, 0.0, INF)
 			actor["navigation_revision"] = -1
 
-		player_rally_point = player_start + Vector3(17.0, 0.0, -10.5)
+		player_rally_point = player_start + Vector3(17.0, 0.0, -10.5) * theatre_scale
 		if is_instance_valid(rally_marker):
 			rally_marker.position = player_rally_point
 
@@ -966,6 +978,9 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 	node.name = "%s_%s" % ["Player" if team == 1 else "Rival", kind]
 	node.position = at
 	structure_root.add_child(node)
+	var visual_root := Node3D.new()
+	visual_root.name = "StructureVisual"
+	node.add_child(visual_root)
 
 	var trim_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
 	var dark := _make_material(Color(0.10, 0.14, 0.16), 0.52, 0.48)
@@ -978,78 +993,84 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		glass.set_meta("frontline_faction_accent", true)
 
 	if kind == "command":
-		_add_box(node, Vector3(4.5, 1.5, 3.5), hull, Vector3(0.0, 0.95, 0.0))
-		_add_box(node, Vector3(3.1, 0.65, 2.5), dark, Vector3(0.0, 2.0, 0.0))
-		_add_box(node, Vector3(2.8, 0.12, 2.2), trim, Vector3(0.0, 2.38, 0.0))
-		_add_box(node, Vector3(0.35, 1.4, 0.35), dark, Vector3(1.35, 2.8, -0.7))
-		_add_cylinder(node, 0.16, 0.8, trim, Vector3(1.35, 3.85, -0.7), 0.08)
-		_add_box(node, Vector3(1.0, 0.42, 0.08), glass, Vector3(0.0, 1.15, 1.78))
+		_add_box(visual_root, Vector3(4.5, 1.5, 3.5), hull, Vector3(0.0, 0.95, 0.0))
+		_add_box(visual_root, Vector3(3.1, 0.65, 2.5), dark, Vector3(0.0, 2.0, 0.0))
+		_add_box(visual_root, Vector3(2.8, 0.12, 2.2), trim, Vector3(0.0, 2.38, 0.0))
+		_add_box(visual_root, Vector3(0.35, 1.4, 0.35), dark, Vector3(1.35, 2.8, -0.7))
+		_add_cylinder(visual_root, 0.16, 0.8, trim, Vector3(1.35, 3.85, -0.7), 0.08)
+		_add_box(visual_root, Vector3(1.0, 0.42, 0.08), glass, Vector3(0.0, 1.15, 1.78))
 	elif kind == "workshop":
-		_add_box(node, Vector3(4.1, 1.9, 3.4), hull, Vector3(0.0, 1.0, 0.0))
-		_add_box(node, Vector3(4.4, 0.25, 3.7), dark, Vector3(0.0, 2.06, 0.0))
-		_add_box(node, Vector3(1.7, 1.1, 0.12), trim, Vector3(0.0, 0.85, 1.74))
-		_add_box(node, Vector3(0.6, 0.7, 0.12), glass, Vector3(-1.2, 1.5, 1.76))
-		_add_box(node, Vector3(0.6, 0.7, 0.12), glass, Vector3(1.2, 1.5, 1.76))
+		_add_box(visual_root, Vector3(4.1, 1.9, 3.4), hull, Vector3(0.0, 1.0, 0.0))
+		_add_box(visual_root, Vector3(4.4, 0.25, 3.7), dark, Vector3(0.0, 2.06, 0.0))
+		_add_box(visual_root, Vector3(1.7, 1.1, 0.12), trim, Vector3(0.0, 0.85, 1.74))
+		_add_box(visual_root, Vector3(0.6, 0.7, 0.12), glass, Vector3(-1.2, 1.5, 1.76))
+		_add_box(visual_root, Vector3(0.6, 0.7, 0.12), glass, Vector3(1.2, 1.5, 1.76))
 	elif kind == "generator":
-		_add_cylinder(node, 1.35, 2.4, hull, Vector3(0.0, 1.25, 0.0), 1.10)
-		_add_cylinder(node, 1.48, 0.18, dark, Vector3(0.0, 2.35, 0.0))
-		_add_torus(node, 1.22, 1.12, trim, Vector3(0.0, 0.85, 0.0))
-		_add_cylinder(node, 0.28, 1.1, glass, Vector3(0.0, 2.9, 0.0), 0.18)
+		_add_cylinder(visual_root, 1.35, 2.4, hull, Vector3(0.0, 1.25, 0.0), 1.10)
+		_add_cylinder(visual_root, 1.48, 0.18, dark, Vector3(0.0, 2.35, 0.0))
+		_add_torus(visual_root, 1.22, 1.12, trim, Vector3(0.0, 0.85, 0.0))
+		_add_cylinder(visual_root, 0.28, 1.1, glass, Vector3(0.0, 2.9, 0.0), 0.18)
 	elif kind == "extractor":
-		_add_box(node, Vector3(2.7, 0.8, 2.7), dark, Vector3(0.0, 0.45, 0.0))
-		_add_cylinder(node, 0.75, 1.8, hull, Vector3(0.0, 1.65, 0.0), 0.56)
-		_add_torus(node, 0.82, 0.68, trim, Vector3(0.0, 2.1, 0.0))
-		_add_cylinder(node, 0.22, 0.7, glass, Vector3(0.0, 2.8, 0.0), 0.10)
+		_add_box(visual_root, Vector3(2.7, 0.8, 2.7), dark, Vector3(0.0, 0.45, 0.0))
+		_add_cylinder(visual_root, 0.75, 1.8, hull, Vector3(0.0, 1.65, 0.0), 0.56)
+		_add_torus(visual_root, 0.82, 0.68, trim, Vector3(0.0, 2.1, 0.0))
+		_add_cylinder(visual_root, 0.22, 0.7, glass, Vector3(0.0, 2.8, 0.0), 0.10)
 	elif kind == "research_lab":
-		_add_box(node, Vector3(3.8, 1.15, 3.5), hull, Vector3(0.0, 0.72, 0.0))
-		_add_box(node, Vector3(2.4, 0.36, 2.2), dark, Vector3(0.0, 1.48, 0.0))
-		_add_torus(node, 1.05, 0.88, trim, Vector3(0.0, 2.0, 0.0))
-		_add_cylinder(node, 0.36, 1.05, glass, Vector3(0.0, 2.35, 0.0), 0.24)
-		_add_box(node, Vector3(2.6, 0.12, 0.16), trim, Vector3(0.0, 2.75, 0.0))
+		_add_box(visual_root, Vector3(3.8, 1.15, 3.5), hull, Vector3(0.0, 0.72, 0.0))
+		_add_box(visual_root, Vector3(2.4, 0.36, 2.2), dark, Vector3(0.0, 1.48, 0.0))
+		_add_torus(visual_root, 1.05, 0.88, trim, Vector3(0.0, 2.0, 0.0))
+		_add_cylinder(visual_root, 0.36, 1.05, glass, Vector3(0.0, 2.35, 0.0), 0.24)
+		_add_box(visual_root, Vector3(2.6, 0.12, 0.16), trim, Vector3(0.0, 2.75, 0.0))
 	elif kind == "warehouse":
-		_add_box(node, Vector3(6.6, 0.28, 5.2), dark, Vector3(0.0, 0.14, 0.0))
-		_add_box(node, Vector3(5.8, 2.7, 4.5), hull, Vector3(0.0, 1.48, 0.0))
-		_add_box(node, Vector3(6.0, 0.20, 4.8), dark, Vector3(0.0, 2.92, 0.0))
+		_add_box(visual_root, Vector3(6.6, 0.28, 5.2), dark, Vector3(0.0, 0.14, 0.0))
+		_add_box(visual_root, Vector3(5.8, 2.7, 4.5), hull, Vector3(0.0, 1.48, 0.0))
+		_add_box(visual_root, Vector3(6.0, 0.20, 4.8), dark, Vector3(0.0, 2.92, 0.0))
 		for side in [-1.0, 1.0]:
-			_add_box(node, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, 1.85))
-			_add_box(node, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, -1.85))
-		_add_box(node, Vector3(3.9, 1.85, 0.14), glass, Vector3(0.0, 1.12, 2.34))
-		_add_box(node, Vector3(4.5, 0.16, 0.30), hazard, Vector3(0.0, 0.20, 2.70))
+			_add_box(visual_root, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, 1.85))
+			_add_box(visual_root, Vector3(0.16, 2.5, 0.16), trim, Vector3(side * 2.65, 1.4, -1.85))
+		_add_box(visual_root, Vector3(3.9, 1.85, 0.14), glass, Vector3(0.0, 1.12, 2.34))
+		_add_box(visual_root, Vector3(4.5, 0.16, 0.30), hazard, Vector3(0.0, 0.20, 2.70))
 		for crate_index in range(3):
 			var crate_x := -1.75 + float(crate_index) * 1.75
-			_add_box(node, Vector3(1.35, 0.58, 0.92), trim, Vector3(crate_x, 0.54, -3.1))
-			_add_box(node, Vector3(1.38, 0.08, 0.96), hazard, Vector3(crate_x, 0.86, -3.1))
-		_add_cylinder(node, 0.50, 2.7, glass, Vector3(-2.0, 1.42, -0.75), 0.50)
-		_add_cylinder(node, 0.50, 2.7, glass, Vector3(2.0, 1.42, -0.75), 0.50)
+			_add_box(visual_root, Vector3(1.35, 0.58, 0.92), trim, Vector3(crate_x, 0.54, -3.1))
+			_add_box(visual_root, Vector3(1.38, 0.08, 0.96), hazard, Vector3(crate_x, 0.86, -3.1))
+		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(-2.0, 1.42, -0.75), 0.50)
+		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(2.0, 1.42, -0.75), 0.50)
 	elif kind == "hangar":
-		_add_box(node, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
-		_add_box(node, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
-		_add_box(node, Vector3(4.95, 0.28, 3.8), dark, Vector3(0.0, 2.62, -0.55))
-		_add_box(node, Vector3(4.0, 2.05, 0.16), trim, Vector3(0.0, 1.20, 1.27))
-		_add_box(node, Vector3(3.3, 1.7, 0.12), glass, Vector3(0.0, 1.18, 1.38))
+		_add_box(visual_root, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
+		_add_box(visual_root, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
+		_add_box(visual_root, Vector3(4.95, 0.28, 3.8), dark, Vector3(0.0, 2.62, -0.55))
+		_add_box(visual_root, Vector3(4.0, 2.05, 0.16), trim, Vector3(0.0, 1.20, 1.27))
+		_add_box(visual_root, Vector3(3.3, 1.7, 0.12), glass, Vector3(0.0, 1.18, 1.38))
 		for x in [-2.15, 2.15]:
-			_add_box(node, Vector3(0.22, 2.8, 0.24), trim, Vector3(x, 1.45, 1.22))
-		_add_box(node, Vector3(5.7, 0.12, 1.0), hazard, Vector3(0.0, 0.13, 3.2))
-		_add_box(node, Vector3(0.16, 0.08, 5.0), glass, Vector3(-2.65, 0.09, 0.0))
-		_add_box(node, Vector3(0.16, 0.08, 5.0), glass, Vector3(2.65, 0.09, 0.0))
+			_add_box(visual_root, Vector3(0.22, 2.8, 0.24), trim, Vector3(x, 1.45, 1.22))
+		_add_box(visual_root, Vector3(5.7, 0.12, 1.0), hazard, Vector3(0.0, 0.13, 3.2))
+		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(-2.65, 0.09, 0.0))
+		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(2.65, 0.09, 0.0))
 	elif kind == "bastion":
-		_add_cylinder(node, 1.55, 0.50, dark, Vector3(0.0, 0.28, 0.0))
-		_add_cylinder(node, 1.05, 1.55, hull, Vector3(0.0, 1.15, 0.0), 0.85)
-		_add_torus(node, 1.18, 1.08, trim, Vector3(0.0, 1.78, 0.0))
-		_add_cylinder(node, 0.48, 0.38, glass, Vector3(0.0, 2.02, 0.0))
-		_add_box(node, Vector3(0.25, 0.72, 0.25), trim, Vector3(0.0, 2.52, 0.0))
+		_add_cylinder(visual_root, 1.55, 0.50, dark, Vector3(0.0, 0.28, 0.0))
+		_add_cylinder(visual_root, 1.05, 1.55, hull, Vector3(0.0, 1.15, 0.0), 0.85)
+		_add_torus(visual_root, 1.18, 1.08, trim, Vector3(0.0, 1.78, 0.0))
+		_add_cylinder(visual_root, 0.48, 0.38, glass, Vector3(0.0, 2.02, 0.0))
+		_add_box(visual_root, Vector3(0.25, 0.72, 0.25), trim, Vector3(0.0, 2.52, 0.0))
 	else:
-		_add_cylinder(node, 0.65, 0.45, dark, Vector3(0.0, 0.32, 0.0))
-		_add_cylinder(node, 0.30, 2.7, hull, Vector3(0.0, 1.8, 0.0), 0.18)
-		_add_torus(node, 0.48, 0.39, trim, Vector3(0.0, 2.65, 0.0))
-		_add_cylinder(node, 0.42, 0.20, glass, Vector3(0.0, 3.22, 0.0))
+		_add_cylinder(visual_root, 0.65, 0.45, dark, Vector3(0.0, 0.32, 0.0))
+		_add_cylinder(visual_root, 0.30, 2.7, hull, Vector3(0.0, 1.8, 0.0), 0.18)
+		_add_torus(visual_root, 0.48, 0.39, trim, Vector3(0.0, 2.65, 0.0))
+		_add_cylinder(visual_root, 0.42, 0.20, glass, Vector3(0.0, 3.22, 0.0))
 
-	model_fidelity.call("dress_structure", node, kind, hull, dark, trim, glass, hazard)
+	model_fidelity.call("dress_structure", visual_root, kind, hull, dark, trim, glass, hazard)
+	_dress_structure_signature(visual_root, kind, hull, dark, trim, glass, hazard)
+	var art_scale := _structure_art_scale(kind)
+	visual_root.scale = Vector3.ONE * art_scale
 
 	var profile: Dictionary = STRUCTURE_RULES.get(kind, STRUCTURE_RULES["relay"])
-	var health := _create_health_display(node, 4.35 if kind == "command" else 3.45, trim_color)
+	var health_height := (4.65 if kind == "command" else 3.75) * art_scale
+	var health := _create_health_display(node, health_height, trim_color)
 	structures.append({
 		"node": node,
+		"visual_root": visual_root,
+		"visual_full_scale": visual_root.scale,
 		"id": int(node.get_instance_id()),
 		"team": team,
 		"kind": kind,
@@ -1069,6 +1090,83 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		"construction_visual": null,
 		"construction_label": null
 	})
+
+
+func _structure_art_scale(kind: String) -> float:
+	match kind:
+		"command":
+			return 1.34
+		"workshop":
+			return 1.30
+		"generator":
+			return 1.25
+		"extractor":
+			return 1.30
+		"research_lab":
+			return 1.30
+		"warehouse":
+			return 1.28
+		"hangar":
+			return 1.34
+		"bastion":
+			return 1.30
+		_:
+			return 1.40
+
+
+func _dress_structure_signature(parent: Node3D, kind: String, _hull: Material, dark: Material, trim: Material, glass: Material, hazard: Material) -> void:
+	var steel := _make_material(Color(0.19, 0.25, 0.27), 0.62, 0.46)
+	var pale := _make_material(Color(0.52, 0.62, 0.60), 0.30, 0.55)
+	match kind:
+		"command":
+			_add_box(parent, Vector3(2.7, 0.18, 0.42), dark, Vector3(0.0, 3.72, -0.75))
+			_add_cylinder(parent, 0.10, 1.85, steel, Vector3(0.0, 4.72, -0.75))
+			_add_torus(parent, 0.58, 0.075, trim, Vector3(0.0, 5.52, -0.75))
+			for side in [-1.0, 1.0]:
+				_add_box(parent, Vector3(0.82, 0.09, 0.15), pale, Vector3(side * 0.91, 4.20, -0.75))
+			_add_cylinder(parent, 0.18, 0.22, glass, Vector3(0.0, 5.74, -0.75))
+		"workshop":
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.34, 1.35, steel, Vector3(side * 1.42, 3.08, -0.85), 0.28)
+				_add_torus(parent, 0.37, 0.06, hazard, Vector3(side * 1.42, 3.78, -0.85))
+				_add_box(parent, Vector3(0.28, 0.10, 0.76), pale, Vector3(side * 1.42, 2.72, 0.84))
+			_add_box(parent, Vector3(3.75, 0.14, 0.24), dark, Vector3(0.0, 2.32, -1.32))
+		"generator":
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.43, 1.85, steel, Vector3(side * 1.02, 3.18, 0.0), 0.36)
+				_add_torus(parent, 0.46, 0.06, trim, Vector3(side * 1.02, 4.10, 0.0))
+				_add_cylinder(parent, 0.16, 0.28, glass, Vector3(side * 1.02, 4.20, 0.0))
+			_add_box(parent, Vector3(2.4, 0.13, 0.18), hazard, Vector3(0.0, 2.95, 1.2))
+		"extractor":
+			for side in [-1.0, 1.0]:
+				_add_box(parent, Vector3(0.46, 0.18, 2.35), steel, Vector3(side * 1.42, 1.08, 0.0))
+				_add_cylinder(parent, 0.24, 1.15, glass, Vector3(side * 1.50, 1.75, 0.0), 0.18)
+				_add_torus(parent, 0.29, 0.045, hazard, Vector3(side * 1.50, 2.31, 0.0))
+		"research_lab":
+			_add_cylinder(parent, 1.05, 0.18, steel, Vector3(0.0, 2.18, 0.0))
+			_add_torus(parent, 0.98, 0.07, trim, Vector3(0.0, 2.35, 0.0))
+			_add_cylinder(parent, 0.78, 0.85, glass, Vector3(0.0, 2.72, 0.0), 0.44)
+			_add_torus(parent, 0.54, 0.06, pale, Vector3(0.0, 3.17, 0.0))
+		"warehouse":
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.50, 2.0, steel, Vector3(side * 2.25, 3.30, -1.55), 0.46)
+				_add_cylinder(parent, 0.48, 0.14, dark, Vector3(side * 2.25, 4.34, -1.55))
+				_add_torus(parent, 0.52, 0.055, hazard, Vector3(side * 2.25, 3.85, -1.55))
+		"hangar":
+			_add_box(parent, Vector3(5.1, 0.16, 0.58), dark, Vector3(0.0, 2.94, -2.05))
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.12, 3.8, steel, Vector3(side * 2.62, 1.96, -1.65))
+				_add_cylinder(parent, 0.22, 0.16, glass, Vector3(side * 2.62, 3.91, -1.65))
+				_add_box(parent, Vector3(0.46, 0.11, 0.32), hazard, Vector3(side * 2.62, 0.30, 2.35))
+		"bastion":
+			_add_cylinder(parent, 0.12, 2.65, steel, Vector3(0.0, 3.28, -0.42))
+			_add_torus(parent, 0.78, 0.08, trim, Vector3(0.0, 4.54, -0.42))
+			_add_box(parent, Vector3(1.15, 0.12, 0.16), glass, Vector3(0.0, 4.44, -0.42))
+		_:
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.10, 4.2, steel, Vector3(side * 0.92, 2.48, 0.0))
+				_add_torus(parent, 0.30, 0.045, trim, Vector3(side * 0.92, 4.60, 0.0))
+			_add_box(parent, Vector3(2.45, 0.10, 0.18), pale, Vector3(0.0, 3.85, 0.0))
 
 
 func _create_cover_zones() -> void:
@@ -1145,6 +1243,9 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	node.name = "%s_%s" % ["Player" if team == 1 else "Rival", kind]
 	node.position = at
 	unit_root.add_child(node)
+	var visual_root := Node3D.new()
+	visual_root.name = "UnitVisual"
+	node.add_child(visual_root)
 
 	var faction_color := player_faction_color if team == 1 else RIVAL_COLOR
 	var hull := _make_material(Color(0.31, 0.39, 0.40), 0.38, 0.62)
@@ -1158,7 +1259,7 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	var turret_node: Node3D = null
 	var cargo_visuals: Node3D = null
 	if ["bulwark", "vanguard", "skyguard", "wraith"].has(kind):
-		turret_node = _build_vehicle_visual(node, kind, hull, dark, accent, sensor)
+		turret_node = _build_vehicle_visual(visual_root, kind, hull, dark, accent, sensor)
 	else:
 		if kind == "engineer":
 			scale_factor = 1.12
@@ -1166,34 +1267,34 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 			scale_factor = 1.14
 		elif kind == "aegis":
 			scale_factor = 1.08
-		_add_box(node, Vector3(1.65, 0.55, 2.1) * scale_factor, hull, Vector3(0.0, 0.62, 0.0))
-		_add_box(node, Vector3(1.82, 0.24, 2.22) * scale_factor, dark, Vector3(0.0, 0.36, 0.0))
-		_add_box(node, Vector3(1.55, 0.10, 1.6) * scale_factor, accent, Vector3(0.0, 0.92, -0.12))
-		_add_box(node, Vector3(0.82, 0.42, 0.82) * scale_factor, hull, Vector3(0.0, 1.05, -0.12))
-		_add_cylinder(node, 0.23 * scale_factor, 0.42, sensor, Vector3(0.0, 1.48, -0.12), 0.18 * scale_factor)
+		_add_box(visual_root, Vector3(1.65, 0.55, 2.1) * scale_factor, hull, Vector3(0.0, 0.62, 0.0))
+		_add_box(visual_root, Vector3(1.82, 0.24, 2.22) * scale_factor, dark, Vector3(0.0, 0.36, 0.0))
+		_add_box(visual_root, Vector3(1.55, 0.10, 1.6) * scale_factor, accent, Vector3(0.0, 0.92, -0.12))
+		_add_box(visual_root, Vector3(0.82, 0.42, 0.82) * scale_factor, hull, Vector3(0.0, 1.05, -0.12))
+		_add_cylinder(visual_root, 0.23 * scale_factor, 0.42, sensor, Vector3(0.0, 1.48, -0.12), 0.18 * scale_factor)
 		for side in [-1.0, 1.0]:
 			for axle in [-0.62, 0.62]:
-				var wheel := _add_cylinder(node, 0.38 * scale_factor, 0.22, dark, Vector3(side * 0.88 * scale_factor, 0.38, axle * scale_factor))
+				var wheel := _add_cylinder(visual_root, 0.38 * scale_factor, 0.22, dark, Vector3(side * 0.88 * scale_factor, 0.38, axle * scale_factor))
 				wheel.rotation.z = PI / 2.0
 		if kind == "engineer":
-			_add_box(node, Vector3(0.30, 0.72, 0.30), sensor, Vector3(0.0, 1.42, 0.68))
-			_add_box(node, Vector3(1.10, 0.12, 0.18), accent, Vector3(0.0, 0.95, 0.9))
+			_add_box(visual_root, Vector3(0.30, 0.72, 0.30), sensor, Vector3(0.0, 1.42, 0.68))
+			_add_box(visual_root, Vector3(1.10, 0.12, 0.18), accent, Vector3(0.0, 0.95, 0.9))
 		elif kind == "surveyor":
 			cargo_visuals = Node3D.new()
 			cargo_visuals.name = "CargoVisuals"
 			cargo_visuals.visible = false
-			node.add_child(cargo_visuals)
+			visual_root.add_child(cargo_visuals)
 			_add_box(cargo_visuals, Vector3(0.48, 0.38, 0.46), dark, Vector3(-0.55, 0.88, -0.78))
 			_add_box(cargo_visuals, Vector3(0.48, 0.38, 0.46), dark, Vector3(0.55, 0.88, -0.78))
 			_add_box(cargo_visuals, Vector3(0.42, 0.07, 0.40), accent, Vector3(-0.55, 1.10, -0.78))
 			_add_box(cargo_visuals, Vector3(0.42, 0.07, 0.40), accent, Vector3(0.55, 1.10, -0.78))
 		elif kind == "sentinel":
-			_add_cylinder(node, 0.58, 0.18, dark, Vector3(0.0, 1.40, -0.18))
-			_add_cylinder(node, 0.28, 0.65, accent, Vector3(0.0, 1.74, -0.18), 0.18)
-			_add_box(node, Vector3(1.25, 0.16, 0.24), sensor, Vector3(0.0, 1.58, 0.42))
+			_add_cylinder(visual_root, 0.58, 0.18, dark, Vector3(0.0, 1.40, -0.18))
+			_add_cylinder(visual_root, 0.28, 0.65, accent, Vector3(0.0, 1.74, -0.18), 0.18)
+			_add_box(visual_root, Vector3(1.25, 0.16, 0.24), sensor, Vector3(0.0, 1.58, 0.42))
 		elif kind == "aegis":
-			_add_torus(node, 0.78, 0.10, sensor, Vector3(0.0, 1.52, 0.0))
-			_add_cylinder(node, 0.22, 0.90, accent, Vector3(0.0, 1.65, 0.0), 0.16)
+			_add_torus(visual_root, 0.78, 0.10, sensor, Vector3(0.0, 1.52, 0.0))
+			_add_cylinder(visual_root, 0.22, 0.90, accent, Vector3(0.0, 1.65, 0.0), 0.16)
 			var orb := MeshInstance3D.new()
 			var orb_mesh := SphereMesh.new()
 			orb_mesh.radius = 0.34
@@ -1201,12 +1302,32 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 			orb.mesh = orb_mesh
 			orb.material_override = _make_material(Color(0.45, 0.92, 0.88), 0.2, 0.2, faction_color * 0.75)
 			orb.position = Vector3(0.0, 2.20, 0.0)
-			node.add_child(orb)
+			visual_root.add_child(orb)
 		else:
-			_add_box(node, Vector3(0.10, 0.12, 1.25), accent, Vector3(0.0, 0.45, -1.06))
+			_add_box(visual_root, Vector3(0.10, 0.12, 1.25), accent, Vector3(0.0, 0.45, -1.06))
 
 	if model_fidelity != null and ["surveyor", "engineer", "sentinel", "aegis"].has(kind):
-		model_fidelity.call("dress_support_rover", node, kind, hull, dark, accent, sensor)
+		model_fidelity.call("dress_support_rover", visual_root, kind, hull, dark, accent, sensor)
+
+	if visual_root.has_meta("road_wheels"):
+		node.set_meta("road_wheels", visual_root.get_meta("road_wheels"))
+	if visual_root.has_meta("rotors"):
+		node.set_meta("rotors", visual_root.get_meta("rotors"))
+	var unit_art_scale := 1.14
+	match kind:
+		"bulwark":
+			unit_art_scale = 1.20
+		"vanguard":
+			unit_art_scale = 1.17
+		"skyguard":
+			unit_art_scale = 1.15
+		"wraith":
+			unit_art_scale = 1.10
+		"aegis":
+			unit_art_scale = 1.16
+		"surveyor":
+			unit_art_scale = 1.13
+	visual_root.scale = Vector3.ONE * unit_art_scale
 
 	if kind == "wraith":
 		node.position.y = 7.4
@@ -1997,7 +2118,7 @@ func _create_fog_shroud() -> void:
 	fog_explored_tiles.clear()
 	fog_explored_tiles.resize(FOG_GRID_COUNT * FOG_GRID_COUNT)
 	fog_unknown_material = StandardMaterial3D.new()
-	fog_unknown_material.albedo_color = Color(0.14, 0.21, 0.18)
+	fog_unknown_material.albedo_color = Color(0.20, 0.27, 0.25)
 	fog_unknown_material.vertex_color_use_as_albedo = true
 	fog_unknown_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fog_unknown_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2015,7 +2136,7 @@ func _create_fog_shroud() -> void:
 			var index := x * FOG_GRID_COUNT + z
 			var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.105, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
 			fog_shroud_multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, center))
-			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.92))
+			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.86))
 			fog_explored_tiles[index] = false
 	fog_shroud_instance = MultiMeshInstance3D.new()
 	fog_shroud_instance.name = "FogOfWarBatch"
@@ -2100,7 +2221,7 @@ func _update_fog_of_war() -> void:
 					fog_explored_tiles[index] = true
 					alpha = 0.0
 				elif fog_explored_tiles[index]:
-					alpha = 0.48
+					alpha = 0.39
 				fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, alpha))
 	for actor in units:
 		if int(actor["team"]) == 1:
@@ -3723,7 +3844,7 @@ func _place_structure(at: Vector3) -> void:
 
 	for building in structures:
 		var node: Node3D = building["node"]
-		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 4.2:
+		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 5.2:
 			hud_status.text = FrontlineLocale.text_for("status.construction_occupied")
 			return
 
@@ -3932,6 +4053,8 @@ func _update_construction(delta: float) -> void:
 				visual.queue_free()
 			building["construction_visual"] = null
 			building["construction_label"] = null
+			if int(building.get("team", 0)) == 1:
+				FrontlineAudio.play_structure_completed()
 
 
 func _update_production(delta: float) -> void:
@@ -3958,6 +4081,8 @@ func _update_production(delta: float) -> void:
 			var team := int(building["team"])
 			var spawn := node.position + Vector3(-3.0 if team == 1 else 3.0, 0.0, 0.0)
 			_create_unit(team, kind, spawn)
+			if team == 1:
+				FrontlineAudio.play_production_ready()
 			var new_unit: Dictionary = units[units.size() - 1]
 			if team == 1:
 				new_unit["goal"] = player_rally_point
@@ -4104,7 +4229,8 @@ func _collect_navigation_blockers() -> Array[Dictionary]:
 	for building in structures:
 		var building_node := building.get("node") as Node3D
 		if is_instance_valid(building_node):
-			blockers.append({"center": Vector2(building_node.position.x, building_node.position.z), "half": sizes.get(String(building.get("kind", "relay")), Vector2(1.8, 1.8))})
+			var logical_half: Vector2 = sizes.get(String(building.get("kind", "relay")), Vector2(1.8, 1.8))
+			blockers.append({"center": Vector2(building_node.position.x, building_node.position.z), "half": logical_half * 1.24})
 	for cover in cover_zones:
 		var center: Vector3 = cover.get("position", Vector3.ZERO)
 		for index in range(3):
@@ -5087,11 +5213,11 @@ func _refresh_building_preview() -> void:
 	_building_preview_model = preview_model
 	_previewed_structure_id = selected_id
 	var kind := String(selected_structure.get("kind", ""))
-	var framing := 9.0
+	var framing := 12.0
 	if kind in ["warehouse", "hangar"]:
-		framing = 11.0
+		framing = 14.0
 	elif kind == "command":
-		framing = 10.0
+		framing = 13.0
 	hud_structure_preview_camera.size = framing
 	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
 	hud_structure_preview.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -5589,18 +5715,18 @@ func _owner_name(owner: int) -> String:
 
 
 func _zoom_camera(direction: float) -> void:
-	camera_zoom_target = clampf(camera_zoom_target + direction * 3.0, 36.0, 320.0)
+	camera_zoom_target = clampf(camera_zoom_target + direction * 5.5, 28.0, 360.0)
 
 
 func _update_camera_zoom(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
-	camera_zoom_target = clampf(camera_zoom_target, 36.0, 320.0)
-	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-10.0 * delta))
+	camera_zoom_target = clampf(camera_zoom_target, 28.0, 360.0)
+	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-8.0 * delta))
 
 
 func _center_camera() -> void:
-	_focus_camera_on(Vector3.ZERO, 47.0)
+	_focus_camera_on(Vector3.ZERO, 52.0)
 
 
 func _center_camera_on_base() -> void:
