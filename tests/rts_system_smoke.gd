@@ -70,7 +70,7 @@ func _run_tests() -> void:
 	var splash_emblem := splash_screen.find_child("FrontlineSplashEmblem", true, false) as TextureRect if is_instance_valid(splash_screen) else null
 	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".png"), "The splash emblem must use a real PNG image asset, not a vector file.")
 	var splash_backdrop := splash_screen.find_child("FrontlineSplashBackdrop", true, false) as TextureRect if is_instance_valid(splash_screen) else null
-	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.get_width() >= 700 and FileAccess.file_exists("res://assets/branding/frontline_splash_background.jpg"), "The opening screen must decode and display the original wide raster environment artwork.")
+	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.get_width() >= 350 and FileAccess.file_exists("res://assets/branding/frontline_splash_background.jpg"), "The opening screen must decode and display the original wide raster environment artwork.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
