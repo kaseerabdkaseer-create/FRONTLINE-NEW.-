@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/phase-02-identity`  
 **Baseline:** 1.18.0 · Godot 4.8  
-**Status:** Source implementation complete; Godot 4.8 CI passed (448 tests, 0 failures). Physical-device review remains pending. Android release build is being prepared as 1.19.0.
+**Status:** Source implementation complete; Godot 4.8 CI passed (448 tests, 0 failures); Android 1.19.0 APK exported, validated and published. Physical-device review remains pending.
 
 ## What changed
 
@@ -62,3 +62,13 @@ The existing integration suite now also checks:
 - Real-device touch, memory, heat and sustained-FPS measurements.
 
 Godot 4.8 import, all 448 integration tests and the main-scene smoke run passed in GitHub Actions. A separate Android build workflow will export the 1.19.0 debug-signed APK after merge. Physical-device touch, visual readability, heat and sustained-FPS checks remain outstanding.
+
+
+## Published Android handoff
+
+- Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.19.0
+- APK: `FRONTLINE-1.19.0-debug.apk`
+- Size: 36,688,918 bytes
+- SHA-256: `e38840f02d119d2557b7ccd6492a5fffdf3749fe7240fd09cc40d5d9b5e1225a`
+
+The package is debug-signed and intended for direct device testing. Real Android touch/visual/performance/thermal verification has not yet been performed.
