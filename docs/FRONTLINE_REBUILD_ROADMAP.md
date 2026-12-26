@@ -3,6 +3,7 @@
 **Baseline:** FRONTLINE 1.18.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
+**Phase 02 status:** Identity/menu source implementation complete on `rebuild/phase-02-identity`; automated validation pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -45,14 +46,14 @@ The published 1.18.0 release remains the known stable baseline. This planning ph
 **Exit gate:** The design documents agree with one another; current features and future proposals are clearly distinguished; no runtime behavior is claimed as implemented.
 
 ### Phase 02 — Identity and player journey
-**Planned work**
+**Implemented in the current development branch; CI validation and visual review remain pending**
 - Refine the original FRONTLINE emblem and launcher icon for clear recognition at small sizes.
 - Create the opening animation: a constellation of moving points forms an F, resolves into an original tracked industrial-carrier emblem, then reveals the gold FRONTLINE title.
 - Build a polished first-launch screen with Continue only when a save exists, New Operation as the clear primary action, and compact Training, Settings and Exit choices.
 - Add the illustrated guide/commander character and a bright, live 3D background scene.
 - Finish the deployment flow, language handling, and responsive Arabic RTL / English LTR behavior.
 
-**Exit gate:** Every opening/menu route works; Continue has correct empty-save behavior; splash can finish or be skipped safely; menu text and actions remain readable on phone and desktop.
+**Exit gate:** Every opening/menu route works; Continue has correct empty-save behavior; splash can finish or be skipped safely; menu text and actions remain readable on phone and desktop. Automated checks must pass before this phase is marked complete.
 
 ### Phase 03 — Field camera and command experience
 **Planned work**
