@@ -78,83 +78,83 @@ func _build_theatre_landmark(map_id: String) -> void:
 			landmark.name = "RelayPlateau_Overwatch_Gantry"
 			landmark.position = Vector3(0.0, 0.0, -154.0)
 			add_child(landmark)
-			_box(Vector3(29.0, 0.48, 15.0), concrete, Vector3(0.0, 0.24, 0.0))
+			_landmark_box(landmark, Vector3(29.0, 0.48, 15.0), concrete, Vector3(0.0, 0.24, 0.0))
 			for side in [-1.0, 1.0]:
 				for depth in [-1.0, 1.0]:
-					_box(Vector3(0.78, 16.0, 0.78), steel, Vector3(side * 11.0, 8.0, depth * 4.8))
-					_box(Vector3(1.05, 0.38, 1.05), accent, Vector3(side * 11.0, 0.68, depth * 4.8))
-				var brace := _box(Vector3(15.0, 0.34, 0.42), pale, Vector3(side * 6.3, 8.0, 0.0))
+					_landmark_box(landmark, Vector3(0.78, 16.0, 0.78), steel, Vector3(side * 11.0, 8.0, depth * 4.8))
+					_landmark_box(landmark, Vector3(1.05, 0.38, 1.05), accent, Vector3(side * 11.0, 0.68, depth * 4.8))
+				var brace := _landmark_box(landmark, Vector3(15.0, 0.34, 0.42), pale, Vector3(side * 6.3, 8.0, 0.0))
 				brace.rotation.z = -side * 0.62
-				_box(Vector3(0.72, 17.0, 0.72), steel, Vector3(side * 11.0, 8.5, 0.0))
-			_box(Vector3(25.0, 0.92, 1.15), steel, Vector3(0.0, 16.5, 0.0))
-			_box(Vector3(18.0, 0.22, 0.34), accent, Vector3(0.0, 15.82, 0.0))
+				_landmark_box(landmark, Vector3(0.72, 17.0, 0.72), steel, Vector3(side * 11.0, 8.5, 0.0))
+			_landmark_box(landmark, Vector3(25.0, 0.92, 1.15), steel, Vector3(0.0, 16.5, 0.0))
+			_landmark_box(landmark, Vector3(18.0, 0.22, 0.34), accent, Vector3(0.0, 15.82, 0.0))
 			for index in range(5):
 				var lamp_x := -8.0 + float(index) * 4.0
-				_cylinder(0.16, 1.2, glass, Vector3(lamp_x, 17.25, 0.0))
-			_box(Vector3(0.35, 7.0, 0.35), pale, Vector3(0.0, 12.6, -5.2))
-			_box(Vector3(8.0, 0.26, 0.26), accent, Vector3(0.0, 15.7, -5.2))
+				_landmark_cylinder(landmark, 0.16, 1.2, glass, Vector3(lamp_x, 17.25, 0.0))
+			_landmark_box(landmark, Vector3(0.35, 7.0, 0.35), pale, Vector3(0.0, 12.6, -5.2))
+			_landmark_box(landmark, Vector3(8.0, 0.26, 0.26), accent, Vector3(0.0, 15.7, -5.2))
 		"frostline":
 			landmark.name = "Frostline_Sensor_Dome"
 			landmark.position = Vector3(0.0, 0.0, 154.0)
 			add_child(landmark)
-			_box(Vector3(22.0, 0.48, 17.0), concrete, Vector3(0.0, 0.24, 0.0))
-			_box(Vector3(13.0, 0.72, 10.0), steel, Vector3(0.0, 0.78, 0.0))
+			_landmark_box(landmark, Vector3(22.0, 0.48, 17.0), concrete, Vector3(0.0, 0.24, 0.0))
+			_landmark_box(landmark, Vector3(13.0, 0.72, 10.0), steel, Vector3(0.0, 0.78, 0.0))
 			var dome_mesh := SphereMesh.new()
 			dome_mesh.radius = 1.0
 			dome_mesh.height = 1.8
 			dome_mesh.radial_segments = 20
 			dome_mesh.rings = 12
-			var dome := _mesh_part(dome_mesh, glass, Vector3(0.0, 4.2, 0.0))
+			var dome := _landmark_mesh_part(landmark, dome_mesh, glass, Vector3(0.0, 4.2, 0.0))
 			dome.scale = Vector3(6.2, 4.0, 5.2)
 			for side in [-1.0, 1.0]:
-				_cylinder(0.95, 7.2, pale, Vector3(side * 8.0, 3.9, 0.0))
-				_cylinder(0.20, 3.0, accent, Vector3(side * 8.0, 8.9, 0.0))
-				_box(Vector3(4.0, 0.24, 0.24), pale, Vector3(side * 5.0, 8.0, 0.0))
-			_cylinder(0.16, 8.0, steel, Vector3(0.0, 4.4, -7.0))
-			_box(Vector3(5.2, 0.24, 0.24), accent, Vector3(0.0, 7.9, -7.0))
-			_cylinder(0.32, 0.55, accent, Vector3(0.0, 8.4, -7.0))
+				_landmark_cylinder(landmark, 0.95, 7.2, pale, Vector3(side * 8.0, 3.9, 0.0))
+				_landmark_cylinder(landmark, 0.20, 3.0, accent, Vector3(side * 8.0, 8.9, 0.0))
+				_landmark_box(landmark, Vector3(4.0, 0.24, 0.24), pale, Vector3(side * 5.0, 8.0, 0.0))
+			_landmark_cylinder(landmark, 0.16, 8.0, steel, Vector3(0.0, 4.4, -7.0))
+			_landmark_box(landmark, Vector3(5.2, 0.24, 0.24), accent, Vector3(0.0, 7.9, -7.0))
+			_landmark_cylinder(landmark, 0.32, 0.55, accent, Vector3(0.0, 8.4, -7.0))
 		"redstone":
 			landmark.name = "Redstone_Excavation_Derrick"
 			landmark.position = Vector3(0.0, 0.0, -158.0)
 			add_child(landmark)
-			_box(Vector3(23.0, 0.55, 18.0), concrete, Vector3(0.0, 0.28, 0.0))
+			_landmark_box(landmark, Vector3(23.0, 0.55, 18.0), concrete, Vector3(0.0, 0.28, 0.0))
 			for side in [-1.0, 1.0]:
-				var leg := _box(Vector3(0.74, 16.0, 0.74), steel, Vector3(side * 6.2, 8.2, -2.0))
+				var leg := _landmark_box(landmark, Vector3(0.74, 16.0, 0.74), steel, Vector3(side * 6.2, 8.2, -2.0))
 				leg.rotation.z = -side * 0.12
-				var rear_leg := _box(Vector3(0.74, 14.0, 0.74), steel, Vector3(side * 6.2, 7.2, 5.0))
+				var rear_leg := _landmark_box(landmark, Vector3(0.74, 14.0, 0.74), steel, Vector3(side * 6.2, 7.2, 5.0))
 				rear_leg.rotation.z = side * 0.16
 				for height in [4.5, 9.0, 13.2]:
-					_box(Vector3(13.2, 0.38, 0.42), pale, Vector3(0.0, height, 1.5))
-					var crossbrace := _box(Vector3(11.0, 0.28, 0.32), accent, Vector3(side * 3.0, height - 2.1, 1.5))
+					_landmark_box(landmark, Vector3(13.2, 0.38, 0.42), pale, Vector3(0.0, height, 1.5))
+					var crossbrace := _landmark_box(landmark, Vector3(11.0, 0.28, 0.32), accent, Vector3(side * 3.0, height - 2.1, 1.5))
 					crossbrace.rotation.z = side * 0.42
-			_box(Vector3(15.0, 0.88, 1.15), accent, Vector3(0.0, 16.0, 1.0))
-			_cylinder(0.72, 2.8, steel, Vector3(0.0, 14.0, 1.0))
-			_cylinder(0.18, 8.0, pale, Vector3(0.0, 9.6, 1.0))
+			_landmark_box(landmark, Vector3(15.0, 0.88, 1.15), accent, Vector3(0.0, 16.0, 1.0))
+			_landmark_cylinder(landmark, 0.72, 2.8, steel, Vector3(0.0, 14.0, 1.0))
+			_landmark_cylinder(landmark, 0.18, 8.0, pale, Vector3(0.0, 9.6, 1.0))
 			for side in [-1.0, 1.0]:
-				_cylinder(1.25, 5.2, concrete, Vector3(side * 9.0, 2.8, -5.0))
-				_cylinder(1.30, 0.24, accent, Vector3(side * 9.0, 5.45, -5.0))
+				_landmark_cylinder(landmark, 1.25, 5.2, concrete, Vector3(side * 9.0, 2.8, -5.0))
+				_landmark_cylinder(landmark, 1.30, 0.24, accent, Vector3(side * 9.0, 5.45, -5.0))
 		"greenbelt":
 			landmark.name = "Greenbelt_Bioresearch_Pavilion"
 			landmark.position = Vector3(0.0, 0.0, -156.0)
 			add_child(landmark)
-			_box(Vector3(25.0, 0.46, 18.0), concrete, Vector3(0.0, 0.23, 0.0))
-			_box(Vector3(12.0, 4.8, 8.0), pale, Vector3(0.0, 2.8, 0.0))
-			_box(Vector3(12.5, 0.30, 8.5), steel, Vector3(0.0, 5.35, 0.0))
+			_landmark_box(landmark, Vector3(25.0, 0.46, 18.0), concrete, Vector3(0.0, 0.23, 0.0))
+			_landmark_box(landmark, Vector3(12.0, 4.8, 8.0), pale, Vector3(0.0, 2.8, 0.0))
+			_landmark_box(landmark, Vector3(12.5, 0.30, 8.5), steel, Vector3(0.0, 5.35, 0.0))
 			var greenhouse_mesh := SphereMesh.new()
 			greenhouse_mesh.radius = 1.0
 			greenhouse_mesh.height = 1.6
 			greenhouse_mesh.radial_segments = 18
 			greenhouse_mesh.rings = 10
-			var greenhouse := _mesh_part(greenhouse_mesh, glass, Vector3(0.0, 4.2, 6.0))
+			var greenhouse := _landmark_mesh_part(landmark, greenhouse_mesh, glass, Vector3(0.0, 4.2, 6.0))
 			greenhouse.scale = Vector3(5.0, 3.8, 4.5)
 			for side in [-1.0, 1.0]:
 				for depth in [-1.0, 1.0]:
-					_cylinder(1.05, 4.2, steel, Vector3(side * 9.0, 2.2, depth * 5.2))
-					_cylinder(1.10, 0.20, accent, Vector3(side * 9.0, 4.35, depth * 5.2))
-				var pipe := _cylinder(0.22, 13.0, pale, Vector3(side * 7.0, 2.8, 0.0))
+					_landmark_cylinder(landmark, 1.05, 4.2, steel, Vector3(side * 9.0, 2.2, depth * 5.2))
+					_landmark_cylinder(landmark, 1.10, 0.20, accent, Vector3(side * 9.0, 4.35, depth * 5.2))
+				var pipe := _landmark_cylinder(landmark, 0.22, 13.0, pale, Vector3(side * 7.0, 2.8, 0.0))
 				pipe.rotation.z = PI / 2.0
-			_box(Vector3(0.30, 6.5, 0.30), steel, Vector3(0.0, 3.5, -5.0))
-			_box(Vector3(6.0, 0.22, 0.22), accent, Vector3(0.0, 6.1, -5.0))
+			_landmark_box(landmark, Vector3(0.30, 6.5, 0.30), steel, Vector3(0.0, 3.5, -5.0))
+			_landmark_box(landmark, Vector3(6.0, 0.22, 0.22), accent, Vector3(0.0, 6.1, -5.0))
 
 	_disable_landmark_shadows(landmark)
 
@@ -164,6 +164,41 @@ func _disable_landmark_shadows(parent: Node) -> void:
 		if child is GeometryInstance3D:
 			(child as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_disable_landmark_shadows(child)
+
+
+
+func _landmark_box(parent: Node3D, size: Vector3, material: Material, at: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+func _landmark_cylinder(parent: Node3D, radius: float, height: float, material: Material, at: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 12
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+func _landmark_mesh_part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	parent.add_child(node)
+	return node
 
 
 func _build_distant_forests(map_id: String, rng: RandomNumberGenerator) -> void:
