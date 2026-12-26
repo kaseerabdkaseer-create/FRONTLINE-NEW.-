@@ -53,10 +53,11 @@ The earlier project review recorded 59 relevant skill files across project-local
 ## Release truth and version handling
 
 - The website displays **1.17.0**, as supplied by the project owner for this update.
-- At the time this website change was prepared, the inspected `main` branch still showed `config/version=1.16.0` in `project.godot`, and the Android workflow still referenced `1.16.0`. These game/build files were deliberately not modified as part of the website task.
+- The current `main` branch confirms `config/version="1.17.0"` in `project.godot`, `version/name="1.17.0"`, `version/code=28` and `build/FRONTLINE-1.17.0-debug.apk` in `export_presets.cfg` and the Android workflow. The earlier 1.16.0 values came from inspecting historical commit `6170727` (the 1.16.0 release commit) rather than the 1.17.0 release commit `7058760` and current `main`.
 - Android is the project's primary handoff target, ARM64 and landscape orientation.
 - Desktop mouse/keyboard controls exist in the game project, but the inspected README did not document a published desktop installer.
-- The release page links to GitHub Releases and does not invent a direct APK URL or claim a file is published without verification.
+- GitHub Actions run `51936417929` for the 1.17.0 release completed successfully: import, RTS tests, release configuration, scene smoke test, Android APK export, artifact upload and GitHub Release publication all passed. The job log confirms `frontline-1.17.0` and `FRONTLINE-1.17.0-debug.apk`.
+- The APK artifact is 36,556,208 bytes (about 36.5 MB); the CI log records SHA-256 `08f51a2198e281d974e9587b2f83f61d9e55b8531fb4a6bfaf4481fd52c3c37e` for the APK itself. It is debug-signed for direct testing/sharing, not Play Store-signed.
 - The README describes local profile/save behavior and does not describe an online account server, cloud sync or multiplayer service.
 - Physical-device performance, touch feel, thermal behavior and final screenshot fidelity are not claimed as tested by this website update.
 
@@ -73,8 +74,14 @@ Deploy the `site/` directory as the static root of a separate Vercel project lin
 - [x] Reduced-motion support.
 - [x] Operation tabs work by mouse, touch and keyboard.
 - [x] Search-engine crawling is allowed by `robots.txt`.
-- [x] Release copy distinguishes announced version metadata from a verified downloadable asset.
+- [x] Release page identifies FRONTLINE 1.17.0 and links to the verified published GitHub release.
+- [x] CI evidence confirms successful APK export, archive validation and GitHub Release upload.
 - [ ] Browser screenshot review at phone, tablet and desktop breakpoints.
 - [x] Vercel production build completed with READY status for the final website commit (`c2f8b469`).
 - [x] Production alias assigned: `https://frontline-official-site.vercel.app/`.
 - [ ] Browser-level visual review on phone, tablet and desktop remains to be done from a networked browser; direct HTTP checks from the build environment were blocked by DNS/network restrictions.
+
+
+## Version correction (26 December 2026)
+
+An earlier review sentence incorrectly described `main` as 1.16.0 because the inspection used historical commit `617072766862260d97d79bfad5b4c35abef5e037`. The actual 1.17.0 release commit is `7058760658f493f0e8be8b35d87c8dc142ef602c`; current `main` has the 1.17.0 application and Android export settings. The Android workflow run is `51936417929` and its Android job `160576884620` completed successfully, including the Publish Android handoff release step. Public release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.0
