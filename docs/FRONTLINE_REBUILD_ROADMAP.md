@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.22.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.23.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -100,11 +100,14 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 **Exit gate:** Automated validation and Android export passed. Physical-device visual, touch, memory, thermal and sustained-performance reviews remain pending; no claim of AAA-quality art or device-ready performance is made.
 
 ### Phase 06 — Training, progression and release
-**Planned work**
-- Expand the guided training path for camera, selection, construction, logistics, market transactions and base editing.
-- Complete operation progression, local saves, results summaries, accessibility and language coverage.
-- Run automated regression, Android export checks, and hands-on device tests.
-- Produce a release candidate only after user review and the final acceptance checklist.
+**Implemented for the 1.23.0 release candidate; automated acceptance pending.**
+- Retained the existing isolated guided training path for camera, selection, construction, resource logistics, production and movement.
+- Added persistent local career progression: lifetime match, win, loss and draw totals, plus the most recent ten match reports.
+- Added Arabic/English career statistics to the end-of-match summary.
+- Stored career data separately from operation saves, preserving existing schema-12 save compatibility.
+- Added automated checks for career persistence, result-total consistency and bounded history size.
+- Prepared Android 1.23.0 (version code 35); automated Godot and Android gates must pass before publication.
+- Physical-device touch, accessibility, RTL, memory, thermal and sustained-performance checks remain external acceptance items.
 
 **Exit gate:** Full regression suite passes; Android package validates; touch/performance/device results are reported honestly; known limitations are listed with the release.
 
@@ -133,4 +136,4 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [x] Phase 04 base editor and offline Credits exchange implemented, merged and published as 1.21.0; 515 integration tests passed.
 - [ ] Physical Android device review for Phase 02, Phase 03, Phase 04 and Phase 05 visual/touch/performance acceptance.
 
-**Phase 01 is a documentation/design milestone.** Phases 02–05 now have source implementations and automated validation; physical phone verification remains separate. Phase 05 is complete in source and published as 1.22.0. Stop here for user review before beginning Phase 06.
+**Phase 01 is a documentation/design milestone.** Phases 02–06 have source implementations and automated validation; physical phone verification remains separate. Phase 05 is published as 1.22.0. Phase 06 is the final production and release gate.

@@ -6193,6 +6193,10 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	FrontlineAudio.play_match_result(player_won and reason != "draw")
 	end_panel.visible = true
 	var report := _build_match_report()
+	var career_stats: Dictionary = FrontlineCareer.record_match(
+		"win" if player_won and reason != "draw" else ("draw" if reason == "draw" else "loss"),
+		reason, mission_key, match_elapsed, int(report["player_score"]), int(report["rival_score"])
+	)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 9)
@@ -6229,6 +6233,7 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	report_text += "\n" + (FrontlineLocale.text_for("end.forces_line") % [report["player_units"], report["rival_units"]])
 	report_text += "\n" + (FrontlineLocale.text_for("end.infrastructure_line") % [report["player_structures"], report["rival_structures"]])
 	report_text += "\n" + (FrontlineLocale.text_for("end.reserve_line") % [report["player_alloy"], report["player_energy"]])
+	report_text += "\n" + (FrontlineLocale.text_for("end.career_line") % [career_stats.get("wins", 0), career_stats.get("losses", 0), career_stats.get("draws", 0), career_stats.get("matches", 0)])
 	var summary_label := _make_label(summary, 15, Color(0.72, 0.86, 0.84))
 	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
