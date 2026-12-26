@@ -264,6 +264,7 @@ func _build_screen() -> void:
 	manual.pressed.connect(open_manual)
 	footer.add_child(manual)
 	var training := _button("menu.training", false)
+	training.name = "InteractiveTrainingButton"
 	training.custom_minimum_size = Vector2(170.0, 48.0)
 	training.pressed.connect(func():
 		ui_sound_requested.emit()
