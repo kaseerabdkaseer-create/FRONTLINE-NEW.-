@@ -2,7 +2,7 @@ extends Node
 
 signal language_changed(language: String)
 
-var current_language := "en"
+var current_language := "ar"
 
 const STRINGS := {
 	"menu.eyebrow": {"en": "TACTICAL OPERATIONS DIVISION   /   05", "ar": "قيادة العمليات التكتيكية   /   ٠٥"},
@@ -523,6 +523,7 @@ const STRINGS := {
 	"menu.training": {"en": "INTERACTIVE TRAINING", "ar": "التدريب التفاعلي"},
 	"context.empty_title": {"en": "FIELD CONTEXT", "ar": "سياق الميدان"},
 	"context.empty_body": {"en": "Select a friendly unit or facility to see its available actions.", "ar": "حدّد وحدة صديقة أو منشأة لعرض الأوامر المتاحة لها."},
+	"context.empty_guide": {"en": "Tap a friendly unit or building to select it; its commands appear in this panel. To move a unit, select it, then tap a clear point on the field. Drag with one finger to move the camera; pinch with two fingers to zoom.", "ar": "اضغط على وحدة أو مبنى صديق لتحديده؛ ستظهر أوامره في هذه اللوحة. لتحريك وحدة: حدّدها ثم اضغط نقطة خالية على الميدان. اسحب بإصبع واحد لتحريك الكاميرا، وقرّب إصبعين للتكبير."},
 	"context.passive": {"en": "FACILITY STATUS", "ar": "حالة المنشأة"},
 	"context.passive_hint": {"en": "This facility has no direct actions. Select a builder, producer or specialist to view its commands.", "ar": "لا تملك هذه المنشأة أوامر مباشرة. حدّد البنّاء أو منشأة إنتاج أو وحدة متخصصة لعرض أوامرها."},
 	"context.command": {"en": "COMMAND HUB", "ar": "مركز القيادة"},
@@ -549,18 +550,19 @@ const STRINGS := {
 	"tutorial.continue": {"en": "CONTINUE", "ar": "متابعة"},
 	"tutorial.skip": {"en": "SKIP TRAINING", "ar": "تخطي التدريب"},
 	"tutorial.save_disabled": {"en": "Training is a guided sandbox and does not change your saved operation.", "ar": "التدريب ساحة إرشادية مستقلة ولا يغيّر العملية المحفوظة."},
+	"tutorial.auto_advance_hint": {"en": "Complete the action shown above. The lesson advances automatically when the game detects it; you do not need to press Continue after every step.", "ar": "نفّذ المطلوب أعلاه؛ سينتقل الدرس تلقائياً عندما تكتشف اللعبة أنك أنجزته. لا تحتاج إلى الضغط على «متابعة» في كل خطوة."},
 	"tutorial.step.camera.title": {"en": "GET TO KNOW THE FIELD", "ar": "تعرّف على الميدان"},
-	"tutorial.step.camera.body": {"en": "Your Command Hub is framed in the centre of the view. Pan the camera with one finger and use a two-finger pinch to zoom. Press Begin when you're ready.", "ar": "مركز القيادة ظاهر في قلب المشهد. اسحب بإصبع واحد لتحريك الكاميرا، واستخدم إصبعين للتكبير والتصغير. اضغط ابدأ عندما تصبح جاهزاً."},
+	"tutorial.step.camera.body": {"en": "Your Command Hub is in the centre of the field. Drag one finger across open ground to move the camera, and pinch with two fingers to zoom. Press Begin when ready.", "ar": "مركز القيادة في وسط الميدان. اسحب بإصبع واحد فوق أرض فارغة لتحريك الكاميرا، وقرّب أو أبعد إصبعين للتكبير والتصغير. اضغط «ابدأ» عندما تكون جاهزاً."},
 	"tutorial.step.builder.title": {"en": "SELECT YOUR ENGINEER", "ar": "حدّد المهندس"},
-	"tutorial.step.builder.body": {"en": "The Engineer is your builder. Tap the friendly Engineer beside the Command Hub to reveal construction options.", "ar": "المهندس هو وحدة البناء لديك. المس المهندس الصديق بجانب مركز القيادة لإظهار خيارات البناء."},
+	"tutorial.step.builder.body": {"en": "The Engineer builds your structures. Tap the friendly Engineer beside the Command Hub once; the command panel at the bottom will change to show its build commands.", "ar": "المهندس هو البنّاء لديك. اضغط مرة واحدة على المهندس بجانب مركز القيادة؛ ستتغير لوحة الأوامر أسفل الشاشة لتعرض خيارات البناء."},
 	"tutorial.step.generator.title": {"en": "RESTORE ENERGY", "ar": "أعد تشغيل الطاقة"},
-	"tutorial.step.generator.body": {"en": "Choose Generator from the contextual construction panel. It supplies Energy for your growing base.", "ar": "اختر المولّد من لوحة البناء السياقية. فهو يوفّر الطاقة اللازمة لتوسّع القاعدة."},
+	"tutorial.step.generator.body": {"en": "Press the Generator button in the bottom command panel. Then tap an open place on the field to place it.", "ar": "اضغط زر «مولّد» في لوحة الأوامر أسفل الشاشة، ثم اضغط مكاناً خالياً على الميدان لوضعه."},
 	"tutorial.step.generator_place.title": {"en": "PLACE THE GENERATOR", "ar": "ضع المولّد"},
 	"tutorial.step.generator_place.body": {"en": "Tap a clear spot close to the Command Hub. Keep the placement area free of other facilities.", "ar": "المس موقعاً خالياً بالقرب من مركز القيادة، وتأكد أن مساحة البناء غير مشغولة بمنشأة أخرى."},
 	"tutorial.step.generator_wait.title": {"en": "LET CONSTRUCTION FINISH", "ar": "انتظر اكتمال البناء"},
 	"tutorial.step.generator_wait.body": {"en": "The Engineer assists with nearby construction. Watch the progress marker until the Generator is complete.", "ar": "يساعد المهندس في البناء القريب. راقب مؤشر التقدم حتى يكتمل المولّد."},
 	"tutorial.step.extractor.title": {"en": "START RESOURCE EXTRACTION", "ar": "ابدأ استخراج الموارد"},
-	"tutorial.step.extractor.body": {"en": "Choose Extractor. It must be placed beside the nearby discovered Alloy deposit, shown on the field.", "ar": "اختر المستخرج. يجب وضعه بجانب مخزن السبائك المكتشف القريب، والمبيّن على الميدان."},
+	"tutorial.step.extractor.body": {"en": "Choose Extractor from the builder's command panel. Place it next to the nearby Alloy reserve marked by crystal piles.", "ar": "اختر «مستخرج» من لوحة أوامر المهندس. ضعه بجوار مخزون السبائك القريب الذي تظهره البلورات."},
 	"tutorial.step.extractor_place.title": {"en": "PLACE THE EXTRACTOR", "ar": "ضع المستخرج"},
 	"tutorial.step.extractor_place.body": {"en": "Tap a clear place right beside the Alloy deposit. If the site is too far away or occupied, choose a nearby clear spot.", "ar": "المس موقعاً خالياً بجوار مخزن السبائك مباشرة. إذا كان المكان بعيداً أو مشغولاً فاختر موقعاً خالياً قريباً."},
 	"tutorial.step.extractor_wait.title": {"en": "WATCH YOUR ECONOMY GROW", "ar": "راقب نمو اقتصادك"},
@@ -574,13 +576,19 @@ const STRINGS := {
 	"tutorial.step.select_workshop.title": {"en": "OPEN THE PRODUCTION PANEL", "ar": "افتح لوحة الإنتاج"},
 	"tutorial.step.select_workshop.body": {"en": "Select your new Workshop. Notice how the command panel changes to show only its production choices.", "ar": "حدّد الورشة الجديدة. لاحظ كيف تتبدل لوحة الأوامر لتعرض خيارات الإنتاج الخاصة بها فقط."},
 	"tutorial.step.queue_surveyor.title": {"en": "ADD A SURVEYOR", "ar": "أضف كشافاً"},
-	"tutorial.step.queue_surveyor.body": {"en": "Choose Surveyor to add one to the Workshop queue. The queue is shown with the selected facility.", "ar": "اختر الكشّاف لإضافته إلى قائمة إنتاج الورشة. تظهر القائمة ضمن معلومات المنشأة المحددة."},
+	"tutorial.step.queue_surveyor.body": {"en": "Press Surveyor in the selected Workshop's command panel. Watch the production queue as the unit is built.", "ar": "اضغط زر «كشّاف» في لوحة أوامر الورشة المحددة. راقب قائمة الإنتاج حتى تكتمل الوحدة."},
 	"tutorial.step.wait_surveyor.title": {"en": "YOUR UNIT IS IN PRODUCTION", "ar": "الوحدة قيد الإنتاج"},
 	"tutorial.step.wait_surveyor.body": {"en": "Wait for production to finish. The new Surveyor will appear beside the Workshop.", "ar": "انتظر اكتمال الإنتاج. سيظهر الكشّاف الجديد بجانب الورشة."},
 	"tutorial.step.select_surveyor.title": {"en": "SELECT THE NEW SURVEYOR", "ar": "حدّد الكشّاف الجديد"},
 	"tutorial.step.select_surveyor.body": {"en": "Tap the newly produced Surveyor. Its information and supply action will appear in the contextual panel.", "ar": "المس الكشّاف الذي تم إنتاجه. ستظهر معلوماته وأمر الإمداد في اللوحة السياقية."},
 	"tutorial.step.move_surveyor.title": {"en": "ISSUE A MOVE ORDER", "ar": "أصدر أمر حركة"},
-	"tutorial.step.move_surveyor.body": {"en": "Tap a clear destination on the field to move your Surveyor. You have now learned selection, construction, production and movement.", "ar": "المس وجهة خالية على الميدان لتحريك الكشّاف. أصبحت تعرف الآن التحديد والبناء والإنتاج والحركة."},
+	"tutorial.step.move_surveyor.body": {"en": "Tap a clear point on the field to send your Surveyor there. A green order marker confirms the destination.", "ar": "اضغط نقطة خالية على الميدان لإرسال الكشّاف إليها. تظهر علامة خضراء لتأكيد وجهته."},
+	"tutorial.step.supply_order.title": {"en": "START A SUPPLY RUN", "ar": "ابدأ رحلة إمداد"},
+	"tutorial.step.supply_order.body": {"en": "With the Surveyor selected, press the Gather / Supply Run command in the command panel. The game will then ask you to choose a visible supply pile.", "ar": "بعد تحديد الكشّاف، اضغط زر «جمع الموارد / رحلة إمداد» في لوحة الأوامر. بعدها ستطلب منك اللعبة اختيار مخزن إمدادات ظاهر على الخريطة."},
+	"tutorial.step.supply_field.title": {"en": "CHOOSE THE SUPPLY PILE", "ar": "اختر مخزن الإمدادات"},
+	"tutorial.step.supply_field.body": {"en": "Tap the highlighted crystal pile once. Your Surveyor travels there, loads Alloy, then automatically returns to your Command Hub or Warehouse.", "ar": "اضغط مرة واحدة على مخزن البلورات المشار إليه. سيتجه الكشّاف إليه، ويحمل السبائك، ثم يعود تلقائياً إلى مركز القيادة أو المستودع."},
+	"tutorial.step.supply_delivery.title": {"en": "WATCH YOUR SUPPLIES ARRIVE", "ar": "راقب وصول الإمدادات"},
+	"tutorial.step.supply_delivery.body": {"en": "Follow the Surveyor. Its cargo appears in the selected-unit readout. When it unloads at your base, your Alloy balance increases. The Surveyor repeats the route while the field reserve lasts.", "ar": "راقب الكشّاف أثناء رحلته. تظهر حمولته في معلومات الوحدة المحددة. عند تفريغها في القاعدة يرتفع مخزون السبائك، ثم يكرر الرحلة ما دامت الإمدادات متوفرة."},
 	"tutorial.step.complete.title": {"en": "YOU'RE READY", "ar": "أصبحت جاهزاً"},
 	"tutorial.step.complete.body": {"en": "Training is complete. Your next operation starts from the home screen, where you can choose a theatre and a full game mode.", "ar": "اكتمل التدريب. يمكنك بدء العملية التالية من الشاشة الرئيسية واختيار المنطقة ونمط اللعب الكامل."},
 
@@ -589,9 +597,9 @@ const STRINGS := {
 
 func _ready() -> void:
 	var settings := ConfigFile.new()
-	var saved_language := "en"
+	var saved_language := "ar"
 	if settings.load("user://frontline_settings.cfg") == OK:
-		saved_language = String(settings.get_value("display", "language", "en"))
+		saved_language = String(settings.get_value("display", "language", "ar"))
 	_set_language(saved_language, false)
 
 
