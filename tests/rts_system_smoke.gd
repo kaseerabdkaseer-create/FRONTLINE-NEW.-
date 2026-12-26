@@ -278,6 +278,7 @@ func _run_tests() -> void:
 	var trade_resources: Dictionary = game.get("resources")
 	var trade_stock: Dictionary = game.get("market_stock")
 	var saved_trade_alloy := float(trade_resources["alloy"])
+	var saved_trade_energy := float(trade_resources["energy"])
 	var saved_trade_credits := float(game.get("credits"))
 	var saved_trade_market_stock := float(trade_stock["alloy"])
 	trade_resources["alloy"] = 500.0
@@ -321,7 +322,8 @@ func _run_tests() -> void:
 	game.call("_create_structure", 1, "generator", Vector3(245.0, 0.0, 245.0))
 	var salvage_building: Dictionary = {}
 	for salvage_candidate in game.get("structures"):
-		if int(salvage_candidate.get("team", 0)) == 1 and String(salvage_candidate.get("kind", "")) == "generator" and Vector3(salvage_candidate.get("node").position).distance_to(Vector3(245.0, 0.0, 245.0)) < 0.1:
+		var salvage_candidate_node := salvage_candidate.get("node") as Node3D
+		if int(salvage_candidate.get("team", 0)) == 1 and String(salvage_candidate.get("kind", "")) == "generator" and is_instance_valid(salvage_candidate_node) and salvage_candidate_node.position.distance_to(Vector3(245.0, 0.0, 245.0)) < 0.1:
 			salvage_building = salvage_candidate
 			break
 	_expect(not salvage_building.is_empty(), "A newly built Generator must be selectable for salvage.")
@@ -337,7 +339,7 @@ func _run_tests() -> void:
 		_expect(is_equal_approx(float(trade_resources["alloy"]), salvage_alloy_before + 40.25), "A completed Generator dismantle must return 35% of its Alloy cost.")
 		_expect(is_equal_approx(float(trade_resources["energy"]), salvage_energy_before + 29.75), "A completed Generator dismantle must return 35% of its Energy cost.")
 		trade_resources["alloy"] = saved_trade_alloy
-		trade_resources["energy"] = float(game.get("resources")["energy"])
+		trade_resources["energy"] = saved_trade_energy
 		game.call("_refresh_hud")
 
 	var units: Array = game.get("units")
