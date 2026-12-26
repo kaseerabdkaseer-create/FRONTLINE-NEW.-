@@ -14,10 +14,10 @@
 - Kept the upper status strip in a medium petrol tone rather than black, while the objective banner uses a light paper surface.
 - Maintained the original warm ivory splash and home-screen treatment.
 
-## SVG branding
+## raster PNG branding
 
 - `project.godot` continues to point to `res://assets/branding/frontline_icon.svg`.
-- Android adaptive icon foreground/background/monochrome files remain SVG.
+- Android adaptive icon foreground/background/monochrome files remain raster PNG.
 - The splash screen loads `frontline_icon.svg` into `FrontlineSplashEmblem`; no CFG file is used as artwork.
 - `PROFILE_PATH` and audio settings CFG files are only local text configuration, not logos, icons or splash images.
 
@@ -37,6 +37,6 @@
 
 ## Validation and known limits
 
-The automated test suite is extended to check the SVG splash texture path, 1.22.0 project version, light lower deck surfaces, contrasting action buttons, Operations card tone, the two landmark nodes, daytime ambient fill and the construction-start audio cue.
+The automated test suite is extended to check the raster PNG splash texture path, 1.22.0 project version, light lower deck surfaces, contrasting action buttons, Operations card tone, the two landmark nodes, daytime ambient fill and the construction-start audio cue.
 
 Passing CI verifies import, parsing and automated logic only. It does not replace physical Android testing for touch ergonomics, sustained frame rate, temperature, memory use or device-specific visual review. The procedural landmarks are original mid-poly scene assets, not a claim of final AAA art or universal device performance.
