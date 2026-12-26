@@ -323,11 +323,48 @@ func _run_tests() -> void:
 	var minimap_control := game.get("minimap") as Control
 	_expect(minimap_control != null and minimap_control.mouse_filter == Control.MOUSE_FILTER_STOP, "The minimap must receive taps instead of ignoring touch input.")
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
+	_expect(minimap_control != null and minimap_control.custom_minimum_size.x >= 290.0 and minimap_control.custom_minimum_size.y >= 146.0, "The field map must use a larger readable touch area.")
+	_expect(minimap_control != null and minimap_control.tooltip_text == locale_node.call("text_for", "minimap.drag_hint"), "The field map must explain that it supports tap and drag camera navigation.")
 	if minimap_control != null:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
 		var map_far_corner: Vector2 = minimap_control.call("_world_from_local", minimap_control.size - Vector2(10.0, 10.0))
 		_expect(map_corner.distance_to(Vector2(-340.0, -340.0)) < 0.05, "The minimap near corner must map to the expanded world edge.")
 		_expect(map_far_corner.distance_to(Vector2(340.0, 340.0)) < 0.05, "The minimap far corner must map to the expanded world edge.")
+
+		var minimap_requests: Array[Vector2] = []
+		minimap_control.location_requested.connect(func(point: Vector2) -> void: minimap_requests.append(point))
+		var map_press := InputEventMouseButton.new()
+		map_press.button_index = MOUSE_BUTTON_LEFT
+		map_press.pressed = true
+		map_press.position = Vector2(52.0, 44.0)
+		minimap_control.call("_gui_input", map_press)
+		var map_drag := InputEventMouseMotion.new()
+		map_drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+		map_drag.position = Vector2(134.0, 92.0)
+		minimap_control.call("_gui_input", map_drag)
+		var map_release := InputEventMouseButton.new()
+		map_release.button_index = MOUSE_BUTTON_LEFT
+		map_release.pressed = false
+		map_release.position = map_drag.position
+		minimap_control.call("_gui_input", map_release)
+		_expect(minimap_requests.size() == 2, "Dragging across the minimap must continuously request camera movement.")
+		_expect(minimap_requests.size() == 2 and minimap_requests[0].distance_to(minimap_requests[1]) > 1.0, "Minimap drag must update the camera target as the pointer moves.")
+
+	var camera_controls := game.find_child("CameraControls", true, false) as HBoxContainer
+	_expect(camera_controls != null and camera_controls.get_child_count() == 3, "The battlefield must expose zoom-in, zoom-out and selection-centre controls.")
+	if is_instance_valid(camera_controls):
+		for camera_control in camera_controls.get_children():
+			var camera_button := camera_control as Button
+			_expect(camera_button.custom_minimum_size.y >= 48.0, "Camera controls must have touch-friendly 48px hit areas.")
+
+	var focus_test_unit: Dictionary = game.call("_find_training_actor", "engineer")
+	var focus_test_node := focus_test_unit.get("node") as Node3D
+	game.call("_select_unit", focus_test_unit, false)
+	game.call("_center_camera_on_selection")
+	var focus_camera := game.get("camera") as Camera3D
+	_expect(is_instance_valid(focus_test_node) and is_instance_valid(focus_camera) and focus_camera.global_position.distance_to(focus_test_node.global_position + Vector3(0.0, 38.0, 32.0)) < 0.75, "The center control must frame the selected unit instead of always returning to the base.")
+	game.call("_clear_selection")
+	game.call("_center_camera_on_base")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
 	_expect(game.get("general_power_button") is Button and (game.get("general_power_button") as Button).disabled, "Commander powers must be visible but rank-locked at General rank one.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
@@ -343,7 +380,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
