@@ -20,6 +20,9 @@
     document.querySelectorAll("img[data-alt-ar][data-alt-en]").forEach((image) => {
       image.alt = image.getAttribute("data-alt-" + language) || "";
     });
+    document.querySelectorAll("[data-placeholder-ar][data-placeholder-en]").forEach((element) => {
+      element.placeholder = element.getAttribute("data-placeholder-" + language) || "";
+    });
     if (languageButton) {
       languageButton.textContent = language === "ar" ? "EN" : "ع";
       languageButton.setAttribute("aria-label", language === "ar" ? "Switch language to English" : "التبديل إلى العربية");
@@ -114,6 +117,24 @@
     });
   });
   if (missionTabs.length) selectMission(missionTabs[0].dataset.missionTab, false);
+
+  const faqSearch = document.querySelector("[data-faq-search]");
+  const faqItems = [...document.querySelectorAll("[data-faq-item]")];
+  const faqEmpty = document.querySelector("[data-faq-empty]");
+  if (faqSearch && faqItems.length) {
+    const filterFaq = () => {
+      const term = faqSearch.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      faqItems.forEach((item) => {
+        const match = !term || item.textContent.toLocaleLowerCase().includes(term);
+        item.hidden = !match;
+        if (match) visible++;
+      });
+      if (faqEmpty) faqEmpty.hidden = visible !== 0;
+    };
+    faqSearch.addEventListener("input", filterFaq);
+    filterFaq();
+  }
 
   document.querySelectorAll("[data-copy]").forEach((button) => {
     button.addEventListener("click", async () => {
