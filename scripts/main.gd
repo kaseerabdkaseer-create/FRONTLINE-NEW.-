@@ -3554,6 +3554,7 @@ func _update_minimap() -> void:
 func _begin_placement(kind: String) -> void:
 	if match_finished:
 		return
+	gather_target_mode = false
 	rally_mode = false
 	attack_move_mode = false
 	placement_mode = kind
@@ -3564,6 +3565,7 @@ func _begin_placement(kind: String) -> void:
 func _begin_rally_order() -> void:
 	if match_finished:
 		return
+	gather_target_mode = false
 	placement_mode = ""
 	attack_move_mode = false
 	rally_mode = true
@@ -4975,6 +4977,7 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	column.add_child(quit_button)
 
 func _clear_selection() -> void:
+	gather_target_mode = false
 	for actor in selected_units:
 		var ring := actor["ring"] as MeshInstance3D
 		if is_instance_valid(ring):
@@ -5226,6 +5229,7 @@ func _nearest_deposit_at_screen_point(screen_point: Vector2) -> int:
 
 
 func _issue_move_order(point: Vector3) -> void:
+	gather_target_mode = false
 	var destination := Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
 	var count := selected_units.size()
 	var group_center := Vector3.ZERO
@@ -5258,6 +5262,7 @@ func _issue_move_order(point: Vector3) -> void:
 
 
 func _assign_attack_move_order(point: Vector3) -> void:
+	gather_target_mode = false
 	var destination := Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
 	var count := selected_units.size()
 	var group_center := Vector3.ZERO
