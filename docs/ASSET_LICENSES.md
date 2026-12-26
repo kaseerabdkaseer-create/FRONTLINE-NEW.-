@@ -1,7 +1,7 @@
 # FRONTLINE asset sources and licence register
 
 Last reviewed: 26 December 2026  
-Scope: the assets and runtime-authored environment content included in FRONTLINE 1.28.0.
+Scope: the assets and runtime-authored environment content included in FRONTLINE 1.29.0.
 
 ## Kenney — City Kit (Suburban)
 
@@ -66,3 +66,10 @@ Before adding any new external asset pack:
 - Android adaptive icon layers are raster PNG files: `frontline_icon.png` as the adaptive foreground and `frontline_adaptive_background.png` as the adaptive background.
 - The native Android splash and the in-game cinematic opening use raster image assets; the in-game background is `frontline_splash_background.jpg` and the emblem is the PNG launcher art.
 - The previous SVG branding files are legacy source assets only and are no longer referenced by the application icon, Android launcher preset or splash scene.
+
+
+## FRONTLINE 1.29.0 additions
+
+- assets/branding/frontline_splash_transparent.png is a project-generated 432×432 transparent PNG used only for the Android system splash icon; the actual launcher icon files remain unchanged.
+- shaders/contact_shadow.gdshader is project-authored shader code used for batched soft contact shading under game objects.
+- The Trade Exchange model, shared facility foundation details, UI guide, dismantle feedback and training speech-bubble layout are project-authored.
