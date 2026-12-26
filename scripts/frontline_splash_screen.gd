@@ -181,7 +181,7 @@ func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2
 
 
 func _build_splash() -> void:
-		_panel = PanelContainer.new()
+	_panel = PanelContainer.new()
 	_panel.name = "FrontlineCinematicCard"
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
