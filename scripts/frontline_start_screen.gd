@@ -90,7 +90,7 @@ func _refresh_continue_availability() -> void:
 func _build_screen() -> void:
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.035, 0.085, 0.082, 0.30)
+	shade.color = Color(0.93, 0.89, 0.79, 0.20)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 
@@ -100,14 +100,14 @@ func _build_screen() -> void:
 	top_rule.offset_right = -30.0
 	top_rule.offset_top = 20.0
 	top_rule.offset_bottom = 22.0
-	top_rule.color = Color(0.76, 0.63, 0.39, 0.78)
+	top_rule.color = Color(0.78, 0.61, 0.30, 0.92)
 	top_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_rule)
 
 	_panel = PanelContainer.new()
 	_panel.name = "FrontlineHomePanel"
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.105, 0.105, 0.86), 20, Color(0.48, 0.74, 0.68, 0.58)))
+	_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.975, 0.958, 0.916, 0.97), 22, Color(0.78, 0.63, 0.36, 0.90)))
 	add_child(_panel)
 
 	var scroll := ScrollContainer.new()
@@ -139,17 +139,31 @@ func _build_screen() -> void:
 
 	var icon := TextureRect.new()
 	icon.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
-	icon.custom_minimum_size = Vector2(118.0, 118.0)
+	icon.custom_minimum_size = Vector2(96.0, 96.0)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brand_column.add_child(icon)
 
-	var title := _label("start.title", 42, Color(0.97, 0.98, 0.94))
+	var guide := TextureRect.new()
+	guide.name = "FrontlineGuideCharacter"
+	guide.texture = load("res://assets/branding/frontline_guide_character.webp") as Texture2D
+	guide.custom_minimum_size = Vector2(250.0, 228.0)
+	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	guide.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	guide.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand_column.add_child(guide)
+
+	var guide_caption := _label("start.guide_caption", 12, Color(0.43, 0.48, 0.37))
+	guide_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brand_column.add_child(guide_caption)
+
+	var title := _label("start.title", 42, Color(0.18, 0.23, 0.21))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	brand_column.add_child(title)
-	var tagline := _label("start.tagline", 16, Color(0.65, 0.86, 0.81))
+	var tagline := _label("start.tagline", 16, Color(0.29, 0.39, 0.34))
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	brand_column.add_child(tagline)
 
@@ -157,7 +171,7 @@ func _build_screen() -> void:
 	edition.text = "FIELD COMMAND  •  ANDROID / DESKTOP"
 	edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	edition.add_theme_font_size_override("font_size", 13)
-	edition.add_theme_color_override("font_color", Color(0.84, 0.76, 0.57))
+	edition.add_theme_color_override("font_color", Color(0.64, 0.48, 0.22))
 	brand_column.add_child(edition)
 
 	var action_column := VBoxContainer.new()
@@ -165,7 +179,7 @@ func _build_screen() -> void:
 	action_column.add_theme_constant_override("separation", 11)
 	body.add_child(action_column)
 
-	var greeting := _label("start.local_profile_title", 17, Color(0.92, 0.76, 0.48))
+	var greeting := _label("start.local_profile_title", 17, Color(0.49, 0.39, 0.22))
 	action_column.add_child(greeting)
 
 	_profile_input = LineEdit.new()
@@ -176,12 +190,12 @@ func _build_screen() -> void:
 	_profile_input.clear_button_enabled = true
 	_profile_input.custom_minimum_size = Vector2(0.0, 52.0)
 	_profile_input.add_theme_font_size_override("font_size", 18)
-	_profile_input.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
-	_profile_input.add_theme_stylebox_override("normal", _panel_style(Color(0.045, 0.12, 0.12, 0.98), 9, Color(0.27, 0.55, 0.49, 0.82)))
+	_profile_input.add_theme_color_override("font_color", Color(0.18, 0.23, 0.21))
+	_profile_input.add_theme_stylebox_override("normal", _panel_style(Color(0.995, 0.989, 0.965, 1.0), 9, Color(0.78, 0.68, 0.48, 0.84)))
 	_profile_input.text_submitted.connect(func(_value: String): _save_profile())
 	action_column.add_child(_profile_input)
 
-	var profile_note := _label("start.profile_local_note", 13, Color(0.70, 0.84, 0.78))
+	var profile_note := _label("start.profile_local_note", 13, Color(0.39, 0.45, 0.39))
 	profile_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	action_column.add_child(profile_note)
 
@@ -311,6 +325,10 @@ func _resize_layout() -> void:
 	if is_instance_valid(body):
 		body.vertical = viewport.x < 700.0
 		body.add_theme_constant_override("separation", 12 if viewport.x < 700.0 else 24)
+	var guide_image := find_child("FrontlineGuideCharacter", true, false) as TextureRect
+	if is_instance_valid(guide_image):
+		var guide_height := 178.0 if viewport.x < 700.0 else 228.0
+		guide_image.custom_minimum_size = Vector2(guide_height * 1.05, guide_height)
 	if is_instance_valid(_settings_screen) and _settings_screen.visible:
 		_settings_screen.call("resize_to_viewport")
 
@@ -332,11 +350,11 @@ func _button(key: String, primary: bool) -> Button:
 	button.custom_minimum_size = Vector2(0.0, 54.0)
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 18 if primary else 16)
-	button.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.35, 0.32, 0.98) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.56, 0.76)))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.44, 0.39, 1.0) if primary else Color(0.10, 0.26, 0.24, 1.0), 10, Color(0.58, 0.83, 0.72, 0.92)))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.07, 0.28, 0.27, 1.0), 10, Color(0.40, 0.72, 0.65, 0.9)))
-	button.add_theme_stylebox_override("focus", _panel_style(Color(0.08, 0.23, 0.22, 1.0), 10, Color(0.95, 0.72, 0.39, 1.0)))
+	button.add_theme_color_override("font_color", Color(0.18, 0.23, 0.21))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.83, 0.68, 0.39, 1.0) if primary else Color(0.92, 0.89, 0.81, 1.0), 10, Color(0.72, 0.57, 0.30, 0.82)))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.91, 0.76, 0.46, 1.0) if primary else Color(0.98, 0.96, 0.90, 1.0), 10, Color(0.69, 0.50, 0.22, 1.0)))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.77, 0.62, 0.33, 1.0), 10, Color(0.55, 0.40, 0.19, 0.95)))
+	button.add_theme_stylebox_override("focus", _panel_style(Color(0.98, 0.95, 0.84, 1.0), 10, Color(0.72, 0.49, 0.19, 1.0)))
 	return button
 
 
@@ -346,7 +364,7 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(radius)
-	style.shadow_color = Color(0.0, 0.012, 0.016, 0.34)
+	style.shadow_color = Color(0.24, 0.20, 0.12, 0.16)
 	style.shadow_size = 8
 	style.shadow_offset = Vector2(0.0, 3.0)
 	style.content_margin_left = 15.0
