@@ -2503,9 +2503,9 @@ func _build_hud() -> void:
 	hud_structure_preview_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	hud_structure_preview_camera.size = 9.0
 	hud_structure_preview_camera.position = Vector3(7.5, 6.0, 8.5)
-	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
 	hud_structure_preview_camera.current = true
 	hud_structure_preview_root.add_child(hud_structure_preview_camera)
+	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
 	var preview_sun := DirectionalLight3D.new()
 	preview_sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
 	preview_sun.light_energy = 1.45
