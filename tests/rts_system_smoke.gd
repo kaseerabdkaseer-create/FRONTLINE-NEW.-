@@ -1091,9 +1091,9 @@ func _run_tests() -> void:
 	_expect(int(game.get("training_step")) == 20 and String(game.get("training_target_site_name")) != "", "Continuing from the victory briefing must highlight a neutral Relay site.")
 	var training_sites: Array = game.get("sites")
 	var training_relay: Dictionary = {}
-	for site in training_sites:
-		if String(site.get("name", "")) == String(game.get("training_target_site_name")):
-			training_relay = site
+	for training_site in training_sites:
+		if String(training_site.get("name", "")) == String(game.get("training_target_site_name")):
+			training_relay = training_site
 			break
 	_expect(not training_relay.is_empty(), "Training must identify the highlighted Relay objective.")
 	var training_relay_node := training_relay.get("node") as Node3D
