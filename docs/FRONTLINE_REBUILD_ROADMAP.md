@@ -1,10 +1,11 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.20.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.21.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
 **Phase 03 status:** Source implementation merged into `main`; 459/459 Godot integration tests passed; Android 1.20.0 APK exported and published; physical-device interaction acceptance pending  
+**Phase 04 status:** Source implementation on `rebuild/phase-04-base-market`; automated validation and Android export pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -69,6 +70,13 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 **Exit gate:** Automated PR and main-branch checks pass; on-device confirmation is still required for touch ergonomics, gesture separation, RTL layout, actual screen reach and sustained performance. No physical-device test is claimed yet.
 
 ### Phase 04 — Base editing, production and economy
+**Implemented on the phase branch; automated validation pending**
+- Added a dedicated layout-edit mode for completed friendly facilities, with grid snapping, valid/blocked footprint preview, 90-degree rotation, confirm/cancel rollback, and save-persistent position/rotation. Command Hubs remain fixed.
+- Added a separate 1,000-Credit wallet for standard operations and an offline exchange for Alloy/Energy.
+- Added visible quantity controls, per-100 unit quotes, stock-aware bounded pricing, purchase/sale validation, and a local recent-transaction ledger.
+- Added migration from earlier save files to schema version 12, preserving prior resources and assigning the standard starting Credits balance only when the legacy save has no wallet field.
+- Added Arabic/English UI copy and regression checks for the market, editor and persistence.
+
 **Planned work**
 - Add a dedicated layout-edit mode for moving, rotating, snapping and reorganizing eligible buildings on a grid.
 - Add valid-placement previews, blocked-area feedback, cancel/confirm behavior and save-safe layout changes.
@@ -121,4 +129,4 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [x] Phase 03 camera/minimap/selection improvements implemented and merged; 459 integration tests passed on the PR, main validation also passed in the corresponding workflow snapshot.
 - [ ] Physical Android device review for Phase 02 and Phase 03 touch/visual acceptance.
 
-**Phase 01 is a documentation/design milestone.** It does not itself implement runtime features. Phase 02 and Phase 03 now have source implementations, but physical phone verification remains separate. Phase 04 must not begin until the user has reviewed the Phase 03 handoff and provided feedback.
+**Phase 01 is a documentation/design milestone.** Phase 02 and Phase 03 have source implementations; physical phone verification remains separate. Phase 04 is now implemented on its feature branch and must pass CI plus user review before the next phase begins.
