@@ -71,10 +71,12 @@ var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
 var fog_shroud_multimesh: MultiMesh
-var fog_shroud_instance: MultiMeshInstance3D
+var fog_shroud_instance: MeshInstance3D
+var fog_mask_image: Image
+var fog_mask_texture: ImageTexture
 var fog_explored_tiles: Array[bool] = []
-var fog_unknown_material: StandardMaterial3D
-var fog_explored_material: StandardMaterial3D
+var fog_unknown_material: ShaderMaterial
+var hud_compact_layout := false
 var autosave_timer := 0.0
 var operation_active := false
 var mission_opening_seconds := 300.0
@@ -610,8 +612,9 @@ func _build_world() -> void:
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
 	ground_mesh.size = Vector2(1400.0, 1400.0)
-	ground_mesh.subdivide_width = 128
-	ground_mesh.subdivide_depth = 128
+	# The surface shader is fragment-based; one plane avoids redundant tile-like tessellation.
+	ground_mesh.subdivide_width = 1
+	ground_mesh.subdivide_depth = 1
 	ground.name = "TerrainGround"
 	ground.mesh = ground_mesh
 	var terrain_shader := load("res://shaders/industrial_terrain.gdshader") as Shader
@@ -2255,40 +2258,31 @@ func _create_fog_shroud() -> void:
 		return
 	fog_explored_tiles.clear()
 	fog_explored_tiles.resize(FOG_GRID_COUNT * FOG_GRID_COUNT)
-	fog_unknown_material = StandardMaterial3D.new()
-	fog_unknown_material.albedo_color = Color(0.20, 0.27, 0.25)
-	fog_unknown_material.vertex_color_use_as_albedo = true
-	fog_unknown_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fog_unknown_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fog_unknown_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	fog_explored_material = fog_unknown_material
-	var tile_mesh := PlaneMesh.new()
-	tile_mesh.size = Vector2(FOG_CELL_SIZE + 0.08, FOG_CELL_SIZE + 0.08)
-	fog_shroud_multimesh = MultiMesh.new()
-	fog_shroud_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	fog_shroud_multimesh.use_colors = true
-	fog_shroud_multimesh.mesh = tile_mesh
-	fog_shroud_multimesh.instance_count = FOG_GRID_COUNT * FOG_GRID_COUNT
-	for x in range(FOG_GRID_COUNT):
-		for z in range(FOG_GRID_COUNT):
-			var index := x * FOG_GRID_COUNT + z
-			var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.105, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
-			fog_shroud_multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, center))
-			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.86))
-			fog_explored_tiles[index] = false
-	fog_shroud_instance = MultiMeshInstance3D.new()
-	fog_shroud_instance.name = "FogOfWarBatch"
-	fog_shroud_instance.multimesh = fog_shroud_multimesh
+	fog_mask_image = Image.create(FOG_GRID_COUNT, FOG_GRID_COUNT, false, Image.FORMAT_R8)
+	fog_mask_image.fill(Color(0.72, 0.0, 0.0, 1.0))
+	fog_mask_texture = ImageTexture.create_from_image(fog_mask_image)
+	fog_unknown_material = ShaderMaterial.new()
+	fog_unknown_material.shader = load("res://shaders/soft_fog_of_war.gdshader") as Shader
+	fog_unknown_material.set_shader_parameter("fog_mask", fog_mask_texture)
+	var fog_mesh := PlaneMesh.new()
+	fog_mesh.size = Vector2(MAP_LIMIT * 2.0, MAP_LIMIT * 2.0)
+	fog_shroud_instance = MeshInstance3D.new()
+	fog_shroud_instance.name = "SoftFogOfWar"
+	fog_shroud_instance.mesh = fog_mesh
 	fog_shroud_instance.material_override = fog_unknown_material
+	fog_shroud_instance.position = Vector3(0.0, 0.105, 0.0)
 	fog_shroud_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_root.add_child(fog_shroud_instance)
+	for index in range(fog_explored_tiles.size()):
+		fog_explored_tiles[index] = false
 
 
 func _reset_fog_exploration() -> void:
 	for index in range(fog_explored_tiles.size()):
 		fog_explored_tiles[index] = false
-		if is_instance_valid(fog_shroud_multimesh):
-			fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, 0.92))
+	if is_instance_valid(fog_mask_image) and is_instance_valid(fog_mask_texture):
+		fog_mask_image.fill(Color(0.72, 0.0, 0.0, 1.0))
+		fog_mask_texture.update(fog_mask_image)
 
 
 func _fog_cell_index_for(point: Vector3) -> int:
@@ -2653,18 +2647,19 @@ func _leave_training_to_operations() -> void:
 
 
 func _update_fog_of_war() -> void:
-	if is_instance_valid(fog_shroud_multimesh):
+	if is_instance_valid(fog_mask_image) and is_instance_valid(fog_mask_texture):
 		for x in range(FOG_GRID_COUNT):
 			for z in range(FOG_GRID_COUNT):
 				var index := x * FOG_GRID_COUNT + z
 				var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.0, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
-				var alpha := 0.92
+				var alpha := 0.72
 				if _player_can_see_position(center):
 					fog_explored_tiles[index] = true
 					alpha = 0.0
 				elif fog_explored_tiles[index]:
-					alpha = 0.39
-				fog_shroud_multimesh.set_instance_color(index, Color(1.0, 1.0, 1.0, alpha))
+					alpha = 0.25
+				fog_mask_image.set_pixel(x, z, Color(alpha, 0.0, 0.0, 1.0))
+		fog_mask_texture.update(fog_mask_image)
 	for actor in units:
 		if int(actor["team"]) == 1:
 			continue
@@ -3111,41 +3106,42 @@ func _build_hud() -> void:
 	hud_structure_preview_root.add_child(preview_fill)
 
 	var top := PanelContainer.new()
+	top.name = "ResourceRail"
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 18.0
 	top.offset_right = -18.0
 	top.offset_top = 14.0
 	top.offset_bottom = 82.0
-	top.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 16))
+	top.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 16, UI_BORDER))
 	ui_root.add_child(top)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 14)
+	top_row.add_theme_constant_override("separation", 8)
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(top_row)
 
-	var title := _make_label("hud.title", 18, Color(0.82, 0.94, 0.94))
+	var title := _make_label("hud.title", 16, UI_INK)
 	top_row.add_child(title)
-	hud_alloy = _make_label("hud.alloy", 17, Color(0.75, 0.84, 0.82))
+	hud_alloy = _make_label("hud.alloy", 13, UI_INK)
 	top_row.add_child(hud_alloy)
-	hud_energy = _make_label("hud.energy", 17, Color(0.47, 0.84, 0.95))
+	hud_energy = _make_label("hud.energy", 13, Color(0.10, 0.39, 0.48))
 	top_row.add_child(hud_energy)
-	hud_credits = _make_label("hud.credits", 17, Color(1.0, 0.79, 0.43))
+	hud_credits = _make_label("hud.credits", 13, UI_GOLD)
 	top_row.add_child(hud_credits)
-	hud_network = _make_label("hud.network", 16, Color(0.94, 0.79, 0.54))
+	hud_network = _make_label("hud.network", 13, UI_INK)
 	top_row.add_child(hud_network)
-	hud_force = _make_label("hud.force", 16, Color(0.82, 0.85, 0.95))
+	hud_force = _make_label("hud.force", 13, UI_INK)
 	top_row.add_child(hud_force)
-	hud_timer = _make_label("hud.time", 16, Color(0.70, 0.84, 0.83))
+	hud_timer = _make_label("hud.time", 13, UI_INK)
 	top_row.add_child(hud_timer)
 
 	var objective_panel := PanelContainer.new()
 	objective_panel.name = "ObjectiveBanner"
 	objective_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	objective_panel.offset_left = -280.0
-	objective_panel.offset_right = 280.0
-	objective_panel.offset_top = 92.0
-	objective_panel.offset_bottom = 184.0
+	objective_panel.offset_left = -250.0
+	objective_panel.offset_right = 250.0
+	objective_panel.offset_top = 90.0
+	objective_panel.offset_bottom = 150.0
 	objective_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	ui_root.add_child(objective_panel)
 
@@ -3156,10 +3152,12 @@ func _build_hud() -> void:
 	hud_objective = _make_label("hud.objective", 17, UI_INK)
 	hud_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_objective.add_theme_font_size_override("font_size", 14)
 	objective_column.add_child(hud_objective)
 
 	hud_production = _make_label("hud.production", 14, UI_MUTED)
 	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud_production.add_theme_font_size_override("font_size", 11)
 	objective_column.add_child(hud_production)
 
 	hud_hold = ProgressBar.new()
@@ -3167,7 +3165,7 @@ func _build_hud() -> void:
 	hud_hold.max_value = win_hold_seconds
 	hud_hold.value = 0.0
 	hud_hold.show_percentage = false
-	hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
+	hud_hold.custom_minimum_size = Vector2(0.0, 8.0)
 	var hold_background := StyleBoxFlat.new()
 	hold_background.bg_color = UI_PAPER_INSET
 	hold_background.corner_radius_top_left = 5
@@ -3188,10 +3186,11 @@ func _build_hud() -> void:
 	var minimap_script = preload("res://scripts/minimap.gd")
 	minimap = minimap_script.new() as Control
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	minimap.offset_left = -178.0
-	minimap.offset_right = -18.0
-	minimap.offset_top = 94.0
-	minimap.offset_bottom = 184.0
+	minimap.offset_left = -160.0
+	minimap.offset_right = -14.0
+	minimap.offset_top = 92.0
+	minimap.offset_bottom = 162.0
+	minimap.custom_minimum_size = Vector2(146.0, 70.0)
 	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
 	minimap.connect("location_requested", _on_minimap_location_requested)
 	ui_root.add_child(minimap)
@@ -3199,10 +3198,10 @@ func _build_hud() -> void:
 	var camera_row := HBoxContainer.new()
 	camera_row.name = "CameraControls"
 	camera_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	camera_row.offset_left = -178.0
-	camera_row.offset_right = -18.0
-	camera_row.offset_top = 188.0
-	camera_row.offset_bottom = 226.0
+	camera_row.offset_left = -160.0
+	camera_row.offset_right = -14.0
+	camera_row.offset_top = 164.0
+	camera_row.offset_bottom = 204.0
 	camera_row.add_theme_constant_override("separation", 6)
 	ui_root.add_child(camera_row)
 	_add_action_button(camera_row, "action.zoom_in", func(): _zoom_camera(-1.0))
@@ -3217,9 +3216,9 @@ func _build_hud() -> void:
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18.0
 	bottom.offset_right = -18.0
-	bottom.offset_top = -164.0
-	bottom.offset_bottom = -12.0
-	bottom.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 16))
+	bottom.offset_top = -166.0
+	bottom.offset_bottom = -10.0
+	bottom.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 16, UI_BORDER))
 	ui_root.add_child(bottom)
 
 	var bottom_content := VBoxContainer.new()
@@ -3374,9 +3373,9 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 136.0
 	pause_button.focus_mode = Control.FOCUS_ALL
 	pause_button.add_theme_font_size_override("font_size", 13)
-	pause_button.add_theme_color_override("font_color", LIGHT_TEXT)
-	pause_button.add_theme_stylebox_override("normal", _panel_style(Color(0.07, 0.14, 0.15, 0.96), 10))
-	pause_button.add_theme_stylebox_override("hover", _panel_style(Color(0.10, 0.23, 0.23, 0.98), 10))
+	pause_button.add_theme_color_override("font_color", UI_INK)
+	pause_button.add_theme_stylebox_override("normal", _panel_style(UI_PAPER, 10, UI_BORDER))
+	pause_button.add_theme_stylebox_override("hover", _panel_style(Color(0.88, 0.74, 0.47, 1.0), 10, UI_GOLD))
 	pause_button.pressed.connect(_toggle_pause)
 	ui_root.add_child(pause_button)
 
@@ -3395,6 +3394,9 @@ func _build_hud() -> void:
 	selection_rect.add_theme_stylebox_override("panel", marquee_style)
 	ui_root.add_child(selection_rect)
 	_rebuild_hud_command_deck()
+	if not ui_root.resized.is_connected(_apply_hud_responsive_layout):
+		ui_root.resized.connect(_apply_hud_responsive_layout)
+	_apply_hud_responsive_layout()
 	_build_layout_preview()
 	_build_layout_editor_panel()
 	_build_pause_overlay()
@@ -3411,11 +3413,6 @@ func _rebuild_hud_command_deck() -> void:
 	old_selection_parent.remove_child(hud_selection)
 	var old_status_parent := hud_status.get_parent()
 	old_status_parent.remove_child(hud_status)
-	var old_minimap_parent := minimap.get_parent()
-	old_minimap_parent.remove_child(minimap)
-	var camera_controls := ui_root.get_node_or_null("CameraControls") as HBoxContainer
-	if is_instance_valid(camera_controls) and camera_controls.get_parent() == ui_root:
-		ui_root.remove_child(camera_controls)
 	if is_instance_valid(old_bottom):
 		old_bottom.queue_free()
 
@@ -3424,7 +3421,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	deck_panel.offset_left = 16.0
 	deck_panel.offset_right = -16.0
-	deck_panel.offset_top = -262.0
+	deck_panel.offset_top = -166.0
 	deck_panel.offset_bottom = -10.0
 	deck_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER, 14, UI_BORDER))
 	ui_root.add_child(deck_panel)
@@ -3432,29 +3429,23 @@ func _rebuild_hud_command_deck() -> void:
 	deck.add_theme_constant_override("separation", 12)
 	deck_panel.add_child(deck)
 
-	var map_column := VBoxContainer.new()
-	map_column.custom_minimum_size = Vector2(302.0, 0.0)
-	map_column.add_theme_constant_override("separation", 4)
-	deck.add_child(map_column)
-	map_column.add_child(_make_label("hud.map", 14, Color(0.13, 0.43, 0.43)))
-	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	minimap.custom_minimum_size = Vector2(292.0, 148.0)
-	minimap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_column.add_child(minimap)
-	if is_instance_valid(camera_controls):
-		camera_controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		map_column.add_child(camera_controls)
-
 	var selection_panel := PanelContainer.new()
 	selection_panel.name = "SelectionReadoutPanel"
-	selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
+	selection_panel.custom_minimum_size = Vector2(198.0, 0.0)
 	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	selection_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	deck.add_child(selection_panel)
+	var selection_scroll := ScrollContainer.new()
+	selection_scroll.name = "SelectionReadoutScroll"
+	selection_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	selection_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selection_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	selection_panel.add_child(selection_scroll)
 	var selection_column := VBoxContainer.new()
-	selection_column.add_theme_constant_override("separation", 8)
-	selection_panel.add_child(selection_column)
+	selection_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selection_column.add_theme_constant_override("separation", 6)
+	selection_scroll.add_child(selection_column)
 	selection_column.add_child(_make_label("hud.selection_header", 15, Color(0.13, 0.43, 0.43)))
 	hud_structure_image = TextureRect.new()
 	hud_structure_image.name = "SelectedStructureImage"
@@ -4539,6 +4530,105 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 	parent.add_child(button)
 
 
+
+
+func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void:
+	if not is_instance_valid(ui_root):
+		return
+	var measured_size := viewport_size
+	if measured_size.x <= 1.0 or measured_size.y <= 1.0:
+		measured_size = get_viewport().get_visible_rect().size
+	if measured_size.x <= 1.0 or measured_size.y <= 1.0:
+		return
+
+	var compact := measured_size.x < 1100.0 or measured_size.y < 680.0
+	hud_compact_layout = compact
+	var deck_panel := ui_root.get_node_or_null("CommandDeck") as PanelContainer
+	var objective_panel := ui_root.get_node_or_null("ObjectiveBanner") as PanelContainer
+	var camera_controls := ui_root.get_node_or_null("CameraControls") as HBoxContainer
+	if not is_instance_valid(deck_panel):
+		return
+
+	if compact:
+		deck_panel.offset_top = -166.0
+		deck_panel.offset_bottom = -10.0
+		var mini_width := clampf(measured_size.x * 0.17, 120.0, 146.0)
+		if is_instance_valid(minimap):
+			minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			minimap.offset_left = -(mini_width + 14.0)
+			minimap.offset_right = -14.0
+			minimap.offset_top = 92.0
+			minimap.offset_bottom = 162.0
+			minimap.custom_minimum_size = Vector2(mini_width, 70.0)
+		if is_instance_valid(camera_controls):
+			camera_controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			camera_controls.offset_left = -(mini_width + 14.0)
+			camera_controls.offset_right = -14.0
+			camera_controls.offset_top = 164.0
+			camera_controls.offset_bottom = 204.0
+			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			for child in camera_controls.get_children():
+				if child is Button:
+					(child as Button).custom_minimum_size = Vector2(0.0, 38.0)
+		if is_instance_valid(objective_panel):
+			var objective_half_width := minf(250.0, maxf(170.0, measured_size.x * 0.28))
+			objective_panel.offset_left = -objective_half_width
+			objective_panel.offset_right = objective_half_width
+			objective_panel.offset_top = 90.0
+			objective_panel.offset_bottom = 150.0
+		if is_instance_valid(hud_objective):
+			hud_objective.add_theme_font_size_override("font_size", 14)
+		if is_instance_valid(hud_production):
+			hud_production.add_theme_font_size_override("font_size", 11)
+		if is_instance_valid(hud_hold):
+			hud_hold.custom_minimum_size = Vector2(0.0, 8.0)
+		var selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
+		if is_instance_valid(selection_panel):
+			selection_panel.custom_minimum_size = Vector2(198.0, 0.0)
+		if is_instance_valid(hud_structure_image):
+			hud_structure_image.visible = false
+		if is_instance_valid(hud_structure_description):
+			hud_structure_description.visible = false
+	else:
+		deck_panel.offset_top = -214.0
+		deck_panel.offset_bottom = -12.0
+		if is_instance_valid(minimap):
+			minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			minimap.offset_left = -178.0
+			minimap.offset_right = -18.0
+			minimap.offset_top = 94.0
+			minimap.offset_bottom = 184.0
+			minimap.custom_minimum_size = Vector2(160.0, 90.0)
+		if is_instance_valid(camera_controls):
+			camera_controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			camera_controls.offset_left = -178.0
+			camera_controls.offset_right = -18.0
+			camera_controls.offset_top = 188.0
+			camera_controls.offset_bottom = 226.0
+			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			for child in camera_controls.get_children():
+				if child is Button:
+					(child as Button).custom_minimum_size = Vector2(0.0, 48.0)
+		if is_instance_valid(objective_panel):
+			objective_panel.offset_left = -280.0
+			objective_panel.offset_right = 280.0
+			objective_panel.offset_top = 92.0
+			objective_panel.offset_bottom = 164.0
+		if is_instance_valid(hud_objective):
+			hud_objective.add_theme_font_size_override("font_size", 16)
+		if is_instance_valid(hud_production):
+			hud_production.add_theme_font_size_override("font_size", 14)
+		if is_instance_valid(hud_hold):
+			hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
+		var wide_selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
+		if is_instance_valid(wide_selection_panel):
+			wide_selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
+		if is_instance_valid(hud_structure_image):
+			hud_structure_image.visible = not selected_structure.is_empty()
+		if is_instance_valid(hud_structure_description):
+			hud_structure_description.visible = not selected_structure.is_empty()
+
+
 func _refresh_command_context() -> void:
 	if not is_instance_valid(command_tabs) or not is_instance_valid(command_context_title):
 		return
@@ -4693,8 +4783,8 @@ func _refresh_hud() -> void:
 		hud_selection.text = "%s  /  %s  /  %d%%" % [FrontlineLocale.text_for("hud.structure_selected"), _structure_display_name(structure_kind), structure_health]
 	var has_structure_selection := not selected_structure.is_empty()
 	if is_instance_valid(hud_structure_image):
-		hud_structure_image.visible = has_structure_selection
-		hud_structure_description.visible = has_structure_selection
+		hud_structure_image.visible = has_structure_selection and not hud_compact_layout
+		hud_structure_description.visible = has_structure_selection and not hud_compact_layout
 		if has_structure_selection:
 			var selected_kind := String(selected_structure.get("kind", ""))
 			_refresh_building_preview()
