@@ -770,7 +770,7 @@ func _run_tests() -> void:
 	_expect((game.get("market_ledger") as Array).size() >= 2, "Local save/load must preserve recent trade history.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 12, "The field-logistics build must write save schema version eleven.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 12, "The market-enabled build must write save schema version twelve.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
 	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
