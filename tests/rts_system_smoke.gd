@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.28.0",
-		"FRONTLINE distinct theatre landmark pass must publish version 1.28.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.29.0",
+		"FRONTLINE mobile-first economy and controls pass must publish version 1.29.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -34,13 +34,21 @@ func _run_tests() -> void:
 		"res://assets/branding/frontline_splash_background.jpg",
 		"res://assets/branding/frontline_intro_logo_scene.webp",
 		"res://assets/branding/frontline_intro_title_ar.webp",
-		"res://assets/branding/frontline_guide_character.jpg"
+		"res://assets/branding/frontline_guide_character.jpg",
+		"res://assets/branding/frontline_splash_transparent.png"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	_expect(packed != null, "Main scene must load.")
+	if packed == null:
+		quit(1)
+		return
 	var game := packed.instantiate()
+	if game == null:
+		_expect(false, "Main scene must instantiate.")
+		quit(1)
+		return
 	root.add_child(game)
 	# SceneTree --script does not expose autoload names as compile-time globals.
 	var locale_node: Node = root.get_node_or_null("FrontlineLocale")
@@ -52,6 +60,10 @@ func _run_tests() -> void:
 	var deployment_menu := game.get("menu_overlay") as Control
 	_expect(deployment_menu != null and not deployment_menu.visible, "The operation briefing must stay behind the new start screen until requested.")
 	var start_screen := game.get("start_screen") as Control
+	if not is_instance_valid(start_screen):
+		_expect(false, "The branded start screen must be created at startup.")
+		quit(1)
+		return
 	var building_image := game.find_child("SelectedStructureImage", true, false) as TextureRect
 	_expect(building_image != null, "The selection panel must expose a dedicated building image preview.")
 	_expect(game.get("hud_structure_preview") is SubViewport, "Facility inspection must render the selected 3D model in its own preview viewport.")
@@ -59,7 +71,8 @@ func _run_tests() -> void:
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	var home_panel := start_screen.find_child("FrontlineHomePanel", true, false) as PanelContainer
 	var home_icon := start_screen.find_child("FrontlineHomeIcon", true, false) as TextureRect if is_instance_valid(start_screen) else null
-	_expect(home_icon != null and home_icon.texture != null and home_icon.texture.resource_path.ends_with(".png"), "The home screen must display the original raster icon.")
+	_expect(home_icon == null, "The home screen must not repeat the launcher icon above the commander portrait.")
+	_expect(String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png", "The real application launcher icon must remain assigned.")
 	var home_style := home_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(home_panel) else null
 	_expect(home_style != null and home_style.bg_color.r > 0.90 and home_style.bg_color.g > 0.88, "The FRONTLINE home menu must use the warm light palette.")
 	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
@@ -78,6 +91,10 @@ func _run_tests() -> void:
 		splash_screen.call("_show_final_card")
 		_expect(bool(splash_screen.call("is_ready_for_continue")), "The final title artwork must become tappable once the intro is complete.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
+	_expect(ResourceLoader.exists("res://assets/branding/frontline_splash_transparent.png"), "The Android system splash must use a transparent image so the launcher mark is not repeated before the game splash.")
+	var android_export_settings := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_expect(android_export_settings.contains('splash_screen/icon="res://assets/branding/frontline_splash_transparent.png"'), "Android system splash must use its transparent icon resource.")
+	_expect(android_export_settings.contains('launcher_icons/main_192x192="res://assets/branding/frontline_icon.png"'), "The launcher icon must remain assigned separately from the system splash icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
 	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
@@ -273,6 +290,74 @@ func _run_tests() -> void:
 	game.call("_start_operation")
 	await process_frame
 
+	# Trade Exchange converts only surplus Alloy into real Credits at the current market price.
+	var trade_resources: Dictionary = game.get("resources")
+	var trade_stock: Dictionary = game.get("market_stock")
+	var saved_trade_alloy := float(trade_resources["alloy"])
+	var saved_trade_energy := float(trade_resources["energy"])
+	var saved_trade_credits := float(game.get("credits"))
+	var saved_trade_market_stock := float(trade_stock["alloy"])
+	trade_resources["alloy"] = 500.0
+	trade_stock["alloy"] = 1200.0
+	game.call("_create_structure", 1, "trade_exchange", Vector3(250.0, 0.0, 250.0))
+	var trade_building: Dictionary = {}
+	for trade_candidate in game.get("structures"):
+		if int(trade_candidate.get("team", 0)) == 1 and String(trade_candidate.get("kind", "")) == "trade_exchange":
+			trade_building = trade_candidate
+			break
+	_expect(not trade_building.is_empty(), "A Trade Exchange structure must be constructible and registered in the building list.")
+	if not trade_building.is_empty():
+		trade_building["construction_progress"] = 1.0
+		var trade_alloy_before := float(trade_resources["alloy"])
+		var trade_market_before := float(trade_stock["alloy"])
+		var trade_credits_before := float(game.get("credits"))
+		var trade_earned: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(trade_earned > 0.0, "A completed Trade Exchange must earn Credits when surplus Alloy is available.")
+		_expect(is_equal_approx(float(trade_resources["alloy"]), trade_alloy_before - 2.5), "The Trade Exchange must consume the exact Alloy it sells.")
+		_expect(is_equal_approx(float(trade_stock["alloy"]), trade_market_before + 2.5), "The Trade Exchange must deposit sold Alloy into market stock.")
+		_expect(is_equal_approx(float(game.get("credits")), trade_credits_before + trade_earned), "Credits must increase by the actual dynamic sale quote.")
+		trade_resources["alloy"] = 160.0
+		trade_stock["alloy"] = 1200.0
+		var no_surplus_income: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(is_zero_approx(no_surplus_income) and is_equal_approx(float(trade_resources["alloy"]), 160.0), "The Trade Exchange must preserve its 160-Alloy safety reserve.")
+		trade_resources["alloy"] = 500.0
+		trade_stock["alloy"] = 1200.0
+		game.set("training_mode", true)
+		var training_income: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(is_zero_approx(training_income), "The Trade Exchange must not add passive Credits during guided training.")
+		game.set("training_mode", false)
+		var trade_node := trade_building.get("node") as Node3D
+		(game.get("structures") as Array).erase(trade_building)
+		if is_instance_valid(trade_node):
+			trade_node.queue_free()
+	trade_resources["alloy"] = saved_trade_alloy
+	trade_stock["alloy"] = saved_trade_market_stock
+	game.set("credits", saved_trade_credits)
+
+	# Dismantling requires a second tap and returns a bounded share of the original cost.
+	game.call("_create_structure", 1, "generator", Vector3(245.0, 0.0, 245.0))
+	var salvage_building: Dictionary = {}
+	for salvage_candidate in game.get("structures"):
+		var salvage_candidate_node := salvage_candidate.get("node") as Node3D
+		if int(salvage_candidate.get("team", 0)) == 1 and String(salvage_candidate.get("kind", "")) == "generator" and is_instance_valid(salvage_candidate_node) and salvage_candidate_node.position.distance_to(Vector3(245.0, 0.0, 245.0)) < 0.1:
+			salvage_building = salvage_candidate
+			break
+	_expect(not salvage_building.is_empty(), "A newly built Generator must be selectable for salvage.")
+	if not salvage_building.is_empty():
+		salvage_building["construction_progress"] = 1.0
+		var salvage_alloy_before := float(trade_resources["alloy"])
+		var salvage_energy_before := float(trade_resources["energy"])
+		game.call("_select_friendly_structure", salvage_building)
+		game.call("_dismantle_selected_structure")
+		_expect(int(game.get("dismantle_confirm_id")) == int(salvage_building.get("id", -1)), "Dismantling must require an explicit second tap.")
+		game.call("_dismantle_selected_structure")
+		_expect(not (game.get("structures") as Array).has(salvage_building), "Confirmed dismantling must remove the selected facility from the world list.")
+		_expect(is_equal_approx(float(trade_resources["alloy"]), salvage_alloy_before + 40.25), "A completed Generator dismantle must return 35% of its Alloy cost.")
+		_expect(is_equal_approx(float(trade_resources["energy"]), salvage_energy_before + 29.75), "A completed Generator dismantle must return 35% of its Energy cost.")
+		trade_resources["alloy"] = saved_trade_alloy
+		trade_resources["energy"] = saved_trade_energy
+		game.call("_refresh_hud")
+
 	var units: Array = game.get("units")
 	var structures: Array = game.get("structures")
 	var sites: Array = game.get("sites")
@@ -407,6 +492,26 @@ func _run_tests() -> void:
 	var ui_root := game.get("ui_root") as Control
 	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
 	var resource_rail := ui_root.get_node_or_null("ResourceRail") as PanelContainer if is_instance_valid(ui_root) else null
+	var economy_help_button := ui_root.find_child("EconomyHelpButton", true, false) as Button if is_instance_valid(ui_root) else null
+	var economy_help_panel := ui_root.find_child("EconomyHelpPanel", true, false) as PanelContainer if is_instance_valid(ui_root) else null
+	_expect(economy_help_button != null and economy_help_panel != null and not economy_help_panel.visible, "The resource rail must include a closed, tappable economy guide.")
+	_expect(economy_help_panel != null and economy_help_panel.find_child("EconomyHelpScroll", true, false) is ScrollContainer, "The economy guide must scroll rather than clip its explanations on a phone.")
+	if economy_help_panel != null:
+		game.call("_toggle_economy_help")
+		_expect(economy_help_panel.visible, "Tapping the resource-guide icon must open the economy explanation.")
+		game.call("_toggle_economy_help")
+		_expect(not economy_help_panel.visible, "Tapping the resource-guide icon again must close the economy explanation.")
+	_expect(game.get("economy_help_button") is Button, "The economy guide must be connected to the HUD help button.")
+	_expect(game.get("dismantle_button") is Button, "The selected-facility panel must expose a dismantle action.")
+	var training_portrait := game.find_child("TrainingCommanderPortrait", true, false) as TextureRect
+	var speech_bubble := game.find_child("CommanderSpeechBubble", true, false) as PanelContainer
+	_expect(training_portrait != null and training_portrait.texture != null and training_portrait.texture.resource_path == "res://assets/branding/frontline_guide_character.jpg", "Training must show the existing illustrated commander portrait.")
+	_expect(speech_bubble != null and speech_bubble.find_child("TrainingStepBody", true, false) is Label, "Training instructions must appear in the commander's speech bubble.")
+	var shadow_batch := (game.get("world_root") as Node3D).get_node_or_null("ContactShadowBatch") as MultiMeshInstance3D
+	_expect(shadow_batch != null and shadow_batch.multimesh != null and shadow_batch.multimesh.instance_count == 192, "The battlefield must use a bounded, batched contact-shadow layer.")
+	_expect(shadow_batch != null and shadow_batch.material_override is ShaderMaterial and shadow_batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Contact shadows must use a light shader material without casting extra shadows.")
+	_expect(ResourceLoader.exists("res://shaders/contact_shadow.gdshader"), "The soft radial contact-shadow shader must be imported.")
+	_expect(game.has_method("_process_trade_exchange") and game.has_method("_dismantle_selected_structure"), "Trade Exchange income and safe facility dismantling must be real gameplay actions.")
 	var resource_rail_style := resource_rail.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(resource_rail) else null
 	_expect(resource_rail_style != null and resource_rail_style.bg_color.get_luminance() > 0.68, "The resource rail must follow the light ivory interface palette.")
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
@@ -560,7 +665,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "economy.help.button", "economy.help.tooltip", "economy.help.title", "economy.help.intro", "economy.help.alloy_title", "economy.help.alloy_body", "economy.help.energy_title", "economy.help.energy_body", "economy.help.relay_title", "economy.help.relay_body", "economy.help.credits_title", "economy.help.credits_body", "economy.help.trade_title", "economy.help.trade_body", "context.trade_exchange", "context.trade_exchange_hint", "action.trade_exchange", "action.dismantle", "action.dismantle_confirm", "status.dismantle_confirm", "status.dismantle_complete", "tutorial.speaker", "structure.trade_exchange", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -1114,8 +1219,15 @@ func _run_tests() -> void:
 			break
 	game.call("_select_unit", training_surveyor)
 	_expect(int(game.get("training_step")) == 15, "Selecting the new Surveyor must reveal the movement lesson.")
-	game.call("_issue_move_order", training_command_node.position + Vector3(25.0, 0.0, 20.0))
+	var movement_destination := training_command_node.position + Vector3(25.0, 0.0, 20.0)
+	game.call("_issue_move_order", movement_destination)
 	_expect(int(game.get("training_step")) == 16 and not (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must advance to the supply-run lesson.")
+	_expect(Vector3(training_surveyor.get("goal", Vector3.ZERO)).distance_to(movement_destination) < 0.1, "A mobile tap-to-move order must send the selected Surveyor to the exact open-ground destination.")
+	var motion_probe := {"speed": 3.0, "acceleration": 10.0, "current_speed": 0.0}
+	var first_motion_step := float(game.call("_calculate_unit_motion_step", motion_probe, 10.0, 0.1, 1.0))
+	_expect(float(motion_probe["current_speed"]) > 0.0 and float(motion_probe["current_speed"]) <= 1.01 and first_motion_step <= 0.101, "A unit starting from rest must accelerate smoothly instead of jumping to full speed.")
+	var near_target_step := float(game.call("_calculate_unit_motion_step", motion_probe, 0.5, 0.1, 1.0))
+	_expect(float(motion_probe["current_speed"]) < 1.01 and near_target_step < first_motion_step, "A unit must brake smoothly as it approaches its destination.")
 	game.call("_begin_gather_target_mode")
 	_expect(int(game.get("training_step")) == 17 and bool(game.get("gather_target_mode")), "The Surveyor's supply command must start the deposit-selection lesson.")
 	var training_deposit_index := -1

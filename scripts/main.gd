@@ -10,6 +10,7 @@ const FOG_CELL_SIZE := 28.333333
 const WIN_HOLD_SECONDS := 65.0
 const SUPPLY_CARGO_CAPACITY := 120.0
 const SUPPLY_GATHER_RATE := 18.0
+const CONTACT_SHADOW_CAPACITY := 192
 
 var camera: Camera3D
 var menu_camera: Camera3D
@@ -152,6 +153,13 @@ var alloy_income_rate := 1.5
 var energy_income_rate := 2.0
 var energy_upkeep_rate := 0.0
 var rival_upkeep_rate := 0.0
+var credits_income_rate := 0.0
+var economy_help_button: Button
+var economy_help_panel: PanelContainer
+var contact_shadow_batch: MultiMeshInstance3D
+var contact_shadow_tick := 0.0
+var dismantle_button: Button
+var dismantle_confirm_id := -1
 
 var resources := {"alloy": 620.0, "energy": 360.0}
 var credits := 1000.0
@@ -303,12 +311,14 @@ const STRUCTURE_RULES := {
 	"bastion": {"hp": 760.0, "vision": 12.0},
 	"research_lab": {"hp": 620.0, "vision": 13.0},
 	"hangar": {"hp": 900.0, "vision": 14.0},
-	"warehouse": {"hp": 780.0, "vision": 8.0}
+	"warehouse": {"hp": 780.0, "vision": 8.0},
+	"trade_exchange": {"hp": 720.0, "vision": 10.0}
 }
 
 const STRUCTURE_UPKEEP := {
 	"command": 0.20, "workshop": 0.70, "generator": 0.12, "extractor": 0.42,
-	"relay": 0.18, "bastion": 0.65, "research_lab": 0.72, "hangar": 0.95, "warehouse": 0.28
+	"relay": 0.18, "bastion": 0.65, "research_lab": 0.72, "hangar": 0.95, "warehouse": 0.28,
+	"trade_exchange": 0.24
 }
 
 func _ready() -> void:
@@ -508,6 +518,10 @@ func _process(delta: float) -> void:
 	_update_projectiles(delta)
 	_update_building_defense(delta)
 	_update_units(delta)
+	contact_shadow_tick += delta
+	if contact_shadow_tick >= 0.075:
+		contact_shadow_tick = 0.0
+		_update_contact_shadow_batch()
 	_update_resource_gathering(delta)
 	_update_support_actions(delta)
 	_update_construction(delta)
@@ -539,6 +553,7 @@ func _build_world() -> void:
 	unit_root = Node3D.new()
 	unit_root.name = "Units"
 	world_root.add_child(unit_root)
+	_create_contact_shadow_batch()
 
 	var environment_node := WorldEnvironment.new()
 	environment_node.name = "WorldEnvironment"
@@ -699,6 +714,67 @@ func _build_world() -> void:
 	rally_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rally_label.modulate = PLAYER_COLOR
 	rally_marker.add_child(rally_label)
+
+
+func _create_contact_shadow_batch() -> void:
+	var shadow_mesh := PlaneMesh.new()
+	shadow_mesh.size = Vector2(2.0, 2.0)
+	var shadow_shader := load("res://shaders/contact_shadow.gdshader") as Shader
+	var shadow_material := ShaderMaterial.new()
+	shadow_material.shader = shadow_shader
+	shadow_material.set_shader_parameter("shadow_opacity", 0.20)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = shadow_mesh
+	multi.instance_count = CONTACT_SHADOW_CAPACITY
+	multi.visible_instance_count = 0
+	contact_shadow_batch = MultiMeshInstance3D.new()
+	contact_shadow_batch.name = "ContactShadowBatch"
+	contact_shadow_batch.multimesh = multi
+	contact_shadow_batch.material_override = shadow_material
+	contact_shadow_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contact_shadow_batch.position.y = 0.045
+	world_root.add_child(contact_shadow_batch)
+
+
+func _update_contact_shadow_batch() -> void:
+	if not is_instance_valid(contact_shadow_batch) or contact_shadow_batch.multimesh == null:
+		return
+	var multi := contact_shadow_batch.multimesh
+	var shadow_index := 0
+	for building in structures:
+		if shadow_index >= CONTACT_SHADOW_CAPACITY:
+			break
+		var node := building.get("node") as Node3D
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		var kind := String(building.get("kind", ""))
+		var radius := 2.6
+		if kind == "command":
+			radius = 4.1
+		elif kind in ["warehouse", "hangar", "trade_exchange"]:
+			radius = 3.6
+		var basis := Basis().scaled(Vector3(radius, 1.0, radius * 0.78))
+		multi.set_instance_transform(shadow_index, Transform3D(basis, Vector3(node.position.x, 0.0, node.position.z)))
+		shadow_index += 1
+	for actor in units:
+		if shadow_index >= CONTACT_SHADOW_CAPACITY:
+			break
+		if bool(actor.get("is_air", false)):
+			continue
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		var kind := String(actor.get("kind", ""))
+		var radius := 1.18
+		if kind in ["bulwark", "vanguard", "skyguard"]:
+			radius = 1.85
+		elif kind == "aegis":
+			radius = 1.35
+		var basis := Basis().scaled(Vector3(radius, 1.0, radius * 0.68))
+		multi.set_instance_transform(shadow_index, Transform3D(basis, Vector3(node.position.x, 0.0, node.position.z)))
+		shadow_index += 1
+	multi.visible_instance_count = shadow_index
 
 
 func _apply_faction_accent() -> void:
@@ -1155,6 +1231,18 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		_add_cylinder(visual_root, 0.75, 1.8, hull, Vector3(0.0, 1.65, 0.0), 0.56)
 		_add_torus(visual_root, 0.82, 0.68, trim, Vector3(0.0, 2.1, 0.0))
 		_add_cylinder(visual_root, 0.22, 0.7, glass, Vector3(0.0, 2.8, 0.0), 0.10)
+	elif kind == "trade_exchange":
+		_add_box(visual_root, Vector3(5.2, 0.30, 4.2), dark, Vector3(0.0, 0.18, 0.0))
+		_add_box(visual_root, Vector3(3.8, 1.45, 2.7), hull, Vector3(0.0, 1.02, 0.0))
+		_add_box(visual_root, Vector3(4.0, 0.24, 2.9), trim, Vector3(0.0, 1.84, 0.0))
+		_add_box(visual_root, Vector3(2.2, 0.95, 0.12), glass, Vector3(0.0, 1.20, 1.40))
+		for side in [-1.0, 1.0]:
+			_add_cylinder(visual_root, 0.62, 2.6, hull, Vector3(side * 2.0, 1.48, -0.8), 0.62)
+			_add_cylinder(visual_root, 0.67, 0.16, dark, Vector3(side * 2.0, 2.82, -0.8))
+			_add_torus(visual_root, 0.70, 0.08, hazard, Vector3(side * 2.0, 2.25, -0.8))
+			_add_box(visual_root, Vector3(0.20, 0.18, 2.3), dark, Vector3(side * 2.65, 0.42, 0.2))
+		_add_box(visual_root, Vector3(2.9, 0.16, 0.24), hazard, Vector3(0.0, 0.36, 2.1))
+		_add_cylinder(visual_root, 0.20, 0.42, glass, Vector3(0.0, 2.35, 0.0))
 	elif kind == "research_lab":
 		_add_box(visual_root, Vector3(3.8, 1.15, 3.5), hull, Vector3(0.0, 0.72, 0.0))
 		_add_box(visual_root, Vector3(2.4, 0.36, 2.2), dark, Vector3(0.0, 1.48, 0.0))
@@ -1250,6 +1338,8 @@ func _structure_art_scale(kind: String) -> float:
 			return 1.34
 		"bastion":
 			return 1.30
+		"trade_exchange":
+			return 1.30
 		_:
 			return 1.40
 
@@ -1302,11 +1392,30 @@ func _dress_structure_signature(parent: Node3D, kind: String, _hull: Material, d
 			_add_cylinder(parent, 0.12, 2.65, steel, Vector3(0.0, 3.28, -0.42))
 			_add_torus(parent, 0.78, 0.08, trim, Vector3(0.0, 4.54, -0.42))
 			_add_box(parent, Vector3(1.15, 0.12, 0.16), glass, Vector3(0.0, 4.44, -0.42))
+		"trade_exchange":
+			for side in [-1.0, 1.0]:
+				_add_cylinder(parent, 0.12, 3.0, steel, Vector3(side * 2.4, 1.65, 0.2))
+				_add_torus(parent, 0.25, 0.05, hazard, Vector3(side * 2.4, 3.12, 0.2))
+				_add_box(parent, Vector3(0.18, 0.16, 2.0), pale, Vector3(side * 2.75, 0.42, 0.1))
+			_add_box(parent, Vector3(2.9, 0.14, 0.18), trim, Vector3(0.0, 2.12, 1.35))
 		_:
 			for side in [-1.0, 1.0]:
 				_add_cylinder(parent, 0.10, 4.2, steel, Vector3(side * 0.92, 2.48, 0.0))
 				_add_torus(parent, 0.30, 0.045, trim, Vector3(side * 0.92, 4.60, 0.0))
 			_add_box(parent, Vector3(2.45, 0.10, 0.18), pale, Vector3(0.0, 3.85, 0.0))
+
+	# Shared foundation rails and status lamps add a little architectural structure
+	# to every facility without adding collisions or another lighting pass.
+	var foundation_width := 2.0
+	if kind in ["command", "warehouse", "hangar", "trade_exchange"]:
+		foundation_width = 2.65
+	for side in [-1.0, 1.0]:
+		var rail := _add_box(parent, Vector3(0.12, 0.28, 1.35), steel, Vector3(side * foundation_width, 0.26, 0.12))
+		rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var marker := _add_box(parent, Vector3(0.36, 0.08, 0.12), hazard, Vector3(side * foundation_width, 0.47, 0.86))
+		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lamp := _add_cylinder(parent, 0.08, 0.18, glass, Vector3(side * foundation_width, 0.66, 0.86))
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _create_cover_zones() -> void:
@@ -2411,8 +2520,8 @@ func _build_tutorial_overlay() -> void:
 	tutorial_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	tutorial_panel.offset_left = -320.0
 	tutorial_panel.offset_right = 320.0
-	tutorial_panel.offset_top = 194.0
-	tutorial_panel.offset_bottom = 420.0
+	tutorial_panel.offset_top = 160.0
+	tutorial_panel.offset_bottom = 390.0
 	tutorial_panel.z_index = 90
 	tutorial_panel.visible = false
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2426,20 +2535,44 @@ func _build_tutorial_overlay() -> void:
 	tutorial_progress = _make_label("tutorial.progress", 12, Color(0.52, 0.83, 0.77))
 	content.add_child(tutorial_progress)
 
+	var speech_row := HBoxContainer.new()
+	speech_row.name = "CommanderSpeechRow"
+	speech_row.add_theme_constant_override("separation", 10)
+	content.add_child(speech_row)
+	var guide_portrait := TextureRect.new()
+	guide_portrait.name = "TrainingCommanderPortrait"
+	guide_portrait.texture = load("res://assets/branding/frontline_guide_character.jpg") as Texture2D
+	guide_portrait.custom_minimum_size = Vector2(76.0, 82.0)
+	guide_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	guide_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	guide_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	guide_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	guide_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speech_row.add_child(guide_portrait)
+	var speech_panel := PanelContainer.new()
+	speech_panel.name = "CommanderSpeechBubble"
+	speech_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speech_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 10, UI_BORDER))
+	speech_row.add_child(speech_panel)
+	var speech_content := VBoxContainer.new()
+	speech_content.add_theme_constant_override("separation", 2)
+	speech_panel.add_child(speech_content)
+	var speaker_label := _make_label("tutorial.speaker", 11, UI_GOLD)
+	speaker_label.name = "TrainingCommanderName"
+	speech_content.add_child(speaker_label)
 	tutorial_title = Label.new()
 	tutorial_title.name = "TrainingStepTitle"
-	tutorial_title.add_theme_font_size_override("font_size", 19)
-	tutorial_title.add_theme_color_override("font_color", Color(0.96, 0.82, 0.55))
+	tutorial_title.add_theme_font_size_override("font_size", 17)
+	tutorial_title.add_theme_color_override("font_color", UI_INK)
 	tutorial_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(tutorial_title)
-
+	speech_content.add_child(tutorial_title)
 	tutorial_body = Label.new()
 	tutorial_body.name = "TrainingStepBody"
-	tutorial_body.add_theme_font_size_override("font_size", 16)
-	tutorial_body.add_theme_color_override("font_color", LIGHT_TEXT)
+	tutorial_body.add_theme_font_size_override("font_size", 14)
+	tutorial_body.add_theme_color_override("font_color", UI_INK)
 	tutorial_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_body.custom_minimum_size = Vector2(0.0, 72.0)
-	content.add_child(tutorial_body)
+	tutorial_body.custom_minimum_size = Vector2(0.0, 54.0)
+	speech_content.add_child(tutorial_body)
 
 	tutorial_hint = _make_label("tutorial.auto_advance_hint", 14, Color(0.86, 0.78, 0.55))
 	tutorial_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2500,6 +2633,7 @@ func _set_tutorial_step(step: int) -> void:
 	)
 	tutorial_title.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_TITLE_KEYS[training_step]))
 	tutorial_body.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_BODY_KEYS[training_step]))
+	FrontlineAudio.play_ui_confirm()
 	var is_complete := training_step >= 22
 	tutorial_next_button.visible = training_step == 0 or training_step == 19 or is_complete
 	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.continue" if training_step >= 19 else "tutorial.begin")
@@ -3054,6 +3188,75 @@ func _play_ui_feedback() -> void:
 	FrontlineAudio.play_ui_confirm()
 
 
+func _build_economy_help_panel() -> void:
+	economy_help_panel = PanelContainer.new()
+	economy_help_panel.name = "EconomyHelpPanel"
+	economy_help_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	economy_help_panel.offset_left = 14.0
+	economy_help_panel.offset_right = 340.0
+	economy_help_panel.offset_top = 90.0
+	economy_help_panel.offset_bottom = 348.0
+	economy_help_panel.z_index = 70
+	economy_help_panel.visible = false
+	economy_help_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	economy_help_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 14, UI_BORDER))
+	ui_root.add_child(economy_help_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	economy_help_panel.add_child(content)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	content.add_child(header)
+	var title := _make_label("economy.help.title", 17, UI_INK)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close := Button.new()
+	close.name = "EconomyHelpClose"
+	close.text = "×"
+	close.custom_minimum_size = Vector2(38.0, 34.0)
+	close.pressed.connect(_close_economy_help)
+	header.add_child(close)
+	content.add_child(_make_label("economy.help.intro", 12, UI_MUTED))
+	var guide_scroll := ScrollContainer.new()
+	guide_scroll.name = "EconomyHelpScroll"
+	guide_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	guide_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	guide_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(guide_scroll)
+	var guide_entries := VBoxContainer.new()
+	guide_entries.add_theme_constant_override("separation", 6)
+	guide_scroll.add_child(guide_entries)
+	_add_economy_help_entry(guide_entries, "economy.help.alloy_title", "economy.help.alloy_body", Color(0.62, 0.43, 0.19))
+	_add_economy_help_entry(guide_entries, "economy.help.energy_title", "economy.help.energy_body", Color(0.16, 0.43, 0.50))
+	_add_economy_help_entry(guide_entries, "economy.help.relay_title", "economy.help.relay_body", Color(0.18, 0.49, 0.39))
+	_add_economy_help_entry(guide_entries, "economy.help.credits_title", "economy.help.credits_body", UI_GOLD)
+	_add_economy_help_entry(guide_entries, "economy.help.trade_title", "economy.help.trade_body", Color(0.42, 0.39, 0.62))
+
+
+func _add_economy_help_entry(parent: VBoxContainer, title_key: String, body_key: String, accent: Color) -> void:
+	var entry := VBoxContainer.new()
+	entry.add_theme_constant_override("separation", 2)
+	parent.add_child(entry)
+	var heading := _make_label(title_key, 13, accent)
+	entry.add_child(heading)
+	var body := _make_label(body_key, 12, UI_INK)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	entry.add_child(body)
+
+
+func _toggle_economy_help() -> void:
+	if not is_instance_valid(economy_help_panel):
+		return
+	economy_help_panel.visible = not economy_help_panel.visible
+	if economy_help_panel.visible:
+		economy_help_panel.move_to_front()
+
+
+func _close_economy_help() -> void:
+	if is_instance_valid(economy_help_panel):
+		economy_help_panel.visible = false
+
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "HUD"
@@ -3134,6 +3337,16 @@ func _build_hud() -> void:
 	top_row.add_child(hud_force)
 	hud_timer = _make_label("hud.time", 13, UI_INK)
 	top_row.add_child(hud_timer)
+	economy_help_button = Button.new()
+	economy_help_button.name = "EconomyHelpButton"
+	economy_help_button.text = FrontlineLocale.text_for("economy.help.button")
+	economy_help_button.set_meta("frontline_translation_key", "economy.help.button")
+	economy_help_button.custom_minimum_size = Vector2(38.0, 34.0)
+	economy_help_button.tooltip_text = FrontlineLocale.text_for("economy.help.tooltip")
+	economy_help_button.add_theme_font_size_override("font_size", 14)
+	economy_help_button.pressed.connect(_toggle_economy_help)
+	top_row.add_child(economy_help_button)
+	_build_economy_help_panel()
 
 	var objective_panel := PanelContainer.new()
 	objective_panel.name = "ObjectiveBanner"
@@ -3243,6 +3456,7 @@ func _build_hud() -> void:
 	_add_action_button(build_tab, "action.hangar", func(): _begin_placement("hangar"))
 	_add_action_button(build_tab, "action.warehouse", func(): _begin_placement("warehouse"))
 	_add_action_button(build_tab, "action.workshop", func(): _begin_placement("workshop"))
+	_add_action_button(build_tab, "action.trade_exchange", func(): _begin_placement("trade_exchange"))
 
 	var infantry_tab := _create_command_grid_tab("INFANTRY", 3)
 	_add_action_button(infantry_tab, "action.surveyor", func(): _queue_unit("surveyor"))
@@ -3461,6 +3675,15 @@ func _rebuild_hud_command_deck() -> void:
 	hud_structure_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_structure_description.visible = false
 	selection_column.add_child(hud_structure_description)
+	dismantle_button = Button.new()
+	dismantle_button.name = "DismantleStructureButton"
+	dismantle_button.text = FrontlineLocale.text_for("action.dismantle")
+	dismantle_button.set_meta("frontline_translation_key", "action.dismantle")
+	dismantle_button.custom_minimum_size = Vector2(0.0, 42.0)
+	dismantle_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dismantle_button.visible = false
+	dismantle_button.pressed.connect(_dismantle_selected_structure)
+	selection_column.add_child(dismantle_button)
 	hud_selection.add_theme_font_size_override("font_size", 17)
 	hud_selection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selection_column.add_child(hud_selection)
@@ -4090,7 +4313,8 @@ func _command_button_caption(title: String) -> String:
 		"bastion": [230, 150],
 		"research_lab": [210, 135],
 		"hangar": [265, 170],
-		"workshop": [210, 120]
+		"workshop": [210, 120],
+		"trade_exchange": [260, 110]
 	}
 	if building_costs.has(kind):
 		var cost: Array = building_costs[kind]
@@ -4663,6 +4887,10 @@ func _refresh_command_context() -> void:
 				page_index = 5
 				title_key = "context.research"
 				hint_key = "context.research_hint"
+			"trade_exchange":
+				page_index = 8
+				title_key = "context.trade_exchange"
+				hint_key = "context.trade_exchange_hint"
 			_:
 				title_key = "context.passive"
 				hint_key = "context.passive_hint"
@@ -4741,11 +4969,14 @@ func _refresh_hud() -> void:
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
 	var full_alloy_text := "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
 	var full_energy_text := "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
+	var full_credits_text := "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.credits"), int(credits), credits_income_rate]
 	hud_alloy.text = full_alloy_text
-	hud_credits.text = "%s  %d" % [FrontlineLocale.text_for("hud.credits"), int(credits)]
+	hud_credits.text = full_credits_text
 	hud_energy.text = full_energy_text
-	hud_alloy.tooltip_text = full_alloy_text
-	hud_energy.tooltip_text = full_energy_text
+	hud_alloy.tooltip_text = full_alloy_text + "\n" + FrontlineLocale.text_for("economy.help.alloy_body")
+	hud_energy.tooltip_text = full_energy_text + "\n" + FrontlineLocale.text_for("economy.help.energy_body")
+	hud_credits.tooltip_text = full_credits_text + "\n" + FrontlineLocale.text_for("economy.help.credits_body")
+	hud_network.tooltip_text = FrontlineLocale.text_for("economy.help.relay_body")
 	var player_sites := 0
 	var rival_sites := 0
 	for site in sites:
@@ -4767,7 +4998,7 @@ func _refresh_hud() -> void:
 		hud_title.text = FrontlineLocale.text_for("hud.title_short")
 		hud_alloy.text = FrontlineLocale.text_for("hud.alloy_short") % [int(resources["alloy"]), alloy_income_rate]
 		hud_energy.text = FrontlineLocale.text_for("hud.energy_short") % [int(resources["energy"]), net_sign, absf(energy_income_rate), energy_upkeep_rate]
-		hud_credits.text = FrontlineLocale.text_for("hud.credits_short") % int(credits)
+		hud_credits.text = FrontlineLocale.text_for("hud.credits_short") % [int(credits), credits_income_rate]
 		hud_network.text = FrontlineLocale.text_for("hud.network_short") % [player_sites, rival_sites]
 		if is_instance_valid(hud_force):
 			hud_force.text = FrontlineLocale.text_for("hud.units_short") % friendly_force_count
@@ -4791,6 +5022,7 @@ func _refresh_hud() -> void:
 			total_max_hp += float(actor["max_hp"])
 		var integrity := int(100.0 * total_hp / maxf(1.0, total_max_hp))
 		hud_selection.text = "%d UNIT(S)  /  %s  /  HULL %d%%" % [selected_units.size(), ", ".join(types), integrity]
+		hud_selection.text += "\n" + FrontlineLocale.text_for("status.selected_squad_hint")
 		var selected_cargo := 0.0
 		var selected_capacity := 0.0
 		var selected_haulers := 0
@@ -4806,6 +5038,16 @@ func _refresh_hud() -> void:
 		var structure_health := int(100.0 * float(selected_structure.get("hp", 0.0)) / maxf(1.0, float(selected_structure.get("max_hp", 1.0))))
 		hud_selection.text = "%s  /  %s  /  %d%%" % [FrontlineLocale.text_for("hud.structure_selected"), _structure_display_name(structure_kind), structure_health]
 	var has_structure_selection := not selected_structure.is_empty()
+	if is_instance_valid(dismantle_button):
+		var can_dismantle := has_structure_selection and int(selected_structure.get("team", 0)) == 1 and String(selected_structure.get("kind", "")) != "command" and not training_mode
+		dismantle_button.visible = can_dismantle
+		if can_dismantle:
+			var selected_structure_id := int(selected_structure.get("id", -1))
+			var dismantle_key := "action.dismantle_confirm" if dismantle_confirm_id == selected_structure_id else "action.dismantle"
+			dismantle_button.text = FrontlineLocale.text_for(dismantle_key)
+			dismantle_button.set_meta("frontline_translation_key", dismantle_key)
+	if not has_structure_selection:
+		dismantle_confirm_id = -1
 	if is_instance_valid(hud_structure_image):
 		hud_structure_image.visible = has_structure_selection and not hud_compact_layout
 		hud_structure_description.visible = has_structure_selection and not hud_compact_layout
@@ -5037,7 +5279,8 @@ func _place_structure(at: Vector3) -> void:
 		"research_lab": [210.0, 135.0],
 		"hangar": [265.0, 170.0],
 		"warehouse": [190.0, 95.0],
-		"workshop": [210.0, 120.0]
+		"workshop": [210.0, 120.0],
+		"trade_exchange": [260.0, 110.0]
 	}
 	var cost: Array = costs.get(kind, [9999.0, 9999.0])
 	var alloy_cost := float(cost[0]) * doctrine_build_cost_multiplier
@@ -5103,6 +5346,8 @@ func _place_structure(at: Vector3) -> void:
 			build_duration = 15.0
 		"bastion":
 			build_duration = 11.0
+		"trade_exchange":
+			build_duration = 14.0
 	_begin_structure_construction(structures[structures.size() - 1], build_duration)
 	FrontlineAudio.play_construction_started()
 	placement_mode = ""
@@ -5181,11 +5426,38 @@ func _update_economy(delta: float) -> void:
 	var storage_capacity := _resource_storage_capacity(1)
 	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_rate * seconds)
 	resources["energy"] = clampf(float(resources["energy"]) + energy_income_rate * seconds, 0.0, storage_capacity)
+	credits_income_rate = _process_trade_exchange(seconds) / maxf(0.001, seconds)
 	enemy_resources = clampf(enemy_resources + (rival_rate - rival_upkeep_rate) * seconds, 0.0, 4500.0)
 	if energy_income_rate < -0.5 and float(resources["energy"]) < 90.0 and economy_alert_cooldown <= 0.0:
 		FrontlineAudio.play_objective_alert()
 		economy_alert_cooldown = 32.0
 
+
+
+func _process_trade_exchange(seconds: float) -> float:
+	if training_mode or seconds <= 0.0:
+		return 0.0
+	var earned := 0.0
+	for building in structures:
+		if int(building.get("team", 0)) != 1 or String(building.get("kind", "")) != "trade_exchange":
+			continue
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
+		var alloy_stock := float(resources.get("alloy", 0.0))
+		var market_alloy_stock := float(market_stock.get("alloy", 0.0))
+		var available_alloy := maxf(0.0, alloy_stock - 160.0)
+		var market_room := maxf(0.0, 5000.0 - market_alloy_stock)
+		var unit_price := _market_unit_price("alloy", false)
+		var credit_room := maxf(0.0, 9999999.0 - credits)
+		var credit_limited_alloy := credit_room / maxf(0.001, unit_price)
+		var sold_amount := minf(1.25 * seconds, minf(available_alloy, minf(market_room, credit_limited_alloy)))
+		if sold_amount <= 0.0:
+			continue
+		resources["alloy"] = alloy_stock - sold_amount
+		market_stock["alloy"] = market_alloy_stock + sold_amount
+		earned += sold_amount * unit_price
+	credits = clampf(credits + earned, 0.0, 9999999.0)
+	return earned
 
 
 func _resource_storage_capacity(team: int) -> float:
@@ -5332,6 +5604,16 @@ func _update_production(delta: float) -> void:
 			else:
 				building["production_timer"] = 0.0
 
+func _calculate_unit_motion_step(unit: Dictionary, distance: float, delta: float, speed_boost: float = 1.0) -> float:
+	var top_speed := float(unit.get("speed", 3.0)) * speed_boost
+	var braking_factor := clampf(distance / 2.7, 0.22, 1.0)
+	var desired_speed := top_speed * braking_factor
+	var current_speed := float(unit.get("current_speed", 0.0))
+	current_speed = move_toward(current_speed, desired_speed, float(unit.get("acceleration", 10.0)) * delta)
+	unit["current_speed"] = current_speed
+	return minf(distance, current_speed * delta)
+
+
 func _update_units(delta: float) -> void:
 	for unit in units:
 		var node := unit.get("node") as Node3D
@@ -5390,9 +5672,9 @@ func _update_units(delta: float) -> void:
 					var adjusted := direction + separation * 0.72
 					if adjusted.length_squared() > 0.001:
 						direction = adjusted.normalized()
-			var step := minf(distance, float(unit.get("speed", 3.0)) * delta)
 			var speed_boost := 1.16 if int(unit["team"]) == 1 and signal_surge_timer > 0.0 else 1.0
-			node.position += direction * step * speed_boost
+			var step := _calculate_unit_motion_step(unit, distance, delta, speed_boost)
+			node.position += direction * step
 			var road_wheels: Array = node.get_meta("road_wheels", [])
 			for wheel in road_wheels:
 				if is_instance_valid(wheel):
@@ -5403,7 +5685,12 @@ func _update_units(delta: float) -> void:
 					(rotor as Node3D).rotate_object_local(Vector3.UP, delta * 23.0)
 			var desired_yaw := atan2(direction.x, direction.z)
 			var yaw_error := wrapf(desired_yaw - node.rotation.y, -PI, PI)
-			node.rotation.y = lerp_angle(node.rotation.y, desired_yaw, minf(1.0, delta * 5.5))
+			var turn_rate := 6.2
+			if String(unit.get("kind", "")) == "bulwark":
+				turn_rate = 3.3
+			elif String(unit.get("kind", "")) in ["vanguard", "skyguard"]:
+				turn_rate = 4.1
+			node.rotation.y = lerp_angle(node.rotation.y, desired_yaw, minf(1.0, delta * turn_rate))
 			if is_air:
 				node.rotation.z = lerpf(node.rotation.z, clampf(-direction.x * 0.09, -0.16, 0.16), minf(1.0, delta * 3.0))
 			else:
@@ -5420,6 +5707,8 @@ func _update_units(delta: float) -> void:
 				else:
 					unit["dust_timer"] = dust_timer
 		else:
+			var current_speed := float(unit.get("current_speed", 0.0))
+			unit["current_speed"] = move_toward(current_speed, 0.0, float(unit.get("acceleration", 10.0)) * delta)
 			node.rotation.z = lerpf(node.rotation.z, 0.0, minf(1.0, delta * 4.0))
 			var idle_rotors: Array = node.get_meta("rotors", [])
 			for rotor in idle_rotors:
@@ -5460,7 +5749,7 @@ func _collect_navigation_blockers() -> Array[Dictionary]:
 		"command": Vector2(3.0, 2.5), "workshop": Vector2(2.7, 2.25),
 		"generator": Vector2(1.8, 1.8), "extractor": Vector2(1.8, 1.8),
 		"research_lab": Vector2(2.5, 2.2), "hangar": Vector2(3.25, 2.8),
-		"bastion": Vector2(1.9, 1.9), "relay": Vector2(1.3, 1.3)
+		"bastion": Vector2(1.9, 1.9), "relay": Vector2(1.3, 1.3), "trade_exchange": Vector2(3.0, 2.4)
 	}
 	for building in structures:
 		var building_node := building.get("node") as Node3D
@@ -5888,6 +6177,19 @@ func _apply_localization(_language: String = "") -> void:
 		var pause_key := "hud.resume" if user_paused else "hud.pause"
 		pause_button.set_meta("frontline_translation_key", pause_key)
 		pause_button.text = FrontlineLocale.text_for(pause_key)
+	if is_instance_valid(economy_help_button):
+		economy_help_button.tooltip_text = FrontlineLocale.text_for("economy.help.tooltip")
+	if is_instance_valid(economy_help_panel):
+		if FrontlineLocale.current_language == "ar":
+			economy_help_panel.anchor_left = 1.0
+			economy_help_panel.anchor_right = 1.0
+			economy_help_panel.offset_left = -340.0
+			economy_help_panel.offset_right = -14.0
+		else:
+			economy_help_panel.anchor_left = 0.0
+			economy_help_panel.anchor_right = 0.0
+			economy_help_panel.offset_left = 14.0
+			economy_help_panel.offset_right = 340.0
 	_refresh_general_board()
 	if training_mode and training_step >= 0:
 		_set_tutorial_step(training_step)
@@ -6426,7 +6728,56 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	quit_button.pressed.connect(func(): get_tree().quit())
 	column.add_child(quit_button)
 
+func _dismantle_selected_structure() -> void:
+	if match_finished or training_mode or selected_structure.is_empty():
+		return
+	var kind := String(selected_structure.get("kind", ""))
+	if kind == "command" or int(selected_structure.get("team", 0)) != 1:
+		return
+	var structure_id := int(selected_structure.get("id", -1))
+	if dismantle_confirm_id != structure_id:
+		dismantle_confirm_id = structure_id
+		hud_status.text = FrontlineLocale.text_for("status.dismantle_confirm") % _structure_display_name(kind)
+		_refresh_hud()
+		return
+
+	var building_costs := {
+		"workshop": [210.0, 120.0],
+		"generator": [115.0, 85.0],
+		"extractor": [135.0, 45.0],
+		"relay": [100.0, 125.0],
+		"bastion": [230.0, 150.0],
+		"research_lab": [210.0, 135.0],
+		"hangar": [265.0, 170.0],
+		"warehouse": [190.0, 95.0],
+		"trade_exchange": [260.0, 110.0]
+	}
+	var cost: Array = building_costs.get(kind, [0.0, 0.0])
+	var progress := clampf(float(selected_structure.get("construction_progress", 1.0)), 0.0, 1.0)
+	var refund_factor := 0.35 if progress >= 0.999 else 0.08 * progress
+	var alloy_refund := float(cost[0]) * refund_factor
+	var energy_refund := float(cost[1]) * refund_factor
+	var storage_capacity := _resource_storage_capacity(1)
+	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_refund)
+	resources["energy"] = minf(storage_capacity, float(resources["energy"]) + energy_refund)
+	var construction_visual := selected_structure.get("construction_visual") as Node3D
+	if is_instance_valid(construction_visual):
+		construction_visual.queue_free()
+	selected_structure["construction_visual"] = null
+	selected_structure["construction_label"] = null
+	var node := selected_structure.get("node") as Node3D
+	structures.erase(selected_structure)
+	if is_instance_valid(node):
+		node.queue_free()
+	dismantle_confirm_id = -1
+	_rebuild_navigation()
+	_clear_selection()
+	_refresh_hud()
+	hud_status.text = FrontlineLocale.text_for("status.dismantle_complete") % [int(alloy_refund), int(energy_refund)]
+
+
 func _clear_selection() -> void:
+	dismantle_confirm_id = -1
 	gather_target_mode = false
 	command_context_override_page = -1
 	for actor in selected_units:
@@ -6491,7 +6842,8 @@ func _structure_info_copy(kind: String) -> String:
 		"bastion": "A fixed site-security and observation facility.",
 		"research_lab": "Unlocks general upgrades and technical improvements.",
 		"hangar": "An aviation-support building with its own service area.",
-		"warehouse": "Expands the amount of resources that can be stored."
+		"warehouse": "Expands the amount of resources that can be stored.",
+		"trade_exchange": "Automatically sells a small amount of surplus Alloy for Credits while preserving a reserve."
 	}
 	var arabic := {
 		"command": "المقر الرئيسي لإدارة القاعدة وإتاحة إنشاء المنشآت.",
@@ -6502,7 +6854,8 @@ func _structure_info_copy(kind: String) -> String:
 		"bastion": "منشأة ثابتة للمراقبة وحماية الموقع.",
 		"research_lab": "يفتح التحسينات العامة والتطويرات التقنية.",
 		"hangar": "منشأة دعم للطيران مع منطقة خدمات خاصة بها.",
-		"warehouse": "يزيد كمية الموارد التي يمكن تخزينها."
+		"warehouse": "يزيد كمية الموارد التي يمكن تخزينها.",
+		"trade_exchange": "يبيع جزءاً صغيراً من فائض السبائك تلقائياً مقابل الرصيد، مع إبقاء احتياطي في المخزون."
 	}
 	return String(arabic.get(kind, "منشأة من شبكة FRONTLINE.")) if FrontlineLocale.current_language == "ar" else String(english.get(kind, "A FRONTLINE network facility."))
 
@@ -6537,6 +6890,8 @@ func _select_friendly_structure(building: Dictionary) -> void:
 		tab_index = 3
 	elif kind == "research_lab":
 		tab_index = 5
+	elif kind == "trade_exchange":
+		tab_index = 8
 	if is_instance_valid(command_tabs):
 		command_tabs.current_tab = tab_index
 	hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(kind)
