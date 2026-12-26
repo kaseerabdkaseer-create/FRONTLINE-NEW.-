@@ -1,0 +1,139 @@
+# FRONTLINE 1.17.0 — Repair Audit and UX Direction
+
+**Status:** Phase 1 audit complete. No gameplay runtime files changed in this audit.
+**Inspected baseline:** `main`, Godot 4.8, Compatibility renderer, Android landscape + desktop.
+**Purpose:** Record the current defects and the next repair sequence before modifying the live game.
+
+## Executive decision
+
+Keep Godot 4.8 for the next repair slices. The present blockers are onboarding, camera framing, command presentation, scene scale/readability, and tightly coupled implementation—not proof that the engine cannot deliver the target. Re-evaluate the Mobile renderer only after a controlled renderer comparison on target devices. Do not migrate to Unity 6 as a first response to UX and art-direction problems.
+
+The product goal is an original, mobile-first 3D RTS with the clarity of a classic contextual-command RTS. Reference games are design studies only; do not copy their logos, faction names, art, models, audio, maps, exact layouts, or proprietary assets.
+
+## Repository facts observed
+
+- `project.godot` identifies Godot 4.8 and GL Compatibility.
+- The active runtime is primarily implemented in `scripts/main.gd` (about 6,046 lines on the inspected revision), with separate menu, splash, locale, audio, minimap, map, navigation, effects, and settings scripts.
+- The current HUD creates eight TabContainer pages: BASE, INFANTRY, VEHICLES, AIR, COMMAND, UPGRADES, OPERATIONS, and GENERAL. The later command-deck rebuild still embeds this TabContainer. This explains why the battlefield presents too many choices at once.
+- The top HUD currently includes Alloy, Energy, network ownership, unit count, and match timer. A separate objective banner also occupies the top area.
+- The command deck contains a minimap, selected-object information, quick commands, and the eight-page command tab. Quick-command buttons are 40 px high in this implementation, below the project's own 48 dp target.
+- The fixed command deck reserves about 228 px plus margins at the bottom. Its map and selection columns use fixed widths, which can constrain responsive layout on shorter/smaller viewports.
+- The "training" action opens the written field manual. It does not currently run a step-by-step playable tutorial.
+- The current player opening base is already populated with a Command Hub, Workshop, Generator, Bastion, Extractor, two Surveyors, Engineer, Sentinel, and Aegis. It is not the requested minimal first-time teaching setup.
+- The rival also starts with a prebuilt base and a small force.
+- The battlefield camera is orthographic. The current initial camera size is 54, while the player and rival base centers are initially near x=-24 and x=+24 in the default layout. The map bound is 340 in each direction, so the playable square is about 680 world units. The ground plane is larger than the playable bound. A broad default view can make the starting base feel small; the opening camera should focus on the player's Command Hub.
+- The zoom range currently extends from 28 to 360, which is too broad for a first-time user without clear framing defaults.
+- Unit selection, same-type double tap, long-press selection rectangle, one-finger camera pan, two-finger pinch/pan, minimap camera jumps, health bars, selection rings, group commands, local save/load, A* grid routing, fog of war, economy, production and a rival AI already exist.
+- The current movement and formation implementation still needs real-device validation for pathing, crowd spacing, responsiveness and camera/input conflicts.
+- The current app icon is a detailed shield/radar/abstract-industrial emblem with numerous fine lines, rings, glows and small internal shapes. It does not read immediately as a distinct vehicle/game silhouette at launcher-icon size. The adaptive icon repeats the same emblem language. Redesign the icon set as one bold, instantly recognizable original silhouette with clean negative space and fewer tiny details.
+- Current models use substantial procedural geometry. The project includes licensed city/nature assets, but the modular export source is not fully verified in the license register. Do not add or redistribute assets whose source and license cannot be established.
+
+## What the Generals reference teaches
+
+Review of the original game manual and interface imagery supports these design principles:
+
+1. Keep the battlefield as the largest visual area.
+2. Keep the minimap distinct and consistently placed; use it for location context, not as another menu.
+3. Use a single contextual command area whose contents change with the selected unit or structure.
+4. Building placement is a clear sequence: select the construction unit, choose one available structure, preview a placement location, then confirm or cancel.
+5. Selecting a production structure reveals only the unit/upgrade options associated with that structure.
+6. Keep the production queue visible as a separate status element, not mixed with unrelated controls.
+7. Make current resources and power readable without filling the whole screen with secondary statistics.
+8. Explain the first base-development loop through a playable tutorial rather than a manual that the player must interpret.
+
+Reference sources consulted:
+- Generals manual, screen and command bar overview: https://manualzz.com/doc/7410743/command-and-conquer-generals-user-manual
+- Generals manual, construction, contextual command window, production queue, minimap: https://manualzz.com/doc/38915109/command-and-conquer-generals-video-game-uk-manual
+- Generals control reference: https://strategywiki.org/wiki/Command_%26_Conquer%3A_Generals/Controls
+- Interface reference image gallery: https://www.cncgeneralsworld.com/generals/screenshots?image=ss074
+
+These are references for design principles only. FRONTLINE will use a distinct layout, visual identity, original copy, icons and game systems.
+
+## Repair priorities
+
+### R0 — App icon and first impression
+- Design a new original icon with one bold, recognizable unit/command silhouette.
+- Remove small text, fine radar grids and nested emblem detail that disappear at launcher scale.
+- Prepare the full Android icon family: standard launcher icon, adaptive foreground, adaptive background and monochrome.
+- Test at small rendered sizes, not just at 512 px.
+- Keep splash and menu identity consistent with the new icon.
+
+### R1 — Camera and battlefield framing
+- Start the gameplay camera over the player's Command Hub rather than the center between both bases.
+- Make the headquarters occupy a strong, readable portion of the screen and keep a nearby worker/unit visible.
+- Establish practical close/far zoom bounds; do not permit the camera to drift into a useless map-wide view.
+- Clamp the camera using the actual projected view footprint, not only an approximate unrotated extent.
+- Increase starting-base separation and create meaningful travel space between the two bases.
+- Preserve a large contiguous playable map, while dressing all visible regions with purposeful terrain/landmarks and clear routes. A larger ground plane alone is not a larger playable map.
+- Scale signature structures and the selected unit's readable silhouette after their logical footprints, selection hit areas, navigation blockers and camera framing are accounted for.
+- Ensure no pale/empty placeholder regions or out-of-bounds gray areas are visible.
+
+### R2 — Contextual battle HUD
+- Remove the eight visible command tabs from the player-facing battlefield.
+- Keep a slim top strip with the primary resource, energy/power and pause.
+- Keep the minimap in a fixed, readable area and show the camera viewport.
+- Show a compact selected-unit/structure card: identity, icon or miniature, health, role and concise status.
+- Show only the actions relevant to the selected item. With nothing selected, do not show a shopping catalog.
+- Construction unit: buildable infrastructure only.
+- Command Hub: only its real profile/production/management actions.
+- Barracks or infantry producer: infantry options only.
+- Vehicle workshop: vehicle options only.
+- Hangar: aircraft options only.
+- Use an icon grid with clear labels, costs, queue progress and a human-readable reason for disabled options.
+- Preserve all current gameplay systems behind the new UI while migrating one command group at a time.
+- Use safe-area-aware responsive containers. Minimum effective touch targets are 48 dp; test 2400×1080 as well as shorter landscape screens.
+- Make all Arabic labels localizable and right-to-left. No unexplained tiny English codes in the gameplay view.
+
+### R3 — First-match opening and base-development tutorial
+- The first learning scenario is deliberately separate from the full skirmish preset.
+- Begin with one Command Hub, one builder, one nearby abstract supply source, simple starting funds, and a calm safe opening area.
+- Do not expose a build menu before the player selects the relevant unit or building.
+- Teach one action at a time with a sentence, directional highlight, short animation and a skip control.
+- Suggested learning flow: camera pan/zoom → select builder → choose and place the first economy/power structure → see the resource indicator change → build the next essential facility → produce a basic unit → select it → issue a move order → finish with a simple fictional objective.
+- Delay the rival's first visible pressure until the player has completed the first guided steps.
+- Explain the purpose of the current objective in one clear sentence at all times.
+- After the tutorial, offer the ordinary skirmish flow. Do not force tutorial prompts on returning players who already completed it.
+- Store tutorial progress locally and permit replay from Training.
+
+### R4 — Art and scale gate
+- Build a contained visual test scene before replacing every asset.
+- Required subjects: one original tracked vehicle, one original infantry silhouette, one recognizable facility, and a representative terrain patch.
+- Use authored/verified licensed assets where suitable; keep a provenance and license record.
+- Avoid declaring models AAA or photorealistic without authored asset quality, materials, animation, rendered captures and device profiling.
+- Use layered stylized-realistic art with high silhouette contrast and restrained ground detail. Increase signature building scale, but preserve strategic map readability.
+- Add LODs only after the actual hero and gameplay silhouettes are approved.
+
+## Technical implementation discipline
+
+- Keep runtime simulation, UI presentation, input routing, camera control, tutorial state and content data separable.
+- Introduce small data resources for unit/building display metadata, costs and unlock requirements. Do not rewrite the entire 6,000-line runtime at once.
+- Preserve current save compatibility; add a schema migration only when new tutorial/base state needs one.
+- Use focused tests for the tutorial flow, contextual command visibility, placement preview, touch input routing, camera bounds and selection.
+- Keep a known-good commit/build before each repair slice.
+- Run the existing Godot import and RTS smoke suite after each integrated change.
+- A headless test does not prove visual clarity, touch feel, Android performance, thermals or device compatibility.
+- Measure on target phones. Treat 30 fps sustained as the minimum preview goal and 60 fps as a stretch target depending on device class.
+
+## Acceptance checks
+
+- A new player understands where their base and builder are immediately.
+- The player can select the builder, understand the first available action, place the first required structure and see the game react.
+- No eight-tab shopping menu appears when nothing is selected.
+- Selecting a facility changes the contextual command area to only its relevant options.
+- The headquarters and first unit are readable at the default camera view.
+- The enemy base is not crowded against the player's base.
+- The minimap has a useful size and clearly shows terrain, friendly/hostile markers and the current viewport.
+- No controls or text are clipped at 2400×1080 or supported shorter landscape ratios.
+- The first tutorial can be completed or skipped and replayed.
+- No claim of device frame rate or real-device input quality is made without measured evidence.
+
+## Next execution order
+
+1. Capture the existing runtime behavior in tests and commit a safe baseline.
+2. Repair camera framing, zoom bounds and base separation.
+3. Replace the eight-tab HUD with contextual command content.
+4. Create the isolated first-match tutorial opening and builder-driven progression.
+5. Produce the icon family and the controlled art test scene.
+6. Review renders/build on target device before expanding faction content.
+
+**Phase 1 conclusion:** Godot 4.8 remains the correct engine for the immediate repair. The next code slice should be camera and battlefield framing. The icon redesign is a required parallel branding task, while the full contextual HUD and tutorial follow in that order.
