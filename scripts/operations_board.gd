@@ -43,6 +43,7 @@ func _ready() -> void:
 	_add_task(content, "research_labs", "ops.technology", 1.0, Color(0.64, 0.77, 0.94))
 	_add_task(content, "field_units", "ops.readiness", 8.0, Color(0.56, 0.80, 0.63))
 	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.82, 0.70, 0.38))
+	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.82, 0.70, 0.38))
 
 
 func _label(key: String, size: int, tint: Color) -> Label:
