@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           grep -q 'version/code=26' export_presets.cfg
           grep -q 'version/name="1.15.0"' export_presets.cfg
-          grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon_192.png"' export_presets.cfg
+          grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon_192.jpg"' export_presets.cfg
           grep -q 'window/handheld/orientation=0' project.godot
 
       - name: Smoke-run the main game scene
