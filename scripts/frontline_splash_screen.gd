@@ -336,7 +336,7 @@ func _update_status_phase() -> void:
 	if not is_instance_valid(_status_value):
 		return
 	var keys := ["boot.status_1", "boot.status_2", "boot.status_3", "boot.status_4", "boot.status_4"]
-	var key := keys[clampi(_phase, 0, keys.size() - 1)]
+	var key: String = keys[clampi(_phase, 0, keys.size() - 1)]
 	var tween := create_tween()
 	tween.tween_property(_status_value, "modulate:a", 0.25, 0.10)
 	tween.tween_callback(func():
