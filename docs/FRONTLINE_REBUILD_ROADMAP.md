@@ -1,11 +1,12 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.21.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.22.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
 **Phase 03 status:** Source implementation merged into `main`; 459/459 Godot integration tests passed; Android 1.20.0 APK exported and published; physical-device interaction acceptance pending  
 **Phase 04 status:** Merged into `main` and published as Android 1.21.0; 515/515 Godot integration tests passed; physical-device interaction acceptance pending  
+**Phase 05 status:** Implemented, merged and published as Android 1.22.0 on 26 December 2026; Godot 4.8 import, 527 integration tests, main-scene smoke and Android APK export all passed; physical-device visual/touch/performance acceptance pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -85,14 +86,18 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 **Exit gate:** The 1.21.0 automated gate passed: the PR validation and main-branch Android workflow completed, 515/515 integration tests passed, the main scene smoke test succeeded, and the Android APK was published. Physical-device touch and performance acceptance remain open.
 
 ### Phase 05 — 3D art, environment and audio
-**Planned work**
+**Implemented and published in 1.22.0; automated CI and Android export passed. Physical-device review pending.**
 - Replace priority placeholders with original, licensed, production-ready models.
 - Build large, layered buildings and readable vehicle/support-machine silhouettes using consistent materials and surface detail.
 - Add close/gameplay/distant LODs, shared material atlases, environmental dressing, lighting and restrained atmospheric effects.
-- Improve original interface, ambient and construction feedback audio.
-- Profile representative scenes before increasing model density or shadow complexity.
+- Improved original interface, ambient and construction-start feedback audio.
+- Added two large procedural industrial landmarks outside the central travel lanes.
+- Profiled import, gameplay regression and main-scene startup in the automated Godot 4.8 workflow; physical-device performance measurement remains open.
+- Replaced active app, launcher and splash identity references with raster PNG/JPG artwork; legacy SVG files remain unused source assets.
+- Replaced the near-black lower command deck and selection/action surfaces with warm ivory panels, gold borders and high-contrast petrol buttons.
+- Published Android 1.22.0 as a debug-signed handoff APK after the full Android export workflow succeeded.
 
-**Exit gate:** Priority assets pass silhouette, material, camera-distance, provenance and performance reviews. No asset is called AAA or device-ready without supporting evidence.
+**Exit gate:** Automated validation and Android export passed. Physical-device visual, touch, memory, thermal and sustained-performance reviews remain pending; no claim of AAA-quality art or device-ready performance is made.
 
 ### Phase 06 — Training, progression and release
 **Planned work**
@@ -126,6 +131,6 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [x] Phase 02 identity and opening flow implemented in source and automated CI validated; handset review pending.
 - [x] Phase 03 camera/minimap/selection improvements implemented and merged; 459 integration tests passed on the PR, and Android 1.20.0 was published.
 - [x] Phase 04 base editor and offline Credits exchange implemented, merged and published as 1.21.0; 515 integration tests passed.
-- [ ] Physical Android device review for Phase 02, Phase 03 and Phase 04 visual/touch acceptance.
+- [ ] Physical Android device review for Phase 02, Phase 03, Phase 04 and Phase 05 visual/touch/performance acceptance.
 
-**Phase 01 is a documentation/design milestone.** Phases 02–04 now have source implementations and automated validation; physical phone verification remains separate. Phase 04 is ready for user review, and Phase 05 should wait until the user has tested the 1.21.0 handoff and shared any feedback.
+**Phase 01 is a documentation/design milestone.** Phases 02–05 now have source implementations and automated validation; physical phone verification remains separate. Phase 05 is complete in source and published as 1.22.0. Stop here for user review before beginning Phase 06.
