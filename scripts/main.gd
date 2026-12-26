@@ -1240,7 +1240,7 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 			_add_cylinder(visual_root, 0.62, 2.6, hull, Vector3(side * 2.0, 1.48, -0.8), 0.62)
 			_add_cylinder(visual_root, 0.67, 0.16, dark, Vector3(side * 2.0, 2.82, -0.8))
 			_add_torus(visual_root, 0.70, 0.08, hazard, Vector3(side * 2.0, 2.25, -0.8))
-			_add_box(visual_root, Vector3(0.20, 0.18, 2.3), steel, Vector3(side * 2.65, 0.42, 0.2))
+			_add_box(visual_root, Vector3(0.20, 0.18, 2.3), dark, Vector3(side * 2.65, 0.42, 0.2))
 		_add_box(visual_root, Vector3(2.9, 0.16, 0.24), hazard, Vector3(0.0, 0.36, 2.1))
 		_add_cylinder(visual_root, 0.20, 0.42, glass, Vector3(0.0, 2.35, 0.0))
 	elif kind == "research_lab":
