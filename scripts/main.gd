@@ -5604,6 +5604,16 @@ func _update_production(delta: float) -> void:
 			else:
 				building["production_timer"] = 0.0
 
+func _calculate_unit_motion_step(unit: Dictionary, distance: float, delta: float, speed_boost: float = 1.0) -> float:
+	var top_speed := float(unit.get("speed", 3.0)) * speed_boost
+	var braking_factor := clampf(distance / 2.7, 0.22, 1.0)
+	var desired_speed := top_speed * braking_factor
+	var current_speed := float(unit.get("current_speed", 0.0))
+	current_speed = move_toward(current_speed, desired_speed, float(unit.get("acceleration", 10.0)) * delta)
+	unit["current_speed"] = current_speed
+	return minf(distance, current_speed * delta)
+
+
 func _update_units(delta: float) -> void:
 	for unit in units:
 		var node := unit.get("node") as Node3D
@@ -5663,13 +5673,7 @@ func _update_units(delta: float) -> void:
 					if adjusted.length_squared() > 0.001:
 						direction = adjusted.normalized()
 			var speed_boost := 1.16 if int(unit["team"]) == 1 and signal_surge_timer > 0.0 else 1.0
-			var top_speed := float(unit.get("speed", 3.0)) * speed_boost
-			var braking_factor := clampf(distance / 2.7, 0.22, 1.0)
-			var desired_speed := top_speed * braking_factor
-			var current_speed := float(unit.get("current_speed", 0.0))
-			current_speed = move_toward(current_speed, desired_speed, float(unit.get("acceleration", 10.0)) * delta)
-			unit["current_speed"] = current_speed
-			var step := minf(distance, current_speed * delta)
+			var step := _calculate_unit_motion_step(unit, distance, delta, speed_boost)
 			node.position += direction * step
 			var road_wheels: Array = node.get_meta("road_wheels", [])
 			for wheel in road_wheels:
