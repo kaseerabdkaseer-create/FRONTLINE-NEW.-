@@ -183,7 +183,11 @@ func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2
 func _build_splash() -> void:
 	var backdrop := TextureRect.new()
 	backdrop.name = "FrontlineSplashBackdrop"
-	backdrop.texture = load("res://assets/branding/frontline_splash_background.jpg") as Texture2D
+	var backdrop_image: Image = Image.load_from_file("res://assets/branding/frontline_splash_background.jpg")
+	if backdrop_image != null and not backdrop_image.is_empty():
+		backdrop.texture = ImageTexture.create_from_image(backdrop_image)
+	else:
+		push_warning("FRONTLINE splash backdrop could not be decoded from its raster image.")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
