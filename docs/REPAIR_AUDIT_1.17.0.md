@@ -1,6 +1,6 @@
 # FRONTLINE 1.17.0 — Repair Audit and UX Direction
 
-**Status:** Phases 1–4 have been implemented on `main`. Contextual HUD and interactive training are integrated; Godot/Android regression results for 1.18.0 are pending final CI verification.
+**Status:** Phases 1–4 are implemented and verified on `main`. FRONTLINE 1.18.0 was built and published on 2026-12-26. Godot 4.8 validation and the Android build workflow both passed.
 **Inspected baseline:** `main`, Godot 4.8, Compatibility renderer, Android landscape + desktop.
 **Purpose:** Track the audit findings, verified camera/map repair, and remaining UX work.
 
@@ -166,8 +166,13 @@ These are references for design principles only. FRONTLINE will use a distinct l
 
 ## Verification and release
 
-- Godot import, the contextual HUD/training regression tests and the main-scene smoke run are pending final CI verification for 1.18.0.
-- Android export, APK integrity validation and release publication are pending.
+- Godot 4.8 import and resource parse: passed.
+- RTS integration suite: **441 passed, 0 failed**.
+- Main scene smoke run: passed with no script/resource errors.
+- Android import, integration suite, export configuration and main-scene smoke run: passed.
+- Android APK export and archive integrity validation: passed.
+- Published release: [FRONTLINE 1.18.0 — Android Handoff](https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.18.0).
+- APK: `FRONTLINE-1.18.0-debug.apk` (36,922,149 bytes; SHA-256 `8c2fe28ec564c83884240f3a77e3641bb882a9167f2f8df4103d3e0ce1328db5`).
 - Physical-device frame rate, touch feel, thermals and final visual composition remain unverified.
 
 **Phase 1–4 conclusion:** Camera/map repair, contextual command presentation and a separate guided onboarding loop are now implemented in Godot 4.8. The next visual priorities remain the new launcher icon and a contained art test scene; do not claim device performance without a measured device pass.
