@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.25.0",
-		"Map clarity and compact mobile HUD must publish version 1.25.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.26.0",
+		"FRONTLINE splash export reliability must publish version 1.26.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
