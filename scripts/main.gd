@@ -1,6 +1,9 @@
 extends Node3D
 
 const MAP_LIMIT := 340.0
+const CAMERA_START_SIZE := 36.0
+const CAMERA_MIN_SIZE := 22.0
+const CAMERA_MAX_SIZE := 220.0
 const SITE_RADIUS := 5.6
 const FOG_GRID_COUNT := 24
 const FOG_CELL_SIZE := 28.333333
@@ -18,7 +21,7 @@ var terrain_surface_material: ShaderMaterial
 var backdrop_material: StandardMaterial3D
 var map_visuals: Node3D
 var selected_map_id := "relay_plateau"
-var camera_zoom_target := 60.0
+var camera_zoom_target := CAMERA_START_SIZE
 var active_touch_positions: Dictionary = {}
 var pinch_last_distance := 0.0
 var pinch_last_center := Vector2.ZERO
@@ -550,8 +553,8 @@ func _build_world() -> void:
 	camera = Camera3D.new()
 	camera.name = "RTSCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 54.0
-	camera_zoom_target = 54.0
+	camera.size = CAMERA_START_SIZE
+	camera_zoom_target = CAMERA_START_SIZE
 	camera.position = Vector3(0.0, 49.0, 40.0)
 	world_root.add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
@@ -603,8 +606,8 @@ func _apply_map_layout(map_id: String, move_starting_forces: bool = true) -> voi
 	var layout: Dictionary = catalog.call("get_map", map_id)
 	var site_positions: Array = layout.get("sites", [])
 	var deposit_positions: Array = layout.get("deposits", [])
-	var player_start: Vector3 = layout.get("player_start", Vector3(-24.0, 0.0, 0.0))
-	var rival_start: Vector3 = layout.get("rival_start", Vector3(24.0, 0.0, 0.0))
+	var player_start: Vector3 = layout.get("player_start", Vector3(-82.0, 0.0, 0.0))
+	var rival_start: Vector3 = layout.get("rival_start", Vector3(82.0, 0.0, 0.0))
 	var theatre_scale := 1.22
 	player_start *= theatre_scale
 	rival_start *= theatre_scale
@@ -2596,6 +2599,9 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	_rebuild_navigation()
 	_update_fog_of_war()
 	_assign_nearby_starting_hauler()
+	camera_zoom_target = CAMERA_START_SIZE
+	camera.size = CAMERA_START_SIZE
+	_center_camera_on_base()
 	_set_paused(false)
 	FrontlineAudio.play_field_ambience()
 	hud_status.text = FrontlineLocale.text_for("status.operation_start")
@@ -3452,7 +3458,7 @@ func _load_game() -> void:
 	if not ["LINE", "COLUMN", "WEDGE"].has(formation_mode):
 		formation_mode = "LINE"
 	camera.position = _vec3_from_array(parsed.get("camera_position", []), camera.position)
-	camera.size = clampf(float(parsed.get("camera_size", camera.size)), 36.0, 320.0)
+	camera.size = clampf(float(parsed.get("camera_size", camera.size)), CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
 	camera_zoom_target = camera.size
 	last_tapped_unit_id = 0
 	_create_fog_shroud()
@@ -5760,18 +5766,18 @@ func _owner_name(owner: int) -> String:
 
 
 func _zoom_camera(direction: float) -> void:
-	camera_zoom_target = clampf(camera_zoom_target + direction * 5.5, 28.0, 360.0)
+	camera_zoom_target = clampf(camera_zoom_target + direction * 5.5, CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
 
 
 func _update_camera_zoom(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
-	camera_zoom_target = clampf(camera_zoom_target, 28.0, 360.0)
+	camera_zoom_target = clampf(camera_zoom_target, CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
 	camera.size = lerpf(camera.size, camera_zoom_target, 1.0 - exp(-8.0 * delta))
 
 
 func _center_camera() -> void:
-	_focus_camera_on(Vector3.ZERO, 52.0)
+	_focus_camera_on(Vector3.ZERO, CAMERA_START_SIZE)
 
 
 func _center_camera_on_base() -> void:
@@ -5797,7 +5803,7 @@ func _focus_camera_on(world_point: Vector3, zoom: float = -1.0) -> void:
 	camera.global_position = focus + Vector3(0.0, 38.0, 32.0)
 	camera.look_at(focus, Vector3.UP)
 	if zoom > 0.0:
-		camera_zoom_target = clampf(zoom, 36.0, 320.0)
+		camera_zoom_target = clampf(zoom, CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
 	_clamp_camera_to_map()
 
 
@@ -6027,7 +6033,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var distance: float = first_point.distance_to(second_point)
 				if pinch_last_distance > 0.0:
 					_pan_camera(center - pinch_last_center)
-					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, 36.0, 320.0)
+					camera_zoom_target = clampf(camera_zoom_target + (pinch_last_distance - distance) * 0.018, CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
 				pinch_last_center = center
 				pinch_last_distance = distance
 			else:
