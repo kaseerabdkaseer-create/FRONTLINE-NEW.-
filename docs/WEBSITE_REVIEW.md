@@ -1,38 +1,78 @@
 # FRONTLINE Website — Design and Quality Review
 
-Date: 25 December 2026  
+Updated: 26 December 2026  
 Site root: `site/`  
-Deployment target: Vercel static site, Git-linked from the `Aaage` repository.
+Source repository: `kaseerabdkaseer-create/FRONTLINE-NEW.-`
 
-## Skills and methods reviewed
+## Current site structure
 
-A total of 59 skill files were read across the project-local FRONTLINE library and two public skill collections:
+- `index.html`: primary game landing page.
+- `operations.html`: interactive operation briefs and five field theatres.
+- `forces.html`: all eight unit roles and command formations.
+- `release.html`: platform information, version note and official release links.
+- `404.html`: branded not-found page.
+- `styles.css`: shared typography, spacing, navigation, surfaces, responsive rules and motion.
+- `app.js`: bilingual state, mobile navigation, scroll progress, reveal-on-scroll and accessible operation tabs.
 
-- 30 project-local FRONTLINE and Godot skills, including `frontline-web-design`, `frontline-mobile-ui-ux`, `frontline-game-production`, `frontline-game-quality`, `gamedev-art-direction`, `gamedev-animation`, `gamedev-performance`, and the Godot UI/mobile/visual craft guides.
-- 20 Anthropic skills, including frontend design, brand guidelines, theme factory, web artifacts builder, web application testing, algorithmic art, and canvas design.
-- 9 Vercel agent skills, including web design guidelines, deployment, React best practices, composition, view transitions, and optimization.
-
-Only practices applicable to a small, static, mobile-first promotional site were adopted. No third-party artwork, game assets, page templates or proprietary site code was copied.
+The website is a static HTML/CSS/JavaScript experience. It does not need a framework, analytics, a cookie banner, a remote font service or third-party JavaScript.
 
 ## Design direction
 
-- Original industrial command identity: near-black blue-grey, restrained cyan telemetry, warm amber status, and compact field-console labels.
-- One panoramic hero visual with an explicit concept-art note; it is not represented as a real gameplay screenshot.
-- Clear content hierarchy: experience, operations, unit roster, command systems, then release status.
-- RTL Arabic is the default; English is available through the language switch.
-- Motion is limited to reveal, status pulses and slow visual drift. The page respects `prefers-reduced-motion`.
-- Local assets and no third-party JavaScript, font, analytics or cookie dependency.
-- Responsive layout, visible keyboard focus, readable touch targets and a dedicated 404 page.
+The visual language is an original field-command editorial system: deep graphite and mineral-green surfaces, restrained mint telemetry, warm amber status accents, map-grid geometry, compact operational labels and photography used as atmosphere. The design avoids generic gradient-heavy SaaS layouts and repeated floating-card grids.
 
-## Release truth
+The shared design system keeps typography, contrast, controls, navigation, spacing and interaction states consistent across pages. Arabic is the default RTL language; the language control switches to English LTR and remembers the selection locally. Layouts are responsive for narrow phones, tablets and desktop widths.
 
-- 3 operation profiles and 8 unit roles are present in the game project.
-- Android is the current release target and uses ARM64.
-- Desktop mouse/keyboard controls exist in the project, but a packaged PC installer has not been published.
-- The Android 1.0.0 handoff build is still in automated verification; therefore the site does not provide a download link yet.
-- The hero visual is concept artwork, not a gameplay capture.
-- Physical-device performance, touch feel and thermal behaviour are not claimed as verified by the website.
+## Reference research and applied patterns
+
+This pass used curated examples and primary product references rather than copying a site template or claiming to audit hundreds of live sites:
+
+- Lapa Ninja's game-site gallery (19 selected game landing pages) for varied hero composition and storytelling approaches: https://www.lapa.ninja/category/games/
+- Lapa Ninja's broader landing-page archive for layout and hierarchy comparison: https://www.lapa.ninja/
+- StarCraft II official website for a clear gameplay proposition, distinct feature sections and direct player actions: https://starcraft2.com/
+- Age of Empires IV official website for organizing civilizations, campaigns, gameplay and platform information: https://www.ageofempires.com/games/age-of-empires-iv/
+- WCAG 2.2 contrast and focus guidance: https://www.w3.org/TR/WCAG22/
+- MDN reduced-motion preference guidance: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
+
+The earlier project review recorded 59 relevant skill files across project-local FRONTLINE/Godot guidance, Anthropic skill collections and Vercel guidance. This implementation specifically applies the project-owned `.agents/skills/frontline-web-design/SKILL.md` and `.agents/skills/frontline-mobile-ui-ux/SKILL.md` principles: original identity, legible mobile-first layout, real RTL/LTR behavior, useful touch targets, visible focus, and honest release messaging.
+
+## Photography and artwork
+
+- The hero uses atmospheric industrial photography from Unsplash, credited to Adunais Pérez. It is explicitly labelled as reference photography, not a game screenshot.
+- The original `frontline-hero.svg` remains available as project concept artwork, not as evidence of in-game fidelity.
+- The other photographic panels are also atmospheric references and must not be captioned as actual gameplay.
+- Image source: https://unsplash.com/photos/a-factory-with-smoke-coming-out-of-it-sK8keDxBEhM
+- Unsplash license: https://unsplash.com/license
+
+## Motion and accessibility
+
+- Reveal transitions, restrained photo drift, scan highlight and map pulses are decorative only.
+- `prefers-reduced-motion: reduce` disables the non-essential motion.
+- Keyboard focus styles, skip navigation, semantic navigation landmarks, a mobile menu with expanded state and keyboard-operable operation tabs are included.
+- The bilingual control updates page language and direction together; Arabic/English copy is kept in the same component positions.
+
+## Release truth and version handling
+
+- The website displays **1.17.0**, as supplied by the project owner for this update.
+- At the time this website change was prepared, the inspected `main` branch still showed `config/version=1.16.0` in `project.godot`, and the Android workflow still referenced `1.16.0`. These game/build files were deliberately not modified as part of the website task.
+- Android is the project's primary handoff target, ARM64 and landscape orientation.
+- Desktop mouse/keyboard controls exist in the game project, but the inspected README did not document a published desktop installer.
+- The release page links to GitHub Releases and does not invent a direct APK URL or claim a file is published without verification.
+- The README describes local profile/save behavior and does not describe an online account server, cloud sync or multiplayer service.
+- Physical-device performance, touch feel, thermal behavior and final screenshot fidelity are not claimed as tested by this website update.
 
 ## Deployment
 
-The Vercel project uses `site/` as its root directory. `vercel.json` sets the output directory to the project root for plain HTML/CSS/JS and adds conservative response headers.
+Deploy the `site/` directory as the static root of a separate Vercel project linked to `kaseerabdkaseer-create/FRONTLINE-NEW.-`. The previously existing `frontline-game-site` Vercel project was linked to the separate `Aaage` repository; do not silently repoint or overwrite that project as part of this update.
+
+## Final QA checklist
+
+- [x] Arabic RTL default and English LTR toggle.
+- [x] Shared header, footer, typography and color system across pages.
+- [x] Responsive page layouts and compact mobile navigation.
+- [x] Focus-visible states and skip link.
+- [x] Reduced-motion support.
+- [x] Operation tabs work by mouse, touch and keyboard.
+- [x] Search-engine crawling is allowed by `robots.txt`.
+- [x] Release copy distinguishes announced version metadata from a verified downloadable asset.
+- [ ] Browser screenshot review at phone, tablet and desktop breakpoints.
+- [ ] Live deployment smoke test after Vercel build.
