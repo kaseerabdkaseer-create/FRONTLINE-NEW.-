@@ -5740,6 +5740,7 @@ func _clear_selection() -> void:
 		_update_health_display(actor)
 	selected_units.clear()
 	selected_structure = {}
+	_refresh_command_context()
 
 
 func _refresh_building_preview() -> void:
