@@ -4,12 +4,12 @@ signal closed
 signal legal_requested
 signal sound_requested
 
-const PANEL_FILL := Color(0.035, 0.085, 0.080, 0.985)
-const PANEL_BORDER := Color(0.28, 0.51, 0.53, 0.72)
-const TEXT_MAIN := Color(0.91, 0.95, 0.92)
-const TEXT_MUTED := Color(0.60, 0.72, 0.71)
-const ACCENT := Color(0.39, 0.83, 0.80)
-const AMBER := Color(0.85, 0.67, 0.42)
+const PANEL_FILL := Color(0.975, 0.958, 0.916, 0.99)
+const PANEL_BORDER := Color(0.76, 0.63, 0.38, 0.92)
+const TEXT_MAIN := Color(0.18, 0.23, 0.21)
+const TEXT_MUTED := Color(0.38, 0.46, 0.39)
+const ACCENT := Color(0.34, 0.48, 0.40)
+const AMBER := Color(0.70, 0.51, 0.23)
 
 var _frame: PanelContainer
 var _page_host: Control
@@ -55,7 +55,7 @@ func _build_shell() -> void:
 	var shade := ColorRect.new()
 	shade.name = "SettingsShade"
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.020, 0.052, 0.047, 0.76)
+	shade.color = Color(0.85, 0.81, 0.72, 0.52)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
 
@@ -98,7 +98,7 @@ func _build_shell() -> void:
 
 	var rule := ColorRect.new()
 	rule.custom_minimum_size = Vector2(0.0, 1.0)
-	rule.color = Color(0.31, 0.58, 0.58, 0.48)
+	rule.color = Color(0.72, 0.63, 0.44, 0.62)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_column.add_child(rule)
 
@@ -111,7 +111,7 @@ func _build_shell() -> void:
 	var sidebar := PanelContainer.new()
 	sidebar.name = "SettingsSidebar"
 	sidebar.custom_minimum_size = Vector2(176.0, 0.0)
-	sidebar.add_theme_stylebox_override("panel", _panel_style(Color(0.055, 0.105, 0.098, 0.96), 12, Color(0.19, 0.39, 0.42, 0.55)))
+	sidebar.add_theme_stylebox_override("panel", _panel_style(Color(0.93, 0.90, 0.83, 0.99), 12, Color(0.74, 0.64, 0.43, 0.78)))
 	body.add_child(sidebar)
 
 	var sidebar_column := VBoxContainer.new()
@@ -146,7 +146,7 @@ func _build_shell() -> void:
 
 	var detail_rule := ColorRect.new()
 	detail_rule.custom_minimum_size = Vector2(0.0, 1.0)
-	detail_rule.color = Color(0.25, 0.45, 0.47, 0.42)
+	detail_rule.color = Color(0.73, 0.66, 0.50, 0.55)
 	detail_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(detail_rule)
 
@@ -366,7 +366,7 @@ func _section_heading(key: String) -> Label:
 
 func _info_card(title_key: String, description_key: String) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _panel_style(Color(0.024, 0.054, 0.063, 0.96), 10, Color(0.19, 0.37, 0.40, 0.48)))
+	card.add_theme_stylebox_override("panel", _panel_style(Color(0.99, 0.98, 0.95, 1.0), 10, Color(0.80, 0.72, 0.55, 0.70)))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
 	card.add_child(column)
@@ -397,10 +397,10 @@ func _button(key: String, primary: bool) -> Button:
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 12)
 	button.add_theme_color_override("font_color", TEXT_MAIN)
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.07, 0.20, 0.21, 0.98) if primary else Color(0.035, 0.085, 0.097, 0.98), 9, Color(0.28, 0.55, 0.55, 0.66)))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.11, 0.31, 0.31, 1.0), 9, ACCENT))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.04, 0.16, 0.18, 1.0), 9, AMBER))
-	button.add_theme_stylebox_override("focus", _panel_style(Color(0.05, 0.17, 0.18, 1.0), 9, AMBER))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.83, 0.68, 0.39, 1.0) if primary else Color(0.92, 0.89, 0.81, 1.0), 9, Color(0.72, 0.57, 0.30, 0.82)))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.98, 0.96, 0.90, 1.0), 9, AMBER))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.86, 0.75, 0.51, 1.0), 9, AMBER))
+	button.add_theme_stylebox_override("focus", _panel_style(Color(0.98, 0.95, 0.84, 1.0), 9, AMBER))
 	return button
 
 
@@ -494,7 +494,7 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	style.corner_radius_top_right = radius
 	style.corner_radius_bottom_left = radius
 	style.corner_radius_bottom_right = radius
-	style.shadow_color = Color(0.0, 0.012, 0.016, 0.30)
+	style.shadow_color = Color(0.24, 0.20, 0.12, 0.14)
 	style.shadow_size = 5
 	style.shadow_offset = Vector2(0.0, 2.0)
 	style.content_margin_left = 12.0
