@@ -17,7 +17,7 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", 9)
 	add_child(content)
 
-	_summary = _label("ops.summary", 15, Color(0.66, 0.89, 0.85))
+	_summary = _label("ops.summary", 15, Color(0.13, 0.42, 0.38))
 	content.add_child(_summary)
 
 	var next_card := PanelContainer.new()
@@ -27,23 +27,22 @@ func _ready() -> void:
 	var next_column := VBoxContainer.new()
 	next_column.add_theme_constant_override("separation", 5)
 	next_card.add_child(next_column)
-	var next_heading := _label("ops.next_step", 13, Color(0.95, 0.82, 0.57))
+	var next_heading := _label("ops.next_step", 13, Color(0.56, 0.385, 0.125))
 	next_column.add_child(next_heading)
-	_next_step = _label("ops.next_scout", 15, Color(0.94, 0.97, 0.91))
+	_next_step = _label("ops.next_scout", 15, Color(0.145, 0.235, 0.205))
 	_next_step.name = "RecommendedStepText"
 	_next_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	next_column.add_child(_next_step)
 
-	_economy_help = _label("ops.economy_help", 14, Color(0.77, 0.88, 0.83))
+	_economy_help = _label("ops.economy_help", 14, Color(0.315, 0.405, 0.355))
 	_economy_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_economy_help)
 
-	_add_task(content, "relay_control", "ops.primary", 2.0, Color(0.18, 0.78, 0.82))
-	_add_task(content, "extractors", "ops.industry", 2.0, Color(0.85, 0.67, 0.34))
-	_add_task(content, "research_labs", "ops.technology", 1.0, Color(0.64, 0.77, 0.94))
-	_add_task(content, "field_units", "ops.readiness", 8.0, Color(0.56, 0.80, 0.63))
-	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.82, 0.70, 0.38))
-	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.82, 0.70, 0.38))
+	_add_task(content, "relay_control", "ops.primary", 2.0, Color(0.12, 0.48, 0.54))
+	_add_task(content, "extractors", "ops.industry", 2.0, Color(0.62, 0.40, 0.13))
+	_add_task(content, "research_labs", "ops.technology", 1.0, Color(0.25, 0.43, 0.65))
+	_add_task(content, "field_units", "ops.readiness", 8.0, Color(0.26, 0.52, 0.36))
+	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.59, 0.42, 0.14))
 
 
 func _label(key: String, size: int, tint: Color) -> Label:
@@ -65,7 +64,7 @@ func _add_task(parent: VBoxContainer, key: String, title: String, maximum: float
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 8)
 	column.add_child(heading)
-	var name_label := _label(title, 14, Color(0.89, 0.94, 0.91))
+	var name_label := _label(title, 14, Color(0.145, 0.235, 0.205))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(name_label)
@@ -82,7 +81,7 @@ func _add_task(parent: VBoxContainer, key: String, title: String, maximum: float
 	progress.show_percentage = false
 	progress.custom_minimum_size = Vector2(0.0, 9.0)
 	var background := StyleBoxFlat.new()
-	background.bg_color = Color(0.075, 0.12, 0.12, 0.98)
+	background.bg_color = Color(0.85, 0.84, 0.76, 1.0)
 	background.set_corner_radius_all(4)
 	progress.add_theme_stylebox_override("background", background)
 	var fill := StyleBoxFlat.new()
@@ -180,8 +179,8 @@ func get_progress_snapshot() -> Dictionary:
 
 func _next_style() -> StyleBoxFlat:
 	var style := _card_style()
-	style.bg_color = Color(0.08, 0.16, 0.15, 0.98)
-	style.border_color = Color(0.59, 0.72, 0.43, 0.9)
+	style.bg_color = Color(0.91, 0.87, 0.74, 1.0)
+	style.border_color = Color(0.68, 0.54, 0.28, 0.94)
 	style.set_border_width_all(2)
 	style.content_margin_left = 14.0
 	style.content_margin_right = 14.0
@@ -192,8 +191,8 @@ func _next_style() -> StyleBoxFlat:
 
 func _card_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.075, 0.075, 0.95)
-	style.border_color = Color(0.18, 0.36, 0.35, 0.76)
+	style.bg_color = Color(0.985, 0.972, 0.925, 1.0)
+	style.border_color = Color(0.72, 0.65, 0.49, 0.90)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(9)
 	style.content_margin_left = 11.0
