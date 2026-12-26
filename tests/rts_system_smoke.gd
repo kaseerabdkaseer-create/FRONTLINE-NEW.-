@@ -512,7 +512,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -1085,7 +1085,27 @@ func _run_tests() -> void:
 		int(game.get("training_step")) == 19
 		and (game.get("tutorial_next_button") as Button).visible
 		and float(game.get("resources").get("alloy", 0.0)) > training_alloy_before_delivery,
-		"Unloading the Surveyor at the Command Hub must increase the Alloy balance and complete the supply lesson."
+		"Unloading the Surveyor at the Command Hub must increase the Alloy balance and reveal the Relay victory objective."
+	)
+	game.call("_on_tutorial_next_pressed")
+	_expect(int(game.get("training_step")) == 20 and String(game.get("training_target_site_name")) != "", "Continuing from the victory briefing must highlight a neutral Relay site.")
+	var training_sites: Array = game.get("sites")
+	var training_relay: Dictionary = {}
+	for site in training_sites:
+		if String(site.get("name", "")) == String(game.get("training_target_site_name")):
+			training_relay = site
+			break
+	_expect(not training_relay.is_empty(), "Training must identify the highlighted Relay objective.")
+	var training_relay_node := training_relay.get("node") as Node3D
+	game.call("_issue_move_order", training_relay_node.position)
+	_expect(int(game.get("training_step")) == 21, "Ordering the Surveyor to the highlighted Relay must begin the capture lesson.")
+	training_surveyor_node.position = training_relay_node.position
+	game.call("_update_capture", 20.0)
+	_expect(
+		int(training_relay.get("owner", 0)) == 1
+		and int(game.get("training_step")) == 22
+		and (game.get("tutorial_next_button") as Button).visible,
+		"Keeping the Surveyor inside the Relay ring must capture the site and complete the final lesson."
 	)
 	game.call("_on_tutorial_next_pressed")
 	_expect(not bool(game.get("training_mode")) and (game.get("start_screen") as Control).visible, "Completing the tutorial must return the player to the home screen.")
