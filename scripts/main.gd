@@ -4222,9 +4222,9 @@ func _update_resource_gathering(delta: float) -> void:
 							var target_node := deposit_stock[deposit_index].get("node") as Node3D
 							if is_instance_valid(target_node):
 								actor["goal"] = target_node.position + Vector3(3.8, 0.0, 0.0)
-						else:
-							actor["gather_state"] = "idle"
-						else:
+							else:
+								actor["gather_state"] = "idle"
+					else:
 							actor["gather_state"] = "idle"
 							actor["gather_deposit_index"] = -1
 				elif distance_to_base <= 5.0 and storage_room <= 0.0 and economy_alert_cooldown <= 0.0:
