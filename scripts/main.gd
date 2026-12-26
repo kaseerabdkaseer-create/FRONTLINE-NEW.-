@@ -3114,7 +3114,11 @@ func _build_hud() -> void:
 	ui_root.add_child(camera_row)
 	_add_action_button(camera_row, "action.zoom_in", func(): _zoom_camera(-1.0))
 	_add_action_button(camera_row, "action.zoom_out", func(): _zoom_camera(1.0))
-	_add_action_button(camera_row, "action.center", _center_camera_on_base)
+	_add_action_button(camera_row, "action.center", _center_camera_on_selection)
+	for camera_button in camera_row.get_children():
+		var camera_action := camera_button as Button
+		camera_action.custom_minimum_size = Vector2(0.0, 48.0)
+		camera_action.add_theme_font_size_override("font_size", 13)
 
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -3324,7 +3328,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	deck_panel.offset_left = 16.0
 	deck_panel.offset_right = -16.0
-	deck_panel.offset_top = -228.0
+	deck_panel.offset_top = -262.0
 	deck_panel.offset_bottom = -10.0
 	deck_panel.add_theme_stylebox_override("panel", _panel_style(DARK_PANEL, 14))
 	ui_root.add_child(deck_panel)
@@ -3333,12 +3337,12 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.add_child(deck)
 
 	var map_column := VBoxContainer.new()
-	map_column.custom_minimum_size = Vector2(254.0, 0.0)
+	map_column.custom_minimum_size = Vector2(302.0, 0.0)
 	map_column.add_theme_constant_override("separation", 4)
 	deck.add_child(map_column)
 	map_column.add_child(_make_label("hud.map", 14, Color(0.47, 0.84, 0.85)))
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	minimap.custom_minimum_size = Vector2(244.0, 138.0)
+	minimap.custom_minimum_size = Vector2(292.0, 148.0)
 	minimap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_column.add_child(minimap)
 	if is_instance_valid(camera_controls):
@@ -6309,6 +6313,39 @@ func _center_camera_on_base() -> void:
 			return
 
 
+func _center_camera_on_selection() -> void:
+	var selected_positions: Array[Vector3] = []
+	if not selected_structure.is_empty():
+		var structure_node := selected_structure.get("node") as Node3D
+		if is_instance_valid(structure_node):
+			selected_positions.append(structure_node.global_position)
+	else:
+		for actor in selected_units:
+			var unit_node := actor.get("node") as Node3D
+			if is_instance_valid(unit_node):
+				selected_positions.append(unit_node.global_position)
+
+	if selected_positions.is_empty():
+		_center_camera_on_base()
+		return
+
+	var focus := Vector3.ZERO
+	for position in selected_positions:
+		focus += position
+	focus /= float(selected_positions.size())
+
+	var spread := 0.0
+	for position in selected_positions:
+		var offset := Vector2(position.x - focus.x, position.z - focus.z)
+		spread = maxf(spread, offset.length())
+	var target_zoom := camera_zoom_target
+	if selected_positions.size() > 1:
+		target_zoom = clampf(maxf(target_zoom, spread * 2.8 + CAMERA_MIN_SIZE), CAMERA_MIN_SIZE, CAMERA_MAX_SIZE)
+	_focus_camera_on(focus, target_zoom)
+	if is_instance_valid(hud_status):
+		hud_status.text = FrontlineLocale.text_for("status.camera_selection")
+
+
 func _on_minimap_location_requested(world_position: Vector2) -> void:
 	_focus_camera_on(Vector3(world_position.x, 0.0, world_position.y), camera_zoom_target)
 	hud_status.text = FrontlineLocale.text_for("status.minimap_jump")
@@ -6346,7 +6383,7 @@ func _pan_camera(screen_delta: Vector2) -> void:
 	forward.y = 0.0
 	right = right.normalized()
 	forward = forward.normalized()
-	camera.global_position += (-right * screen_delta.x + forward * screen_delta.y) * camera.size * 0.00145
+	camera.global_position += (-right * screen_delta.x + forward * screen_delta.y) * camera.size * 0.00155 * camera_speed_multiplier
 	_clamp_camera_to_map()
 
 
