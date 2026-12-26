@@ -3990,6 +3990,94 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 	parent.add_child(button)
 
 
+func _refresh_command_context() -> void:
+	if not is_instance_valid(command_tabs) or not is_instance_valid(command_context_title):
+		return
+	var page_index := -1
+	var title_key := "context.empty_title"
+	var hint_key := "context.empty_body"
+	var show_quick := false
+	var surveyor_only := false
+
+	if not selected_structure.is_empty():
+		var kind := String(selected_structure.get("kind", ""))
+		match kind:
+			"command":
+				page_index = 0
+				title_key = "context.command"
+				hint_key = "context.command_hint"
+			"workshop":
+				page_index = 2
+				title_key = "context.workshop"
+				hint_key = "context.workshop_hint"
+			"hangar":
+				page_index = 3
+				title_key = "context.hangar"
+				hint_key = "context.hangar_hint"
+			"research_lab":
+				page_index = 5
+				title_key = "context.research"
+				hint_key = "context.research_hint"
+			_:
+				title_key = "context.passive"
+				hint_key = "context.passive_hint"
+	elif not selected_units.is_empty():
+		var kinds: Array[String] = []
+		for actor in selected_units:
+			var unit_kind := String(actor.get("kind", ""))
+			if not kinds.has(unit_kind):
+				kinds.append(unit_kind)
+		if kinds.size() == 1 and kinds[0] == "engineer":
+			page_index = 0
+			title_key = "context.engineer"
+			hint_key = "context.engineer_hint"
+			show_quick = true
+		elif kinds.size() == 1 and kinds[0] == "surveyor":
+			page_index = 1
+			title_key = "context.surveyor"
+			hint_key = "context.surveyor_hint"
+			show_quick = true
+			surveyor_only = true
+		else:
+			page_index = 4
+			title_key = "context.units"
+			hint_key = "context.units_hint"
+			show_quick = true
+	elif command_context_override_page == 6:
+		page_index = 6
+		title_key = "context.operations"
+		hint_key = "context.operations_hint"
+	elif command_context_override_page == 7:
+		page_index = 7
+		title_key = "context.general"
+		hint_key = "context.general_hint"
+
+	if page_index >= 0:
+		command_tabs.current_tab = page_index
+	command_tabs.visible = page_index >= 0
+	command_context_title.text = FrontlineLocale.text_for(title_key)
+	command_context_hint.text = FrontlineLocale.text_for(hint_key)
+	command_context_empty.visible = page_index < 0
+	command_context_empty.text = FrontlineLocale.text_for("context.passive_hint" if not selected_structure.is_empty() else "context.empty_body")
+	if is_instance_valid(quick_command_grid):
+		quick_command_grid.visible = show_quick
+
+	for page in command_tabs.get_children():
+		for node in page.find_children("*", "Button", true, false):
+			node.visible = true
+	if page_index == 1 and surveyor_only:
+		var surveyor_page := command_tabs.get_child(1)
+		for node in surveyor_page.find_children("*", "Button", true, false):
+			var button := node as Button
+			button.visible = String(button.get_meta("frontline_translation_key", "")) == "action.gather"
+
+
+func _show_management_page(page_index: int) -> void:
+	_clear_selection()
+	command_context_override_page = page_index
+	_refresh_hud()
+
+
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
