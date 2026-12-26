@@ -3217,11 +3217,20 @@ func _build_economy_help_panel() -> void:
 	close.pressed.connect(_close_economy_help)
 	header.add_child(close)
 	content.add_child(_make_label("economy.help.intro", 12, UI_MUTED))
-	_add_economy_help_entry(content, "economy.help.alloy_title", "economy.help.alloy_body", Color(0.62, 0.43, 0.19))
-	_add_economy_help_entry(content, "economy.help.energy_title", "economy.help.energy_body", Color(0.16, 0.43, 0.50))
-	_add_economy_help_entry(content, "economy.help.relay_title", "economy.help.relay_body", Color(0.18, 0.49, 0.39))
-	_add_economy_help_entry(content, "economy.help.credits_title", "economy.help.credits_body", UI_GOLD)
-	_add_economy_help_entry(content, "economy.help.trade_title", "economy.help.trade_body", Color(0.42, 0.39, 0.62))
+	var guide_scroll := ScrollContainer.new()
+	guide_scroll.name = "EconomyHelpScroll"
+	guide_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	guide_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	guide_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(guide_scroll)
+	var guide_entries := VBoxContainer.new()
+	guide_entries.add_theme_constant_override("separation", 6)
+	guide_scroll.add_child(guide_entries)
+	_add_economy_help_entry(guide_entries, "economy.help.alloy_title", "economy.help.alloy_body", Color(0.62, 0.43, 0.19))
+	_add_economy_help_entry(guide_entries, "economy.help.energy_title", "economy.help.energy_body", Color(0.16, 0.43, 0.50))
+	_add_economy_help_entry(guide_entries, "economy.help.relay_title", "economy.help.relay_body", Color(0.18, 0.49, 0.39))
+	_add_economy_help_entry(guide_entries, "economy.help.credits_title", "economy.help.credits_body", UI_GOLD)
+	_add_economy_help_entry(guide_entries, "economy.help.trade_title", "economy.help.trade_body", Color(0.42, 0.39, 0.62))
 
 
 func _add_economy_help_entry(parent: VBoxContainer, title_key: String, body_key: String, accent: Color) -> void:
@@ -6737,11 +6746,10 @@ func _dismantle_selected_structure() -> void:
 	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_refund)
 	resources["energy"] = minf(storage_capacity, float(resources["energy"]) + energy_refund)
 	var construction_visual := selected_structure.get("construction_visual") as Node3D
-	var construction_label := selected_structure.get("construction_label") as Label3D
 	if is_instance_valid(construction_visual):
 		construction_visual.queue_free()
-	if is_instance_valid(construction_label):
-		construction_label.queue_free()
+	selected_structure["construction_visual"] = null
+	selected_structure["construction_label"] = null
 	var node := selected_structure.get("node") as Node3D
 	structures.erase(selected_structure)
 	if is_instance_valid(node):
