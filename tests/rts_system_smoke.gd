@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.svg",
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon_192.png",
 		"FRONTLINE must define its own application icon instead of the Godot fallback."
 	)
 	_expect(
@@ -25,10 +25,11 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon.svg",
-		"res://assets/branding/frontline_adaptive_foreground.svg",
-		"res://assets/branding/frontline_adaptive_background.svg",
-		"res://assets/branding/frontline_adaptive_monochrome.svg"
+		"res://assets/branding/frontline_icon_192.png",
+		"res://assets/branding/frontline_icon_432.jpg",
+		"res://assets/branding/frontline_icon_432.jpg",
+		"res://assets/branding/frontline_icon_432.jpg",
+		"res://assets/ui/frontline_building_atlas.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
@@ -46,13 +47,16 @@ func _run_tests() -> void:
 	var deployment_menu := game.get("menu_overlay") as Control
 	_expect(deployment_menu != null and not deployment_menu.visible, "The operation briefing must stay behind the new start screen until requested.")
 	var start_screen := game.get("start_screen") as Control
+	var building_image := game.find_child("SelectedStructureImage", true, false) as TextureRect
+	_expect(building_image != null, "The selection panel must expose a dedicated building image preview.")
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
-	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
+	_expect(audio_node == null or audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
+	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon_192.png"), "The game must provide its custom radar-command app icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
