@@ -3,7 +3,7 @@
 **Baseline:** FRONTLINE 1.18.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
-**Phase 02 status:** Identity/menu source implementation complete on `rebuild/phase-02-identity`; automated validation pending  
+**Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -46,7 +46,7 @@ The published 1.18.0 release remains the known stable baseline. This planning ph
 **Exit gate:** The design documents agree with one another; current features and future proposals are clearly distinguished; no runtime behavior is claimed as implemented.
 
 ### Phase 02 — Identity and player journey
-**Implemented in the current development branch; CI validation and visual review remain pending**
+**Implemented and automated CI validated; physical-device visual review remains pending**
 - Refine the original FRONTLINE emblem and launcher icon for clear recognition at small sizes.
 - Create the opening animation: a constellation of moving points forms an F, resolves into an original tracked industrial-carrier emblem, then reveals the gold FRONTLINE title.
 - Build a polished first-launch screen with Continue only when a save exists, New Operation as the clear primary action, and compact Training, Settings and Exit choices.
