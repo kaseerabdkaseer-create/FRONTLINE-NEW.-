@@ -627,8 +627,11 @@ func _run_tests() -> void:
 				greenbelt_player_command = (building.get("node") as Node3D).position
 			else:
 				greenbelt_rival_command = (building.get("node") as Node3D).position
-		_expect(greenbelt_player_command.distance_to(Vector3(-32.0, 0.0, -3.0) * 1.22) < 0.05, "Greenbelt must move the player command base to its own starting position.")
-	_expect(greenbelt_rival_command.distance_to(Vector3(32.0, 0.0, 3.0) * 1.22) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
+		_expect(greenbelt_player_command.distance_to(Vector3(-86.0, 0.0, -6.0) * 1.22) < 0.05, "Greenbelt must move the player command base to its own starting position.")
+	_expect(greenbelt_rival_command.distance_to(Vector3(86.0, 0.0, 6.0) * 1.22) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
+	_expect(greenbelt_player_command.distance_to(greenbelt_rival_command) > 200.0, "Greenbelt bases must be separated across the larger theatre.")
+	_expect(is_equal_approx(float(game.get("camera_zoom_target")), 36.0), "A new operation must begin at the close tactical camera zoom.")
+	_expect(absf(boot_camera.global_position.x - greenbelt_player_command.x) < 0.1, "The opening RTS camera must frame the player's Command Hub.")
 	var greenbelt_visuals := game.get("map_visuals") as Node3D
 	_expect(greenbelt_visuals != null and greenbelt_visuals.get_node_or_null("Greenbelt_Dense_Canopy") is MultiMeshInstance3D, "Greenbelt must render its instanced forest canopy.")
 	var rival_economic_buildings_before := 0
