@@ -181,6 +181,26 @@ func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2
 
 
 func _build_splash() -> void:
+	var backdrop := TextureRect.new()
+	backdrop.name = "FrontlineSplashBackdrop"
+	var backdrop_image: Image = Image.load_from_file("res://assets/branding/frontline_splash_background.jpg")
+	if backdrop_image != null and not backdrop_image.is_empty():
+		backdrop.texture = ImageTexture.create_from_image(backdrop_image)
+	else:
+		push_warning("FRONTLINE splash backdrop could not be decoded from its raster image.")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
+
+	var backdrop_wash := ColorRect.new()
+	backdrop_wash.name = "FrontlineSplashBackdropWash"
+	backdrop_wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop_wash.color = Color(0.92, 0.89, 0.80, 0.52)
+	backdrop_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop_wash)
+
 	_panel = PanelContainer.new()
 	_panel.name = "FrontlineCinematicCard"
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -210,7 +230,7 @@ func _build_splash() -> void:
 
 	_emblem = TextureRect.new()
 	_emblem.name = "FrontlineSplashEmblem"
-	_emblem.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
+	_emblem.texture = load("res://assets/branding/frontline_icon.png") as Texture2D
 	_emblem.custom_minimum_size = Vector2(170.0, 170.0)
 	_emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

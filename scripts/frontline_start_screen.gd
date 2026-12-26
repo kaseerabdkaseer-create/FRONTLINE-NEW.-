@@ -79,7 +79,7 @@ func _has_saved_progress() -> bool:
 	if not parsed is Dictionary:
 		return false
 	var version := int(parsed.get("version", 0))
-	return version >= 1 and version <= 11 and String(parsed.get("mission_key", "")).length() > 0
+	return version >= 1 and version <= 12 and String(parsed.get("mission_key", "")).length() > 0
 
 
 func _refresh_continue_availability() -> void:
@@ -138,7 +138,8 @@ func _build_screen() -> void:
 	body.add_child(brand_column)
 
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
+	icon.name = "FrontlineHomeIcon"
+	icon.texture = load("res://assets/branding/frontline_icon.png") as Texture2D
 	icon.custom_minimum_size = Vector2(96.0, 96.0)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

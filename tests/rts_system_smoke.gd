@@ -17,7 +17,11 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.svg",
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.22.0",
+		"Phase 05 must publish the project as version 1.22.0."
+	)
+	_expect(
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
 		"FRONTLINE must define its own application icon instead of the Godot fallback."
 	)
 	_expect(
@@ -25,10 +29,9 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon.svg",
-		"res://assets/branding/frontline_adaptive_foreground.svg",
-		"res://assets/branding/frontline_adaptive_background.svg",
-		"res://assets/branding/frontline_adaptive_monochrome.svg",
+		"res://assets/branding/frontline_icon.png",
+		"res://assets/branding/frontline_adaptive_background.png",
+		"res://assets/branding/frontline_splash_background.jpg",
 		"res://assets/branding/frontline_guide_character.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
@@ -53,6 +56,8 @@ func _run_tests() -> void:
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	var home_panel := start_screen.find_child("FrontlineHomePanel", true, false) as PanelContainer
+	var home_icon := start_screen.find_child("FrontlineHomeIcon", true, false) as TextureRect if is_instance_valid(start_screen) else null
+	_expect(home_icon != null and home_icon.texture != null and home_icon.texture.resource_path.ends_with(".png"), "The home screen must display the original raster icon.")
 	var home_style := home_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(home_panel) else null
 	_expect(home_style != null and home_style.bg_color.r > 0.90 and home_style.bg_color.g > 0.88, "The FRONTLINE home menu must use the warm light palette.")
 	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
@@ -62,11 +67,16 @@ func _run_tests() -> void:
 	_expect(ResourceLoader.exists("res://assets/branding/frontline_guide_character.jpg"), "The illustrated field guide character must be available to the menu.")
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
-	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
+	var splash_emblem := splash_screen.find_child("FrontlineSplashEmblem", true, false) as TextureRect if is_instance_valid(splash_screen) else null
+	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".png"), "The splash emblem must use a real PNG image asset, not a vector file.")
+	var splash_backdrop := splash_screen.find_child("FrontlineSplashBackdrop", true, false) as TextureRect if is_instance_valid(splash_screen) else null
+	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.get_width() >= 500 and FileAccess.file_exists("res://assets/branding/frontline_splash_background.jpg"), "The opening screen must decode and display the original wide raster environment artwork.")
+	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
 	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
 	_expect(audio_node != null and audio_node.has_method("play_structure_completed") and audio_node.has_method("play_production_ready"), "Facility completion and production must have their own original UI audio cues.")
+	_expect(audio_node != null and audio_node.has_method("play_construction_started"), "Construction must play its own original synthesized start cue.")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
 		_expect(AudioServer.get_bus_index(bus_name) >= 0, "Missing audio mixer bus: " + bus_name)
@@ -349,12 +359,35 @@ func _run_tests() -> void:
 				forest_tree_count += 1
 	_expect(forest_tree_count >= 24, "The selected battlefield must include large forest groves around its edges.")
 	var world_art := game.get("world_root").get_node_or_null("WorldArtUpgrade") as Node3D
-	_expect(world_art != null and world_art.get_child_count() >= 4, "The world must include the new industrial art landmarks.")
+	_expect(world_art != null and world_art.get_child_count() >= 6, "The world must include the original large industrial skyline landmarks.")
+	_expect(world_art != null and world_art.get_node_or_null("Monumental_Cooling_Exchange") is Node3D, "The world must include the large Cooling Exchange landmark.")
+	_expect(world_art != null and world_art.get_node_or_null("Terraced_Signal_Spire") is Node3D, "The world must include the large Signal Spire landmark.")
+	var active_environment := game.get("world_environment") as Environment
+	_expect(active_environment != null and active_environment.ambient_light_energy >= 0.65, "The field lighting must preserve readable ambient fill in daytime.")
 	var operations_board := game.get("operations_board") as ScrollContainer
 	_expect(operations_board != null, "The live Operations tab must be created with the HUD.")
+	var recommended_step := operations_board.find_child("RecommendedStepCard", true, false) as PanelContainer if is_instance_valid(operations_board) else null
+	var recommended_style := recommended_step.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(recommended_step) else null
+	_expect(recommended_style != null and recommended_style.bg_color.get_luminance() > 0.68, "Operations cards must match the light command-deck palette.")
 	var operation_snapshot: Dictionary = operations_board.call("get_progress_snapshot")
 	_expect(game.get("selection_rect") is Panel, "Classic RTS drag selection must show a blue marquee.")
 	var command_tabs := game.get("command_tabs") as TabContainer
+	var ui_root := game.get("ui_root") as Control
+	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
+	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
+	_expect(command_deck_style != null and command_deck_style.bg_color.get_luminance() > 0.68, "The lower command deck must use a light ivory surface rather than a black panel.")
+	var selection_surface := command_deck.find_child("SelectionReadoutPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
+	var action_surface := command_deck.find_child("CommandActionsPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
+	var selection_style := selection_surface.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(selection_surface) else null
+	var action_surface_style := action_surface.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(action_surface) else null
+	_expect(selection_style != null and selection_style.bg_color.get_luminance() > 0.72, "The unit-selection readout must stay light.")
+	_expect(action_surface_style != null and action_surface_style.bg_color.get_luminance() > 0.72, "The command area must stay light behind its high-contrast buttons.")
+	var action_page := command_tabs.get_child(0) as ScrollContainer if is_instance_valid(command_tabs) else null
+	var action_grid := action_page.get_child(0) as GridContainer if is_instance_valid(action_page) and action_page.get_child_count() > 0 else null
+	var sample_action := action_grid.get_child(0) as Button if is_instance_valid(action_grid) and action_grid.get_child_count() > 0 else null
+	var sample_action_style := sample_action.get_theme_stylebox("normal") as StyleBoxFlat if is_instance_valid(sample_action) else null
+	var sample_action_text := sample_action.get_theme_color("font_color") if is_instance_valid(sample_action) else Color.BLACK
+	_expect(sample_action_style != null and sample_action_style.bg_color.get_luminance() < 0.36 and command_deck_style != null and command_deck_style.bg_color.get_luminance() - sample_action_style.bg_color.get_luminance() > 0.30 and sample_action_text.get_luminance() > 0.65, "Command buttons must remain saturated teal with readable light text against the ivory deck.")
 	_expect(command_tabs != null and command_tabs.get_tab_count() == 9, "All nine internal command pages must remain available to contextual selection.")
 	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
 	_expect(game.get("command_context_title") is Label and game.get("operations_shortcut") is Button and game.get("general_shortcut") is Button, "The contextual command deck must show a selection heading and compact Operations/General shortcuts.")

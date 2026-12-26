@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 base_tone : source_color = vec3(0.22, 0.27, 0.25);
-uniform vec3 mineral_tone : source_color = vec3(0.34, 0.32, 0.26);
-uniform vec3 dark_tone : source_color = vec3(0.13, 0.18, 0.17);
+uniform vec3 base_tone : source_color = vec3(0.32, 0.35, 0.29);
+uniform vec3 mineral_tone : source_color = vec3(0.46, 0.43, 0.34);
+uniform vec3 dark_tone : source_color = vec3(0.22, 0.26, 0.22);
 uniform float surface_scale = 1.0;
 
 float hash21(vec2 p) {

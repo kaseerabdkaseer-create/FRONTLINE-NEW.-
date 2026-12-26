@@ -1,7 +1,7 @@
 # FRONTLINE asset sources and licence register
 
 Last reviewed: 26 December 2026  
-Scope: the assets currently included under `assets/environment/` in FRONTLINE 1.11.0.
+Scope: the assets and runtime-authored environment content included in FRONTLINE 1.22.0.
 
 ## Kenney — City Kit (Suburban)
 
@@ -46,7 +46,23 @@ Before adding any new external asset pack:
 
 ## FRONTLINE original identity refresh — 26 December 2026
 
-- `assets/branding/frontline_icon.svg`, `frontline_adaptive_foreground.svg` and `frontline_adaptive_background.svg` are original project-authored vector graphics for the warm ivory, gold and olive F/carrier identity.
+- `assets/branding/frontline_icon.png` and `assets/branding/frontline_adaptive_background.png` (the icon PNG is also used as the adaptive foreground) are original project-authored raster game artwork for the warm ivory, gold and petrol FRONTLINE identity.
 - `assets/branding/frontline_guide_character.jpg` is an original AI-generated character illustration created specifically for the FRONTLINE field-guide role on 26 December 2026. The source was generated for this project and composited onto the matching warm ivory menu background for a compact, transparent-looking presentation. It is not a third-party game character or an asset copied from another title.
 - The guide art is a menu illustration only. It does not imply a rendered in-game NPC, voice actor or animated character system.
 - The animation of the F-to-carrier mark is drawn by the project's own Godot script; it does not redistribute footage or art from Command & Conquer: Generals.
+
+
+## Phase 05 additions — 26 December 2026
+
+- The Monumental Cooling Exchange and Terraced Signal Spire are original procedural Godot models authored in `scripts/world_art_upgrade.gd`; their geometry is generated in project code and uses shared primitive meshes.
+- The warmer terrain, fog and lighting palette, environmental dressing, minimap palette and Operations cards are original in-project presentation work.
+- The construction-start sound is a short synthesized in-project tone created by `scripts/frontline_audio_manager.gd`; it is not a field recording or third-party audio sample.
+- No new third-party runtime asset pack was added in Phase 05. Existing CC0 City Kit and Ultimate Nature content retain their recorded source and licence terms above.
+
+
+## Raster icon and splash art refresh — 26 December 2026
+
+- The active application/launcher icon is `assets/branding/frontline_icon.png`, a project-specific raster game-art image (PNG).
+- Android adaptive icon layers are raster PNG files: `frontline_icon.png` as the adaptive foreground and `frontline_adaptive_background.png` as the adaptive background.
+- The native Android splash and the in-game cinematic opening use raster image assets; the in-game background is `frontline_splash_background.jpg` and the emblem is the PNG launcher art.
+- The previous SVG branding files are legacy source assets only and are no longer referenced by the application icon, Android launcher preset or splash scene.

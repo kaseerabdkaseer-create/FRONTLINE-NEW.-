@@ -5,12 +5,12 @@ extends Node3D
 func generate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4202604
-	var rock_dark := _material(Color(0.16, 0.19, 0.18), 0.0, 1.0)
-	var rock_warm := _material(Color(0.28, 0.25, 0.20), 0.0, 1.0)
-	var concrete := _material(Color(0.34, 0.36, 0.33), 0.12, 0.92)
-	var metal := _material(Color(0.10, 0.15, 0.16), 0.58, 0.55)
-	var rust := _material(Color(0.42, 0.25, 0.14), 0.42, 0.82)
-	var hazard := _material(Color(0.68, 0.48, 0.19), 0.2, 0.72, Color(0.16, 0.08, 0.02))
+	var rock_dark := _material(Color(0.24, 0.27, 0.24), 0.0, 1.0)
+	var rock_warm := _material(Color(0.40, 0.35, 0.27), 0.0, 1.0)
+	var concrete := _material(Color(0.46, 0.47, 0.40), 0.08, 0.94)
+	var metal := _material(Color(0.18, 0.25, 0.24), 0.52, 0.60)
+	var rust := _material(Color(0.52, 0.33, 0.20), 0.32, 0.84)
+	var hazard := _material(Color(0.80, 0.59, 0.25), 0.16, 0.75, Color(0.12, 0.065, 0.018))
 
 	# Weathered shoulders and worn edge markings around the central service road.
 	for side in [-1.0, 1.0]:
@@ -83,8 +83,8 @@ func generate() -> void:
 
 
 func _build_surface_microdetail(rng: RandomNumberGenerator) -> void:
-	var chip_material := _material(Color(0.20, 0.24, 0.22), 0.02, 0.98)
-	var scuff_material := _material(Color(0.115, 0.15, 0.145), 0.0, 1.0)
+	var chip_material := _material(Color(0.29, 0.32, 0.27), 0.02, 0.98)
+	var scuff_material := _material(Color(0.20, 0.25, 0.22), 0.0, 1.0)
 	var chips: Array[Transform3D] = []
 	var scuffs: Array[Transform3D] = []
 	for index in range(150):
