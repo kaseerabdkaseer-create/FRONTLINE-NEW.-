@@ -183,7 +183,7 @@ func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2
 func _build_splash() -> void:
 	var backdrop := TextureRect.new()
 	backdrop.name = "FrontlineSplashBackdrop"
-	var backdrop_image: Image = Image.load_from_file("res://assets/branding/frontline_splash_background.jpg")
+	var backdrop_image: Image = Image.load_from_file("res://assets/branding/frontline_splash_background.png")
 	if backdrop_image != null and not backdrop_image.is_empty():
 		backdrop.texture = ImageTexture.create_from_image(backdrop_image)
 	else:
