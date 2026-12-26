@@ -206,6 +206,11 @@ func play_ui_confirm() -> void:
 	_play_ui_stream(_confirm_stream, -8.0)
 
 
+func play_splash_reveal() -> void:
+	# Short original synthesized brand sting for the first-launch reveal.
+	_play_ui_stream(_make_tone_stream([110.0, 164.81, 220.0, 329.63, 493.88], 1.65, 0.24), -7.0)
+
+
 func play_ui_back() -> void:
 	_play_ui_stream(_back_stream, -10.0)
 
