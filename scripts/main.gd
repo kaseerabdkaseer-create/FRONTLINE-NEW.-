@@ -5,6 +5,8 @@ const SITE_RADIUS := 5.6
 const FOG_GRID_COUNT := 24
 const FOG_CELL_SIZE := 23.0
 const WIN_HOLD_SECONDS := 65.0
+const SUPPLY_CARGO_CAPACITY := 120.0
+const SUPPLY_GATHER_RATE := 18.0
 
 var camera: Camera3D
 var menu_camera: Camera3D
@@ -114,6 +116,7 @@ var rival_upkeep_rate := 0.0
 var resources := {"alloy": 620.0, "energy": 360.0}
 var enemy_resources := 420.0
 var placement_mode := ""
+var gather_target_mode := false
 var rally_mode := false
 var player_rally_point := Vector3(-7.0, 0.0, -10.5)
 var match_finished := false
@@ -374,6 +377,7 @@ func _process(delta: float) -> void:
 	_update_projectiles(delta)
 	_update_building_defense(delta)
 	_update_units(delta)
+	_update_resource_gathering(delta)
 	_update_support_actions(delta)
 	_update_construction(delta)
 	_update_capture(delta)
@@ -1145,6 +1149,7 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 
 	var scale_factor := 1.0
 	var turret_node: Node3D = null
+	var cargo_visuals: Node3D = null
 	if ["bulwark", "vanguard", "skyguard", "wraith"].has(kind):
 		turret_node = _build_vehicle_visual(node, kind, hull, dark, accent, sensor)
 	else:
@@ -1166,6 +1171,15 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 		if kind == "engineer":
 			_add_box(node, Vector3(0.30, 0.72, 0.30), sensor, Vector3(0.0, 1.42, 0.68))
 			_add_box(node, Vector3(1.10, 0.12, 0.18), accent, Vector3(0.0, 0.95, 0.9))
+		elif kind == "surveyor":
+			cargo_visuals = Node3D.new()
+			cargo_visuals.name = "CargoVisuals"
+			cargo_visuals.visible = false
+			node.add_child(cargo_visuals)
+			_add_box(cargo_visuals, Vector3(0.48, 0.38, 0.46), dark, Vector3(-0.55, 0.88, -0.78))
+			_add_box(cargo_visuals, Vector3(0.48, 0.38, 0.46), dark, Vector3(0.55, 0.88, -0.78))
+			_add_box(cargo_visuals, Vector3(0.42, 0.07, 0.40), accent, Vector3(-0.55, 1.10, -0.78))
+			_add_box(cargo_visuals, Vector3(0.42, 0.07, 0.40), accent, Vector3(0.55, 1.10, -0.78))
 		elif kind == "sentinel":
 			_add_cylinder(node, 0.58, 0.18, dark, Vector3(0.0, 1.40, -0.18))
 			_add_cylinder(node, 0.28, 0.65, accent, Vector3(0.0, 1.74, -0.18), 0.18)
@@ -1262,6 +1276,12 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 		"hold_position": false,
 		"attack_move_enabled": false,
 		"attack_move_goal": at,
+		"gather_state": "idle",
+		"gather_deposit_index": -1,
+		"gather_timer": 0.0,
+		"cargo_alloy": 0.0,
+		"cargo_capacity": SUPPLY_CARGO_CAPACITY,
+		"cargo_visuals": cargo_visuals,
 		"dust_timer": 0.12
 	}
 	units.append(actor)
@@ -2173,6 +2193,8 @@ func _issue_hold_order() -> void:
 		actor["target_unit_id"] = 0
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["gather_state"] = "idle"
+		actor["gather_deposit_index"] = -1
 		actor["attack_move_enabled"] = false
 		actor["hold_position"] = true
 		actor["attack_move_goal"] = actor["node"].position
@@ -2255,6 +2277,8 @@ func _issue_attack_order(target: Dictionary) -> void:
 		actor["target_unit_id"] = int(target_node.get_instance_id())
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["gather_state"] = "idle"
+		actor["gather_deposit_index"] = -1
 		actor["hold_position"] = false
 		actor["attack_move_enabled"] = false
 		actor["order_mode"] = "attack"
@@ -2400,6 +2424,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	resources["alloy"] = float(profile.get("player_alloy", 620.0))
 	resources["energy"] = float(profile.get("player_energy", 360.0))
 	enemy_resources = float(profile.get("rival_resources", 420.0))
+	gather_target_mode = false
 	if mission_key == "frontier_survey":
 		_prepare_frontier_survey()
 	if is_instance_valid(hud_hold):
@@ -2422,6 +2447,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	_reset_fog_exploration()
 	_rebuild_navigation()
 	_update_fog_of_war()
+	_assign_nearby_starting_hauler()
 	_set_paused(false)
 	FrontlineAudio.play_field_ambience()
 	hud_status.text = FrontlineLocale.text_for("status.operation_start")
@@ -2577,6 +2603,7 @@ func _build_hud() -> void:
 
 	var infantry_tab := _create_command_grid_tab("INFANTRY", 3)
 	_add_action_button(infantry_tab, "action.surveyor", func(): _queue_unit("surveyor"))
+	_add_action_button(infantry_tab, "action.gather", _begin_gather_target_mode)
 	_add_action_button(infantry_tab, "action.engineer", func(): _queue_unit("engineer"))
 	_add_action_button(infantry_tab, "action.sentinel", func(): _queue_unit("sentinel"))
 
@@ -2971,6 +2998,10 @@ func _save_game(show_toast: bool = true) -> void:
 			"hp": float(actor["hp"]),
 			"xp": float(actor.get("xp", 0.0)),
 			"rank": int(actor.get("rank", 0)),
+			"gather_state": String(actor.get("gather_state", "idle")),
+			"gather_deposit_index": int(actor.get("gather_deposit_index", -1)),
+			"gather_timer": float(actor.get("gather_timer", 0.0)),
+			"cargo_alloy": float(actor.get("cargo_alloy", 0.0)),
 			"has_map_start_offset": actor.has("map_start_offset"),
 			"map_start_offset": _vec3_to_array(actor.get("map_start_offset", Vector3.ZERO))
 		})
@@ -3013,7 +3044,7 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 10,
+		"version": 11,
 		"map_id": selected_map_id,
 		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
@@ -3066,7 +3097,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 10:
+	if version < 1 or version > 11:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -3139,6 +3170,11 @@ func _load_game() -> void:
 			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
 			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
 			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
+			var saved_gather_state := String(entry.get("gather_state", "idle"))
+			created_unit["gather_state"] = saved_gather_state if ["idle", "outbound", "harvest", "return"].has(saved_gather_state) else "idle"
+			created_unit["gather_deposit_index"] = int(entry.get("gather_deposit_index", -1))
+			created_unit["gather_timer"] = maxf(0.0, float(entry.get("gather_timer", 0.0)))
+			created_unit["cargo_alloy"] = clampf(float(entry.get("cargo_alloy", 0.0)), 0.0, float(created_unit.get("cargo_capacity", SUPPLY_CARGO_CAPACITY)))
 			if bool(entry.get("has_map_start_offset", false)):
 				created_unit["map_start_offset"] = _vec3_from_array(entry.get("map_start_offset", []), Vector3.ZERO)
 			created_unit["health_show_timer"] = 1.0
@@ -3374,6 +3410,16 @@ func _refresh_hud() -> void:
 			total_max_hp += float(actor["max_hp"])
 		var integrity := int(100.0 * total_hp / maxf(1.0, total_max_hp))
 		hud_selection.text = "%d UNIT(S)  /  %s  /  HULL %d%%" % [selected_units.size(), ", ".join(types), integrity]
+		var selected_cargo := 0.0
+		var selected_capacity := 0.0
+		var selected_haulers := 0
+		for actor in selected_units:
+			if String(actor.get("kind", "")) == "surveyor":
+				selected_haulers += 1
+				selected_cargo += float(actor.get("cargo_alloy", 0.0))
+				selected_capacity += float(actor.get("cargo_capacity", SUPPLY_CARGO_CAPACITY))
+		if selected_haulers > 0:
+			hud_selection.text += "  /  " + (FrontlineLocale.text_for("hud.cargo") % [int(selected_cargo), int(selected_capacity)])
 	else:
 		var structure_kind := String(selected_structure.get("kind", ""))
 		var structure_health := int(100.0 * float(selected_structure.get("hp", 0.0)) / maxf(1.0, float(selected_structure.get("max_hp", 1.0))))
@@ -3417,6 +3463,16 @@ func _refresh_hud() -> void:
 		hud_hold.value = 0.0
 		hud_hold_fill.bg_color = PLAYER_COLOR
 	var queue_summary := FrontlineLocale.text_for("hud.queue_empty")
+	var active_supply_runs := 0
+	var total_supply_cargo := 0.0
+	var total_supply_capacity := 0.0
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "surveyor":
+			var cargo_capacity := float(actor.get("cargo_capacity", SUPPLY_CARGO_CAPACITY))
+			total_supply_capacity += cargo_capacity
+			total_supply_cargo += float(actor.get("cargo_alloy", 0.0))
+			if String(actor.get("gather_state", "idle")) != "idle":
+				active_supply_runs += 1
 	for building in structures:
 		if int(building["team"]) != 1:
 			continue
@@ -3425,12 +3481,18 @@ func _refresh_hud() -> void:
 			continue
 		var queue: Array = building["queue"]
 		if not queue.is_empty():
-			var names: Array[String] = []
-			for queued in queue:
-				names.append(String(queued).to_upper())
-			queue_summary = FrontlineLocale.text_for("hud.queue") + "  /  " + building_kind.to_upper() + "  •  " + "  →  ".join(names)
+			var current_kind := String(queue[0])
+			var build_duration := maxf(1.0, float(_unit_rules(current_kind).get("build", 1.0)))
+			var remaining := maxf(0.0, float(building.get("production_timer", 0.0)))
+			var progress_percent := int(clampf(1.0 - remaining / build_duration, 0.0, 1.0) * 100.0)
+			queue_summary = FrontlineLocale.text_for("hud.queue_progress") % [
+				_structure_display_name(building_kind), _unit_display_name(current_kind), progress_percent, ceili(remaining), queue.size()
+			]
 			break
-	hud_production.text = queue_summary
+	var supply_summary := FrontlineLocale.text_for("hud.supply_idle")
+	if active_supply_runs > 0 or total_supply_cargo > 0.0:
+		supply_summary = FrontlineLocale.text_for("hud.supply_active") % [active_supply_runs, int(total_supply_cargo), int(total_supply_capacity)]
+	hud_production.text = queue_summary + "   /   " + supply_summary
 	if is_instance_valid(formation_button):
 		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
 	if is_instance_valid(operations_board):
@@ -3443,6 +3505,8 @@ func _refresh_hud() -> void:
 		var operation_resources := resources.duplicate(true)
 		operation_resources["capacity"] = _resource_storage_capacity(1)
 		operation_resources["has_visible_deposit"] = visible_deposit
+		operation_resources["active_supply_runs"] = active_supply_runs
+		operation_resources["cargo_alloy"] = total_supply_cargo
 		operations_board.call("update_state", units, structures, sites, operation_resources)
 	_refresh_general_board()
 	_update_minimap()
@@ -3997,6 +4061,200 @@ func _rebuild_navigation() -> void:
 	navigation.call("rebuild", _collect_navigation_blockers())
 	for actor in units:
 		actor["navigation_revision"] = -1
+
+
+func _begin_gather_target_mode() -> void:
+	if match_finished:
+		return
+	var surveyor_count := 0
+	for actor in selected_units:
+		if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "surveyor":
+			surveyor_count += 1
+	if surveyor_count == 0:
+		hud_status.text = FrontlineLocale.text_for("status.gather_select_surveyor")
+		return
+	gather_target_mode = true
+	placement_mode = ""
+	rally_mode = false
+	attack_move_mode = false
+	hud_status.text = FrontlineLocale.text_for("status.gather_choose_field")
+	FrontlineAudio.play_ui_confirm()
+	_refresh_hud()
+
+
+func _issue_gather_order(deposit_index: int) -> void:
+	if deposit_index < 0 or deposit_index >= deposit_stock.size():
+		return
+	if float(deposit_stock[deposit_index].get("amount", 0.0)) <= 0.0:
+		hud_status.text = FrontlineLocale.text_for("status.gather_depleted")
+		return
+	var assigned := 0
+	for actor in selected_units:
+		if int(actor.get("team", 0)) != 1 or String(actor.get("kind", "")) != "surveyor":
+			continue
+		_assign_resource_run(actor, deposit_index)
+		assigned += 1
+	gather_target_mode = false
+	if assigned > 0:
+		var deposit_node := deposit_stock[deposit_index].get("node") as Node3D
+		if is_instance_valid(deposit_node):
+			_show_order_marker(deposit_node.position, "SUPPLY", Color(0.86, 0.70, 0.28))
+		hud_status.text = FrontlineLocale.text_for("status.gather_assigned") % assigned
+		FrontlineAudio.play_order_issued()
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.gather_select_surveyor")
+	_refresh_hud()
+
+
+func _assign_resource_run(actor: Dictionary, deposit_index: int) -> void:
+	if String(actor.get("kind", "")) != "surveyor" or int(actor.get("team", 0)) != 1:
+		return
+	var deposit_node := deposit_stock[deposit_index].get("node") as Node3D
+	if not is_instance_valid(deposit_node):
+		return
+	actor["gather_deposit_index"] = deposit_index
+	actor["gather_state"] = "return" if float(actor.get("cargo_alloy", 0.0)) > 0.0 else "outbound"
+	actor["gather_timer"] = 0.0
+	actor["target_unit_id"] = 0
+	actor["target_structure_id"] = 0
+	actor["repair_target_id"] = 0
+	actor["hold_position"] = false
+	actor["attack_move_enabled"] = false
+	actor["order_mode"] = "gather"
+	actor["goal"] = deposit_node.position + Vector3(3.8, 0.0, 0.0)
+
+
+func _nearest_supply_dropoff(from_position: Vector3) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := INF
+	for building in structures:
+		if int(building.get("team", 0)) != 1:
+			continue
+		if not ["command", "warehouse"].has(String(building.get("kind", ""))):
+			continue
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		var distance := Vector2(building_node.position.x - from_position.x, building_node.position.z - from_position.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = building
+	return best
+
+
+func _update_resource_gathering(delta: float) -> void:
+	for actor in units:
+		if int(actor.get("team", 0)) != 1 or String(actor.get("kind", "")) != "surveyor":
+			continue
+		var state := String(actor.get("gather_state", "idle"))
+		if state == "idle":
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node):
+			continue
+		var deposit_index := int(actor.get("gather_deposit_index", -1))
+		if deposit_index < 0 or deposit_index >= deposit_stock.size():
+			actor["gather_state"] = "idle"
+			actor["gather_deposit_index"] = -1
+			continue
+		var reserve := float(deposit_stock[deposit_index].get("amount", 0.0))
+		var cargo := float(actor.get("cargo_alloy", 0.0))
+		var cargo_capacity := float(actor.get("cargo_capacity", SUPPLY_CARGO_CAPACITY))
+		match state:
+			"outbound":
+				if reserve <= 0.0:
+					actor["gather_state"] = "return" if cargo > 0.0 else "idle"
+					continue
+				var deposit_node := deposit_stock[deposit_index].get("node") as Node3D
+				if not is_instance_valid(deposit_node):
+					actor["gather_state"] = "idle"
+					continue
+				var collection_point := deposit_node.position + Vector3(3.8, 0.0, 0.0)
+				actor["goal"] = collection_point
+				var distance_to_field := Vector2(collection_point.x - actor_node.position.x, collection_point.z - actor_node.position.z).length()
+				if distance_to_field <= 4.8:
+					actor["gather_state"] = "harvest"
+					actor["goal"] = actor_node.position
+					actor["gather_timer"] = 0.0
+			"harvest":
+				if reserve <= 0.0 or cargo >= cargo_capacity - 0.01:
+					actor["gather_state"] = "return"
+					continue
+				var amount := minf(SUPPLY_GATHER_RATE * delta, minf(reserve, cargo_capacity - cargo))
+				if amount > 0.0:
+					deposit_stock[deposit_index]["amount"] = maxf(0.0, reserve - amount)
+					actor["cargo_alloy"] = cargo + amount
+					actor["gather_timer"] = float(actor.get("gather_timer", 0.0)) + delta
+					if int(float(actor["gather_timer"]) * 2.0) != int(maxf(0.0, float(actor["gather_timer"]) - delta) * 2.0):
+						var reserve_label := deposit_stock[deposit_index].get("label") as Label3D
+						if is_instance_valid(reserve_label):
+							reserve_label.text = "FIELD RESERVE  %d" % int(deposit_stock[deposit_index]["amount"])
+				if float(actor["cargo_alloy"]) >= cargo_capacity - 0.01 or float(deposit_stock[deposit_index]["amount"]) <= 0.0:
+					actor["gather_state"] = "return"
+			"return":
+				var dropoff := _nearest_supply_dropoff(actor_node.position)
+				if dropoff.is_empty():
+					actor["gather_state"] = "idle"
+					continue
+				var dropoff_node := dropoff.get("node") as Node3D
+				if not is_instance_valid(dropoff_node):
+					actor["gather_state"] = "idle"
+					continue
+				var unloading_point := dropoff_node.position + Vector3(4.0, 0.0, 3.2)
+				actor["goal"] = unloading_point
+				var distance_to_base := Vector2(unloading_point.x - actor_node.position.x, unloading_point.z - actor_node.position.z).length()
+				if distance_to_base <= 5.0 and cargo > 0.0:
+					var storage_room := maxf(0.0, _resource_storage_capacity(1) - float(resources["alloy"]))
+					var delivered := minf(cargo, storage_room)
+					if delivered > 0.0:
+						resources["alloy"] = minf(_resource_storage_capacity(1), float(resources["alloy"]) + delivered)
+						actor["cargo_alloy"] = cargo - delivered
+						FrontlineAudio.call("play_supply_delivery")
+						hud_status.text = FrontlineLocale.text_for("status.gather_delivered") % int(delivered)
+						cargo = float(actor["cargo_alloy"])
+					if cargo <= 0.01:
+						if float(deposit_stock[deposit_index].get("amount", 0.0)) > 0.0:
+							actor["gather_state"] = "outbound"
+							var target_node := deposit_stock[deposit_index].get("node") as Node3D
+							if is_instance_valid(target_node):
+								actor["goal"] = target_node.position + Vector3(3.8, 0.0, 0.0)
+						else:
+							actor["gather_state"] = "idle"
+						else:
+							actor["gather_state"] = "idle"
+							actor["gather_deposit_index"] = -1
+				elif distance_to_base <= 5.0 and storage_room <= 0.0 and economy_alert_cooldown <= 0.0:
+					hud_status.text = FrontlineLocale.text_for("status.gather_storage_full")
+					economy_alert_cooldown = 12.0
+		var cargo_visuals := actor.get("cargo_visuals") as Node3D
+		if is_instance_valid(cargo_visuals):
+			cargo_visuals.visible = float(actor.get("cargo_alloy", 0.0)) > 0.5
+
+
+func _assign_nearby_starting_hauler() -> void:
+	var surveyors: Array[Dictionary] = []
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "surveyor":
+			surveyors.append(actor)
+	if surveyors.is_empty():
+		return
+	var hauler: Dictionary = surveyors[1] if surveyors.size() > 1 else surveyors[0]
+	var hauler_node := hauler.get("node") as Node3D
+	if not is_instance_valid(hauler_node):
+		return
+	var best_index := -1
+	var best_distance := INF
+	for index in range(mini(resource_deposits.size(), deposit_stock.size())):
+		if float(deposit_stock[index].get("amount", 0.0)) <= 0.0 or not _has_been_explored(resource_deposits[index]):
+			continue
+		var distance := Vector2(resource_deposits[index].x - hauler_node.position.x, resource_deposits[index].z - hauler_node.position.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+	if best_index >= 0:
+		_assign_resource_run(hauler, best_index)
 
 
 func _update_capture(delta: float) -> void:
@@ -4950,6 +5208,23 @@ func _show_order_marker(destination: Vector3, marker_text: String, tint: Color =
 	get_tree().create_timer(1.35).timeout.connect(marker.queue_free)
 
 
+func _nearest_deposit_at_screen_point(screen_point: Vector2) -> int:
+	var viewport_height := get_viewport().get_visible_rect().size.y
+	var pixels_per_world := viewport_height / maxf(camera.size, 1.0)
+	var hit_radius := clampf(pixels_per_world * 1.35, 24.0, 54.0)
+	var nearest_index := -1
+	var nearest_distance := hit_radius
+	for index in range(deposit_stock.size()):
+		var deposit_node := deposit_stock[index].get("node") as Node3D
+		if not is_instance_valid(deposit_node) or not deposit_node.visible:
+			continue
+		var distance := _screen_hit_distance(deposit_node, screen_point, 1.1)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = index
+	return nearest_index
+
+
 func _issue_move_order(point: Vector3) -> void:
 	var destination := Vector3(clampf(point.x, -MAP_LIMIT, MAP_LIMIT), 0.0, clampf(point.z, -MAP_LIMIT, MAP_LIMIT))
 	var count := selected_units.size()
@@ -4965,6 +5240,8 @@ func _issue_move_order(point: Vector3) -> void:
 		actor["target_unit_id"] = 0
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["gather_state"] = "idle"
+		actor["gather_deposit_index"] = -1
 		actor["hold_position"] = false
 		actor["attack_move_enabled"] = false
 		actor["order_mode"] = "move"
@@ -5046,6 +5323,13 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 		hud_status.text = FrontlineLocale.text_for("status.rally_point_set")
 		_refresh_hud()
 		return
+	if gather_target_mode:
+		var gather_target := _nearest_deposit_at_screen_point(screen_point)
+		if gather_target >= 0:
+			_issue_gather_order(gather_target)
+			return
+		hud_status.text = FrontlineLocale.text_for("status.gather_choose_field")
+		return
 	if attack_move_mode:
 		_assign_attack_move_order(point)
 		return
@@ -5122,6 +5406,20 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			hud_status.text = FrontlineLocale.text_for("status.rival_structure")
 		else:
 			hud_status.text = FrontlineLocale.text_for("status.rival_structure_select")
+		return
+
+	var deposit_hit := _nearest_deposit_at_screen_point(screen_point)
+	if deposit_hit >= 0:
+		var has_surveyor := false
+		for actor in selected_units:
+			if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "surveyor":
+				has_surveyor = true
+				break
+		if has_surveyor and (is_mobile or command_click):
+			_issue_gather_order(deposit_hit)
+			return
+		var remaining := int(float(deposit_stock[deposit_hit].get("amount", 0.0)))
+		hud_status.text = FrontlineLocale.text_for("status.deposit_info") % remaining
 		return
 
 	var site_hit_radius := clampf(pixels_per_world * 2.35, 30.0, 58.0)
