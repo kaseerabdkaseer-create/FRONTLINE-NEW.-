@@ -354,6 +354,8 @@ const STRINGS := {
 	"status.return_base": {"en": "Returning %d units to base.", "ar": "تعود %d وحدة إلى القاعدة."},
 	"status.command_cancelled": {"en": "Command cancelled and selection cleared.", "ar": "تم إلغاء الأمر ومسح التحديد."},
 	"status.camera_base": {"en": "Camera centered on your base.", "ar": "تم توسيط الكاميرا على قاعدتك."},
+	"status.camera_selection": {"en": "Camera centred on the current selection.", "ar": "تم توسيط الكاميرا على التحديد الحالي."},
+	"minimap.drag_hint": {"en": "Tap or drag the map to move the camera.", "ar": "المس الخريطة أو اسحبها لتحريك الكاميرا."},
 	"status.minimap_jump": {"en": "Camera moved to the selected map location.", "ar": "انتقلت الكاميرا إلى الموقع المحدد بالخريطة."},
 
 	"boot.kicker": {"en": "FRONTLINE  /  FIELD COMMAND", "ar": "فرونتلاين  /  قيادة الميدان"},
