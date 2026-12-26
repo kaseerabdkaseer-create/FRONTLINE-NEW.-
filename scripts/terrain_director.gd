@@ -71,6 +71,8 @@ func generate() -> void:
 		var gravel := _box(Vector3(rng.randf_range(1.0, 2.8), 0.035, rng.randf_range(1.0, 3.1)), concrete, Vector3(x, 0.025, z))
 		gravel.rotation.y = rng.randf_range(-0.45, 0.45)
 
+	_build_surface_microdetail(rng)
+
 	# A handful of snapped pylons and broken barriers strengthen the industrial silhouette.
 	for side in [-1.0, 1.0]:
 		for i in range(4):
@@ -78,6 +80,51 @@ func generate() -> void:
 			_box(Vector3(0.22, 2.8, 0.22), metal, Vector3(side * 58.0, 1.4, z))
 			_box(Vector3(1.2, 0.18, 0.18), hazard, Vector3(side * 58.0, 2.3, z))
 			_box(Vector3(2.8, 0.28, 0.48), concrete, Vector3(side * 37.0, 0.24, z + 2.7)).rotation.y = side * 0.20
+
+
+func _build_surface_microdetail(rng: RandomNumberGenerator) -> void:
+	var chip_material := _material(Color(0.20, 0.24, 0.22), 0.02, 0.98)
+	var scuff_material := _material(Color(0.115, 0.15, 0.145), 0.0, 1.0)
+	var chips: Array[Transform3D] = []
+	var scuffs: Array[Transform3D] = []
+	for index in range(150):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var size := rng.randf_range(0.12, 0.46)
+		var at := Vector3(side * rng.randf_range(25.0, 65.0), 0.065, rng.randf_range(-82.0, 82.0))
+		var basis := Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3(size, size * rng.randf_range(0.18, 0.38), size * rng.randf_range(1.0, 2.4)))
+		chips.append(Transform3D(basis, at))
+	for index in range(46):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var at := Vector3(side * rng.randf_range(3.0, 12.0), 0.022, rng.randf_range(-58.0, 58.0))
+		var length := rng.randf_range(1.4, 4.2)
+		var width := rng.randf_range(0.07, 0.20)
+		var basis := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)).scaled(Vector3(width, 0.018, length))
+		scuffs.append(Transform3D(basis, at))
+	var chip_mesh := SphereMesh.new()
+	chip_mesh.radius = 1.0
+	chip_mesh.height = 1.35
+	chip_mesh.radial_segments = 7
+	chip_mesh.rings = 4
+	_add_multimesh_batch("WeatheredStoneChipBatch", chip_mesh, chip_material, chips)
+	var scuff_mesh := BoxMesh.new()
+	scuff_mesh.size = Vector3.ONE
+	_add_multimesh_batch("RoadWearScuffBatch", scuff_mesh, scuff_material, scuffs)
+
+
+func _add_multimesh_batch(batch_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = batch_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	add_child(instance)
 
 
 func _material(color: Color, metallic: float, roughness: float, glow: Color = Color.BLACK) -> StandardMaterial3D:
