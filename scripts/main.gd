@@ -167,6 +167,7 @@ var match_finished := false
 var player_hold := 0.0
 var rival_hold := 0.0
 
+var hud_title: Label
 var hud_alloy: Label
 var hud_energy: Label
 var hud_credits: Label
@@ -3120,8 +3121,8 @@ func _build_hud() -> void:
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(top_row)
 
-	var title := _make_label("hud.title", 16, UI_INK)
-	top_row.add_child(title)
+	hud_title = _make_label("hud.title", 16, UI_INK)
+	top_row.add_child(hud_title)
 	hud_alloy = _make_label("hud.alloy", 13, UI_INK)
 	top_row.add_child(hud_alloy)
 	hud_energy = _make_label("hud.energy", 13, Color(0.10, 0.39, 0.48))
@@ -4576,6 +4577,9 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			objective_panel.offset_right = objective_half_width
 			objective_panel.offset_top = 90.0
 			objective_panel.offset_bottom = 150.0
+		for resource_label in [hud_title, hud_alloy, hud_energy, hud_credits, hud_network, hud_force, hud_timer]:
+			if is_instance_valid(resource_label):
+				resource_label.add_theme_font_size_override("font_size", 12)
 		if is_instance_valid(hud_objective):
 			hud_objective.add_theme_font_size_override("font_size", 14)
 		if is_instance_valid(hud_production):
@@ -4614,6 +4618,9 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			objective_panel.offset_right = 280.0
 			objective_panel.offset_top = 92.0
 			objective_panel.offset_bottom = 164.0
+		for resource_label in [hud_title, hud_alloy, hud_energy, hud_credits, hud_network, hud_force, hud_timer]:
+			if is_instance_valid(resource_label):
+				resource_label.add_theme_font_size_override("font_size", 13)
 		if is_instance_valid(hud_objective):
 			hud_objective.add_theme_font_size_override("font_size", 16)
 		if is_instance_valid(hud_production):
@@ -4731,11 +4738,15 @@ func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
 	var storage_capacity := int(_resource_storage_capacity(1))
-	hud_alloy.text = "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
-	hud_credits.text = "%s  %d" % [FrontlineLocale.text_for("hud.credits"), int(credits)]
 	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
-	hud_energy.text = "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
+	var full_alloy_text := "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
+	var full_energy_text := "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
+	hud_alloy.text = full_alloy_text
+	hud_credits.text = "%s  %d" % [FrontlineLocale.text_for("hud.credits"), int(credits)]
+	hud_energy.text = full_energy_text
+	hud_alloy.tooltip_text = full_alloy_text
+	hud_energy.tooltip_text = full_energy_text
 	var player_sites := 0
 	var rival_sites := 0
 	for site in sites:
@@ -4750,9 +4761,23 @@ func _refresh_hud() -> void:
 			friendly_force_count += 1
 	if is_instance_valid(hud_force):
 		hud_force.text = FrontlineLocale.text_for("hud.force") % friendly_force_count
+	var remaining_time := maxi(0, ceili(match_time_limit - match_elapsed))
 	if is_instance_valid(hud_timer):
-		var remaining_time := maxi(0, ceili(match_time_limit - match_elapsed))
 		hud_timer.text = "%s  %02d:%02d" % [FrontlineLocale.text_for("hud.time"), int(remaining_time / 60), remaining_time % 60]
+	if hud_compact_layout:
+		hud_title.text = FrontlineLocale.text_for("hud.title_short")
+		hud_alloy.text = FrontlineLocale.text_for("hud.alloy_short") % [int(resources["alloy"]), alloy_income_rate]
+		hud_energy.text = FrontlineLocale.text_for("hud.energy_short") % [int(resources["energy"]), net_sign, absf(energy_income_rate), energy_upkeep_rate]
+		hud_credits.text = FrontlineLocale.text_for("hud.credits_short") % int(credits)
+		hud_network.text = FrontlineLocale.text_for("hud.network_short") % [player_sites, rival_sites]
+		if is_instance_valid(hud_force):
+			hud_force.text = FrontlineLocale.text_for("hud.units_short") % friendly_force_count
+		if is_instance_valid(hud_timer):
+			hud_timer.text = "%02d:%02d" % [int(remaining_time / 60), remaining_time % 60]
+	else:
+		hud_title.text = FrontlineLocale.text_for("hud.title")
+		hud_alloy.tooltip_text = full_alloy_text
+		hud_energy.tooltip_text = full_energy_text
 	if selected_units.is_empty() and selected_structure.is_empty():
 		hud_selection.text = FrontlineLocale.text_for("hud.no_selection")
 	elif not selected_units.is_empty():
@@ -5854,6 +5879,8 @@ func _apply_localization(_language: String = "") -> void:
 	if is_instance_valid(ui_root):
 		ui_root.layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
 		_apply_localized_controls(ui_root)
+	if is_instance_valid(hud_title):
+		hud_title.text = FrontlineLocale.text_for("hud.title_short" if hud_compact_layout else "hud.title")
 	if is_instance_valid(command_tabs):
 		var keys := ["tab.base", "tab.infantry", "tab.vehicles", "tab.air", "tab.command", "tab.upgrades", "tab.operations", "tab.general", "tab.market"]
 		for index in range(mini(command_tabs.get_tab_count(), keys.size())):
