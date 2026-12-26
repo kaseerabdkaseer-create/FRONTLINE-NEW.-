@@ -1,14 +1,14 @@
 {
-  "name": "FRONTLINE — Own the Network",
+  "name": "FRONTLINE — Tactical Networks",
   "short_name": "FRONTLINE",
   "description": "Original 3D real-time strategy game.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070d12",
-  "theme_color": "#070d12",
+  "background_color": "#070c0e",
+  "theme_color": "#070c0e",
   "icons": [
     {"src": "./assets/frontline-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
   ]
