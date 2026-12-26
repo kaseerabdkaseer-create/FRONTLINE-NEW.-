@@ -6175,6 +6175,17 @@ func _apply_localization(_language: String = "") -> void:
 		pause_button.text = FrontlineLocale.text_for(pause_key)
 	if is_instance_valid(economy_help_button):
 		economy_help_button.tooltip_text = FrontlineLocale.text_for("economy.help.tooltip")
+	if is_instance_valid(economy_help_panel):
+		if FrontlineLocale.current_language == "ar":
+			economy_help_panel.anchor_left = 1.0
+			economy_help_panel.anchor_right = 1.0
+			economy_help_panel.offset_left = -340.0
+			economy_help_panel.offset_right = -14.0
+		else:
+			economy_help_panel.anchor_left = 0.0
+			economy_help_panel.anchor_right = 0.0
+			economy_help_panel.offset_left = 14.0
+			economy_help_panel.offset_right = 340.0
 	_refresh_general_board()
 	if training_mode and training_step >= 0:
 		_set_tutorial_step(training_step)
