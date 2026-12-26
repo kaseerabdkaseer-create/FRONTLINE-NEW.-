@@ -78,7 +78,7 @@ const STRINGS := {
 	"hud.title_short": {"en": "FRONTLINE", "ar": "فرونتلاين"},
 	"hud.alloy_short": {"en": "AL %d +%.1f/s", "ar": "سبائك %d +%.1f/ث"},
 	"hud.energy_short": {"en": "EN %d %s%.1f/s UP%.1f", "ar": "طاقة %d %s%.1f/ث ص%.1f"},
-	"hud.credits_short": {"en": "CR %d +%.1f/s", "ar": "رصيد %d +%.1f/ث"},
+	"hud.credits_short": {"en": "CR %d", "ar": "رصيد %d"},
 	"hud.network_short": {"en": "RLY %d:%d", "ar": "إرسال %d:%d"},
 	"hud.units_short": {"en": "U %d", "ar": "وحدة %d"},
 	"economy.help.button": {"en": "?", "ar": "؟"},
