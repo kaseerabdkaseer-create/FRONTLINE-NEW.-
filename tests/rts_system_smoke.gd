@@ -484,6 +484,12 @@ func _run_tests() -> void:
 	var economy_help_button := ui_root.find_child("EconomyHelpButton", true, false) as Button if is_instance_valid(ui_root) else null
 	var economy_help_panel := ui_root.find_child("EconomyHelpPanel", true, false) as PanelContainer if is_instance_valid(ui_root) else null
 	_expect(economy_help_button != null and economy_help_panel != null and not economy_help_panel.visible, "The resource rail must include a closed, tappable economy guide.")
+	_expect(economy_help_panel != null and economy_help_panel.find_child("EconomyHelpScroll", true, false) is ScrollContainer, "The economy guide must scroll rather than clip its explanations on a phone.")
+	if economy_help_panel != null:
+		game.call("_toggle_economy_help")
+		_expect(economy_help_panel.visible, "Tapping the resource-guide icon must open the economy explanation.")
+		game.call("_toggle_economy_help")
+		_expect(not economy_help_panel.visible, "Tapping the resource-guide icon again must close the economy explanation.")
 	_expect(game.get("economy_help_button") is Button, "The economy guide must be connected to the HUD help button.")
 	_expect(game.get("dismantle_button") is Button, "The selected-facility panel must expose a dismantle action.")
 	var training_portrait := game.find_child("TrainingCommanderPortrait", true, false) as TextureRect
@@ -1202,8 +1208,13 @@ func _run_tests() -> void:
 			break
 	game.call("_select_unit", training_surveyor)
 	_expect(int(game.get("training_step")) == 15, "Selecting the new Surveyor must reveal the movement lesson.")
-	game.call("_issue_move_order", training_command_node.position + Vector3(25.0, 0.0, 20.0))
+	var movement_destination := training_command_node.position + Vector3(25.0, 0.0, 20.0)
+	game.call("_issue_move_order", movement_destination)
 	_expect(int(game.get("training_step")) == 16 and not (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must advance to the supply-run lesson.")
+	_expect((training_surveyor.get("goal", Vector3.ZERO) as Vector3).distance_to(movement_destination) < 0.1, "A mobile tap-to-move order must send the selected Surveyor to the exact open-ground destination.")
+	game.call("_update_units", 0.1)
+	var eased_speed := float(training_surveyor.get("current_speed", 0.0))
+	_expect(eased_speed > 0.0 and eased_speed <= 1.01, "A unit starting from rest must accelerate smoothly instead of jumping to full speed.")
 	game.call("_begin_gather_target_mode")
 	_expect(int(game.get("training_step")) == 17 and bool(game.get("gather_target_mode")), "The Surveyor's supply command must start the deposit-selection lesson.")
 	var training_deposit_index := -1
