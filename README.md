@@ -2,9 +2,9 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.18.0**  
-APK: `FRONTLINE-1.18.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.18.0
+**Current Android handoff release: 1.19.0**  
+APK: `FRONTLINE-1.19.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.19.0
 
 ## Game systems
 
@@ -42,7 +42,7 @@ The original menu and field ambience, interface tones, tactical event cues and d
 
 ## Phase 02 identity refresh — source branch
 
-The next interface iteration is being developed on `rebuild/phase-02-identity`. It includes the light ivory/gold identity, the F-to-carrier splash reveal, an illustrated field guide, and matching light deployment/settings surfaces. It is source work under validation and is **not part of the published 1.18.0 APK**.
+The next interface iteration is being developed on `rebuild/phase-02-identity`. It includes the light ivory/gold identity, the F-to-carrier splash reveal, an illustrated field guide, and matching light deployment/settings surfaces. This source update is the basis of **1.19.0**. Its Android package is a debug-signed handoff build for device review, not a Play Store-signed release.
 
 - [Phase 02 implementation notes](docs/PHASE_02_IDENTITY_IMPLEMENTATION.md)
 - [Six-phase rebuild roadmap](docs/FRONTLINE_REBUILD_ROADMAP.md)
