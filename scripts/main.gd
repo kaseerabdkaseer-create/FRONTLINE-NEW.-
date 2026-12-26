@@ -5731,7 +5731,7 @@ func _collect_navigation_blockers() -> Array[Dictionary]:
 		"command": Vector2(3.0, 2.5), "workshop": Vector2(2.7, 2.25),
 		"generator": Vector2(1.8, 1.8), "extractor": Vector2(1.8, 1.8),
 		"research_lab": Vector2(2.5, 2.2), "hangar": Vector2(3.25, 2.8),
-		"bastion": Vector2(1.9, 1.9), "relay": Vector2(1.3, 1.3)
+		"bastion": Vector2(1.9, 1.9), "relay": Vector2(1.3, 1.3), "trade_exchange": Vector2(3.0, 2.4)
 	}
 	for building in structures:
 		var building_node := building.get("node") as Node3D
