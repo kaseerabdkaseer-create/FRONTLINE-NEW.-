@@ -336,6 +336,7 @@ func _button(key: String, primary: bool) -> Button:
 	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.35, 0.32, 0.98) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.56, 0.76)))
 	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.44, 0.39, 1.0) if primary else Color(0.10, 0.26, 0.24, 1.0), 10, Color(0.58, 0.83, 0.72, 0.92)))
 	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.07, 0.28, 0.27, 1.0), 10, Color(0.40, 0.72, 0.65, 0.9)))
+	button.add_theme_stylebox_override("focus", _panel_style(Color(0.08, 0.23, 0.22, 1.0), 10, Color(0.95, 0.72, 0.39, 1.0)))
 	return button
 
 
@@ -345,6 +346,9 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(radius)
+	style.shadow_color = Color(0.0, 0.012, 0.016, 0.34)
+	style.shadow_size = 8
+	style.shadow_offset = Vector2(0.0, 3.0)
 	style.content_margin_left = 15.0
 	style.content_margin_right = 15.0
 	style.content_margin_top = 10.0

@@ -494,6 +494,9 @@ func _panel_style(fill: Color, radius: int, border: Color) -> StyleBoxFlat:
 	style.corner_radius_top_right = radius
 	style.corner_radius_bottom_left = radius
 	style.corner_radius_bottom_right = radius
+	style.shadow_color = Color(0.0, 0.012, 0.016, 0.30)
+	style.shadow_size = 5
+	style.shadow_offset = Vector2(0.0, 2.0)
 	style.content_margin_left = 12.0
 	style.content_margin_right = 12.0
 	style.content_margin_top = 9.0

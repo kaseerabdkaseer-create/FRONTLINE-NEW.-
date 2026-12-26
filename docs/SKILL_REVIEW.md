@@ -1,6 +1,6 @@
 # Skill Review Notes — FRONTLINE
 
-Reviewed 25 December 2026.
+Reviewed 26 December 2026.
 
 ## Skills and methods read
 
@@ -40,3 +40,28 @@ License texts are retained under .agents/skills/THIRD_PARTY_LICENSES/.
 ## 0.9.0 review
 
 Focused review covered match-result completeness, economy feedback, General rank incentives, AI target/crowd update cadence, shared mesh/material reuse, and CI test failure reporting. Android frame pacing, heat, touch feel and final image quality remain unverified until a physical-device run and rendered review are available.
+
+
+## 1.17.0 visual, audio and runtime review
+
+Focused pass reviewed:
+- `.agents/skills/frontline-game-production/SKILL.md`
+- `.agents/skills/frontline-game-quality/SKILL.md`
+- `.agents/skills/frontline-mobile-ui-ux/SKILL.md`
+- `.agents/skills/frontline-world-art/SKILL.md`
+- `.agents/skills/gamedev-camera/SKILL.md`
+- `.agents/skills/gamedev-godot-visual-polish/SKILL.md`
+- `.agents/skills/gamedev-lighting/SKILL.md`
+- `.agents/skills/gamedev-performance/SKILL.md`
+- `.agents/skills/godot-audio/SKILL.md`
+- `.agents/skills/godot-mobile/SKILL.md`
+- `.agents/skills/godot-shaders/SKILL.md`
+- `.agents/skills/godot-ui-control/SKILL.md`
+
+Decisions:
+- Retain Godot 4.8 Compatibility rendering for the current Android target; do not enable Forward+-only effects such as SSAO, SSIL, SDFGI or volumetric fog.
+- Use two directional shadow splits for the balanced Medium profile; reserve four splits for High. Low disables real-time sun shadows.
+- Remove shadow casting from tiny weathering batches and small rocks, keeping the large readable scene silhouettes.
+- Prepare the splash audio stream once at startup and reuse it.
+- Add restrained contrast/saturation grading and elevated interface panels, while preserving the original RTL/LTR flows and touch targets.
+- Headless validation can check configuration and behavior, not actual mobile CPU/GPU frame time, heat, touch latency or final visual quality. Those still require a physical-device run.

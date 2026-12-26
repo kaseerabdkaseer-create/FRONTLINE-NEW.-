@@ -28,6 +28,7 @@ var _vehicle_stream: AudioStreamWAV
 var _supply_stream: AudioStreamWAV
 var _structure_ready_stream: AudioStreamWAV
 var _production_ready_stream: AudioStreamWAV
+var _splash_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_supply_stream = _make_tone_stream([560.0, 740.0, 920.0], 0.30, 0.11)
 	_structure_ready_stream = _make_tone_stream([392.0, 523.0, 659.0, 784.0], 0.48, 0.12)
 	_production_ready_stream = _make_tone_stream([330.0, 440.0, 587.0], 0.34, 0.095)
+	_splash_stream = _make_splash_stream()
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
 	for index in range(5):
@@ -211,8 +213,12 @@ func play_ui_confirm() -> void:
 
 
 func play_splash_reveal() -> void:
-	# Short original synthesized brand sting for the first-launch reveal.
-	_play_ui_stream(_make_tone_stream([110.0, 164.81, 220.0, 329.63, 493.88], 1.65, 0.24), -7.0)
+	# Original, pre-rendered-in-memory cinematic brand cue. Reuse the stream on every launch.
+	_play_ui_stream(_splash_stream, -8.0)
+
+
+func has_splash_sting() -> bool:
+	return _splash_stream != null
 
 
 func play_ui_back() -> void:
@@ -334,6 +340,42 @@ func _make_tone_stream(frequencies: Array, duration: float, amplitude: float) ->
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = UI_SAMPLE_RATE
+	stream.stereo = true
+	stream.data = data
+	return stream
+
+
+func _make_splash_stream() -> AudioStreamWAV:
+	var sample_rate := UI_SAMPLE_RATE
+	var duration := 2.15
+	var frame_count := int(float(sample_rate) * duration)
+	var data := PackedByteArray()
+	data.resize(frame_count * 4)
+	for index in range(frame_count):
+		var t := float(index) / float(sample_rate)
+		var fade_in := smoothstep(0.0, 0.22, t)
+		var fade_out := exp(-1.65 * maxf(0.0, t - 0.62))
+		var pad_envelope := fade_in * fade_out
+		var shimmer_envelope := smoothstep(0.18, 0.48, t) * exp(-2.6 * maxf(0.0, t - 0.78))
+		var pad := (
+			sin(TAU * 110.0 * t)
+			+ 0.62 * sin(TAU * 164.81 * t + 0.18)
+			+ 0.42 * sin(TAU * 220.0 * t + 0.36)
+			+ 0.24 * sin(TAU * 329.63 * t + 0.52)
+		) * 0.045 * pad_envelope
+		var shimmer := (
+			sin(TAU * 659.25 * t)
+			+ 0.48 * sin(TAU * 987.77 * t + 0.22)
+			+ 0.24 * sin(TAU * 1318.51 * t + 0.41)
+		) * 0.018 * shimmer_envelope
+		var signal_pulse := sin(TAU * (420.0 + 140.0 * clampf(t / duration, 0.0, 1.0)) * t) * 0.018 * exp(-5.0 * t)
+		var left_value := pad + shimmer + signal_pulse
+		var right_value := pad * 0.97 + shimmer * 0.91 + signal_pulse * 0.90
+		data.encode_s16(index * 4, int(clampf(left_value, -0.85, 0.85) * 32767.0))
+		data.encode_s16(index * 4 + 2, int(clampf(right_value, -0.85, 0.85) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
 	stream.stereo = true
 	stream.data = data
 	return stream

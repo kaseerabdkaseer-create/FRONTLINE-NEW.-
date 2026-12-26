@@ -58,6 +58,7 @@ func _run_tests() -> void:
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
+	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
 	_expect(audio_node != null and audio_node.has_method("play_structure_completed") and audio_node.has_method("play_production_ready"), "Facility completion and production must have their own original UI audio cues.")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
@@ -94,8 +95,13 @@ func _run_tests() -> void:
 		preferences_node.call("set_setting", "graphics_quality", "low")
 		_expect(not bool((game.get("main_sun") as DirectionalLight3D).shadow_enabled), "Low graphics quality must disable dynamic sun shadows.")
 		preferences_node.call("set_setting", "graphics_quality", "high")
-		_expect(bool((game.get("main_sun") as DirectionalLight3D).shadow_enabled), "High graphics quality must restore dynamic sun shadows.")
+		var quality_sun := game.get("main_sun") as DirectionalLight3D
+		_expect(bool(quality_sun.shadow_enabled), "High graphics quality must restore dynamic sun shadows.")
+		_expect(quality_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "High quality must use the four-split sun shadow profile.")
 		preferences_node.call("set_setting", "graphics_quality", "medium")
+		_expect(quality_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "Medium quality must use the two-split balanced sun shadow profile.")
+		var stone_chips := game.find_child("WeatheredStoneChipBatch", true, false) as GeometryInstance3D
+		_expect(stone_chips != null and stone_chips.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Small ground detail batches must not waste time casting sun shadows.")
 		preferences_node.call("set_setting", "camera_speed", 1.0)
 	if settings_screen != null:
 		settings_screen.call("close_screen")

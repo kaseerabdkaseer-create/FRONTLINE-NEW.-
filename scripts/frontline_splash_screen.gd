@@ -99,12 +99,12 @@ func _draw() -> void:
 	draw_line(center, center + Vector2(cos(sweep_angle), sin(sweep_angle)) * (radius + 90.0),
 		Color(0.72, 0.91, 0.79, 0.36), 2.0, true)
 	draw_circle(center, 3.0, Color(1.0, 0.78, 0.43, 0.82))
-	for index in range(22):
-		var x := fposmod(float(index) * 83.0 + _elapsed * 8.0, viewport.x)
+	for index in range(18):
+		var x := fposmod(float(index) * 101.0 + _elapsed * 8.0, viewport.x)
 		draw_line(Vector2(x, 0.0), Vector2(x, viewport.y), Color(0.55, 0.85, 0.79, 0.025), 1.0)
 	var scan_y := fposmod(_elapsed * 118.0, viewport.y)
 	draw_line(Vector2(0.0, scan_y), Vector2(viewport.x, scan_y), Color(0.76, 0.90, 0.77, 0.09), 1.0, true)
-	for y in range(0, int(viewport.y), 14):
+	for y in range(0, int(viewport.y), 20):
 		draw_line(Vector2(0.0, float(y)), Vector2(viewport.x, float(y)), Color(0.65, 0.82, 0.79, 0.018), 1.0)
 	# A brief amber signal flare starts the sequence, then fades into the title.
 	if intro_flash > 0.0:
@@ -176,7 +176,7 @@ func _build_splash() -> void:
 	_title.name = "SplashTitle"
 	_title.text = "FRONTLINE"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 62)
+	_title.add_theme_font_size_override("font_size", 68)
 	_title.add_theme_color_override("font_color", Color(0.98, 0.98, 0.92))
 	_title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
 	_title.add_theme_constant_override("shadow_offset_x", 1)

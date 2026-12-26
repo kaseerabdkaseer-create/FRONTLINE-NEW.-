@@ -293,6 +293,7 @@ func _update_menu_camera(_delta: float) -> void:
 	var camera_y := lerpf(36.0, 29.0, reveal) + sin(elapsed * 0.075) * 0.4
 	var camera_z := lerpf(54.0, 38.0, reveal) + cos(elapsed * 0.085) * 1.0
 	menu_camera.position = Vector3(camera_x, camera_y, camera_z)
+	menu_camera.fov = lerpf(49.0, 44.0, reveal) + sin(elapsed * 0.055) * 0.25
 	menu_camera.look_at(Vector3(0.0, 1.5, 0.0), Vector3.UP)
 
 
@@ -314,28 +315,34 @@ func _on_preference_changed(key: String, value: Variant) -> void:
 
 func _apply_graphics_quality(quality: String) -> void:
 	var selected := quality if ["low", "medium", "high"].has(quality) else "medium"
-	match selected:
-		"low":
-			if is_instance_valid(main_sun):
-				main_sun.shadow_enabled = false
-			if is_instance_valid(world_environment):
-				world_environment.fog_enabled = false
-		"high":
-			if is_instance_valid(main_sun):
-				main_sun.shadow_enabled = true
-				main_sun.directional_shadow_max_distance = 148.0
-			if is_instance_valid(world_environment):
-				world_environment.fog_enabled = true
-				world_environment.fog_depth_end = 172.0
-				world_environment.ambient_light_energy = 0.64
-		_:
-			if is_instance_valid(main_sun):
-				main_sun.shadow_enabled = true
-				main_sun.directional_shadow_max_distance = 148.0
-			if is_instance_valid(world_environment):
-				world_environment.fog_enabled = true
-				world_environment.fog_depth_end = 148.0
-				world_environment.ambient_light_energy = 0.70
+	if is_instance_valid(main_sun):
+		# Two shadow cascades are the balanced default; four are reserved for High.
+		main_sun.shadow_enabled = selected != "low"
+		main_sun.directional_shadow_blend_splits = true
+		main_sun.directional_shadow_fade_start = 0.78
+		main_sun.shadow_bias = 0.075
+		main_sun.shadow_normal_bias = 1.65
+		main_sun.shadow_opacity = 0.88
+		match selected:
+			"low":
+				main_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+				main_sun.directional_shadow_max_distance = 92.0
+			"high":
+				main_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+				main_sun.directional_shadow_max_distance = 218.0
+				main_sun.directional_shadow_split_1 = 0.11
+				main_sun.directional_shadow_split_2 = 0.22
+				main_sun.directional_shadow_split_3 = 0.52
+			_:
+				main_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				main_sun.directional_shadow_max_distance = 150.0
+				main_sun.directional_shadow_split_1 = 0.20
+	if is_instance_valid(world_environment):
+		world_environment.fog_enabled = true
+		world_environment.fog_depth_begin = 132.0
+		world_environment.fog_depth_end = 410.0 if selected == "high" else (330.0 if selected == "low" else 370.0)
+		world_environment.fog_depth_curve = 1.22
+		world_environment.ambient_light_energy = 0.65 if selected == "high" else (0.57 if selected == "low" else 0.61)
 
 
 func _on_profile_confirmed(display_name: String) -> void:
@@ -430,32 +437,45 @@ func _build_world() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.58
+	environment.ambient_light_energy = 0.61
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.015
+	environment.adjustment_contrast = 1.055
+	environment.adjustment_saturation = 1.075
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color(0.29, 0.37, 0.37)
-	environment.fog_light_energy = 0.72
-	environment.fog_depth_begin = 128.0
-	environment.fog_depth_end = 570.0
-	environment.fog_depth_curve = 1.25
-	environment.fog_sky_affect = 0.72
+	environment.fog_light_color = Color(0.31, 0.39, 0.39)
+	environment.fog_light_energy = 0.68
+	environment.fog_depth_begin = 132.0
+	environment.fog_depth_end = 410.0
+	environment.fog_depth_curve = 1.22
+	environment.fog_sky_affect = 0.66
 	environment_node.environment = environment
 	world_root.add_child(environment_node)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
-	sun.light_energy = 1.35
+	sun.name = "WarmDaylightSun"
+	sun.rotation = Vector3(deg_to_rad(-39.0), deg_to_rad(-32.0), 0.0)
+	sun.light_color = Color(1.0, 0.92, 0.82)
+	sun.light_energy = 1.28
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 220.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 150.0
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.78
+	sun.shadow_bias = 0.075
+	sun.shadow_normal_bias = 1.65
+	sun.shadow_opacity = 0.88
 	main_sun = sun
 	world_root.add_child(sun)
 
+	# Restrained cool fill preserves detail in shade without washing out sunlight.
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(0.0, 14.0, 0.0)
-	fill.light_color = Color(0.38, 0.65, 0.72)
-	fill.light_energy = 0.40
-	fill.omni_range = 72.0
+	fill.position = Vector3(-9.0, 17.0, 5.0)
+	fill.light_color = Color(0.48, 0.63, 0.69)
+	fill.light_energy = 0.23
+	fill.omni_range = 76.0
 	world_root.add_child(fill)
 
 	var backdrop := MeshInstance3D.new()
@@ -2628,10 +2648,19 @@ func _build_hud() -> void:
 	hud_structure_preview_root.add_child(hud_structure_preview_camera)
 	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
 	var preview_sun := DirectionalLight3D.new()
-	preview_sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
-	preview_sun.light_energy = 1.45
+	preview_sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-32.0), 0.0)
+	preview_sun.light_color = Color(1.0, 0.92, 0.82)
+	preview_sun.light_energy = 1.55
 	preview_sun.shadow_enabled = true
+	preview_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	preview_sun.directional_shadow_max_distance = 24.0
 	hud_structure_preview_root.add_child(preview_sun)
+	var preview_fill := OmniLight3D.new()
+	preview_fill.position = Vector3(-5.0, 4.2, 5.0)
+	preview_fill.light_color = Color(0.55, 0.70, 0.82)
+	preview_fill.light_energy = 0.34
+	preview_fill.omni_range = 18.0
+	hud_structure_preview_root.add_child(preview_fill)
 
 	var top := PanelContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -3452,7 +3481,7 @@ func _load_game() -> void:
 
 
 
-func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
+func _panel_style(color: Color, radius: int, border: Color = Color(0.38, 0.62, 0.62, 0.70)) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.corner_radius_top_left = radius
@@ -3463,7 +3492,10 @@ func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
 	style.border_width_right = 1
 	style.border_width_top = 1
 	style.border_width_bottom = 1
-	style.border_color = Color(0.30, 0.52, 0.55, 0.62)
+	style.border_color = border
+	style.shadow_color = Color(0.0, 0.012, 0.018, 0.38)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(0.0, 3.0)
 	style.content_margin_left = 14.0
 	style.content_margin_right = 14.0
 	style.content_margin_top = 8.0
@@ -3536,11 +3568,15 @@ func _add_action_button(parent: Container, title: String, action: Callable) -> v
 	button.custom_minimum_size = Vector2(0.0, 64.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 11)
-	button.add_theme_color_override("font_color", Color(0.90, 0.95, 0.94))
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.08, 0.15, 0.17, 0.96), 10))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.25, 0.27, 0.98), 10))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.06, 0.27, 0.30, 1.0), 10))
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", Color(0.93, 0.97, 0.95))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.83))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.91, 0.68))
+	button.add_theme_stylebox_override("normal", _panel_style(Color(0.075, 0.16, 0.18, 0.98), 10))
+	button.add_theme_stylebox_override("hover", _panel_style(Color(0.12, 0.29, 0.29, 1.0), 10))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.09, 0.30, 0.30, 1.0), 10))
+	button.add_theme_stylebox_override("focus", _panel_style(Color(0.09, 0.24, 0.25, 1.0), 10, Color(0.92, 0.70, 0.39, 1.0)))
+	button.add_theme_stylebox_override("disabled", _panel_style(Color(0.045, 0.075, 0.08, 0.90), 10, Color(0.22, 0.32, 0.32, 0.45)))
 	button.pressed.connect(action)
 	parent.add_child(button)
 

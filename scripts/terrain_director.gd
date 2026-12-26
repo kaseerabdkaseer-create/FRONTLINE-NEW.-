@@ -124,6 +124,8 @@ func _add_multimesh_batch(batch_name: String, mesh: Mesh, material: Material, tr
 	instance.name = batch_name
 	instance.multimesh = multimesh
 	instance.material_override = material
+	# These tiny surface marks add texture, not useful cast shadows.
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 
 
@@ -175,4 +177,6 @@ func _rock(at: Vector3, size: float, material: Material, rng: RandomNumberGenera
 	node.position = at
 	node.scale = Vector3(size * rng.randf_range(0.72, 1.25), size * rng.randf_range(0.36, 0.72), size * rng.randf_range(0.72, 1.35))
 	node.rotation = Vector3(rng.randf_range(-0.25, 0.25), rng.randf_range(-PI, PI), rng.randf_range(-0.18, 0.18))
+	if size < 2.0:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
