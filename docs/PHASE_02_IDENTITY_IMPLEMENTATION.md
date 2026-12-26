@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/phase-02-identity`  
 **Baseline:** 1.18.0 · Godot 4.8  
-**Status:** Source implementation prepared; GitHub Actions validation pending. Not yet a released APK.
+**Status:** Source implementation complete; Godot 4.8 CI passed (448 tests, 0 failures). Physical-device review remains pending. Android release build is being prepared as 1.19.0.
 
 ## What changed
 
@@ -61,4 +61,4 @@ The existing integration suite now also checks:
 - Visual inspection on a phone and desktop.
 - Real-device touch, memory, heat and sustained-FPS measurements.
 
-The first four checks are run by the repository's GitHub Actions workflows after the draft pull request is opened. No new APK or release is claimed before those jobs finish. The existing public 1.18.0 release remains unchanged.
+Godot 4.8 import, all 448 integration tests and the main-scene smoke run passed in GitHub Actions. A separate Android build workflow will export the 1.19.0 debug-signed APK after merge. Physical-device touch, visual readability, heat and sustained-FPS checks remain outstanding.
