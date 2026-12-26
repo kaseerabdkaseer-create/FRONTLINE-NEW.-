@@ -275,11 +275,14 @@ func _update_menu_camera(_delta: float) -> void:
 	if not menu_active:
 		return
 	var elapsed := float(Time.get_ticks_msec()) * 0.001
-	menu_camera.position = Vector3(
-		sin(elapsed * 0.105) * 1.8,
-		29.0 + sin(elapsed * 0.075) * 0.4,
-		38.0 + cos(elapsed * 0.085) * 1.0
-	)
+	var reveal := 1.0
+	if is_instance_valid(splash_screen) and splash_screen.visible and splash_screen.has_method("get_elapsed_seconds"):
+		var intro_time := float(splash_screen.call("get_elapsed_seconds"))
+		reveal = smoothstep(0.0, 2.8, intro_time)
+	var camera_x := lerpf(-3.2, 0.0, reveal) + sin(elapsed * 0.105) * 1.5
+	var camera_y := lerpf(36.0, 29.0, reveal) + sin(elapsed * 0.075) * 0.4
+	var camera_z := lerpf(54.0, 38.0, reveal) + cos(elapsed * 0.085) * 1.0
+	menu_camera.position = Vector3(camera_x, camera_y, camera_z)
 	menu_camera.look_at(Vector3(0.0, 1.5, 0.0), Vector3.UP)
 
 
@@ -362,7 +365,7 @@ func _process(delta: float) -> void:
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	command_power_cooldown = maxf(0.0, command_power_cooldown - delta)
 	rapid_fabrication_timer = maxf(0.0, rapid_fabrication_timer - delta)
-	signal_surge_timer = maxf(0.0, signal_surge_timer - delta
+	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
 	signal_surge_cooldown = maxf(0.0, signal_surge_cooldown - delta)
 	fog_refresh_timer -= delta
 	_update_camera_keyboard(delta)
@@ -3533,11 +3536,11 @@ func _queue_unit(kind: String) -> void:
 			if int(building["team"]) != 1 or String(building["kind"]) != production_kind:
 				continue
 			var queued: Array = building.get("queue", [])
-			var load := queued.size()
+			var queue_load := queued.size()
 			if float(building.get("production_timer", 0.0)) > 0.0:
-				load += 1
-			if load < shortest_queue:
-				shortest_queue = load
+				queue_load += 1
+			if queue_load < shortest_queue:
+				shortest_queue = queue_load
 				workshop = building
 	if workshop.is_empty():
 		hud_status.text = FrontlineLocale.text_for("status.hangar_required") if kind == "wraith" else FrontlineLocale.text_for("status.workshop_required")
