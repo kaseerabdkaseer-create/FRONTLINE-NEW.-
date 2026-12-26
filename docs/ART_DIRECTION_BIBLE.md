@@ -106,4 +106,9 @@ The command deck uses a warm ivory/paper surface with a visible muted-gold outli
 
 The default Relay Plateau lighting is a clear, warm daylight setup: pale mineral earth, a soft blue-green sky, restrained depth haze and a warm directional key light. Frostline, Redstone, Greenbelt and Harbor District keep their own distinct biome palettes instead of being forced into one global tint.
 
-The existing launcher and splash emblem remain vector assets at `assets/branding/frontline_icon.svg`; the splash screen loads that same SVG through a Godot TextureRect. The local profile/save configuration files are data storage only and are not image or logo sources.
+The launcher and splash use raster artwork: `frontline_icon.png` for the emblem and `frontline_splash_background.jpg` as the cinematic image backdrop. SVG files are not used in the active app icon or splash. The local profile/save configuration files are data storage only and are not image or logo sources.
+
+
+## Raster artwork preference — 26 December 2026
+
+The active game icon and splash must use actual image assets (PNG/JPG), not SVG vectors or configuration files. The icon is a raster 3D illustration of the FRONTLINE command complex; the cinematic splash uses a wide raster illustration behind the title. Keep this rule for future application and menu branding.
