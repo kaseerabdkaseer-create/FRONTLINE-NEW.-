@@ -4,7 +4,7 @@
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
-**Phase 03 status:** Source implementation merged into `main`; automated CI and Android export verification pending in this roadmap snapshot; physical-device interaction acceptance pending  
+**Phase 03 status:** Source implementation merged into `main`; 459/459 Godot integration tests passed; Android 1.20.0 APK exported and published; physical-device interaction acceptance pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
