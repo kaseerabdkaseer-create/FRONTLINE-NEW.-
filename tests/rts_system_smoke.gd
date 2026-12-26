@@ -1212,9 +1212,11 @@ func _run_tests() -> void:
 	game.call("_issue_move_order", movement_destination)
 	_expect(int(game.get("training_step")) == 16 and not (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must advance to the supply-run lesson.")
 	_expect(Vector3(training_surveyor.get("goal", Vector3.ZERO)).distance_to(movement_destination) < 0.1, "A mobile tap-to-move order must send the selected Surveyor to the exact open-ground destination.")
-	game.call("_update_units", 0.1)
-	var eased_speed := float(training_surveyor.get("current_speed", 0.0))
-	_expect(eased_speed > 0.0 and eased_speed <= 1.01, "A unit starting from rest must accelerate smoothly instead of jumping to full speed.")
+	var motion_probe := {"speed": 3.0, "acceleration": 10.0, "current_speed": 0.0}
+	var first_motion_step := float(game.call("_calculate_unit_motion_step", motion_probe, 10.0, 0.1, 1.0))
+	_expect(float(motion_probe["current_speed"]) > 0.0 and float(motion_probe["current_speed"]) <= 1.01 and first_motion_step <= 0.101, "A unit starting from rest must accelerate smoothly instead of jumping to full speed.")
+	var near_target_step := float(game.call("_calculate_unit_motion_step", motion_probe, 0.5, 0.1, 1.0))
+	_expect(float(motion_probe["current_speed"]) < 1.01 and near_target_step < first_motion_step, "A unit must brake smoothly as it approaches its destination.")
 	game.call("_begin_gather_target_mode")
 	_expect(int(game.get("training_step")) == 17 and bool(game.get("gather_target_mode")), "The Surveyor's supply command must start the deposit-selection lesson.")
 	var training_deposit_index := -1
