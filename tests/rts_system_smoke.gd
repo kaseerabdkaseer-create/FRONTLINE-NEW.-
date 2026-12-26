@@ -265,6 +265,10 @@ func _run_tests() -> void:
 	var phase4_alloy_before_sell := float(phase4_market_resources["alloy"])
 	_expect(bool(game.call("_execute_market_transaction", "alloy", 50, false)), "A valid Alloy sale must succeed.")
 	_expect(float(game.get("credits")) > phase4_wallet_before_sell and phase4_market_resources["alloy"] == phase4_alloy_before_sell - 50.0, "An Alloy sale must credit the wallet and debit the resource bank.")
+	var phase4_wallet_full_stock := float(phase4_market_stock["alloy"])
+	game.set("credits", 9999999.0)
+	_expect(not bool(game.call("_execute_market_transaction", "alloy", 50, false)), "A sale that would exceed the Credits wallet cap must be rejected.")
+	_expect(is_equal_approx(float(phase4_market_stock["alloy"]), phase4_wallet_full_stock), "A rejected sale at the wallet cap must not change market stock.")
 	_expect((game.get("market_ledger") as Array).size() >= 2, "Every completed trade must be written to the local transaction ledger.")
 	var phase4_stock_before_failed_trade := float(phase4_market_stock["alloy"])
 	game.set("credits", 0.0)
@@ -332,6 +336,7 @@ func _run_tests() -> void:
 	game.call("_select_friendly_structure", phase4_command_building)
 	_expect(not bool(game.call("_can_edit_selected_structure")), "The Command Hub must remain fixed and unavailable to the layout editor.")
 	_expect(not bool(game.call("_is_structure_layout_valid", {}, Vector3.ZERO)), "The layout validator must reject an empty structure record.")
+	game.call("_clear_selection")
 
 	_expect(sites.size() == 3, "The Relay Belt must contain three capture sites.")
 	_expect(game.get("world_root").get_node_or_null("IndustrialLandmarks") != null, "The world needs its industrial skyline landmarks.")
