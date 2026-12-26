@@ -4304,7 +4304,8 @@ func _command_button_caption(title: String) -> String:
 		"bastion": [230, 150],
 		"research_lab": [210, 135],
 		"hangar": [265, 170],
-		"workshop": [210, 120]
+		"workshop": [210, 120],
+		"trade_exchange": [260, 110]
 	}
 	if building_costs.has(kind):
 		var cost: Array = building_costs[kind]
@@ -5437,10 +5438,12 @@ func _process_trade_exchange(seconds: float) -> float:
 		var market_alloy_stock := float(market_stock.get("alloy", 0.0))
 		var available_alloy := maxf(0.0, alloy_stock - 160.0)
 		var market_room := maxf(0.0, 5000.0 - market_alloy_stock)
-		var sold_amount := minf(1.25 * seconds, minf(available_alloy, market_room))
+		var unit_price := _market_unit_price("alloy", false)
+		var credit_room := maxf(0.0, 9999999.0 - credits)
+		var credit_limited_alloy := credit_room / maxf(0.001, unit_price)
+		var sold_amount := minf(1.25 * seconds, minf(available_alloy, minf(market_room, credit_limited_alloy)))
 		if sold_amount <= 0.0:
 			continue
-		var unit_price := _market_unit_price("alloy", false)
 		resources["alloy"] = alloy_stock - sold_amount
 		market_stock["alloy"] = market_alloy_stock + sold_amount
 		earned += sold_amount * unit_price
@@ -5691,6 +5694,8 @@ func _update_units(delta: float) -> void:
 				else:
 					unit["dust_timer"] = dust_timer
 		else:
+			var current_speed := float(unit.get("current_speed", 0.0))
+			unit["current_speed"] = move_toward(current_speed, 0.0, float(unit.get("acceleration", 10.0)) * delta)
 			node.rotation.z = lerpf(node.rotation.z, 0.0, minf(1.0, delta * 4.0))
 			var idle_rotors: Array = node.get_meta("rotors", [])
 			for rotor in idle_rotors:
@@ -6159,6 +6164,8 @@ func _apply_localization(_language: String = "") -> void:
 		var pause_key := "hud.resume" if user_paused else "hud.pause"
 		pause_button.set_meta("frontline_translation_key", pause_key)
 		pause_button.text = FrontlineLocale.text_for(pause_key)
+	if is_instance_valid(economy_help_button):
+		economy_help_button.tooltip_text = FrontlineLocale.text_for("economy.help.tooltip")
 	_refresh_general_board()
 	if training_mode and training_step >= 0:
 		_set_tutorial_step(training_step)
@@ -6729,6 +6736,12 @@ func _dismantle_selected_structure() -> void:
 	var storage_capacity := _resource_storage_capacity(1)
 	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_refund)
 	resources["energy"] = minf(storage_capacity, float(resources["energy"]) + energy_refund)
+	var construction_visual := selected_structure.get("construction_visual") as Node3D
+	var construction_label := selected_structure.get("construction_label") as Label3D
+	if is_instance_valid(construction_visual):
+		construction_visual.queue_free()
+	if is_instance_valid(construction_label):
+		construction_label.queue_free()
 	var node := selected_structure.get("node") as Node3D
 	structures.erase(selected_structure)
 	if is_instance_valid(node):
@@ -6741,6 +6754,7 @@ func _dismantle_selected_structure() -> void:
 
 
 func _clear_selection() -> void:
+	dismantle_confirm_id = -1
 	gather_target_mode = false
 	command_context_override_page = -1
 	for actor in selected_units:
