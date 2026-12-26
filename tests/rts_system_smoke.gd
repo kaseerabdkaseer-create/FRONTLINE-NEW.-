@@ -860,11 +860,7 @@ func _run_tests() -> void:
 	_expect(int(game.get("training_step")) == 12 and command_tabs.current_tab == 2, "Selecting the Workshop must reveal its own contextual production page.")
 	game.call("_queue_unit", "surveyor")
 	_expect(int(game.get("training_step")) == 13, "Queueing a Surveyor must advance the tutorial to production.")
-	var workshop_before_production: Dictionary = game.call("_find_training_structure", int(game.get("training_workshop_id")))
-	var queue_before_production: Array = workshop_before_production.get("queue", [])
-	print("TRAINING PRODUCTION DEBUG BEFORE: step=", game.get("training_step"), " workshop=", workshop_before_production.get("id"), " queue=", queue_before_production, " timer=", workshop_before_production.get("production_timer"), " structures=", (game.get("structures") as Array).size(), " units=", (game.get("units") as Array).size())
 	game.call("_update_production", 100.0)
-	print("TRAINING PRODUCTION DEBUG AFTER: step=", game.get("training_step"), " target=", game.get("training_target_unit_id"), " queue=", workshop_before_production.get("queue"), " timer=", workshop_before_production.get("production_timer"), " units=", (game.get("units") as Array).size())
 	_expect(int(game.get("training_step")) == 14 and int(game.get("training_target_unit_id")) > 0, "Completing production must identify the newly produced Surveyor.")
 	var training_surveyor: Dictionary = {}
 	for actor in game.get("units"):
