@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.24.0",
-		"Playability recovery must publish the project as version 1.24.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.25.0",
+		"Map clarity and compact mobile HUD must publish version 1.25.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -374,6 +374,9 @@ func _run_tests() -> void:
 	var command_tabs := game.get("command_tabs") as TabContainer
 	var ui_root := game.get("ui_root") as Control
 	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
+	var resource_rail := ui_root.get_node_or_null("ResourceRail") as PanelContainer if is_instance_valid(ui_root) else null
+	var resource_rail_style := resource_rail.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(resource_rail) else null
+	_expect(resource_rail_style != null and resource_rail_style.bg_color.get_luminance() > 0.68, "The resource rail must follow the light ivory interface palette.")
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
 	_expect(command_deck_style != null and command_deck_style.bg_color.get_luminance() > 0.68, "The lower command deck must use a light ivory surface rather than a black panel.")
 	var selection_surface := command_deck.find_child("SelectionReadoutPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
@@ -390,6 +393,19 @@ func _run_tests() -> void:
 	_expect(sample_action_style != null and sample_action_style.bg_color.get_luminance() < 0.36 and command_deck_style != null and command_deck_style.bg_color.get_luminance() - sample_action_style.bg_color.get_luminance() > 0.30 and sample_action_text.get_luminance() > 0.65, "Command buttons must remain saturated teal with readable light text against the ivory deck.")
 	_expect(command_tabs != null and command_tabs.get_tab_count() == 9, "All nine internal command pages must remain available to contextual selection.")
 	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
+	var floating_minimap_control := game.get("minimap") as Control
+	_expect(floating_minimap_control != null and floating_minimap_control.get_parent() == ui_root, "The tactical minimap must float above the command deck so it does not consume battlefield height.")
+	_expect(ui_root.get_node_or_null("CameraControls") is HBoxContainer, "Camera controls must remain floating above the field rather than inside the command deck.")
+	_expect(ui_root.find_child("SelectionReadoutScroll", true, false) is ScrollContainer, "The selected-unit readout must scroll when mobile height is constrained.")
+	game.call("_apply_hud_responsive_layout", Vector2(873.0, 393.0))
+	_expect(command_deck != null and command_deck.offset_top == -166.0, "The phone command deck must use the compact height instead of covering the battlefield.")
+	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
+	_expect((game.get("hud_energy") as Label).text.contains("UP") or (game.get("hud_energy") as Label).text.contains("ص"), "The compact energy indicator must preserve visible net income and upkeep.")
+	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
+	_expect(floating_minimap_control.custom_minimum_size.y <= 72.0 and is_equal_approx(floating_minimap_control.offset_bottom - floating_minimap_control.offset_top, 70.0), "The floating minimap must use the compact 70-pixel phone height.")
+	game.call("_apply_hud_responsive_layout", Vector2(1920.0, 1080.0))
+	_expect(not bool(game.get("hud_compact_layout")), "A desktop viewport must restore the expanded HUD layout.")
+	_expect((game.get("hud_title") as Label).text == locale_node.call("text_for", "hud.title"), "Desktop must restore the full resource rail title.")
 	_expect(game.get("command_context_title") is Label and game.get("operations_shortcut") is Button and game.get("general_shortcut") is Button, "The contextual command deck must show a selection heading and compact Operations/General shortcuts.")
 	_expect(not command_tabs.visible, "The command area must not show a catalogue when nothing is selected.")
 	if command_tabs != null:
@@ -451,7 +467,7 @@ func _run_tests() -> void:
 	var minimap_control := game.get("minimap") as Control
 	_expect(minimap_control != null and minimap_control.mouse_filter == Control.MOUSE_FILTER_STOP, "The minimap must receive taps instead of ignoring touch input.")
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
-	_expect(minimap_control != null and minimap_control.custom_minimum_size.x >= 290.0 and minimap_control.custom_minimum_size.y >= 146.0, "The field map must use a larger readable touch area.")
+	_expect(minimap_control != null and minimap_control.custom_minimum_size.x >= 146.0 and minimap_control.custom_minimum_size.y >= 70.0, "The floating field map must retain a readable landscape touch area.")
 	_expect(minimap_control != null and minimap_control.tooltip_text == locale_node.call("text_for", "minimap.drag_hint"), "The field map must explain that it supports tap and drag camera navigation.")
 	if minimap_control != null:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
@@ -512,7 +528,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -530,6 +546,13 @@ func _run_tests() -> void:
 	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
 	var terrain_mesh := terrain_ground.mesh as PlaneMesh if is_instance_valid(terrain_ground) else null
 	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(1400.0, 1400.0)) < 0.1, "The terrain plane must extend beyond the camera bounds at maximum zoom.")
+	_expect(terrain_mesh != null and terrain_mesh.subdivide_width == 1 and terrain_mesh.subdivide_depth == 1, "The main terrain must be one continuous surface, not a dense subdivided tile grid.")
+	var fog_plane := game.get("fog_shroud_instance") as MeshInstance3D
+	var fog_plane_mesh := fog_plane.mesh as PlaneMesh if is_instance_valid(fog_plane) else null
+	var fog_image := game.get("fog_mask_image") as Image
+	_expect(fog_plane_mesh != null and fog_plane_mesh.size.distance_to(Vector2(680.0, 680.0)) < 0.1, "Fog must render as one continuous battlefield overlay.")
+	_expect(fog_image != null and fog_image.get_width() == 24 and fog_image.get_height() == 24, "The softened fog mask must retain the existing 24-by-24 exploration data.")
+	_expect(game.get("fog_unknown_material") is ShaderMaterial and fog_plane != null and fog_plane.material_override == game.get("fog_unknown_material"), "The fog overlay must use the filtered soft-edge shader instead of separate opaque squares.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "The camera, map and fog bounds must include remote edge sectors.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")
@@ -886,8 +909,9 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(float(game.get("resources")["alloy"]), 260.0) and is_equal_approx(float(game.get("resources")["energy"]), 130.0), "Frontier Survey must start with a small reserve, not a fully funded army budget.")
 	var fog_tiles: Array = game.get("fog_explored_tiles")
 	_expect(fog_tiles.size() == 576, "Frontier Survey must create a persistent 24x24 exploration field.")
-	var fog_batch := game.get("fog_shroud_instance") as MultiMeshInstance3D
-	_expect(is_instance_valid(fog_batch) and fog_batch.multimesh.instance_count == 576, "The expanded fog field must be drawn as one batched 24x24 MultiMesh.")
+	var fog_overlay := game.get("fog_shroud_instance") as MeshInstance3D
+	var fog_overlay_mesh := fog_overlay.mesh as PlaneMesh if is_instance_valid(fog_overlay) else null
+	_expect(is_instance_valid(fog_overlay) and fog_overlay.name == "SoftFogOfWar" and fog_overlay_mesh != null and fog_overlay_mesh.size.distance_to(Vector2(680.0, 680.0)) < 0.1, "The expanded fog field must be drawn as one continuous soft-mask plane.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "Fog exploration must cover remote resource sectors at the map edge.")
 	_expect(bool(game.call("_has_been_explored", survey_command_position)) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
 	var economy_building_count := 0
