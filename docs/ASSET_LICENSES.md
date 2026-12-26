@@ -46,7 +46,7 @@ Before adding any new external asset pack:
 
 ## FRONTLINE original identity refresh — 26 December 2026
 
-- `assets/branding/frontline_icon.png` and `assets/branding/frontline_adaptive_background.png` (the icon PNG is also used as the adaptive foreground) are original project-authored vector graphics for the warm ivory, gold and olive F/carrier identity.
+- `assets/branding/frontline_icon.png` and `assets/branding/frontline_adaptive_background.png` (the icon PNG is also used as the adaptive foreground) are original project-authored raster game artwork for the warm ivory, gold and petrol FRONTLINE identity.
 - `assets/branding/frontline_guide_character.jpg` is an original AI-generated character illustration created specifically for the FRONTLINE field-guide role on 26 December 2026. The source was generated for this project and composited onto the matching warm ivory menu background for a compact, transparent-looking presentation. It is not a third-party game character or an asset copied from another title.
 - The guide art is a menu illustration only. It does not imply a rendered in-game NPC, voice actor or animated character system.
 - The animation of the F-to-carrier mark is drawn by the project's own Godot script; it does not redistribute footage or art from Command & Conquer: Generals.
