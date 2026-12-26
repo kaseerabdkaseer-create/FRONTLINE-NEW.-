@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
-<path d="M216 91 L320 128 L307 280 L216 343 L125 280 L112 128 Z" fill="#ffffff"/>
-<path d="M157 151 H280 L260 176 H181 V201 H253 L232 226 H181 V289 L157 270 Z" fill="#07111c"/>
+<path d="M216 48 L354 97 L339 270 Q327 343 216 395 Q105 343 93 270 L78 97 Z" fill="#ffffff"/>
+<path d="M216 83 Q277 91 302 143 M216 83 Q155 91 130 143" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+<path d="M112 270 L150 243 L181 250 L216 218 L251 250 L282 243 L320 270 L310 303 Q286 340 216 374 Q146 340 122 303 Z" fill="#ffffff"/>
+<path d="M154 278V238L181 218V278ZM181 278V192H251V278ZM251 278V238L278 218V278Z" fill="#101c24"/>
+<path d="M216 192V150" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<circle cx="216" cy="141" r="12" fill="#ffffff"/>
+<path d="M216 89L229 130L270 144L229 158L216 199L203 158L162 144L203 130Z" fill="#ffffff"/>
 </svg>

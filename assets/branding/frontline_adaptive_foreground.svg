@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
-<defs>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".25" stop-color="#c99436"/><stop offset=".54" stop-color="#f8d77e"/><stop offset=".82" stop-color="#805320"/><stop offset="1" stop-color="#e7bd60"/></linearGradient>
- <linearGradient id="steel" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#eef2f1"/><stop offset=".28" stop-color="#9ca9ae"/><stop offset=".58" stop-color="#394650"/><stop offset=".85" stop-color="#d0d7d7"/><stop offset="1" stop-color="#4a555e"/></linearGradient>
- <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7966"/><stop offset="1" stop-color="#8f1f20"/></linearGradient>
-</defs>
-<path d="M216 35 365 92 345 289 216 397 87 289 67 92Z" fill="#10151b" stroke="#292c30" stroke-width="17" stroke-linejoin="round"/>
-<path d="M216 35 365 92 345 289 216 397 87 289 67 92Z" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
-<path d="M216 56 340 103 323 277 216 370 109 277 92 103Z" fill="#151c23" stroke="url(#steel)" stroke-width="3.5"/>
-<path d="M116 132 316 132 290 164 169 164 169 193 273 193 248 226 169 226 169 310 135 280 135 157Z" fill="url(#steel)" stroke="#f0e2b9" stroke-width="3" stroke-linejoin="bevel"/>
-<path d="M216 80 232 184 350 216 232 248 216 352 200 248 82 216 200 184Z" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
-<path d="M216 126 228 203 305 216 228 229 216 306 204 229 127 216 204 203Z" fill="url(#gold)" stroke="#fff0ba" stroke-width="2.5"/>
-<circle cx="216" cy="216" r="13" fill="url(#red)" stroke="#f5d27a" stroke-width="3"/>
-<path d="M95 105 140 122 126 141 87 125Z M337 105 292 122 306 141 345 125Z" fill="url(#red)" stroke="#f4cf77" stroke-width="2.5"/>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e9ae"/><stop offset=".5" stop-color="#d5a34d"/><stop offset="1" stop-color="#8f552b"/></linearGradient></defs>
+<path d="M216 48 L354 97 L339 270 Q327 343 216 395 Q105 343 93 270 L78 97 Z" fill="#0b2029" fill-opacity=".86" stroke="url(#g)" stroke-width="12"/>
+<path d="M216 83 Q277 91 302 143 M216 83 Q155 91 130 143" fill="none" stroke="#87d7cd" stroke-width="10" stroke-linecap="round"/>
+<path d="M112 270 L150 243 L181 250 L216 218 L251 250 L282 243 L320 270 L310 303 Q286 340 216 374 Q146 340 122 303 Z" fill="#36525a" stroke="#f1ca76" stroke-width="5"/>
+<path d="M154 278V238L181 218V278ZM181 278V192H251V278ZM251 278V238L278 218V278Z" fill="#dbe5d8" stroke="#0d2730" stroke-width="5"/>
+<path d="M216 192V150" stroke="#f6d27c" stroke-width="8" stroke-linecap="round"/>
+<circle cx="216" cy="141" r="12" fill="#f6d27c"/>
+<path d="M216 89L229 130L270 144L229 158L216 199L203 158L162 144L203 130Z" fill="url(#g)" stroke="#fff2c9" stroke-width="3"/>
 </svg>
