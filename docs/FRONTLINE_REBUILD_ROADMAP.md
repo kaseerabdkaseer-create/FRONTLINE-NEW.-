@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.27.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.28.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -164,3 +164,12 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - Added a second original synthesized sound cue for the two artwork transitions; the existing splash sting remains at the particle reveal.
 - The final artwork waits for a tap, click or Enter/Space before revealing the existing start menu. The start screen and operation flow remain unchanged.
 - CI checks asset import paths, the particle wordmark, title-card readiness, audio cue availability, all RTS regressions, main-scene startup and Android export. Physical-device appearance/audio review remains required.
+
+
+## 9. Release 1.28.0 — distinctive theatre landmarks
+
+- Added one original, map-specific skyline setpiece to Relay Plateau, Frostline, Redstone and Greenbelt: an industrial overwatch gantry, a sensor observatory dome, an excavation derrick and a bioresearch pavilion.
+- Harbor District retains its existing cargo-vessel, quay and crane skyline.
+- New setpieces are scenery-only MeshInstance3D assemblies. They add no collision bodies, do not change navigation or resource/objective placement, and have detail shadows disabled to limit mobile rendering cost.
+- Regression tests verify each new landmark's identity, perimeter placement, layered geometry, no-collision contract and disabled detail shadows.
+- Project version 1.28.0 / Android versionCode 40. Device visual and sustained-performance acceptance remains pending.

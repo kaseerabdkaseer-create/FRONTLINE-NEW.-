@@ -146,3 +146,14 @@ The BASE, UNITS, ORDERS, GROUPS and INTEL command pages now wrap their action gr
 - Tap anywhere on the final title artwork, click, or press Enter/Space to open the existing start menu. The cover does not disappear automatically.
 - Audio cues respect the existing global sound preference and volume mix. Version: 1.27.0 · Android versionCode: 39.
 - Confirm the full intro, sound level and touch response on a physical Android device; CI validates imported assets and scene logic only.
+
+
+## 1.28.0 — distinctive theatre landmarks
+
+- Relay Plateau now has a distant industrial overwatch gantry.
+- Frostline has a large sensor observatory dome.
+- Redstone has a tall excavation derrick.
+- Greenbelt has a glass bioresearch pavilion and storage tanks.
+- Harbor District keeps its port cranes, quays and cargo vessel as its distinctive skyline.
+- These are visual landmarks only: they do not block units or change map objectives, resources or movement. Version: 1.28.0 · Android versionCode: 40.
+- Check scale, visibility and sustained performance on a physical Android device.
