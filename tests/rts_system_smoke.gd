@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.23.0",
-		"Phase 05 must publish the project as version 1.23.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.24.0",
+		"Playability recovery must publish the project as version 1.24.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
