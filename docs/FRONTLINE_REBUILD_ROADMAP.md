@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.23.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.25.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -137,3 +137,13 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [ ] Physical Android device review for Phase 02, Phase 03, Phase 04 and Phase 05 visual/touch/performance acceptance.
 
 **Phase 01 is a documentation/design milestone.** Phases 02–06 have source implementations and automated validation; physical phone verification remains separate. Phase 05 is published as 1.22.0. Phase 06 is complete in source and published as Android 1.23.0; physical-device verification remains the outstanding acceptance item.
+
+
+## 6. Release 1.25.0 — clearer battlefield and compact phone HUD
+
+- Replaced the visible 24-by-24 square fog overlay with one continuous ground-plane mask using filtered alpha, while preserving the existing exploration grid and enemy visibility rules.
+- Reduced the main surface mesh to one plane because the terrain shader uses fragment noise and does not displace vertices.
+- Moved the minimap and camera controls into a floating upper-right cluster so they no longer occupy the lower command deck.
+- Shortened the mobile command deck, made the selection readout scrollable, and added a viewport-aware layout that restores more detailed panels on desktop.
+- Changed the resource rail to the light ivory palette with dark, higher-contrast resource labels.
+- Automated acceptance covers the fog plane, terrain surface, phone viewport layout and desktop layout. Physical-device touch and performance checks remain pending.
