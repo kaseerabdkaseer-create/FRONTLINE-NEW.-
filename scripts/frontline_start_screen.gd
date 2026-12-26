@@ -148,7 +148,7 @@ func _build_screen() -> void:
 
 	var guide := TextureRect.new()
 	guide.name = "FrontlineGuideCharacter"
-	guide.texture = load("res://assets/branding/frontline_guide_character.webp") as Texture2D
+	guide.texture = load("res://assets/branding/frontline_guide_character.jpg") as Texture2D
 	guide.custom_minimum_size = Vector2(250.0, 228.0)
 	guide.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	guide.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
