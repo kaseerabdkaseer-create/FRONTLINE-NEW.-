@@ -61,7 +61,7 @@ const STRINGS := {
 	"menu.manual": {"en": "FIELD MANUAL", "ar": "دليل الميدان"},
 	"menu.sound_on": {"en": "SOUND: ON", "ar": "الصوت: يعمل"},
 	"menu.sound_off": {"en": "SOUND: OFF", "ar": "الصوت: متوقف"},
-	"menu.preview": {"en": "FIELD BUILD 1.8.0  •  ANDROID / DESKTOP  •  LANDSCAPE RTS", "ar": "الإصدار الميداني ١.٨.٠  •  أندرويد / حاسوب  •  استراتيجية أفقية"},
+	"menu.preview": {"en": "FIELD BUILD 1.19.0  •  ANDROID / DESKTOP  •  LANDSCAPE RTS", "ar": "الإصدار الميداني ١.١٩.٠  •  أندرويد / حاسوب  •  استراتيجية أفقية"},
 	"menu.network_status": {"en": "NETWORK\nSIGNAL STABLE", "ar": "الشبكة\nالإشارة مستقرة"},
 
 	"menu.objective_heading": {"en": "PRIMARY OBJECTIVE", "ar": "الهدف الرئيسي"},
