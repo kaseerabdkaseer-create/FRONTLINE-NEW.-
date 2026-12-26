@@ -563,7 +563,7 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 10, "The expanded commander-power build must write save schema version ten.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 11, "The field-logistics build must write save schema version eleven.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
 	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
@@ -702,6 +702,37 @@ func _run_tests() -> void:
 	game.call("_queue_unit", "surveyor")
 	_expect((selected_factory.get("queue", []) as Array).size() == 1, "Selecting a Workshop must route the next production order into that Workshop's own queue.")
 	game.set("selected_structure", {})
+
+	# Surveyors run finite-field supply routes and unload into the command network.
+	var supply_deposit_index := 2
+	var supply_deposit_before := float(game.get("deposit_stock")[supply_deposit_index].get("amount", 0.0))
+	var supply_deposit_position: Vector3 = game.get("resource_deposits")[supply_deposit_index]
+	game.call("_create_unit", 1, "surveyor", supply_deposit_position + Vector3(2.0, 0.0, 0.0))
+	var supply_hauler: Dictionary = game.get("units")[-1]
+	game.call("_select_unit", supply_hauler)
+	game.call("_issue_gather_order", supply_deposit_index)
+	_expect(String(supply_hauler.get("gather_state", "")) == "outbound", "A Surveyor must accept a supply-run order to a discovered finite deposit.")
+	(supply_hauler.get("node") as Node3D).position = supply_deposit_position + Vector3(3.8, 0.0, 0.0)
+	game.call("_update_resource_gathering", 0.1)
+	_expect(String(supply_hauler.get("gather_state", "")) == "harvest", "A supply rover at a field must enter its collection state.")
+	game.call("_update_resource_gathering", 1.0)
+	_expect(float(supply_hauler.get("cargo_alloy", 0.0)) > 0.0, "A Surveyor must collect Alloy into its bounded cargo capacity.")
+	_expect(float(game.get("deposit_stock")[supply_deposit_index].get("amount", 0.0)) < supply_deposit_before, "Manual supply collection must deplete the same finite field reserve.")
+	var supply_base: Dictionary = {}
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == 1 and String(building.get("kind", "")) == "command":
+			supply_base = building
+			break
+	_expect(not supply_base.is_empty(), "A supply route must have a valid Command Hub drop-off.")
+	if not supply_base.is_empty():
+		var supply_base_node := supply_base.get("node") as Node3D
+		(supply_hauler.get("node") as Node3D).position = supply_base_node.position + Vector3(4.0, 0.0, 3.2)
+		supply_hauler["gather_state"] = "return"
+		supply_hauler["cargo_alloy"] = 40.0
+		var alloy_before_delivery := float(game.get("resources").get("alloy", 0.0))
+		game.call("_update_resource_gathering", 0.1)
+		_expect(is_equal_approx(float(supply_hauler.get("cargo_alloy", -1.0)), 0.0), "A returning Surveyor must unload its cargo at a friendly Command Hub.")
+		_expect(is_equal_approx(float(game.get("resources").get("alloy", 0.0)), alloy_before_delivery + 40.0), "Delivered cargo must become spendable Alloy in the player bank.")
 
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
