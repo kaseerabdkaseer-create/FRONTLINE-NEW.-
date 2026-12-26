@@ -2,9 +2,9 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.20.0**  
-APK: `FRONTLINE-1.20.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.20.0
+**Current Android handoff release: 1.21.0**  
+APK: `FRONTLINE-1.21.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.21.0
 
 ## Game systems
 
@@ -28,6 +28,8 @@ Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/
 - The tactical HUD reports active supply runs, cargo in transit, current factory production progress, remaining seconds and queue size.
 - Rival strategy can invest in unclaimed deposits and generator infrastructure when its reserve can support expansion.
 - Original synthesized tactical event cues cover unit selection, issued orders, low-energy alerts, Relay captures and match results.
+- Separate Credits wallet and offline Alloy/Energy exchange with stock-aware quotes, transaction checks and local ledger.
+- Grid-snapped base editor for completed friendly facilities, including rotation preview, confirmation, cancellation and save persistence.
 - Arabic RTL and English LTR interface localization.
 - An original cinematic boot sequence with a live battlefield camera push-in, animated radar sweep, phased system readouts and a responsive command-card layout.
 - Additional batched ground weathering, gravel/scuff details, tread hardware and structure foundation fasteners for mobile-friendly scene complexity.
@@ -48,8 +50,13 @@ The ivory/gold identity, the F-to-carrier splash reveal, an illustrated field gu
 
 The field-control improvements in **1.20.0** enlarge the field map, let players pan by dragging inside it, make the camera sensitivity preference affect touch and mouse panning, and centre the camera on the current selection. See [Phase 03 implementation notes](docs/PHASE_03_CONTROL_IMPLEMENTATION.md).
 
+## Phase 04 base editor and resource exchange
+
+The **1.21.0** source update adds grid-snapped movement and 90-degree rotation for completed friendly facilities, with a green/red footprint preview and confirm/cancel behavior. It also introduces an offline Credits wallet and a stock-aware Alloy/Energy exchange with per-100 quotes, purchase/sale safeguards, and a local transaction ledger. Training disables market transactions. See [Phase 04 implementation notes](docs/PHASE_04_BASE_MARKET_IMPLEMENTATION.md).
+
 - [Phase 02 implementation notes](docs/PHASE_02_IDENTITY_IMPLEMENTATION.md)
 - [Phase 03 field controls](docs/PHASE_03_CONTROL_IMPLEMENTATION.md)
+- [Phase 04 base editor and market](docs/PHASE_04_BASE_MARKET_IMPLEMENTATION.md)
 - [Six-phase rebuild roadmap](docs/FRONTLINE_REBUILD_ROADMAP.md)
 - [Visual scale and economy specification](docs/FRONTLINE_VISUAL_ECONOMY_SPEC.md)
 - [Screen flow](docs/FRONTLINE_SCREEN_FLOW.md)

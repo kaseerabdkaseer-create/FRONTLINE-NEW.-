@@ -243,6 +243,101 @@ func _run_tests() -> void:
 	_expect((game.get("selected_units") as Array).size() == expected_player_units, "The ALL quick command must select every friendly unit on the map.")
 	game.call("_clear_selection")
 	_expect(structures.size() >= 10, "Both sides must have command infrastructure.")
+	# Phase 04 market logic: in-game Credits are separate from Alloy/Energy and transactions are bounded.
+	var phase4_market_resources: Dictionary = game.get("resources")
+	var phase4_market_stock: Dictionary = game.get("market_stock")
+	var phase4_credits_before := float(game.get("credits"))
+	var phase4_alloy_before := float(phase4_market_resources["alloy"])
+	var phase4_energy_before := float(phase4_market_resources["energy"])
+	game.set("credits", 5000.0)
+	phase4_market_resources["alloy"] = 500.0
+	phase4_market_resources["energy"] = 500.0
+	phase4_market_stock["alloy"] = 1200.0
+	phase4_market_stock["energy"] = 1200.0
+	var phase4_buy_cost := int(game.call("_market_quote", "alloy", 100, true))
+	_expect(phase4_buy_cost > 0, "The market must show a positive buy quote before a transaction.")
+	var phase4_wallet_before_buy := float(game.get("credits"))
+	var phase4_alloy_before_buy := float(phase4_market_resources["alloy"])
+	_expect(bool(game.call("_execute_market_transaction", "alloy", 100, true)), "A funded Alloy purchase with sufficient stock and storage must succeed.")
+	_expect(is_equal_approx(float(game.get("credits")), phase4_wallet_before_buy - float(phase4_buy_cost)), "An Alloy purchase must debit the exact quoted Credits.")
+	_expect(is_equal_approx(float(phase4_market_resources["alloy"]), phase4_alloy_before_buy + 100.0), "An Alloy purchase must add the selected amount to the resource bank.")
+	var phase4_wallet_before_sell := float(game.get("credits"))
+	var phase4_alloy_before_sell := float(phase4_market_resources["alloy"])
+	_expect(bool(game.call("_execute_market_transaction", "alloy", 50, false)), "A valid Alloy sale must succeed.")
+	_expect(float(game.get("credits")) > phase4_wallet_before_sell and phase4_market_resources["alloy"] == phase4_alloy_before_sell - 50.0, "An Alloy sale must credit the wallet and debit the resource bank.")
+	var phase4_wallet_full_stock := float(phase4_market_stock["alloy"])
+	game.set("credits", 9999999.0)
+	_expect(not bool(game.call("_execute_market_transaction", "alloy", 50, false)), "A sale that would exceed the Credits wallet cap must be rejected.")
+	_expect(is_equal_approx(float(phase4_market_stock["alloy"]), phase4_wallet_full_stock), "A rejected sale at the wallet cap must not change market stock.")
+	_expect((game.get("market_ledger") as Array).size() >= 2, "Every completed trade must be written to the local transaction ledger.")
+	var phase4_stock_before_failed_trade := float(phase4_market_stock["alloy"])
+	game.set("credits", 0.0)
+	_expect(not bool(game.call("_execute_market_transaction", "alloy", 100, true)), "An unaffordable purchase must be rejected.")
+	_expect(is_equal_approx(float(phase4_market_stock["alloy"]), phase4_stock_before_failed_trade), "A rejected purchase must not change market stock.")
+	game.set("credits", 5000.0)
+	phase4_market_resources["energy"] = float(game.call("_resource_storage_capacity", 1))
+	_expect(not bool(game.call("_execute_market_transaction", "energy", 100, true)), "A purchase must be rejected when resource storage is full.")
+	_expect(not bool(game.call("_execute_market_transaction", "credits", 100, true)), "The market must reject unknown resource types.")
+	_expect(not bool(game.call("_execute_market_transaction", "alloy", 75, true)), "Trade quantities must use valid 50-unit steps.")
+	game.set("credits", phase4_credits_before)
+	phase4_market_resources["alloy"] = phase4_alloy_before
+	phase4_market_resources["energy"] = phase4_energy_before
+	phase4_market_stock["alloy"] = 1200.0
+	phase4_market_stock["energy"] = 1200.0
+
+	# Base editor: preview, validation, rotation, confirmation and rollback.
+	var phase4_layout_building: Dictionary = {}
+	for phase4_candidate_building in structures:
+		if int(phase4_candidate_building.get("team", -1)) == 1 and String(phase4_candidate_building.get("kind", "")) == "generator" and float(phase4_candidate_building.get("construction_progress", 1.0)) >= 0.999:
+			phase4_layout_building = phase4_candidate_building
+			break
+	_expect(not phase4_layout_building.is_empty(), "A completed friendly Generator must be available for layout editing.")
+	var phase4_layout_node := phase4_layout_building.get("node") as Node3D if not phase4_layout_building.is_empty() else null
+	var phase4_layout_origin := phase4_layout_node.position if is_instance_valid(phase4_layout_node) else Vector3.ZERO
+	var phase4_layout_rotation_before := phase4_layout_node.rotation.y if is_instance_valid(phase4_layout_node) else 0.0
+	if not phase4_layout_building.is_empty():
+		game.call("_select_friendly_structure", phase4_layout_building)
+		game.call("_begin_structure_layout_edit")
+		_expect(bool(game.get("layout_edit_mode")), "Selecting a completed friendly facility must enter base edit mode.")
+		var phase4_found_layout_spot := false
+		var phase4_layout_spot := Vector3.ZERO
+		for x_offset in range(-20, 21, 4):
+			for z_offset in range(-20, 21, 4):
+				var probe := Vector3(round(phase4_layout_origin.x / 4.0) * 4.0 + float(x_offset), 0.0, round(phase4_layout_origin.z / 4.0) * 4.0 + float(z_offset))
+				if bool(game.call("_is_structure_layout_valid", phase4_layout_building, probe)) and probe.distance_to(phase4_layout_origin) > 4.0:
+					phase4_layout_spot = probe
+					phase4_found_layout_spot = true
+					break
+			if phase4_found_layout_spot:
+				break
+		_expect(phase4_found_layout_spot, "The base editor must find a distinct connected grid location for a movable facility.")
+		if phase4_found_layout_spot:
+			game.call("_preview_structure_layout_at", phase4_layout_spot)
+			_expect(phase4_layout_node.position.distance_to(phase4_layout_spot) < 0.01 and bool(game.get("layout_edit_valid")), "A valid map tap must snap the selected facility to the requested grid location.")
+			game.call("_rotate_structure_layout")
+			_expect(absf(wrapf(phase4_layout_node.rotation.y - phase4_layout_rotation_before - PI * 0.5, -PI, PI)) < 0.02, "The layout editor must rotate the selected facility in 90-degree steps.")
+			game.call("_confirm_structure_layout_edit")
+			_expect(not bool(game.get("layout_edit_mode")) and phase4_layout_node.position.distance_to(phase4_layout_spot) < 0.01, "Confirm must commit a valid structure position.")
+		else:
+			game.call("_cancel_structure_layout_edit", false)
+		# Restore the initial transform so the remaining regression suite keeps its original fixture.
+		phase4_layout_node.position = phase4_layout_origin
+		phase4_layout_node.rotation.y = phase4_layout_rotation_before
+		game.call("_rebuild_navigation")
+		game.call("_begin_structure_layout_edit")
+		game.call("_preview_structure_layout_at", Vector3(340.0, 0.0, 340.0))
+		game.call("_cancel_structure_layout_edit", false)
+		_expect(not bool(game.get("layout_edit_mode")) and phase4_layout_node.position.distance_to(phase4_layout_origin) < 0.01, "Cancel must restore a facility's exact original position.")
+	var phase4_command_building: Dictionary = {}
+	for phase4_candidate_building in structures:
+		if int(phase4_candidate_building.get("team", -1)) == 1 and String(phase4_candidate_building.get("kind", "")) == "command":
+			phase4_command_building = phase4_candidate_building
+			break
+	game.call("_select_friendly_structure", phase4_command_building)
+	_expect(not bool(game.call("_can_edit_selected_structure")), "The Command Hub must remain fixed and unavailable to the layout editor.")
+	_expect(not bool(game.call("_is_structure_layout_valid", {}, Vector3.ZERO)), "The layout validator must reject an empty structure record.")
+	game.call("_clear_selection")
+
 	_expect(sites.size() == 3, "The Relay Belt must contain three capture sites.")
 	_expect(game.get("world_root").get_node_or_null("IndustrialLandmarks") != null, "The world needs its industrial skyline landmarks.")
 	_expect(game.get("world_root").get_node_or_null("TerrainDetail") != null, "The new terrain dressing must be present.")
@@ -260,7 +355,7 @@ func _run_tests() -> void:
 	var operation_snapshot: Dictionary = operations_board.call("get_progress_snapshot")
 	_expect(game.get("selection_rect") is Panel, "Classic RTS drag selection must show a blue marquee.")
 	var command_tabs := game.get("command_tabs") as TabContainer
-	_expect(command_tabs != null and command_tabs.get_tab_count() == 8, "All eight internal command pages must remain available to contextual selection.")
+	_expect(command_tabs != null and command_tabs.get_tab_count() == 9, "All nine internal command pages must remain available to contextual selection.")
 	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
 	_expect(game.get("command_context_title") is Label and game.get("operations_shortcut") is Button and game.get("general_shortcut") is Button, "The contextual command deck must show a selection heading and compact Operations/General shortcuts.")
 	_expect(not command_tabs.visible, "The command area must not show a catalogue when nothing is selected.")
@@ -366,6 +461,10 @@ func _run_tests() -> void:
 	game.call("_clear_selection")
 	game.call("_center_camera_on_base")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
+	_expect(game.get("market_board") is ScrollContainer and game.find_child("MarketBoard", true, false) != null, "A dedicated in-game market page must be available.")
+	_expect(game.get("hud_credits") is Label, "The top HUD must display the separate Credits balance.")
+	_expect(game.get("market_shortcut") is Button and game.get("layout_edit_shortcut") is Button, "Market and base-layout actions must be reachable from the contextual command header.")
+	_expect(game.get("layout_edit_panel") is PanelContainer and game.get("layout_preview") is MeshInstance3D, "The base editor must provide a visible move preview and confirm/cancel controls.")
 	_expect(game.get("general_power_button") is Button and (game.get("general_power_button") as Button).disabled, "Commander powers must be visible but rank-locked at General rank one.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
 	game.set("active_command_profile", "bastion_engineering")
@@ -380,7 +479,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -653,6 +752,8 @@ func _run_tests() -> void:
 	game.call("_select_unit", player_sentinel)
 	game.call("_assign_control_group", "1")
 	var saved_alloy := float(resources["alloy"])
+	game.set("credits", 4321.0)
+	game.set("market_stock", {"alloy": 875.0, "energy": 940.0})
 	game.call("_save_game")
 	var payload_before_restore: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
 	var payload_resources: Dictionary = payload_before_restore.get("resources", {}) if payload_before_restore is Dictionary else {}
@@ -663,13 +764,18 @@ func _run_tests() -> void:
 	var restored_alloy := float(restored_resources.get("alloy", -1.0))
 	print("SAVE/LOAD ECONOMY DEBUG: expected=%.3f persisted=%.3f restored=%.3f status=%s" % [saved_alloy, persisted_alloy, restored_alloy, String(game.get("hud_status").text)])
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
+	_expect(is_equal_approx(float(game.get("credits")), 4321.0), "Local save/load must preserve the separate Credits wallet.")
+	var restored_market_stock: Dictionary = game.get("market_stock")
+	_expect(is_equal_approx(float(restored_market_stock.get("alloy", -1.0)), 875.0) and is_equal_approx(float(restored_market_stock.get("energy", -1.0)), 940.0), "Local save/load must preserve market stock.")
+	_expect((game.get("market_ledger") as Array).size() >= 2, "Local save/load must preserve recent trade history.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 11, "The field-logistics build must write save schema version eleven.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 12, "The market-enabled build must write save schema version twelve.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
 	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
 	for saved_structure in saved_payload.get("structures", []):
+		_expect(saved_structure is Dictionary and saved_structure.has("rotation_y"), "Every saved facility must retain its orientation.")
 		if bool(saved_structure.get("has_map_start_offset", false)):
 			saved_starting_structure_offsets += 1
 	_expect(saved_starting_structure_offsets >= 2, "Local save/load must preserve the starting offsets for both bases.")
@@ -861,6 +967,7 @@ func _run_tests() -> void:
 	game.call("_open_training_from_start")
 	_expect(bool(game.get("training_mode")), "The Training action must launch its own guided operation.")
 	_expect(int(game.get("training_step")) == 0 and bool((game.get("tutorial_panel") as Control).visible), "The tutorial must begin with a visible first-step instruction.")
+	_expect(not bool(game.call("_execute_market_transaction", "alloy", 100, true)), "Training mode must disable market transactions.")
 	var training_player_units := 0
 	var training_player_structures := 0
 	var training_rival_units := 0
