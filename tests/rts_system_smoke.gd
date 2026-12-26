@@ -374,6 +374,9 @@ func _run_tests() -> void:
 	var command_tabs := game.get("command_tabs") as TabContainer
 	var ui_root := game.get("ui_root") as Control
 	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
+	var resource_rail := ui_root.get_node_or_null("ResourceRail") as PanelContainer if is_instance_valid(ui_root) else null
+	var resource_rail_style := resource_rail.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(resource_rail) else null
+	_expect(resource_rail_style != null and resource_rail_style.bg_color.get_luminance() > 0.68, "The resource rail must follow the light ivory interface palette.")
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
 	_expect(command_deck_style != null and command_deck_style.bg_color.get_luminance() > 0.68, "The lower command deck must use a light ivory surface rather than a black panel.")
 	var selection_surface := command_deck.find_child("SelectionReadoutPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
@@ -390,6 +393,16 @@ func _run_tests() -> void:
 	_expect(sample_action_style != null and sample_action_style.bg_color.get_luminance() < 0.36 and command_deck_style != null and command_deck_style.bg_color.get_luminance() - sample_action_style.bg_color.get_luminance() > 0.30 and sample_action_text.get_luminance() > 0.65, "Command buttons must remain saturated teal with readable light text against the ivory deck.")
 	_expect(command_tabs != null and command_tabs.get_tab_count() == 9, "All nine internal command pages must remain available to contextual selection.")
 	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
+	var minimap_control := game.get("minimap") as Control
+	_expect(minimap_control != null and minimap_control.get_parent() == ui_root, "The tactical minimap must float above the command deck so it does not consume battlefield height.")
+	_expect(command_deck != null and command_deck.offset_top == -166.0, "The phone command deck must use the compact height instead of covering the battlefield.")
+	_expect(ui_root.find_child("SelectionReadoutScroll", true, false) is ScrollContainer, "The selected-unit readout must scroll when mobile height is constrained.")
+	game.call("_apply_hud_responsive_layout", Vector2(873.0, 393.0))
+	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
+	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
+	_expect(minimap_control.size.y <= 72.0, "The floating minimap must shrink on a short phone viewport.")
+	game.call("_apply_hud_responsive_layout", Vector2(1920.0, 1080.0))
+	_expect(not bool(game.get("hud_compact_layout")), "A desktop viewport must restore the expanded HUD layout.")
 	_expect(game.get("command_context_title") is Label and game.get("operations_shortcut") is Button and game.get("general_shortcut") is Button, "The contextual command deck must show a selection heading and compact Operations/General shortcuts.")
 	_expect(not command_tabs.visible, "The command area must not show a catalogue when nothing is selected.")
 	if command_tabs != null:
@@ -530,6 +543,13 @@ func _run_tests() -> void:
 	_expect(terrain_ground != null and terrain_ground.material_override is ShaderMaterial, "The battlefield ground must use the authored terrain surface shader.")
 	var terrain_mesh := terrain_ground.mesh as PlaneMesh if is_instance_valid(terrain_ground) else null
 	_expect(terrain_mesh != null and terrain_mesh.size.distance_to(Vector2(1400.0, 1400.0)) < 0.1, "The terrain plane must extend beyond the camera bounds at maximum zoom.")
+	_expect(terrain_mesh != null and terrain_mesh.subdivide_width == 1 and terrain_mesh.subdivide_depth == 1, "The main terrain must be one continuous surface, not a dense subdivided tile grid.")
+	var fog_plane := game.get("fog_shroud_instance") as MeshInstance3D
+	var fog_plane_mesh := fog_plane.mesh as PlaneMesh if is_instance_valid(fog_plane) else null
+	var fog_image := game.get("fog_mask_image") as Image
+	_expect(fog_plane_mesh != null and fog_plane_mesh.size.distance_to(Vector2(680.0, 680.0)) < 0.1, "Fog must render as one continuous battlefield overlay.")
+	_expect(fog_image != null and fog_image.get_width() == 24 and fog_image.get_height() == 24, "The softened fog mask must retain the existing 24-by-24 exploration data.")
+	_expect(game.get("fog_unknown_material") is ShaderMaterial and fog_plane != null and fog_plane.material_override == game.get("fog_unknown_material"), "The fog overlay must use the filtered soft-edge shader instead of separate opaque squares.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "The camera, map and fog bounds must include remote edge sectors.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_expect(world_environment != null and world_environment.environment.background_mode == Environment.BG_SKY, "The battlefield must use its sky and depth atmosphere.")
