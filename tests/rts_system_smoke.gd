@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	_expect(
 		String(ProjectSettings.get_setting("application/config/version", "")) == "1.29.0",
-		"FRONTLINE distinct theatre landmark pass must publish version 1.28.0."
+		"FRONTLINE mobile-first economy and controls pass must publish version 1.29.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -34,7 +34,8 @@ func _run_tests() -> void:
 		"res://assets/branding/frontline_splash_background.jpg",
 		"res://assets/branding/frontline_intro_logo_scene.webp",
 		"res://assets/branding/frontline_intro_title_ar.webp",
-		"res://assets/branding/frontline_guide_character.jpg"
+		"res://assets/branding/frontline_guide_character.jpg",
+		"res://assets/branding/frontline_splash_transparent.png"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
@@ -79,6 +80,10 @@ func _run_tests() -> void:
 		splash_screen.call("_show_final_card")
 		_expect(bool(splash_screen.call("is_ready_for_continue")), "The final title artwork must become tappable once the intro is complete.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
+	_expect(ResourceLoader.exists("res://assets/branding/frontline_splash_transparent.png"), "The Android system splash must use a transparent image so the launcher mark is not repeated before the game splash.")
+	var android_export_settings := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_expect(android_export_settings.contains('splash_screen/icon="res://assets/branding/frontline_splash_transparent.png"'), "Android system splash must use its transparent icon resource.")
+	_expect(android_export_settings.contains('launcher_icons/main_192x192="res://assets/branding/frontline_icon.png"'), "The launcher icon must remain assigned separately from the system splash icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
 	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
@@ -489,6 +494,7 @@ func _run_tests() -> void:
 	_expect(shadow_batch != null and shadow_batch.multimesh != null and shadow_batch.multimesh.instance_count == 192, "The battlefield must use a bounded, batched contact-shadow layer.")
 	_expect(shadow_batch != null and shadow_batch.material_override is ShaderMaterial and shadow_batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Contact shadows must use a light shader material without casting extra shadows.")
 	_expect(ResourceLoader.exists("res://shaders/contact_shadow.gdshader"), "The soft radial contact-shadow shader must be imported.")
+	_expect(game.has_method("_process_trade_exchange") and game.has_method("_dismantle_selected_structure"), "Trade Exchange income and safe facility dismantling must be real gameplay actions.")
 	var resource_rail_style := resource_rail.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(resource_rail) else null
 	_expect(resource_rail_style != null and resource_rail_style.bg_color.get_luminance() > 0.68, "The resource rail must follow the light ivory interface palette.")
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
