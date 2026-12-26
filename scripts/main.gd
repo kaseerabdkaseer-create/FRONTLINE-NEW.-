@@ -158,6 +158,8 @@ var economy_help_button: Button
 var economy_help_panel: PanelContainer
 var contact_shadow_batch: MultiMeshInstance3D
 var contact_shadow_tick := 0.0
+var dismantle_button: Button
+var dismantle_confirm_id := -1
 
 var resources := {"alloy": 620.0, "energy": 360.0}
 var credits := 1000.0
@@ -1401,6 +1403,19 @@ func _dress_structure_signature(parent: Node3D, kind: String, _hull: Material, d
 				_add_cylinder(parent, 0.10, 4.2, steel, Vector3(side * 0.92, 2.48, 0.0))
 				_add_torus(parent, 0.30, 0.045, trim, Vector3(side * 0.92, 4.60, 0.0))
 			_add_box(parent, Vector3(2.45, 0.10, 0.18), pale, Vector3(0.0, 3.85, 0.0))
+
+	# Shared foundation rails and status lamps add a little architectural structure
+	# to every facility without adding collisions or another lighting pass.
+	var foundation_width := 2.0
+	if kind in ["command", "warehouse", "hangar", "trade_exchange"]:
+		foundation_width = 2.65
+	for side in [-1.0, 1.0]:
+		var rail := _add_box(parent, Vector3(0.12, 0.28, 1.35), steel, Vector3(side * foundation_width, 0.26, 0.12))
+		rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var marker := _add_box(parent, Vector3(0.36, 0.08, 0.12), hazard, Vector3(side * foundation_width, 0.47, 0.86))
+		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lamp := _add_cylinder(parent, 0.08, 0.18, glass, Vector3(side * foundation_width, 0.66, 0.86))
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _create_cover_zones() -> void:
@@ -3651,6 +3666,15 @@ func _rebuild_hud_command_deck() -> void:
 	hud_structure_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_structure_description.visible = false
 	selection_column.add_child(hud_structure_description)
+	dismantle_button = Button.new()
+	dismantle_button.name = "DismantleStructureButton"
+	dismantle_button.text = FrontlineLocale.text_for("action.dismantle")
+	dismantle_button.set_meta("frontline_translation_key", "action.dismantle")
+	dismantle_button.custom_minimum_size = Vector2(0.0, 42.0)
+	dismantle_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dismantle_button.visible = false
+	dismantle_button.pressed.connect(_dismantle_selected_structure)
+	selection_column.add_child(dismantle_button)
 	hud_selection.add_theme_font_size_override("font_size", 17)
 	hud_selection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selection_column.add_child(hud_selection)
@@ -5004,6 +5028,16 @@ func _refresh_hud() -> void:
 		var structure_health := int(100.0 * float(selected_structure.get("hp", 0.0)) / maxf(1.0, float(selected_structure.get("max_hp", 1.0))))
 		hud_selection.text = "%s  /  %s  /  %d%%" % [FrontlineLocale.text_for("hud.structure_selected"), _structure_display_name(structure_kind), structure_health]
 	var has_structure_selection := not selected_structure.is_empty()
+	if is_instance_valid(dismantle_button):
+		var can_dismantle := has_structure_selection and int(selected_structure.get("team", 0)) == 1 and String(selected_structure.get("kind", "")) != "command" and not training_mode
+		dismantle_button.visible = can_dismantle
+		if can_dismantle:
+			var selected_structure_id := int(selected_structure.get("id", -1))
+			var dismantle_key := "action.dismantle_confirm" if dismantle_confirm_id == selected_structure_id else "action.dismantle"
+			dismantle_button.text = FrontlineLocale.text_for(dismantle_key)
+			dismantle_button.set_meta("frontline_translation_key", dismantle_key)
+	if not has_structure_selection:
+		dismantle_confirm_id = -1
 	if is_instance_valid(hud_structure_image):
 		hud_structure_image.visible = has_structure_selection and not hud_compact_layout
 		hud_structure_description.visible = has_structure_selection and not hud_compact_layout
@@ -6662,6 +6696,49 @@ func _finish_match(player_won: bool, reason: String = "objective") -> void:
 	quit_button.add_theme_font_size_override("font_size", 15)
 	quit_button.pressed.connect(func(): get_tree().quit())
 	column.add_child(quit_button)
+
+func _dismantle_selected_structure() -> void:
+	if match_finished or training_mode or selected_structure.is_empty():
+		return
+	var kind := String(selected_structure.get("kind", ""))
+	if kind == "command" or int(selected_structure.get("team", 0)) != 1:
+		return
+	var structure_id := int(selected_structure.get("id", -1))
+	if dismantle_confirm_id != structure_id:
+		dismantle_confirm_id = structure_id
+		hud_status.text = FrontlineLocale.text_for("status.dismantle_confirm") % _structure_display_name(kind)
+		_refresh_hud()
+		return
+
+	var building_costs := {
+		"workshop": [210.0, 120.0],
+		"generator": [115.0, 85.0],
+		"extractor": [135.0, 45.0],
+		"relay": [100.0, 125.0],
+		"bastion": [230.0, 150.0],
+		"research_lab": [210.0, 135.0],
+		"hangar": [265.0, 170.0],
+		"warehouse": [190.0, 95.0],
+		"trade_exchange": [260.0, 110.0]
+	}
+	var cost: Array = building_costs.get(kind, [0.0, 0.0])
+	var progress := clampf(float(selected_structure.get("construction_progress", 1.0)), 0.0, 1.0)
+	var refund_factor := 0.35 if progress >= 0.999 else 0.08 * progress
+	var alloy_refund := float(cost[0]) * refund_factor
+	var energy_refund := float(cost[1]) * refund_factor
+	var storage_capacity := _resource_storage_capacity(1)
+	resources["alloy"] = minf(storage_capacity, float(resources["alloy"]) + alloy_refund)
+	resources["energy"] = minf(storage_capacity, float(resources["energy"]) + energy_refund)
+	var node := selected_structure.get("node") as Node3D
+	structures.erase(selected_structure)
+	if is_instance_valid(node):
+		node.queue_free()
+	dismantle_confirm_id = -1
+	_rebuild_navigation()
+	_clear_selection()
+	_refresh_hud()
+	hud_status.text = FrontlineLocale.text_for("status.dismantle_complete") % [int(alloy_refund), int(energy_refund)]
+
 
 func _clear_selection() -> void:
 	gather_target_mode = false
