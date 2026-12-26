@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c0e"><meta name="description" content="اكتشف عمليات ومسارح FRONTLINE: شبكة الإرسال، الضغط المركزي، إدارة الإمداد وخمسة أقاليم ميدانية.">
+  <meta name="robots" content="index,follow"><meta property="og:title" content="FRONTLINE — العمليات"><meta property="og:description" content="ثلاث عمليات موضّحة وخمسة مسارح ميدانية متباينة.">
+  <meta property="og:image" content="./assets/frontline-hero.svg"><meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="./assets/frontline-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+  <title>العمليات — FRONTLINE</title><script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-ar="انتقل إلى المحتوى" data-en="Skip to content">انتقل إلى المحتوى</a>
+  <div class="top-progress" aria-hidden="true"><span data-scroll-progress></span></div>
+  <header class="topbar"><div class="shell topbar-inner">
+    <a class="brand" href="./index.html" aria-label="FRONTLINE home"><img src="./assets/frontline-icon.svg" alt=""><span class="brand-copy"><strong>FRONTLINE</strong><small>TACTICAL NETWORKS / RTS</small></span></a>
+    <nav class="nav" data-main-nav aria-label="Main navigation"><a href="./index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><a href="./operations.html" aria-current="page" data-ar="العمليات" data-en="Operations">العمليات</a><a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a><a href="./release.html" data-ar="الإصدار" data-en="Release">الإصدار</a></nav>
+    <div class="nav-tools"><button class="lang-btn" type="button" data-language-toggle aria-label="Switch language to English">EN</button><a class="header-cta" href="./release.html" data-ar="احصل على اللعبة" data-en="Get the game">احصل على اللعبة</a><button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  </div></header>
+  <main id="main">
+    <section class="page-hero page-hero--operations"><div class="shell page-hero-content">
+      <div class="breadcrumb"><a href="./index.html" data-ar="FRONTLINE" data-en="FRONTLINE">FRONTLINE</a><span>/</span><span data-ar="العمليات" data-en="OPERATIONS">العمليات</span></div>
+      <span class="eyebrow" data-ar="سجل الميدان / 01" data-en="FIELD ARCHIVE / 01">سجل الميدان / 01</span>
+      <h1 data-ar="لا توجد خطة واحدة لكل ميدان." data-en="No single plan fits every field.">لا توجد خطة واحدة لكل ميدان.</h1>
+      <p data-ar="كل عملية تضع مواردك وأولوياتك أمام اختبار مختلف. تعرّف على السيناريوهات ومسارح اللعب قبل أن تصدر أوامرك الأولى." data-en="Every operation tests your resources and priorities in a different way. Learn the scenarios and theatres before issuing your first orders.">كل عملية تضع مواردك وأولوياتك أمام اختبار مختلف. تعرّف على السيناريوهات ومسارح اللعب قبل أن تصدر أوامرك الأولى.</p>
+    </div></section>
+
+    <section class="page-content"><div class="shell">
+      <div class="section-head reveal"><div><span class="eyebrow" data-ar="اختيار العملية" data-en="SELECT AN OPERATION">اختيار العملية</span><h2 data-ar="ثلاثة أساليب للسيطرة على الميدان." data-en="Three ways to shape the field.">ثلاثة أساليب للسيطرة على الميدان.</h2></div><p data-ar="بدّل بين العمليات لقراءة موجز كل واحدة. تختلف نقطة البداية والضغط الاقتصادي والهدف الذي ينبغي أن تضعه في حسابك." data-en="Switch between operations to read each briefing. Opening conditions, economic pressure and priorities differ from one scenario to another.">بدّل بين العمليات لقراءة موجز كل واحدة. تختلف نقطة البداية والضغط الاقتصادي والهدف الذي ينبغي أن تضعه في حسابك.</p></div>
+
+      <div class="mission-switcher reveal">
+        <div class="mission-tabs" role="tablist" aria-label="Operation briefings">
+          <button class="mission-tab" type="button" role="tab" id="tab-relay" aria-controls="panel-relay" aria-selected="true" data-mission-tab="relay"><span><strong>THE RELAY BELT</strong><small data-ar="شبكة وسيطرة" data-en="Network control">شبكة وسيطرة</small></span><span class="index">01</span></button>
+          <button class="mission-tab" type="button" role="tab" id="tab-blackout" aria-controls="panel-blackout" aria-selected="false" data-mission-tab="blackout" tabindex="-1"><span><strong>BLACKOUT PROTOCOL</strong><small data-ar="ضغط مركزي" data-en="Central pressure">ضغط مركزي</small></span><span class="index">02</span></button>
+          <button class="mission-tab" type="button" role="tab" id="tab-supply" aria-controls="panel-supply" aria-selected="false" data-mission-tab="supply" tabindex="-1"><span><strong>SUPPLY LINE</strong><small data-ar="إدارة الإمداد" data-en="Supply management">إدارة الإمداد</small></span><span class="index">03</span></button>
+        </div>
+        <div>
+          <article class="mission-panel" role="tabpanel" id="panel-relay" aria-labelledby="tab-relay" data-mission-panel="relay">
+            <span class="index">OPERATION 01 / NETWORK CONTROL</span><h3>THE RELAY BELT</h3>
+            <p data-ar="عملية افتتاحية متوازنة. وسّع اقتصادك، واكشف الطريق إلى محطات الإرسال الثلاث، ثم حافظ على المواقع التي تستولي عليها. السيطرة هنا شبكة يجب أن تعمل، لا نقطة ترفع عليها راية فقط." data-en="A balanced opening operation. Expand your economy, uncover routes to the three Relay stations, and hold the positions you capture. Control is a network that must function — not just a point on a map.">عملية افتتاحية متوازنة. وسّع اقتصادك، واكشف الطريق إلى محطات الإرسال الثلاث، ثم حافظ على المواقع التي تستولي عليها. السيطرة هنا شبكة يجب أن تعمل، لا نقطة ترفع عليها راية فقط.</p>
+            <div class="mission-facts"><span class="chip" data-ar="3 محطات Relay" data-en="3 Relay stations">3 محطات Relay</span><span class="chip" data-ar="اقتصاد متوازن" data-en="Balanced economy">اقتصاد متوازن</span><span class="chip" data-ar="سيطرة مستمرة" data-en="Sustained control">سيطرة مستمرة</span></div>
+          </article>
+          <article class="mission-panel" role="tabpanel" id="panel-blackout" aria-labelledby="tab-blackout" data-mission-panel="blackout" hidden>
+            <span class="index">OPERATION 02 / CENTRAL PRESSURE</span><h3>BLACKOUT PROTOCOL</h3>
+            <p data-ar="موارد طاقة محدودة ومعركة تتمحور حول محطة الإرسال المركزية. تحتاج إلى إدارة دقيقة للطاقة، وتحديد ما يجب بناؤه الآن وما يمكن تأجيله." data-en="Limited Energy and a contest around the central Relay. Manage power carefully and decide what must be built now — and what can wait.">موارد طاقة محدودة ومعركة تتمحور حول محطة الإرسال المركزية. تحتاج إلى إدارة دقيقة للطاقة، وتحديد ما يجب بناؤه الآن وما يمكن تأجيله.</p>
+            <div class="mission-facts"><span class="chip" data-ar="هدف مركزي" data-en="Central objective">هدف مركزي</span><span class="chip" data-ar="طاقة محدودة" data-en="Limited Energy">طاقة محدودة</span><span class="chip" data-ar="تخطيط اقتصادي" data-en="Economic planning">تخطيط اقتصادي</span></div>
+          </article>
+          <article class="mission-panel" role="tabpanel" id="panel-supply" aria-labelledby="tab-supply" data-mission-panel="supply" hidden>
+            <span class="index">OPERATION 03 / FAST EXPANSION</span><h3>SUPPLY LINE</h3>
+            <p data-ar="عملية تضع الإمداد والتوسع السريع في مقدمة الحسابات. وسّع حضورك دون أن تترك قواعدك وممرات الموارد مكشوفة." data-en="An operation that puts supply and rapid expansion at the centre of your calculations. Extend your reach without leaving your base and resource routes exposed.">عملية تضع الإمداد والتوسع السريع في مقدمة الحسابات. وسّع حضورك دون أن تترك قواعدك وممرات الموارد مكشوفة.</p>
+            <div class="mission-facts"><span class="chip" data-ar="توسع ميداني" data-en="Field expansion">توسع ميداني</span><span class="chip" data-ar="إدارة الإمداد" data-en="Supply management">إدارة الإمداد</span><span class="chip" data-ar="أولويات سريعة" data-en="Fast priorities">أولويات سريعة</span></div>
+          </article>
+        </div>
+      </div>
+    </div></section>
+
+    <section class="section section--border"><div class="shell">
+      <div class="section-head reveal"><div><span class="eyebrow" data-ar="المسارح الخمسة" data-en="FIVE THEATRES">المسارح الخمسة</span><h2 data-ar="تضاريس مختلفة، وقرارات مختلفة." data-en="Different terrain. Different decisions.">تضاريس مختلفة، وقرارات مختلفة.</h2></div><p data-ar="تنتقل اللعبة بين خمسة مسارح، لكل منها توزيعها الخاص للقواعد ومحطات Relay وموارد الميدان." data-en="The game spans five theatres, each with its own layout of bases, Relay stations and field resources.">تنتقل اللعبة بين خمسة مسارح، لكل منها توزيعها الخاص للقواعد ومحطات Relay وموارد الميدان.</p></div>
+      <div class="info-list">
+        <article class="info-tile reveal"><span class="index">THEATRE / 01</span><strong>Relay Plateau</strong><p data-ar="هضبة مفتوحة تتمحور حول شبكة محطات الإرسال." data-en="An open plateau built around the Relay network.">هضبة مفتوحة تتمحور حول شبكة محطات الإرسال.</p></article>
+        <article class="info-tile reveal"><span class="index">THEATRE / 02</span><strong>Frostline</strong><p data-ar="مسرح بملامح باردة وحدود رؤية مختلفة." data-en="A cold-region theatre with a distinct visual profile.">مسرح بملامح باردة وحدود رؤية مختلفة.</p></article>
+        <article class="info-tile reveal"><span class="index">THEATRE / 03</span><strong>Redstone</strong><p data-ar="أرض صخرية تمنح المنطقة طابعاً معدنياً قاسياً." data-en="A rugged mineral landscape with a hard industrial character.">أرض صخرية تمنح المنطقة طابعاً معدنياً قاسياً.</p></article>
+        <article class="info-tile reveal"><span class="index">THEATRE / 04</span><strong>Greenbelt</strong><p data-ar="حافة غابية ونهر وجسور خدمة بعيدة." data-en="A forest edge, river and distant service bridges.">حافة غابية ونهر وجسور خدمة بعيدة.</p></article>
+        <article class="info-tile reveal"><span class="index">THEATRE / 05</span><strong>Harbor District</strong><p data-ar="منطقة مرفئية صناعية قابلة للعب." data-en="A playable industrial harbour district.">منطقة مرفئية صناعية قابلة للعب.</p></article>
+        <article class="info-tile reveal"><span class="index">FIELD INTEL</span><strong data-ar="اقرأ الخريطة أولاً" data-en="Read the map first">اقرأ الخريطة أولاً</strong><p data-ar="توزيع الموارد ومحطات الاتصال يغيّر أولوياتك مع كل مسرح." data-en="Resource and Relay placement changes your priorities in each theatre.">توزيع الموارد ومحطات الاتصال يغيّر أولوياتك مع كل مسرح.</p></article>
+      </div>
+    </div></section>
+
+    <section class="section"><div class="shell">
+      <div class="release-panel reveal"><div class="release-copy"><span class="release-stamp" data-ar="اكتشف منظومة القوات" data-en="EXPLORE THE FORCE ROSTER">اكتشف منظومة القوات</span><h2 data-ar="خطة جيدة تحتاج إلى قوة مناسبة." data-en="A good plan needs the right force.">خطة جيدة تحتاج إلى قوة مناسبة.</h2><p data-ar="تعرّف على أدوار الوحدات الثمانية، من الاستطلاع والهندسة إلى الدروع والدفاع الجوي والطيران." data-en="Meet all eight unit roles, from scouting and engineering to armour, air defence and aviation.">تعرّف على أدوار الوحدات الثمانية، من الاستطلاع والهندسة إلى الدروع والدفاع الجوي والطيران.</p></div><div class="release-actions"><a class="btn btn-primary" href="./forces.html" data-ar="استكشف القوات" data-en="Explore the forces">استكشف القوات</a><a class="btn btn-secondary" href="./release.html" data-ar="تفاصيل الإصدار" data-en="Release details">تفاصيل الإصدار</a></div></div>
+    </div></section>
+  </main>
+  <footer class="footer"><div class="shell footer-main"><a class="footer-brand" href="./index.html"><img src="./assets/frontline-icon.svg" alt=""><span><strong>FRONTLINE</strong><small data-ar="شبكة الميدان / مشروع مستقل" data-en="Tactical network / Independent project">شبكة الميدان / مشروع مستقل</small></span></a><nav class="footer-nav" aria-label="Footer navigation"><a href="./index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><a href="./operations.html" data-ar="العمليات" data-en="Operations">العمليات</a><a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a><a href="./release.html" data-ar="الإصدار" data-en="Release">الإصدار</a></nav></div><div class="shell footer-bottom"><span>© <span data-year>2026</span> FRONTLINE. <span data-ar="جميع الحقوق محفوظة." data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span><span data-ar="الصور فوتوغرافية مرجعية وليست لقطات لعب فعلية." data-en="Photographs are visual references, not gameplay footage.">الصور فوتوغرافية مرجعية وليست لقطات لعب فعلية.</span></div></footer>
+</body></html>
