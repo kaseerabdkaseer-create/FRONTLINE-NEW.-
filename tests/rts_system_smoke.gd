@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.28.0",
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.29.0",
 		"FRONTLINE distinct theatre landmark pass must publish version 1.28.0."
 	)
 	_expect(
@@ -59,7 +59,8 @@ func _run_tests() -> void:
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	var home_panel := start_screen.find_child("FrontlineHomePanel", true, false) as PanelContainer
 	var home_icon := start_screen.find_child("FrontlineHomeIcon", true, false) as TextureRect if is_instance_valid(start_screen) else null
-	_expect(home_icon != null and home_icon.texture != null and home_icon.texture.resource_path.ends_with(".png"), "The home screen must display the original raster icon.")
+	_expect(home_icon == null, "The home screen must not repeat the launcher icon above the commander portrait.")
+	_expect(String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png", "The real application launcher icon must remain assigned.")
 	var home_style := home_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(home_panel) else null
 	_expect(home_style != null and home_style.bg_color.r > 0.90 and home_style.bg_color.g > 0.88, "The FRONTLINE home menu must use the warm light palette.")
 	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
@@ -273,6 +274,72 @@ func _run_tests() -> void:
 	game.call("_start_operation")
 	await process_frame
 
+	# Trade Exchange converts only surplus Alloy into real Credits at the current market price.
+	var trade_resources: Dictionary = game.get("resources")
+	var trade_stock: Dictionary = game.get("market_stock")
+	var saved_trade_alloy := float(trade_resources["alloy"])
+	var saved_trade_credits := float(game.get("credits"))
+	var saved_trade_market_stock := float(trade_stock["alloy"])
+	trade_resources["alloy"] = 500.0
+	trade_stock["alloy"] = 1200.0
+	game.call("_create_structure", 1, "trade_exchange", Vector3(250.0, 0.0, 250.0))
+	var trade_building: Dictionary = {}
+	for trade_candidate in game.get("structures"):
+		if int(trade_candidate.get("team", 0)) == 1 and String(trade_candidate.get("kind", "")) == "trade_exchange":
+			trade_building = trade_candidate
+			break
+	_expect(not trade_building.is_empty(), "A Trade Exchange structure must be constructible and registered in the building list.")
+	if not trade_building.is_empty():
+		trade_building["construction_progress"] = 1.0
+		var trade_alloy_before := float(trade_resources["alloy"])
+		var trade_market_before := float(trade_stock["alloy"])
+		var trade_credits_before := float(game.get("credits"))
+		var trade_earned: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(trade_earned > 0.0, "A completed Trade Exchange must earn Credits when surplus Alloy is available.")
+		_expect(is_equal_approx(float(trade_resources["alloy"]), trade_alloy_before - 2.5), "The Trade Exchange must consume the exact Alloy it sells.")
+		_expect(is_equal_approx(float(trade_stock["alloy"]), trade_market_before + 2.5), "The Trade Exchange must deposit sold Alloy into market stock.")
+		_expect(is_equal_approx(float(game.get("credits")), trade_credits_before + trade_earned), "Credits must increase by the actual dynamic sale quote.")
+		trade_resources["alloy"] = 160.0
+		trade_stock["alloy"] = 1200.0
+		var no_surplus_income: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(is_zero_approx(no_surplus_income) and is_equal_approx(float(trade_resources["alloy"]), 160.0), "The Trade Exchange must preserve its 160-Alloy safety reserve.")
+		trade_resources["alloy"] = 500.0
+		trade_stock["alloy"] = 1200.0
+		game.set("training_mode", true)
+		var training_income: float = float(game.call("_process_trade_exchange", 2.0))
+		_expect(is_zero_approx(training_income), "The Trade Exchange must not add passive Credits during guided training.")
+		game.set("training_mode", false)
+		var trade_node := trade_building.get("node") as Node3D
+		(game.get("structures") as Array).erase(trade_building)
+		if is_instance_valid(trade_node):
+			trade_node.queue_free()
+	trade_resources["alloy"] = saved_trade_alloy
+	trade_stock["alloy"] = saved_trade_market_stock
+	game.set("credits", saved_trade_credits)
+
+	# Dismantling requires a second tap and returns a bounded share of the original cost.
+	game.call("_create_structure", 1, "generator", Vector3(245.0, 0.0, 245.0))
+	var salvage_building: Dictionary = {}
+	for salvage_candidate in game.get("structures"):
+		if int(salvage_candidate.get("team", 0)) == 1 and String(salvage_candidate.get("kind", "")) == "generator" and Vector3(salvage_candidate.get("node").position).distance_to(Vector3(245.0, 0.0, 245.0)) < 0.1:
+			salvage_building = salvage_candidate
+			break
+	_expect(not salvage_building.is_empty(), "A newly built Generator must be selectable for salvage.")
+	if not salvage_building.is_empty():
+		salvage_building["construction_progress"] = 1.0
+		var salvage_alloy_before := float(trade_resources["alloy"])
+		var salvage_energy_before := float(trade_resources["energy"])
+		game.call("_select_friendly_structure", salvage_building)
+		game.call("_dismantle_selected_structure")
+		_expect(int(game.get("dismantle_confirm_id")) == int(salvage_building.get("id", -1)), "Dismantling must require an explicit second tap.")
+		game.call("_dismantle_selected_structure")
+		_expect(not (game.get("structures") as Array).has(salvage_building), "Confirmed dismantling must remove the selected facility from the world list.")
+		_expect(is_equal_approx(float(trade_resources["alloy"]), salvage_alloy_before + 40.25), "A completed Generator dismantle must return 35% of its Alloy cost.")
+		_expect(is_equal_approx(float(trade_resources["energy"]), salvage_energy_before + 29.75), "A completed Generator dismantle must return 35% of its Energy cost.")
+		trade_resources["alloy"] = saved_trade_alloy
+		trade_resources["energy"] = float(game.get("resources")["energy"])
+		game.call("_refresh_hud")
+
 	var units: Array = game.get("units")
 	var structures: Array = game.get("structures")
 	var sites: Array = game.get("sites")
@@ -407,6 +474,19 @@ func _run_tests() -> void:
 	var ui_root := game.get("ui_root") as Control
 	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
 	var resource_rail := ui_root.get_node_or_null("ResourceRail") as PanelContainer if is_instance_valid(ui_root) else null
+	var economy_help_button := ui_root.find_child("EconomyHelpButton", true, false) as Button if is_instance_valid(ui_root) else null
+	var economy_help_panel := ui_root.find_child("EconomyHelpPanel", true, false) as PanelContainer if is_instance_valid(ui_root) else null
+	_expect(economy_help_button != null and economy_help_panel != null and not economy_help_panel.visible, "The resource rail must include a closed, tappable economy guide.")
+	_expect(game.get("economy_help_button") is Button, "The economy guide must be connected to the HUD help button.")
+	_expect(game.get("dismantle_button") is Button, "The selected-facility panel must expose a dismantle action.")
+	var training_portrait := game.find_child("TrainingCommanderPortrait", true, false) as TextureRect
+	var speech_bubble := game.find_child("CommanderSpeechBubble", true, false) as PanelContainer
+	_expect(training_portrait != null and training_portrait.texture != null and training_portrait.texture.resource_path == "res://assets/branding/frontline_guide_character.jpg", "Training must show the existing illustrated commander portrait.")
+	_expect(speech_bubble != null and speech_bubble.find_child("TrainingStepBody", true, false) is Label, "Training instructions must appear in the commander's speech bubble.")
+	var shadow_batch := (game.get("world_root") as Node3D).get_node_or_null("ContactShadowBatch") as MultiMeshInstance3D
+	_expect(shadow_batch != null and shadow_batch.multimesh != null and shadow_batch.multimesh.instance_count == 192, "The battlefield must use a bounded, batched contact-shadow layer.")
+	_expect(shadow_batch != null and shadow_batch.material_override is ShaderMaterial and shadow_batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Contact shadows must use a light shader material without casting extra shadows.")
+	_expect(ResourceLoader.exists("res://shaders/contact_shadow.gdshader"), "The soft radial contact-shadow shader must be imported.")
 	var resource_rail_style := resource_rail.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(resource_rail) else null
 	_expect(resource_rail_style != null and resource_rail_style.bg_color.get_luminance() > 0.68, "The resource rail must follow the light ivory interface palette.")
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
