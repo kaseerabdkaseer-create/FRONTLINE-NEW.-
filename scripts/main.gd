@@ -439,7 +439,7 @@ func _apply_graphics_quality(quality: String) -> void:
 		world_environment.fog_depth_begin = 132.0
 		world_environment.fog_depth_end = 410.0 if selected == "high" else (330.0 if selected == "low" else 370.0)
 		world_environment.fog_depth_curve = 1.22
-		world_environment.ambient_light_energy = 0.65 if selected == "high" else (0.57 if selected == "low" else 0.61)
+		world_environment.ambient_light_energy = 0.76 if selected == "high" else (0.66 if selected == "low" else 0.71)
 
 
 func _on_profile_confirmed(display_name: String) -> void:
