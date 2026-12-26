@@ -2,7 +2,7 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.11.0**  
+**Android handoff milestone: 1.12.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
@@ -16,10 +16,14 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 - Five distinct gameplay theatres: Relay Plateau, Frostline, Redstone, Greenbelt and the fully playable Harbor District; every theatre has its own base, Relay and resource-deposit layout.
 - Warehouse facilities increase both Alloy and Energy storage by 1,600 each; unfinished facilities contribute no income or upkeep.
 - Added a high-detail exterior pass for tracked vehicles, specialist rovers, the VTOL aircraft and every facility: batched wheel hardware, deck plates, maintenance panels, layered cockpit and wing pieces, architectural frames, vents and service details. Visual-only; unit stats and gameplay rules stay unchanged.
-- Engineers accelerate nearby construction, with each build state preserved in local saves.
+- Engineers and nearby Surveyors accelerate construction, with progress and assistance state preserved in local saves.
+- The selected Workshop or Hangar receives the next order directly; without a selected factory, production is sent to the least-loaded matching queue.
+- General rank 2 unlocks a doctrine-specific Command Power: Atlas Logistics calls a supply airlift, Northwatch Recon performs an extended sweep, and Bastion Engineering triggers a rapid fabrication window.
 - Rival strategy can invest in unclaimed deposits and generator infrastructure when its reserve can support expansion.
 - Original synthesized tactical event cues cover unit selection, issued orders, low-energy alerts, Relay captures and match results.
 - Arabic RTL and English LTR interface localization.
+- An original cinematic boot sequence with a live battlefield camera push-in, animated radar sweep, phased system readouts and a responsive command-card layout.
+- Additional batched ground weathering, gravel/scuff details, tread hardware and structure foundation fasteners for mobile-friendly scene complexity.
 
 ## First launch and local profile
 
@@ -49,6 +53,7 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
 - [Asset sources and licences](docs/ASSET_LICENSES.md)
+- [1.12.0 release notes](docs/RELEASE_1.12.0.md)
 - [1.7.1 release notes](docs/RELEASE_1.7.1.md)
 
 FRONTLINE uses an original visual identity and fictional setting. The battlefield combines original procedural geometry with CC0 city and nature models, shared texture atlases, and instanced foliage. Vehicle silhouettes and combat animation remain stylized original game assets rather than photorealistic scans.
