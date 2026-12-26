@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.22.0",
-		"Phase 05 must publish the project as version 1.22.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.23.0",
+		"Phase 05 must publish the project as version 1.23.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -1066,6 +1066,11 @@ func _run_tests() -> void:
 
 	var career_before: Dictionary = FrontlineCareer.get_stats()
 	game.call("_finish_match", true, "relay")
+	var career_after: Dictionary = FrontlineCareer.get_stats()
+	_expect(int(career_after.get("matches", 0)) >= 1, "A completed match must be added to the local career record.")
+	_expect(int(career_after.get("wins", 0)) + int(career_after.get("losses", 0)) + int(career_after.get("draws", 0)) == int(career_after.get("matches", 0)), "Career result totals must remain internally consistent.")
+	_expect(FileAccess.file_exists("user://frontline_career.json"), "Career progression must be stored locally on the device.")
+	_expect(FrontlineCareer.get_recent_results().size() <= 10, "Career history must retain no more than the latest ten results.")
 	var career_after: Dictionary = FrontlineCareer.get_stats()
 	_expect(int(career_after.get("matches", 0)) == int(career_before.get("matches", 0)) + 1, "Completing a match must persist one local career record.")
 	_expect(int(career_after.get("wins", 0)) + int(career_after.get("losses", 0)) + int(career_after.get("draws", 0)) == int(career_after.get("matches", 0)), "Career result totals must remain internally consistent.")
