@@ -204,6 +204,7 @@ var training_mode := false
 var training_step := -1
 var training_workshop_id := -1
 var training_target_unit_id := -1
+var training_target_site_name := ""
 var tutorial_panel: PanelContainer
 var tutorial_progress: Label
 var tutorial_title: Label
@@ -235,6 +236,9 @@ const TUTORIAL_STEP_TITLE_KEYS := [
 	"tutorial.step.supply_order.title",
 	"tutorial.step.supply_field.title",
 	"tutorial.step.supply_delivery.title",
+	"tutorial.step.relay_goal.title",
+	"tutorial.step.relay_move.title",
+	"tutorial.step.relay_capture.title",
 	"tutorial.step.complete.title"
 ]
 const TUTORIAL_STEP_BODY_KEYS := [
@@ -257,6 +261,9 @@ const TUTORIAL_STEP_BODY_KEYS := [
 	"tutorial.step.supply_order.body",
 	"tutorial.step.supply_field.body",
 	"tutorial.step.supply_delivery.body",
+	"tutorial.step.relay_goal.body",
+	"tutorial.step.relay_move.body",
+	"tutorial.step.relay_capture.body",
 	"tutorial.step.complete.body"
 ]
 
@@ -2481,7 +2488,9 @@ func _on_tutorial_next_pressed() -> void:
 		return
 	if training_step == 0:
 		_set_tutorial_step(1)
-	elif training_step >= 19:
+	elif training_step == 19:
+		_set_tutorial_step(20)
+	elif training_step >= 22:
 		_leave_training_to_operations()
 
 
@@ -2492,14 +2501,14 @@ func _set_tutorial_step(step: int) -> void:
 	tutorial_panel.visible = true
 	tutorial_progress.text = (
 		FrontlineLocale.text_for("tutorial.complete_progress")
-		if training_step >= 19
-		else (FrontlineLocale.text_for("tutorial.progress") % [mini(training_step + 1, 19), 19])
+		if training_step >= 22
+		else (FrontlineLocale.text_for("tutorial.progress") % [mini(training_step + 1, 22), 22])
 	)
 	tutorial_title.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_TITLE_KEYS[training_step]))
 	tutorial_body.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_BODY_KEYS[training_step]))
-	var is_complete := training_step >= 19
-	tutorial_next_button.visible = training_step == 0 or is_complete
-	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.continue" if is_complete else "tutorial.begin")
+	var is_complete := training_step >= 22
+	tutorial_next_button.visible = training_step == 0 or training_step == 19 or is_complete
+	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.continue" if training_step >= 19 else "tutorial.begin")
 	tutorial_skip_button.visible = not is_complete
 	tutorial_arrow.visible = [2, 5, 8, 12].has(training_step)
 	_highlight_tutorial_action("")
@@ -2535,6 +2544,18 @@ func _set_tutorial_step(step: int) -> void:
 		18:
 			var surveyor := _find_training_actor("surveyor")
 			_set_training_target(surveyor.get("node") as Node3D)
+		20:
+			training_target_site_name = ""
+			for site in sites:
+				if int(site.get("owner", 0)) == 0:
+					training_target_site_name = String(site.get("name", ""))
+					_set_training_target(site.get("node") as Node3D)
+					break
+		21:
+			for site in sites:
+				if String(site.get("name", "")) == training_target_site_name:
+					_set_training_target(site.get("node") as Node3D)
+					break
 
 
 func _highlight_tutorial_action(action_key: String) -> void:
@@ -2609,6 +2630,7 @@ func _leave_training_to_operations() -> void:
 	training_step = -1
 	training_workshop_id = -1
 	training_target_unit_id = -1
+	training_target_site_name = ""
 	_clear_training_target()
 	if is_instance_valid(tutorial_panel):
 		tutorial_panel.visible = false
@@ -2923,6 +2945,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	training_step = -1
 	training_workshop_id = -1
 	training_target_unit_id = -1
+	training_target_site_name = ""
 	command_context_override_page = -1
 	operation_active = true
 	autosave_timer = 0.0
@@ -5608,6 +5631,8 @@ func _update_capture(delta: float) -> void:
 					FrontlineAudio.play_objective_alert()
 			if new_owner == 1:
 				_award_relay_command_point(site)
+				if training_mode and training_step == 21 and String(site.get("name", "")) == training_target_site_name:
+					_set_tutorial_step(22)
 
 
 
@@ -6641,6 +6666,14 @@ func _issue_move_order(point: Vector3) -> void:
 		for actor in selected_units:
 			if int(actor.get("id", -1)) == training_target_unit_id:
 				_set_tutorial_step(16)
+				break
+	elif training_mode and training_step == 20:
+		for site in sites:
+			if String(site.get("name", "")) != training_target_site_name:
+				continue
+			var target_site_node := site.get("node") as Node3D
+			if is_instance_valid(target_site_node) and destination.distance_to(target_site_node.position) <= 0.5:
+				_set_tutorial_step(21)
 				break
 	hud_status.text = FrontlineLocale.text_for("status.moving") % [selected_units.size(), FrontlineLocale.text_for("formation." + formation_mode.to_lower())]
 	_refresh_hud()
