@@ -664,9 +664,13 @@ func _run_tests() -> void:
 	_expect(survey_player_units == 3 and survey_surveyors == 2 and survey_engineers == 1, "Frontier Survey must begin with two Surveyors and one Engineer, not a combat army.")
 	var survey_structures: Array = game.get("structures")
 	var survey_initial_types: Dictionary = {}
+	var survey_command_position := Vector3.ZERO
 	for building in survey_structures:
 		if int(building.get("team", 0)) == 1:
-			survey_initial_types[String(building.get("kind", ""))] = true
+			var building_kind := String(building.get("kind", ""))
+			survey_initial_types[building_kind] = true
+			if building_kind == "command":
+				survey_command_position = (building.get("node") as Node3D).position
 	_expect(survey_initial_types.has("command") and survey_initial_types.has("workshop") and survey_initial_types.size() == 2, "Frontier Survey must start only with a Command Post and Workshop.")
 	_expect(is_equal_approx(float(game.get("resources")["alloy"]), 260.0) and is_equal_approx(float(game.get("resources")["energy"]), 130.0), "Frontier Survey must start with a small reserve, not a fully funded army budget.")
 	var fog_tiles: Array = game.get("fog_explored_tiles")
@@ -674,7 +678,7 @@ func _run_tests() -> void:
 	var fog_batch := game.get("fog_shroud_instance") as MultiMeshInstance3D
 	_expect(is_instance_valid(fog_batch) and fog_batch.multimesh.instance_count == 576, "The expanded fog field must be drawn as one batched 24x24 MultiMesh.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "Fog exploration must cover remote resource sectors at the map edge.")
-	_expect(bool(game.call("_has_been_explored", Vector3(-24.0, 0.0, 0.0))) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
+	_expect(bool(game.call("_has_been_explored", survey_command_position)) and not bool(game.call("_has_been_explored", Vector3(85.0, 0.0, 85.0))), "The starting base should be revealed while a distant corner remains unknown.")
 	var economy_building_count := 0
 	for building in survey_structures:
 		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
@@ -687,7 +691,8 @@ func _run_tests() -> void:
 		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) in ["extractor", "generator"]:
 			economy_building_count_during_opening += 1
 	_expect(economy_building_count_during_opening == economy_building_count, "The rival AI must remain inactive during the seven-minute survey opening.")
-	game.call("_create_structure", 1, "warehouse", Vector3(-23.0, 0.0, 14.0))
+	var warehouse_position := survey_command_position + Vector3(0.0, 0.0, 12.0)
+	game.call("_create_structure", 1, "warehouse", warehouse_position)
 	var warehouse_building: Dictionary = game.get("structures")[-1]
 	game.call("_begin_structure_construction", warehouse_building, 6.0)
 	_expect(is_equal_approx(float(game.call("_resource_storage_capacity", 1)), 5000.0), "An unfinished Warehouse must not increase storage.")
