@@ -627,7 +627,7 @@ func _run_tests() -> void:
 				greenbelt_player_command = (building.get("node") as Node3D).position
 			else:
 				greenbelt_rival_command = (building.get("node") as Node3D).position
-		_expect(greenbelt_player_command.distance_to(Vector3(-86.0, 0.0, -6.0) * 1.22) < 0.05, "Greenbelt must move the player command base to its own starting position.")
+	_expect(greenbelt_player_command.distance_to(Vector3(-86.0, 0.0, -6.0) * 1.22) < 0.05, "Greenbelt must move the player command base to its own starting position.")
 	_expect(greenbelt_rival_command.distance_to(Vector3(86.0, 0.0, 6.0) * 1.22) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
 	_expect(greenbelt_player_command.distance_to(greenbelt_rival_command) > 200.0, "Greenbelt bases must be separated across the larger theatre.")
 	_expect(is_equal_approx(float(game.get("camera_zoom_target")), 36.0), "A new operation must begin at the close tactical camera zoom.")

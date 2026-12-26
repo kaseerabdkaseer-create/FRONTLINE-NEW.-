@@ -1,8 +1,8 @@
 # FRONTLINE 1.17.0 — Repair Audit and UX Direction
 
-**Status:** Phase 1 audit complete. No gameplay runtime files changed in this audit.
+**Status:** Phase 1 audit complete. Phase 2 camera/map repair is implemented on `main`; Godot validation and the Android 1.17.1 build are running.
 **Inspected baseline:** `main`, Godot 4.8, Compatibility renderer, Android landscape + desktop.
-**Purpose:** Record the current defects and the next repair sequence before modifying the live game.
+**Purpose:** Track the audit findings, completed camera/map repair, and remaining UX work.
 
 ## Executive decision
 
@@ -21,12 +21,20 @@ The product goal is an original, mobile-first 3D RTS with the clarity of a class
 - The "training" action opens the written field manual. It does not currently run a step-by-step playable tutorial.
 - The current player opening base is already populated with a Command Hub, Workshop, Generator, Bastion, Extractor, two Surveyors, Engineer, Sentinel, and Aegis. It is not the requested minimal first-time teaching setup.
 - The rival also starts with a prebuilt base and a small force.
-- The battlefield camera is orthographic. The current initial camera size is 54, while the player and rival base centers are initially near x=-24 and x=+24 in the default layout. The map bound is 340 in each direction, so the playable square is about 680 world units. The ground plane is larger than the playable bound. A broad default view can make the starting base feel small; the opening camera should focus on the player's Command Hub.
-- The zoom range currently extends from 28 to 360, which is too broad for a first-time user without clear framing defaults.
+- The battlefield camera is orthographic. Phase 2 now starts each operation focused on the player's Command Hub at zoom size 36, with limits 22–220; the five theatre layouts place bases roughly 200–258 world units apart after layout scaling. Nearby starting resource deposits move with their respective bases, while the three Relay objectives stay central and remote caches remain in the outer theatre. The map bound remains 340 in each direction, so the playable square is about 680 world units. The camera clamp still uses an approximate projected footprint and needs a later dedicated pass.
 - Unit selection, same-type double tap, long-press selection rectangle, one-finger camera pan, two-finger pinch/pan, minimap camera jumps, health bars, selection rings, group commands, local save/load, A* grid routing, fog of war, economy, production and a rival AI already exist.
 - The current movement and formation implementation still needs real-device validation for pathing, crowd spacing, responsiveness and camera/input conflicts.
 - The current app icon is a detailed shield/radar/abstract-industrial emblem with numerous fine lines, rings, glows and small internal shapes. It does not read immediately as a distinct vehicle/game silhouette at launcher-icon size. The adaptive icon repeats the same emblem language. Redesign the icon set as one bold, instantly recognizable original silhouette with clean negative space and fewer tiny details.
 - Current models use substantial procedural geometry. The project includes licensed city/nature assets, but the modular export source is not fully verified in the license register. Do not add or redistribute assets whose source and license cannot be established.
+
+## Phase 2 implementation — camera and theatre spacing
+
+- [x] New operations open with the RTS camera focused on the player's Command Hub, not the midpoint of the map.
+- [x] The default camera size is 36; close/far limits are now 22 and 220 and are applied to wheel, pinch, focus and legacy saved zoom values.
+- [x] All five map layouts move the two starting bases to opposite flanks and relocate their nearby resource deposits accordingly. The central Relay sites and remote caches are retained.
+- [x] Regression coverage checks the Greenbelt base coordinates, their separation, and the opening camera framing.
+- [ ] Camera clamping still needs a more exact projected-view calculation and visual confirmation on real Android devices.
+- [ ] The contextual HUD and the separate guided first-match tutorial remain future phases; this slice does not replace the eight-tab HUD or the existing skirmish roster.
 
 ## What the Generals reference teaches
 
@@ -136,4 +144,4 @@ These are references for design principles only. FRONTLINE will use a distinct l
 5. Produce the icon family and the controlled art test scene.
 6. Review renders/build on target device before expanding faction content.
 
-**Phase 1 conclusion:** Godot 4.8 remains the correct engine for the immediate repair. The next code slice should be camera and battlefield framing. The icon redesign is a required parallel branding task, while the full contextual HUD and tutorial follow in that order.
+**Phase 1–2 conclusion:** Godot 4.8 remains the correct engine for the immediate repair. The camera and map-spacing slice is committed and covered by the regression suite; its Godot and Android workflow results are still pending at the time of this document update. The icon redesign remains a parallel branding task, while the full contextual HUD and tutorial follow next.

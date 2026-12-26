@@ -2,12 +2,14 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.17.0**  
-APK: `FRONTLINE-1.17.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.0
+**Current Android handoff release: 1.17.1**  
+APK: `FRONTLINE-1.17.1-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.1
 
 ## Game systems
 
+- Improved first-match camera framing: deployment opens over the player Command Hub at a tighter tactical zoom, with consistent close/far zoom bounds.
+- Expanded the starting-base separation across all five theatres and repositioned each theatre's nearby resource fields while keeping central Relay objectives and remote caches.
 - Five operations with distinct objectives and starting conditions, including the 45-minute Frontier Survey exploration/economy operation and the 18-minute Frontier Hold operation.
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
 - Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Surveyor supply runs with 120-Alloy cargo, Command Hub/Warehouse drop-off, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
