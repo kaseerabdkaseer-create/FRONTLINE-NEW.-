@@ -107,6 +107,16 @@ func _draw() -> void:
 	var particle_alpha := 1.0 - smoothstep(4.25, 4.95, _elapsed)
 	var settle_rotation := (1.0 - smoothstep(0.30, 1.25, _elapsed)) * PI
 	var mark_scale := min_axis * 0.00106
+	if morph > 0.58:
+		var carrier_screen := PackedVector2Array()
+		for vertex in _carrier_outline():
+			carrier_screen.append(center + vertex * mark_scale)
+		draw_colored_polygon(carrier_screen, Color(0.30, 0.42, 0.36, 0.10 * morph))
+		draw_polyline(carrier_screen, Color(0.73, 0.54, 0.25, 0.52 * morph), 1.6, true)
+		draw_line(center + Vector2(-42.0, -18.0) * mark_scale,
+			center + Vector2(48.0, -18.0) * mark_scale, Color(0.34, 0.47, 0.40, 0.48 * morph), 1.5, true)
+		draw_line(center + Vector2(-91.0, 29.0) * mark_scale,
+			center + Vector2(91.0, 29.0) * mark_scale, Color(0.78, 0.61, 0.31, 0.55 * morph), 2.0, true)
 	for index in range(f_points.size()):
 		var from_point: Vector2 = f_points[index]
 		var to_point: Vector2 = carrier_points[index]
