@@ -49,6 +49,8 @@ func _run_tests() -> void:
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
+	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
+	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present its original cinematic command card.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
@@ -262,6 +264,7 @@ func _run_tests() -> void:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
 		_expect(map_corner.distance_to(Vector2(-276.0, -276.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
+	_expect(game.get("general_power_button") is Button and (game.get("general_power_button") as Button).disabled, "Commander powers must be visible but rank-locked at General rank one.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
 	game.set("active_command_profile", "bastion_engineering")
 	game.set("doctrine_build_cost_multiplier", 0.90)
@@ -275,7 +278,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -560,7 +563,7 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(restored_alloy, saved_alloy), "Local save/load must restore the authoritative economy state.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 9, "The expanded exploration build must write save schema version nine.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 10, "The expanded commander-power build must write save schema version ten.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
 	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
@@ -660,6 +663,45 @@ func _run_tests() -> void:
 	_expect(first_construction_progress > 0.0 and first_construction_progress < 1.0, "A new Warehouse must visibly progress through a construction phase.")
 	game.call("_update_construction", 2.0)
 	_expect(float(warehouse_building.get("construction_progress", 0.0)) >= 0.999 and is_equal_approx(float(game.call("_resource_storage_capacity", 1)), 6600.0), "A completed Warehouse must increase Alloy and Energy storage by 1,600.")
+
+	# Verify the three distinct General support powers and save-compatible cooldown state.
+	game.set("general_rank", 2)
+	game.set("command_points", 1)
+	game.set("command_power_cooldown", 0.0)
+	game.set("active_command_profile", "bastion_engineering")
+	game.call("_activate_command_power")
+	_expect(float(game.get("rapid_fabrication_timer")) > 20.0 and int(game.get("command_points")) == 0, "Bastion Engineering must unlock a Command-Point-powered fabrication surge.")
+	game.set("command_power_cooldown", 0.0)
+	game.set("command_points", 1)
+	game.set("rapid_fabrication_timer", 0.0)
+	game.set("active_command_profile", "northwatch_recon")
+	game.call("_activate_command_power")
+	_expect(float(game.get("scan_timer")) >= 18.0, "Northwatch Recon must provide its own extended information sweep.")
+	game.set("command_power_cooldown", 0.0)
+	game.set("command_points", 1)
+	game.set("active_command_profile", "atlas_logistics")
+	var atlas_alloy_before := float(game.get("resources").get("alloy", 0.0))
+	game.call("_activate_command_power")
+	_expect(float(game.get("resources").get("alloy", 0.0)) > atlas_alloy_before, "Atlas Logistics must deliver a distinct resource airlift.")
+	_expect(float(game.get("command_power_cooldown")) > 0.0, "A commander power must enter its shared recharge window after use.")
+
+	# A Surveyor now contributes a smaller construction-assist bonus alongside Engineers.
+	var assisted_site_position := Vector3(-21.0, 0.0, 20.0)
+	game.call("_create_structure", 1, "generator", assisted_site_position)
+	var assisted_site: Dictionary = game.get("structures")[-1]
+	game.call("_begin_structure_construction", assisted_site, 10.0)
+	game.call("_create_unit", 1, "surveyor", assisted_site_position)
+	game.call("_update_construction", 1.0)
+	_expect(float(assisted_site.get("construction_progress", 0.0)) > 0.11, "A Surveyor near a construction site must accelerate its build progress.")
+
+	# A selected production facility owns its own independent build queue.
+	game.call("_create_structure", 1, "workshop", Vector3(-26.0, 0.0, 23.0))
+	var selected_factory: Dictionary = game.get("structures")[-1]
+	game.set("selected_structure", selected_factory)
+	game.set("resources", {"alloy": 1800.0, "energy": 1200.0})
+	game.call("_queue_unit", "surveyor")
+	_expect((selected_factory.get("queue", []) as Array).size() == 1, "Selecting a Workshop must route the next production order into that Workshop's own queue.")
+	game.set("selected_structure", {})
 
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
