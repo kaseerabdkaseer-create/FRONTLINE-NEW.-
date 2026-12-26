@@ -92,7 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'version/code=30' export_presets.cfg
+          grep -q 'version/code=31' export_presets.cfg
           grep -q 'version/name="1.19.0"' export_presets.cfg
           grep -q 'launcher_icons/main_192x192="res://assets/branding/frontline_icon.svg"' export_presets.cfg
           grep -q 'launcher_icons/adaptive_foreground_432x432="res://assets/branding/frontline_adaptive_foreground.svg"' export_presets.cfg
