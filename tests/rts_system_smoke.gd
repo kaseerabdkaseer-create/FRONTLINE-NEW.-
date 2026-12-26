@@ -734,6 +734,19 @@ func _run_tests() -> void:
 		_expect(is_equal_approx(float(supply_hauler.get("cargo_alloy", -1.0)), 0.0), "A returning Surveyor must unload its cargo at a friendly Command Hub.")
 		_expect(is_equal_approx(float(game.get("resources").get("alloy", 0.0)), alloy_before_delivery + 40.0), "Delivered cargo must become spendable Alloy in the player bank.")
 
+	# Save and restore an in-transit cargo load and its assigned field.
+	supply_hauler["cargo_alloy"] = 37.0
+	supply_hauler["gather_state"] = "return"
+	game.call("_save_game", false)
+	supply_hauler["cargo_alloy"] = 0.0
+	game.call("_load_game")
+	var restored_supply_load := false
+	for actor in game.get("units"):
+		if String(actor.get("kind", "")) == "surveyor" and int(actor.get("gather_deposit_index", -1)) == supply_deposit_index and String(actor.get("gather_state", "")) == "return" and is_equal_approx(float(actor.get("cargo_alloy", 0.0)), 37.0):
+			restored_supply_load = true
+			break
+	_expect(restored_supply_load, "Save/load must restore the Surveyor's assigned field, return state and cargo amount.")
+
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")
