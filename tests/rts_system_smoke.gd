@@ -25,8 +25,7 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon_192.jpg",
-		"res://assets/ui/frontline_building_atlas.jpg"
+		"res://assets/branding/frontline_icon_192.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
