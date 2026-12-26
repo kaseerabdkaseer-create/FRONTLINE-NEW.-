@@ -1,8 +1,8 @@
 # FRONTLINE 1.17.0 — Repair Audit and UX Direction
 
-**Status:** Phase 1 audit complete. Phase 2 camera/map repair is implemented on `main`; Godot validation and the Android 1.17.1 build are running.
+**Status:** Phase 1 audit and Phase 2 camera/map repair are complete on `main`. Godot validation passed, and Android release 1.17.1 was built and published on 2026-12-26.
 **Inspected baseline:** `main`, Godot 4.8, Compatibility renderer, Android landscape + desktop.
-**Purpose:** Track the audit findings, completed camera/map repair, and remaining UX work.
+**Purpose:** Track the audit findings, verified camera/map repair, and remaining UX work.
 
 ## Executive decision
 
@@ -28,6 +28,17 @@ The product goal is an original, mobile-first 3D RTS with the clarity of a class
 - Current models use substantial procedural geometry. The project includes licensed city/nature assets, but the modular export source is not fully verified in the license register. Do not add or redistribute assets whose source and license cannot be established.
 
 ## Phase 2 implementation — camera and theatre spacing
+
+## Phase 2 verification
+
+- Godot 4.8 import and resource parse: passed.
+- RTS integration suite: **398 passed, 0 failed**.
+- Main scene smoke run: passed with no script/resource errors.
+- Android import, integration suite, export configuration and main-scene smoke run: passed.
+- Android APK export and archive validation: passed.
+- Published release: [FRONTLINE 1.17.1 — Android Handoff](https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.1).
+- APK: `FRONTLINE-1.17.1-debug.apk` (36,901,669 bytes; SHA-256 `13f5f9f60971c662a21fd54056a1f4dbcbe2f760994a464b6d390570e23707f4`).
+- Physical Android device testing remains outstanding; CI cannot establish actual touch feel, frame rate, thermals or visual composition on a phone.
 
 - [x] New operations open with the RTS camera focused on the player's Command Hub, not the midpoint of the map.
 - [x] The default camera size is 36; close/far limits are now 22 and 220 and are applied to wheel, pinch, focus and legacy saved zoom values.
