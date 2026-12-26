@@ -28,7 +28,8 @@ func _run_tests() -> void:
 		"res://assets/branding/frontline_icon.svg",
 		"res://assets/branding/frontline_adaptive_foreground.svg",
 		"res://assets/branding/frontline_adaptive_background.svg",
-		"res://assets/branding/frontline_adaptive_monochrome.svg"
+		"res://assets/branding/frontline_adaptive_monochrome.svg",
+		"res://assets/branding/frontline_guide_character.webp"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
@@ -51,8 +52,11 @@ func _run_tests() -> void:
 	_expect(game.get("hud_structure_preview") is SubViewport, "Facility inspection must render the selected 3D model in its own preview viewport.")
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
+	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
+	_expect(splash_screen != null and splash_screen.has_method("_build_f_particle_points"), "The splash must animate the F particle mark before the tracked carrier reveal.")
+	_expect(ResourceLoader.exists("res://assets/branding/frontline_guide_character.webp"), "The illustrated field guide character must be available to the menu.")
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
