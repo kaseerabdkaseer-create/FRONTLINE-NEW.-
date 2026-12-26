@@ -96,8 +96,11 @@ var supply_convoy_button: Button
 var selection_rect: Panel
 var hud_structure_image: TextureRect
 var hud_structure_description: Label
-var _building_atlas: Texture2D
-var _building_art_cache: Dictionary = {}
+var hud_structure_preview: SubViewport
+var hud_structure_preview_root: Node3D
+var hud_structure_preview_camera: Camera3D
+var _building_preview_model: Node3D
+var _previewed_structure_id := -1
 var quick_command_grid: GridContainer
 var right_drag_origin := Vector2.ZERO
 var right_drag_moved := false
@@ -2476,6 +2479,38 @@ func _build_hud() -> void:
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(ui_root)
+	hud_structure_preview = SubViewport.new()
+	hud_structure_preview.name = "SelectedStructurePreviewViewport"
+	hud_structure_preview.size = Vector2i(512, 256)
+	hud_structure_preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	hud_structure_preview.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	hud_structure_preview.transparent_bg = false
+	ui_root.add_child(hud_structure_preview)
+	hud_structure_preview_root = Node3D.new()
+	hud_structure_preview_root.name = "SelectedStructurePreviewRoot"
+	hud_structure_preview.add_child(hud_structure_preview_root)
+	var preview_environment := Environment.new()
+	preview_environment.background_mode = Environment.BG_COLOR
+	preview_environment.background_color = Color(0.018, 0.045, 0.055)
+	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	preview_environment.ambient_light_color = Color(0.70, 0.79, 0.76)
+	preview_environment.ambient_light_energy = 0.82
+	var preview_world_environment := WorldEnvironment.new()
+	preview_world_environment.environment = preview_environment
+	hud_structure_preview_root.add_child(preview_world_environment)
+	hud_structure_preview_camera = Camera3D.new()
+	hud_structure_preview_camera.name = "StructurePreviewCamera"
+	hud_structure_preview_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	hud_structure_preview_camera.size = 9.0
+	hud_structure_preview_camera.position = Vector3(7.5, 6.0, 8.5)
+	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
+	hud_structure_preview_camera.current = true
+	hud_structure_preview_root.add_child(hud_structure_preview_camera)
+	var preview_sun := DirectionalLight3D.new()
+	preview_sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(-28.0), 0.0)
+	preview_sun.light_energy = 1.45
+	preview_sun.shadow_enabled = true
+	hud_structure_preview_root.add_child(preview_sun)
 
 	var top := PanelContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -3448,11 +3483,13 @@ func _refresh_hud() -> void:
 		hud_structure_description.visible = has_structure_selection
 		if has_structure_selection:
 			var selected_kind := String(selected_structure.get("kind", ""))
-			hud_structure_image.texture = _building_art_texture(selected_kind)
+			_refresh_building_preview()
+			hud_structure_image.texture = hud_structure_preview.get_texture()
 			hud_structure_description.text = _structure_info_copy(selected_kind)
 		else:
 			hud_structure_image.texture = null
 			hud_structure_description.text = ""
+			_refresh_building_preview()
 	if is_instance_valid(quick_command_grid):
 		quick_command_grid.visible = not has_structure_selection
 	if placement_mode != "":
@@ -5019,30 +5056,45 @@ func _clear_selection() -> void:
 	selected_structure = {}
 
 
-func _building_art_texture(kind: String) -> Texture2D:
-	if _building_art_cache.has(kind):
-		return _building_art_cache[kind] as Texture2D
-	if _building_atlas == null:
-		_building_atlas = load("res://assets/ui/frontline_building_atlas.jpg") as Texture2D
-	if _building_atlas == null:
-		return null
-	var cells := {
-		"command": Vector2i(0, 0),
-		"workshop": Vector2i(1, 0),
-		"generator": Vector2i(2, 0),
-		"extractor": Vector2i(0, 1),
-		"research_lab": Vector2i(1, 1),
-		"warehouse": Vector2i(2, 1),
-		"hangar": Vector2i(0, 2),
-		"bastion": Vector2i(1, 2),
-		"relay": Vector2i(2, 2)
-	}
-	var cell: Vector2i = cells.get(kind, Vector2i.ZERO)
-	var tile := AtlasTexture.new()
-	tile.atlas = _building_atlas
-	tile.region = Rect2(float(cell.x) * 170.0, float(cell.y) * 170.0, 170.0, 170.0)
-	_building_art_cache[kind] = tile
-	return tile
+func _refresh_building_preview() -> void:
+	if not is_instance_valid(hud_structure_preview_root):
+		return
+	if selected_structure.is_empty():
+		if is_instance_valid(_building_preview_model):
+			_building_preview_model.queue_free()
+		_building_preview_model = null
+		_previewed_structure_id = -1
+		return
+	var selected_id := int(selected_structure.get("id", -1))
+	if selected_id == _previewed_structure_id and is_instance_valid(_building_preview_model):
+		return
+	if is_instance_valid(_building_preview_model):
+		_building_preview_model.queue_free()
+		_building_preview_model = null
+	var source_node := selected_structure.get("node") as Node3D
+	if not is_instance_valid(source_node):
+		return
+	var preview_model := source_node.duplicate() as Node3D
+	if preview_model == null:
+		return
+	preview_model.position = Vector3.ZERO
+	preview_model.rotation = Vector3.ZERO
+	preview_model.scale = Vector3.ONE
+	preview_model.name = "SelectedFacilityModel"
+	for label_node in preview_model.find_children("*", "Label3D", true, false):
+		(label_node as Label3D).visible = false
+	hud_structure_preview_root.add_child(preview_model)
+	_building_preview_model = preview_model
+	_previewed_structure_id = selected_id
+	var kind := String(selected_structure.get("kind", ""))
+	var framing := 9.0
+	if kind in ["warehouse", "hangar"]:
+		framing = 11.0
+	elif kind == "command":
+		framing = 10.0
+	hud_structure_preview_camera.size = framing
+	hud_structure_preview_camera.look_at(Vector3(0.0, 1.4, 0.0), Vector3.UP)
+	hud_structure_preview.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _structure_info_copy(kind: String) -> String:
