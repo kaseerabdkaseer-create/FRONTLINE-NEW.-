@@ -1064,7 +1064,12 @@ func _run_tests() -> void:
 	_expect(not bool(game.get("training_mode")) and (game.get("start_screen") as Control).visible, "Completing the tutorial must return the player to the home screen.")
 	_expect(game.get("menu_overlay") != null and not (game.get("menu_overlay") as Control).visible, "The ordinary deployment wizard must be ready for the next operation.")
 
+	var career_before: Dictionary = FrontlineCareer.get_stats()
 	game.call("_finish_match", true, "relay")
+	var career_after: Dictionary = FrontlineCareer.get_stats()
+	_expect(int(career_after.get("matches", 0)) == int(career_before.get("matches", 0)) + 1, "Completing a match must persist one local career record.")
+	_expect(int(career_after.get("wins", 0)) + int(career_after.get("losses", 0)) + int(career_after.get("draws", 0)) == int(career_after.get("matches", 0)), "Career result totals must remain internally consistent.")
+	_expect(FileAccess.file_exists("user://frontline_career.json"), "Career progression must be stored locally on the device.")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")
 	game.queue_free()

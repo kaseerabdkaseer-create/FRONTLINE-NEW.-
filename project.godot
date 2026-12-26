@@ -19,6 +19,7 @@ boot_splash/minimum_display_time=250
 FrontlineLocale="*res://scripts/frontline_locale.gd"
 FrontlineAudio="*res://scripts/frontline_audio_manager.gd"
 FrontlinePreferences="*res://scripts/frontline_preferences.gd"
+FrontlineCareer="*res://scripts/frontline_career.gd"
 
 [display]
 

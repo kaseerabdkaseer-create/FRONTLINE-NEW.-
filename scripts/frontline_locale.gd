@@ -350,6 +350,7 @@ const STRINGS := {
 	"end.score_line": {"en": "FIELD SCORE / YOU %d • RIVAL %d", "ar": "النقاط الميدانية / أنت %d • المنافس %d"},
 	"end.forces_line": {"en": "FORCES REMAINING / YOU %d • RIVAL %d", "ar": "القوات المتبقية / أنت %d • المنافس %d"},
 	"end.infrastructure_line": {"en": "STRUCTURES REMAINING / YOU %d • RIVAL %d", "ar": "المنشآت المتبقية / أنت %d • المنافس %d"},
+	"end.career_line": {"en": "CAREER / W %d • L %d • D %d • MATCHES %d", "ar": "المسيرة / فوز %d • خسارة %d • تعادل %d • المباريات %d"},
 	"end.reserve_line": {"en": "YOUR RESERVE / %d ALLOY • %d ENERGY", "ar": "احتياطك / %d سبيكة • %d طاقة"},
 	"end.play_again": {"en": "RETURN TO BRIEFING", "ar": "العودة إلى موجز العملية"},
 	"end.summary": {"en": "%s\nFIELD LOSSES / YOU %d • RIVAL %d\nRELAYS HELD / YOU %d • RIVAL %d\nMATCH TIME / %02d:%02d", "ar": "%s\nالخسائر الميدانية / أنت %d • المنافس %d\nمحطات الإرسال / أنت %d • المنافس %d\nزمن العملية / %02d:%02d"},
