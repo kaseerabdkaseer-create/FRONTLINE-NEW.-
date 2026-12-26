@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon_192.png",
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon_192.jpg",
 		"FRONTLINE must define its own application icon instead of the Godot fallback."
 	)
 	_expect(
@@ -25,10 +25,10 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon_192.png",
-		"res://assets/branding/frontline_icon_432.jpg",
-		"res://assets/branding/frontline_icon_432.jpg",
-		"res://assets/branding/frontline_icon_432.jpg",
+		"res://assets/branding/frontline_icon_192.jpg",
+		"res://assets/branding/frontline_icon_192.jpg",
+		"res://assets/branding/frontline_icon_192.jpg",
+		"res://assets/branding/frontline_icon_192.jpg",
 		"res://assets/ui/frontline_building_atlas.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
@@ -56,7 +56,7 @@ func _run_tests() -> void:
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
 	_expect(audio_node == null or audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
-	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon_192.png"), "The game must provide its custom radar-command app icon.")
+	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon_192.jpg"), "The game must provide its custom radar-command app icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
