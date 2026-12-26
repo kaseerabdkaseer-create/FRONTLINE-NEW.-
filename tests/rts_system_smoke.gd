@@ -244,11 +244,11 @@ func _run_tests() -> void:
 	game.call("_clear_selection")
 	_expect(structures.size() >= 10, "Both sides must have command infrastructure.")
 	# Phase 04 market logic: in-game Credits are separate from Alloy/Energy and transactions are bounded.
-	var phase4_credits_before := float(game.get("credits"))
-	var phase4_alloy_before := float(resources["alloy"])
-	var phase4_energy_before := float(resources["energy"])
 	var phase4_market_resources: Dictionary = game.get("resources")
 	var phase4_market_stock: Dictionary = game.get("market_stock")
+	var phase4_credits_before := float(game.get("credits"))
+	var phase4_alloy_before := float(phase4_market_resources["alloy"])
+	var phase4_energy_before := float(phase4_market_resources["energy"])
 	game.set("credits", 5000.0)
 	phase4_market_resources["alloy"] = 500.0
 	phase4_market_resources["energy"] = 500.0
