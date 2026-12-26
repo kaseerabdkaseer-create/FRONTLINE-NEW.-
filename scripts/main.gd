@@ -208,6 +208,7 @@ var tutorial_panel: PanelContainer
 var tutorial_progress: Label
 var tutorial_title: Label
 var tutorial_body: Label
+var tutorial_hint: Label
 var tutorial_arrow: Label
 var tutorial_next_button: Button
 var tutorial_skip_button: Button
@@ -231,6 +232,9 @@ const TUTORIAL_STEP_TITLE_KEYS := [
 	"tutorial.step.wait_surveyor.title",
 	"tutorial.step.select_surveyor.title",
 	"tutorial.step.move_surveyor.title",
+	"tutorial.step.supply_order.title",
+	"tutorial.step.supply_field.title",
+	"tutorial.step.supply_delivery.title",
 	"tutorial.step.complete.title"
 ]
 const TUTORIAL_STEP_BODY_KEYS := [
@@ -250,6 +254,9 @@ const TUTORIAL_STEP_BODY_KEYS := [
 	"tutorial.step.wait_surveyor.body",
 	"tutorial.step.select_surveyor.body",
 	"tutorial.step.move_surveyor.body",
+	"tutorial.step.supply_order.body",
+	"tutorial.step.supply_field.body",
+	"tutorial.step.supply_delivery.body",
 	"tutorial.step.complete.body"
 ]
 
@@ -2401,10 +2408,10 @@ func _build_tutorial_overlay() -> void:
 	tutorial_panel = PanelContainer.new()
 	tutorial_panel.name = "InteractiveTrainingPanel"
 	tutorial_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	tutorial_panel.offset_left = -280.0
-	tutorial_panel.offset_right = 280.0
+	tutorial_panel.offset_left = -320.0
+	tutorial_panel.offset_right = 320.0
 	tutorial_panel.offset_top = 194.0
-	tutorial_panel.offset_bottom = 360.0
+	tutorial_panel.offset_bottom = 420.0
 	tutorial_panel.z_index = 90
 	tutorial_panel.visible = false
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2427,11 +2434,16 @@ func _build_tutorial_overlay() -> void:
 
 	tutorial_body = Label.new()
 	tutorial_body.name = "TrainingStepBody"
-	tutorial_body.add_theme_font_size_override("font_size", 14)
+	tutorial_body.add_theme_font_size_override("font_size", 16)
 	tutorial_body.add_theme_color_override("font_color", LIGHT_TEXT)
 	tutorial_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial_body.custom_minimum_size = Vector2(0.0, 56.0)
+	tutorial_body.custom_minimum_size = Vector2(0.0, 72.0)
 	content.add_child(tutorial_body)
+
+	tutorial_hint = _make_label("tutorial.auto_advance_hint", 14, Color(0.86, 0.78, 0.55))
+	tutorial_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial_hint.custom_minimum_size = Vector2(0.0, 26.0)
+	content.add_child(tutorial_hint)
 
 	tutorial_arrow = Label.new()
 	tutorial_arrow.name = "TrainingDirectionArrow"
@@ -2469,7 +2481,7 @@ func _on_tutorial_next_pressed() -> void:
 		return
 	if training_step == 0:
 		_set_tutorial_step(1)
-	elif training_step >= 16:
+	elif training_step >= 19:
 		_leave_training_to_operations()
 
 
@@ -2480,12 +2492,12 @@ func _set_tutorial_step(step: int) -> void:
 	tutorial_panel.visible = true
 	tutorial_progress.text = (
 		FrontlineLocale.text_for("tutorial.complete_progress")
-		if training_step >= 16
-		else (FrontlineLocale.text_for("tutorial.progress") % [mini(training_step + 1, 15), 15])
+		if training_step >= 19
+		else (FrontlineLocale.text_for("tutorial.progress") % [mini(training_step + 1, 19), 19])
 	)
 	tutorial_title.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_TITLE_KEYS[training_step]))
 	tutorial_body.text = FrontlineLocale.text_for(String(TUTORIAL_STEP_BODY_KEYS[training_step]))
-	var is_complete := training_step >= 16
+	var is_complete := training_step >= 19
 	tutorial_next_button.visible = training_step == 0 or is_complete
 	tutorial_next_button.text = FrontlineLocale.text_for("tutorial.continue" if is_complete else "tutorial.begin")
 	tutorial_skip_button.visible = not is_complete
@@ -2513,6 +2525,16 @@ func _set_tutorial_step(step: int) -> void:
 				if int(actor.get("id", -1)) == training_target_unit_id:
 					_set_training_target(actor.get("node") as Node3D)
 					break
+		16:
+			_highlight_tutorial_action("action.gather")
+		17:
+			for deposit in deposit_stock:
+				if float(deposit.get("amount", 0.0)) > 0.0:
+					_set_training_target(deposit.get("node") as Node3D)
+					break
+		18:
+			var surveyor := _find_training_actor("surveyor")
+			_set_training_target(surveyor.get("node") as Node3D)
 
 
 func _highlight_tutorial_action(action_key: String) -> void:
@@ -4566,7 +4588,7 @@ func _refresh_command_context() -> void:
 	command_context_title.text = FrontlineLocale.text_for(title_key)
 	command_context_hint.text = FrontlineLocale.text_for(hint_key)
 	command_context_empty.visible = page_index < 0
-	command_context_empty.text = FrontlineLocale.text_for("context.passive_hint" if not selected_structure.is_empty() else "context.empty_body")
+	command_context_empty.text = FrontlineLocale.text_for("context.passive_hint" if not selected_structure.is_empty() else "context.empty_guide")
 	if is_instance_valid(quick_command_grid):
 		quick_command_grid.visible = show_quick
 	if is_instance_valid(market_shortcut):
@@ -5352,6 +5374,8 @@ func _begin_gather_target_mode() -> void:
 	attack_move_mode = false
 	hud_status.text = FrontlineLocale.text_for("status.gather_choose_field")
 	FrontlineAudio.play_ui_confirm()
+	if training_mode and training_step == 16:
+		_set_tutorial_step(17)
 	_refresh_hud()
 
 
@@ -5374,6 +5398,8 @@ func _issue_gather_order(deposit_index: int) -> void:
 			_show_order_marker(deposit_node.position, "SUPPLY", Color(0.86, 0.70, 0.28))
 		hud_status.text = FrontlineLocale.text_for("status.gather_assigned") % assigned
 		FrontlineAudio.play_order_issued()
+		if training_mode and training_step == 17:
+			_set_tutorial_step(18)
 	else:
 		hud_status.text = FrontlineLocale.text_for("status.gather_select_surveyor")
 	_refresh_hud()
@@ -5486,6 +5512,8 @@ func _update_resource_gathering(delta: float) -> void:
 						actor["cargo_alloy"] = cargo - delivered
 						FrontlineAudio.call("play_supply_delivery")
 						hud_status.text = FrontlineLocale.text_for("status.gather_delivered") % int(delivered)
+						if training_mode and training_step == 18:
+							_set_tutorial_step(19)
 						cargo = float(actor["cargo_alloy"])
 					if cargo <= 0.01:
 						if float(deposit_stock[deposit_index].get("amount", 0.0)) > 0.0:
