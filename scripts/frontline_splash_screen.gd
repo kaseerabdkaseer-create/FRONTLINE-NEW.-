@@ -2,7 +2,7 @@ extends Control
 
 signal finished
 
-const SPLASH_DURATION := 6.2
+const SPLASH_DURATION := 7.0
 const PANEL_MAX_SIZE := Vector2(920.0, 620.0)
 
 var _is_finishing := false
@@ -37,10 +37,10 @@ func _ready() -> void:
 	add_child(_timer)
 	_timer.timeout.connect(finish)
 	_timer.start()
-	var sound_timer := get_tree().create_timer(1.48, true, false, true)
+	var sound_timer := get_tree().create_timer(0.30, true, false, true)
 	sound_timer.timeout.connect(func():
 		if not _is_finishing:
-			FrontlineAudio.play_ui_confirm()
+			FrontlineAudio.play_splash_reveal()
 	)
 
 
@@ -153,15 +153,15 @@ func _build_splash() -> void:
 
 	_main_row = VBoxContainer.new()
 	_main_row.name = "SplashMainRow"
-	_main_row.custom_minimum_size = Vector2(540.0, 0.0)
+	_main_row.custom_minimum_size = Vector2(600.0, 0.0)
 	_main_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_main_row.add_theme_constant_override("separation", 13)
 	center.add_child(_main_row)
 
 	_emblem = TextureRect.new()
 	_emblem.name = "FrontlineSplashEmblem"
-	_emblem.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
-	_emblem.custom_minimum_size = Vector2(204.0, 204.0)
+	_emblem.texture = load("res://assets/branding/frontline_icon_432.jpg") as Texture2D
+	_emblem.custom_minimum_size = Vector2(224.0, 224.0)
 	_emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -200,7 +200,7 @@ func _build_splash() -> void:
 
 	_progress = ProgressBar.new()
 	_progress.name = "SplashProgress"
-	_progress.custom_minimum_size = Vector2(340.0, 9.0)
+	_progress.custom_minimum_size = Vector2(400.0, 11.0)
 	_progress.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_progress.min_value = 0.0
 	_progress.max_value = 1.0
@@ -223,7 +223,7 @@ func _build_splash() -> void:
 	_skip_button = Button.new()
 	_skip_button.name = "SkipSplashButton"
 	_skip_button.text = FrontlineLocale.text_for("boot.tap_continue")
-	_skip_button.custom_minimum_size = Vector2(182.0, 46.0)
+	_skip_button.custom_minimum_size = Vector2(198.0, 52.0)
 	_skip_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_skip_button.focus_mode = Control.FOCUS_ALL
 	_skip_button.add_theme_font_size_override("font_size", 14)
@@ -267,12 +267,12 @@ func _resize_layout() -> void:
 	_main_row.custom_minimum_size = Vector2(minf(width - 36.0, 560.0), 0.0)
 	_main_row.add_theme_constant_override("separation", 7 if compact else 13)
 	if is_instance_valid(_emblem):
-		var emblem_size := 132.0 if compact else 204.0
+		var emblem_size := 150.0 if compact else 224.0
 		_emblem.custom_minimum_size = Vector2.ONE * emblem_size
 	if is_instance_valid(_title):
-		_title.add_theme_font_size_override("font_size", 38 if compact else 62)
+		_title.add_theme_font_size_override("font_size", 44 if compact else 70)
 	if is_instance_valid(_progress):
-		_progress.custom_minimum_size.x = minf(340.0, width - 80.0)
+		_progress.custom_minimum_size.x = minf(400.0, width - 80.0)
 
 
 func _update_status_phase() -> void:
@@ -308,7 +308,7 @@ func _label(key: String, size: int, tint: Color) -> Label:
 	var label := Label.new()
 	label.set_meta("frontline_translation_key", key)
 	label.text = FrontlineLocale.text_for(key)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", roundi(float(size) * 1.08))
 	label.add_theme_color_override("font_color", tint)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
