@@ -420,7 +420,7 @@ func _resize_layout() -> void:
 	var viewport := get_viewport_rect().size
 	if is_instance_valid(_panel):
 		var width := minf(1220.0, maxf(320.0, viewport.x - 24.0))
-		var height := minf(700.0, maxf(260.0, viewport.y - 24.0))
+		var height := minf(740.0, maxf(260.0, viewport.y - 24.0))
 		_panel.offset_left = -width * 0.5
 		_panel.offset_right = width * 0.5
 		_panel.offset_top = -height * 0.5
@@ -431,14 +431,14 @@ func _resize_layout() -> void:
 		region_page.vertical = viewport.x < 700.0
 	var preview := find_child("MapPreview", true, false) as Control
 	if is_instance_valid(preview):
-		preview.custom_minimum_size.y = 150.0 if viewport.y < 480.0 else 178.0
+		preview.custom_minimum_size.y = 164.0 if viewport.y < 480.0 else 210.0
 
 
 func _label(key: String, size: int, tint: Color) -> Label:
 	var label := Label.new()
 	label.set_meta("frontline_translation_key", key)
 	label.text = FrontlineLocale.text_for(key)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", roundi(float(size) * 1.10))
 	label.add_theme_color_override("font_color", tint)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
@@ -448,9 +448,9 @@ func _button(key: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.set_meta("frontline_translation_key", key)
 	button.text = FrontlineLocale.text_for(key)
-	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.custom_minimum_size = Vector2(0.0, 54.0)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 15 if primary else 14)
+	button.add_theme_font_size_override("font_size", 17 if primary else 16)
 	button.add_theme_color_override("font_color", Color(0.95, 0.98, 0.93))
 	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.34, 0.31, 0.97) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.57, 0.75)))
 	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.43, 0.37, 1.0) if primary else Color(0.10, 0.25, 0.23, 1.0), 10, Color(0.59, 0.82, 0.71, 0.95)))
