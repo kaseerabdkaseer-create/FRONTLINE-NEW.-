@@ -2,24 +2,36 @@ extends Control
 
 signal finished
 
-const SPLASH_DURATION := 6.4
-const PANEL_MAX_SIZE := Vector2(920.0, 620.0)
-const GOLD := Color(0.76, 0.56, 0.23)
-const GRAPHITE := Color(0.18, 0.23, 0.21)
+const WORD_FORM_SECONDS := 2.75
+const HERO_REVEAL_START := 2.55
+const FINAL_REVEAL_START := 4.72
+const FINAL_READY_AT := 5.65
+const HERO_ART_PATH := "res://assets/branding/frontline_intro_logo_scene.webp"
+const TITLE_ART_PATH := "res://assets/branding/frontline_intro_title_ar.webp"
+const GOLD := Color(0.96, 0.68, 0.30)
+
+const FRONTLINE_GLYPHS := {
+	"F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+	"R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	"L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+	"I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+	"E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"]
+}
 
 var _is_finishing := false
 var _elapsed := 0.0
-var _timer: Timer
-var _skip_button: Button
-var _panel: PanelContainer
-var _main_row: BoxContainer
-var _emblem: TextureRect
-var _title: Label
-var _progress: ProgressBar
-var _status_value: Label
-var _status_detail: Label
-var _skip_hint: Label
-var _phase := -1
+var _hero_artwork: TextureRect
+var _title_artwork: TextureRect
+var _wordmark: Label
+var _particle_targets: Array[Vector2] = []
+var _particle_origins: Array[Vector2] = []
+var _final_ready := false
+var _intro_sound_played := false
+var _hero_sound_played := false
+var _title_sound_played := false
 
 
 func _ready() -> void:
@@ -27,23 +39,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_splash()
+	_rebuild_particle_layout()
 	FrontlineLocale.language_changed.connect(_apply_language)
 	_apply_language(FrontlineLocale.current_language)
-	get_viewport().size_changed.connect(_resize_layout)
-	_resize_layout()
-	_timer = Timer.new()
-	_timer.name = "SplashDuration"
-	_timer.one_shot = true
-	_timer.wait_time = SPLASH_DURATION
-	_timer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_timer)
-	_timer.timeout.connect(finish)
-	_timer.start()
-	var sound_timer := get_tree().create_timer(0.34, true, false, true)
-	sound_timer.timeout.connect(func():
-		if not _is_finishing:
-			FrontlineAudio.play_splash_reveal()
-	)
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	_on_viewport_resized()
 
 
 func get_elapsed_seconds() -> float:
@@ -51,19 +51,53 @@ func get_elapsed_seconds() -> float:
 
 
 func get_intro_progress() -> float:
-	return clampf(_elapsed / SPLASH_DURATION, 0.0, 1.0)
+	return clampf(_elapsed / FINAL_READY_AT, 0.0, 1.0)
+
+
+func get_intro_stage() -> String:
+	if _final_ready:
+		return "title_card"
+	if _elapsed >= FINAL_REVEAL_START:
+		return "arabic_title"
+	if _elapsed >= HERO_REVEAL_START:
+		return "logo_scene"
+	return "gold_particles"
+
+
+func is_ready_for_continue() -> bool:
+	return _final_ready
 
 
 func _process(delta: float) -> void:
 	if _is_finishing:
 		return
 	_elapsed += delta
-	var next_phase := clampi(int(_elapsed / 1.10), 0, 4)
-	if next_phase != _phase:
-		_phase = next_phase
-		_update_status_phase()
-	if is_instance_valid(_progress):
-		_progress.value = get_intro_progress()
+	if not _intro_sound_played and _elapsed >= 0.12:
+		_intro_sound_played = true
+		FrontlineAudio.play_splash_reveal()
+	if not _hero_sound_played and _elapsed >= HERO_REVEAL_START:
+		_hero_sound_played = true
+		FrontlineAudio.play_splash_transition()
+	if not _title_sound_played and _elapsed >= FINAL_REVEAL_START:
+		_title_sound_played = true
+		FrontlineAudio.play_splash_transition()
+
+	var word_alpha := smoothstep(1.45, 2.32, _elapsed) * (1.0 - smoothstep(2.58, 3.08, _elapsed))
+	if is_instance_valid(_wordmark):
+		_wordmark.modulate.a = word_alpha
+
+	if is_instance_valid(_hero_artwork):
+		var hero_alpha := smoothstep(2.45, 3.12, _elapsed) * (1.0 - smoothstep(4.48, 5.18, _elapsed))
+		_hero_artwork.modulate.a = clampf(hero_alpha, 0.0, 1.0)
+		_hero_artwork.visible = hero_alpha > 0.002
+	if is_instance_valid(_title_artwork):
+		var title_alpha := smoothstep(4.62, 5.48, _elapsed)
+		_title_artwork.modulate.a = clampf(title_alpha, 0.0, 1.0)
+		_title_artwork.visible = title_alpha > 0.002
+
+	_update_artwork_motion()
+	if _elapsed >= FINAL_READY_AT:
+		_show_final_card()
 	queue_redraw()
 
 
@@ -71,342 +105,219 @@ func _draw() -> void:
 	var viewport := get_viewport_rect().size
 	if viewport.x <= 0.0 or viewport.y <= 0.0:
 		return
-	var center := Vector2(viewport.x * 0.5, viewport.y * 0.37)
+	draw_rect(Rect2(Vector2.ZERO, viewport), Color("#07111B"), true)
+	if _elapsed >= HERO_REVEAL_START:
+		return
+
+	var center := Vector2(viewport.x * 0.5, viewport.y * 0.43)
 	var min_axis := minf(viewport.x, viewport.y)
-	draw_rect(Rect2(Vector2.ZERO, viewport), Color("#F3EBDD"), true)
-
-	# Soft, layered industrial horizon: warm daylight instead of a black screen.
-	var far_horizon := PackedVector2Array([
-		Vector2(0.0, viewport.y * 0.72), Vector2(viewport.x * 0.14, viewport.y * 0.66),
-		Vector2(viewport.x * 0.28, viewport.y * 0.70), Vector2(viewport.x * 0.46, viewport.y * 0.63),
-		Vector2(viewport.x * 0.65, viewport.y * 0.70), Vector2(viewport.x * 0.83, viewport.y * 0.65),
-		Vector2(viewport.x, viewport.y * 0.70), Vector2(viewport.x, viewport.y),
-		Vector2(0.0, viewport.y)
-	])
-	draw_colored_polygon(far_horizon, Color(0.83, 0.82, 0.70, 0.66))
-	var near_horizon := PackedVector2Array([
-		Vector2(0.0, viewport.y * 0.83), Vector2(viewport.x * 0.18, viewport.y * 0.77),
-		Vector2(viewport.x * 0.38, viewport.y * 0.82), Vector2(viewport.x * 0.58, viewport.y * 0.76),
-		Vector2(viewport.x * 0.79, viewport.y * 0.82), Vector2(viewport.x, viewport.y * 0.77),
-		Vector2(viewport.x, viewport.y), Vector2(0.0, viewport.y)
-	])
-	draw_colored_polygon(near_horizon, Color(0.70, 0.73, 0.59, 0.42))
-
-	# Quiet rings and a fine grid support the premium field-command identity.
 	for ring in range(4):
-		draw_arc(center, min_axis * (0.18 + float(ring) * 0.055),
-			0.0, TAU, 96, Color(0.47, 0.54, 0.39, 0.10 - float(ring) * 0.015), 1.2, true)
-	for index in range(16):
-		var x := fposmod(float(index) * 113.0 + _elapsed * 5.0, viewport.x)
-		draw_line(Vector2(x, 0.0), Vector2(x, viewport.y), Color(0.34, 0.43, 0.34, 0.035), 1.0)
+		var radius := min_axis * (0.18 + float(ring) * 0.075)
+		draw_arc(center, radius, 0.0, TAU, 96, Color(0.72, 0.49, 0.25, 0.075 - float(ring) * 0.012), 1.1, true)
 
-	# Particle mark: an F turns through the light, then resolves into a tracked utility carrier.
-	var f_points := _build_f_particle_points()
-	var carrier_points := _sample_polyline(_carrier_outline(), f_points.size())
-	var morph := smoothstep(2.05, 4.05, _elapsed)
-	var particle_alpha := 1.0 - smoothstep(4.25, 4.95, _elapsed)
-	var settle_rotation := (1.0 - smoothstep(0.30, 1.25, _elapsed)) * PI
-	var mark_scale := min_axis * 0.00106
-	if morph > 0.58:
-		var carrier_screen := PackedVector2Array()
-		for vertex in _carrier_outline():
-			carrier_screen.append(center + vertex * mark_scale)
-		draw_colored_polygon(carrier_screen, Color(0.30, 0.42, 0.36, 0.10 * morph))
-		draw_polyline(carrier_screen, Color(0.73, 0.54, 0.25, 0.52 * morph), 1.6, true)
-		draw_line(center + Vector2(-42.0, -18.0) * mark_scale,
-			center + Vector2(48.0, -18.0) * mark_scale, Color(0.34, 0.47, 0.40, 0.48 * morph), 1.5, true)
-		draw_line(center + Vector2(-91.0, 29.0) * mark_scale,
-			center + Vector2(91.0, 29.0) * mark_scale, Color(0.78, 0.61, 0.31, 0.55 * morph), 2.0, true)
-	for index in range(f_points.size()):
-		var from_point: Vector2 = f_points[index]
-		var to_point: Vector2 = carrier_points[index]
-		var local_point := from_point.lerp(to_point, morph).rotated(settle_rotation)
-		var drift := Vector2(sin(_elapsed * 1.2 + float(index)) * 1.8,
-			cos(_elapsed * 1.4 + float(index) * 0.7) * 1.5)
-		var point := center + local_point * mark_scale + drift
-		var warm := fposmod(float(index) * 0.173, 1.0)
-		var tint := Color(0.77, 0.57, 0.25, 0.82) if warm > 0.38 else Color(0.27, 0.39, 0.34, 0.72)
-		tint.a *= particle_alpha
-		draw_circle(point, 2.0 + (1.0 - morph) * 0.8, tint)
+	var formation := smoothstep(0.18, WORD_FORM_SECONDS, _elapsed)
+	var particle_alpha := 1.0 - smoothstep(2.48, 3.10, _elapsed)
+	for index in range(_particle_targets.size()):
+		var target: Vector2 = _particle_targets[index]
+		var start: Vector2 = _particle_origins[index]
+		var drift := Vector2(
+			sin(_elapsed * 1.8 + float(index) * 0.73) * 3.1,
+			cos(_elapsed * 1.45 + float(index) * 0.51) * 2.4
+		) * (1.0 - formation)
+		var point := start.lerp(target, formation) + drift
+		var flicker := 0.68 + 0.32 * sin(_elapsed * 4.0 + float(index) * 0.91)
+		draw_circle(point, 4.2, Color(1.0, 0.57, 0.20, 0.085 * particle_alpha))
+		draw_circle(point, 1.0 + fposmod(float(index) * 0.37, 1.15), Color(1.0, 0.78, 0.43, particle_alpha * flicker))
 
-	# A thin gold sweep marks the final logo reveal.
-	var sweep_progress := clampf((_elapsed - 3.55) / 1.0, 0.0, 1.0)
-	if sweep_progress > 0.0 and sweep_progress < 1.0:
-		var sweep_x := lerpf(viewport.x * 0.28, viewport.x * 0.72, sweep_progress)
-		draw_line(Vector2(sweep_x, viewport.y * 0.12), Vector2(sweep_x - viewport.y * 0.12, viewport.y * 0.61),
-			Color(0.81, 0.62, 0.30, 0.32), 2.0, true)
+	for index in range(46):
+		var angle := float(index) * 2.399963
+		var orbit := min_axis * (0.12 + 0.35 * fposmod(float(index) * 0.618, 1.0))
+		var drift := Vector2(cos(angle + _elapsed * 0.13), sin(angle + _elapsed * 0.13)) * orbit
+		var point := center + drift
+		var sparkle := 0.18 + 0.42 * absf(sin(_elapsed * 2.1 + float(index)))
+		draw_circle(point, 0.8 + fposmod(float(index) * 0.19, 1.1), Color(1.0, 0.66, 0.34, sparkle * particle_alpha))
+
+	var underline_alpha := smoothstep(1.8, 2.6, _elapsed) * particle_alpha
+	if underline_alpha > 0.0:
+		draw_line(
+			Vector2(viewport.x * 0.34, viewport.y * 0.515),
+			Vector2(viewport.x * 0.66, viewport.y * 0.515),
+			Color(0.88, 0.58, 0.26, underline_alpha * 0.72),
+			1.8,
+			true
+		)
 
 
-func _build_f_particle_points() -> Array[Vector2]:
+func _build_word_particle_points() -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	for row in range(10):
-		for column in range(8):
-			var in_stem := column <= 1
-			var in_top := row <= 1
-			var in_middle := row >= 4 and row <= 5 and column <= 5
-			if in_stem or in_top or in_middle:
-				points.append(Vector2(-56.0 + float(column) * 16.0, -88.0 + float(row) * 19.0))
+	var viewport := get_viewport_rect().size
+	if viewport.x <= 0.0 or viewport.y <= 0.0:
+		return points
+	var cell := minf(viewport.x * 0.60 / 57.0, viewport.y * 0.30 / 7.0)
+	cell = maxf(4.5, cell)
+	var word_width := 57.0 * cell
+	var left := (viewport.x - word_width) * 0.5
+	var top := viewport.y * 0.43 - 3.5 * cell
+	var cursor := 0.0
+	for character in "FRONT LINE":
+		if character == " ":
+			cursor += 3.0 * cell
+			continue
+		var rows: Array = FRONTLINE_GLYPHS.get(character, [])
+		for row in range(rows.size()):
+			var glyph_row := String(rows[row])
+			for column in range(glyph_row.length()):
+				if glyph_row.substr(column, 1) != "1":
+					continue
+				var cell_origin := Vector2(left + (cursor + float(column)) * cell, top + float(row) * cell)
+				for sample in range(3):
+					var horizontal := 0.22 + float(sample) * 0.28
+					var vertical := 0.38 + 0.24 * sin(float(sample) * PI)
+					points.append(cell_origin + Vector2(cell * horizontal, cell * vertical))
+		cursor += 6.0 * cell
 	return points
 
 
-func _carrier_outline() -> PackedVector2Array:
-	# A fictional, non-armed industrial carrier silhouette.
-	return PackedVector2Array([
-		Vector2(-126, 28), Vector2(-111, -3), Vector2(-77, -22),
-		Vector2(-54, -22), Vector2(-38, -57), Vector2(38, -57),
-		Vector2(62, -28), Vector2(101, -18), Vector2(126, 7),
-		Vector2(112, 36), Vector2(84, 47), Vector2(-93, 47),
-		Vector2(-119, 39), Vector2(-126, 28)
-	])
-
-
-func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2]:
-	var sampled: Array[Vector2] = []
-	var cumulative: Array[float] = []
-	var total := 0.0
-	for index in range(vertices.size() - 1):
-		total += vertices[index].distance_to(vertices[index + 1])
-		cumulative.append(total)
-	for point_index in range(count):
-		var target := total * float(point_index) / maxf(1.0, float(count - 1))
-		var previous := 0.0
-		for segment in range(cumulative.size()):
-			if target <= cumulative[segment] or segment == cumulative.size() - 1:
-				var length := cumulative[segment] - previous
-				var weight := (target - previous) / maxf(0.001, length)
-				sampled.append(vertices[segment].lerp(vertices[segment + 1], clampf(weight, 0.0, 1.0)))
-				break
-			previous = cumulative[segment]
-	return sampled
+func _rebuild_particle_layout() -> void:
+	_particle_targets = _build_word_particle_points()
+	_particle_origins.clear()
+	var viewport := get_viewport_rect().size
+	var center := Vector2(viewport.x * 0.5, viewport.y * 0.43)
+	var min_axis := minf(viewport.x, viewport.y)
+	for index in range(_particle_targets.size()):
+		var angle := float(index) * 2.399963 + 0.61
+		var radius := min_axis * (0.12 + 0.58 * fposmod(float(index) * 0.754877, 1.0))
+		_particle_origins.append(center + Vector2(cos(angle), sin(angle)) * radius)
 
 
 func _build_splash() -> void:
-	var backdrop := TextureRect.new()
-	backdrop.name = "FrontlineSplashBackdrop"
-	# Load the imported texture resource so Godot includes it in exported PCK/APK builds.
-	var backdrop_texture := load("res://assets/branding/frontline_splash_background.jpg") as Texture2D
-	if backdrop_texture != null:
-		backdrop.texture = backdrop_texture
-	else:
-		push_warning("FRONTLINE splash backdrop resource could not be loaded.")
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
+	var base := ColorRect.new()
+	base.name = "FrontlineSplashBase"
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	base.color = Color("#07111B")
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(base)
 
-	var backdrop_wash := ColorRect.new()
-	backdrop_wash.name = "FrontlineSplashBackdropWash"
-	backdrop_wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop_wash.color = Color(0.92, 0.89, 0.80, 0.52)
-	backdrop_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop_wash)
+	_hero_artwork = _make_artwork("FrontlineSplashHeroArtwork", HERO_ART_PATH)
+	add_child(_hero_artwork)
+	_title_artwork = _make_artwork("FrontlineSplashTitleCard", TITLE_ART_PATH)
+	add_child(_title_artwork)
 
-	_panel = PanelContainer.new()
-	_panel.name = "FrontlineCinematicCard"
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(1.0, 1.0, 1.0, 0.0)
-	panel_style.set_border_width_all(0)
-	panel_style.set_corner_radius_all(0)
-	panel_style.content_margin_left = 0.0
-	panel_style.content_margin_right = 0.0
-	panel_style.content_margin_top = 0.0
-	panel_style.content_margin_bottom = 0.0
-	_panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(_panel)
+	var image_shade := ColorRect.new()
+	image_shade.name = "FrontlineSplashImageShade"
+	image_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	image_shade.color = Color(0.012, 0.018, 0.028, 0.10)
+	image_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(image_shade)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(center)
-
-	_main_row = VBoxContainer.new()
-	_main_row.name = "SplashMainRow"
-	_main_row.custom_minimum_size = Vector2(600.0, 0.0)
-	_main_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_main_row.add_theme_constant_override("separation", 10)
-	center.add_child(_main_row)
-
-	_emblem = TextureRect.new()
-	_emblem.name = "FrontlineSplashEmblem"
-	_emblem.texture = load("res://assets/branding/frontline_icon.png") as Texture2D
-	_emblem.custom_minimum_size = Vector2(170.0, 170.0)
-	_emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_row.add_child(_emblem)
-
-	var eyebrow := _label("boot.kicker", 12, GOLD)
-	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_main_row.add_child(eyebrow)
-
-	_title = Label.new()
-	_title.name = "SplashTitle"
-	_title.text = "FRONTLINE"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 68)
-	_title.add_theme_color_override("font_color", Color("#946B2B"))
-	_title.add_theme_color_override("font_shadow_color", Color(0.32, 0.29, 0.20, 0.12))
-	_title.add_theme_constant_override("shadow_offset_x", 1)
-	_title.add_theme_constant_override("shadow_offset_y", 2)
-	_main_row.add_child(_title)
-
-	var subtitle := _label("boot.subtitle", 15, Color(0.29, 0.39, 0.34))
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_main_row.add_child(subtitle)
-
-	_status_value = _label("boot.status_1", 17, GRAPHITE)
-	_status_value.name = "BootStatusValue"
-	_status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_main_row.add_child(_status_value)
-
-	_status_detail = _label("boot.status_detail", 12, Color(0.39, 0.43, 0.35))
-	_status_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_main_row.add_child(_status_detail)
-
-	_progress = ProgressBar.new()
-	_progress.name = "SplashProgress"
-	_progress.custom_minimum_size = Vector2(400.0, 10.0)
-	_progress.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_progress.min_value = 0.0
-	_progress.max_value = 1.0
-	_progress.value = 0.0
-	_progress.show_percentage = false
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#E0D7C5")
-	track.set_corner_radius_all(5)
-	_progress.add_theme_stylebox_override("background", track)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#C89B45")
-	fill.set_corner_radius_all(5)
-	_progress.add_theme_stylebox_override("fill", fill)
-	_main_row.add_child(_progress)
-
-	_skip_hint = _label("boot.footer", 10, Color(0.43, 0.47, 0.38))
-	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_main_row.add_child(_skip_hint)
-
-	_skip_button = Button.new()
-	_skip_button.name = "SkipSplashButton"
-	_skip_button.text = FrontlineLocale.text_for("boot.tap_continue")
-	_skip_button.custom_minimum_size = Vector2(198.0, 50.0)
-	_skip_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_skip_button.focus_mode = Control.FOCUS_ALL
-	_skip_button.add_theme_font_size_override("font_size", 14)
-	_skip_button.add_theme_color_override("font_color", GRAPHITE)
-	_skip_button.add_theme_stylebox_override("normal", _button_style(Color("#E9DFC9"), Color("#C89B45")))
-	_skip_button.add_theme_stylebox_override("hover", _button_style(Color("#F4E8CC"), Color("#A97A30")))
-	_skip_button.pressed.connect(finish)
-	_main_row.add_child(_skip_button)
-
-	_emblem.modulate.a = 0.0
-	_emblem.scale = Vector2(0.68, 0.68)
-	_title.modulate.a = 0.0
-	_status_value.modulate.a = 0.0
-	_status_detail.modulate.a = 0.0
-	_progress.modulate.a = 0.0
-	_skip_hint.modulate.a = 0.0
-	_skip_button.modulate.a = 1.0
-
-	var reveal := create_tween().set_parallel(true)
-	reveal.tween_property(_emblem, "modulate:a", 1.0, 0.55).set_delay(3.65)
-	reveal.tween_property(_emblem, "scale", Vector2.ONE, 0.80).set_delay(3.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	reveal.tween_property(_title, "modulate:a", 1.0, 0.62).set_delay(4.05)
-	reveal.tween_property(_status_value, "modulate:a", 1.0, 0.40).set_delay(4.45)
-	reveal.tween_property(_status_detail, "modulate:a", 1.0, 0.40).set_delay(4.62)
-	reveal.tween_property(_progress, "modulate:a", 1.0, 0.34).set_delay(4.72)
-	reveal.tween_property(_skip_hint, "modulate:a", 1.0, 0.34).set_delay(4.85)
-
-	var title_glow := create_tween().set_loops()
-	title_glow.tween_property(_title, "modulate", Color(1.0, 0.91, 0.72, 1.0), 0.92).set_trans(Tween.TRANS_SINE)
-	title_glow.tween_property(_title, "modulate", Color.WHITE, 0.92).set_trans(Tween.TRANS_SINE)
+	_wordmark = Label.new()
+	_wordmark.name = "SplashTitle"
+	_wordmark.text = "FRONT LINE"
+	_wordmark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wordmark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wordmark.add_theme_color_override("font_color", Color("#E6B66C"))
+	_wordmark.add_theme_color_override("font_outline_color", Color("#3C2615"))
+	_wordmark.add_theme_color_override("font_shadow_color", Color(0.95, 0.47, 0.12, 0.55))
+	_wordmark.add_theme_constant_override("outline_size", 2)
+	_wordmark.add_theme_constant_override("shadow_offset_x", 0)
+	_wordmark.add_theme_constant_override("shadow_offset_y", 4)
+	_wordmark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wordmark.modulate.a = 0.0
+	add_child(_wordmark)
 
 
-func _resize_layout() -> void:
-	if not is_instance_valid(_panel) or not is_instance_valid(_main_row):
-		return
+func _make_artwork(node_name: String, resource_path: String) -> TextureRect:
+	var artwork := TextureRect.new()
+	artwork.name = node_name
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.texture = load(resource_path) as Texture2D
+	if artwork.texture == null:
+		push_warning("FRONTLINE cinematic artwork could not be loaded: " + resource_path)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	artwork.modulate.a = 0.0
+	artwork.visible = false
+	return artwork
+
+
+func _on_viewport_resized() -> void:
 	var viewport := get_viewport_rect().size
-	var compact := viewport.x < 650.0 or viewport.y < 480.0
-	var width := minf(PANEL_MAX_SIZE.x, maxf(290.0, viewport.x - 28.0))
-	_panel.custom_minimum_size = Vector2(width, minf(PANEL_MAX_SIZE.y, viewport.y - 20.0))
-	_main_row.custom_minimum_size = Vector2(minf(width - 36.0, 560.0), 0.0)
-	_main_row.add_theme_constant_override("separation", 6 if compact else 10)
-	if is_instance_valid(_emblem):
-		var emblem_size := 112.0 if compact else 170.0
-		_emblem.custom_minimum_size = Vector2.ONE * emblem_size
-	if is_instance_valid(_title):
-		_title.add_theme_font_size_override("font_size", 42 if compact else 68)
-	if is_instance_valid(_progress):
-		_progress.custom_minimum_size.x = minf(400.0, width - 80.0)
+	if is_instance_valid(_wordmark):
+		_wordmark.anchor_left = 0.5
+		_wordmark.anchor_right = 0.5
+		_wordmark.anchor_top = 0.43
+		_wordmark.anchor_bottom = 0.43
+		var word_width := minf(900.0, viewport.x - 24.0)
+		_wordmark.offset_left = -word_width * 0.5
+		_wordmark.offset_right = word_width * 0.5
+		_wordmark.offset_top = -58.0
+		_wordmark.offset_bottom = 58.0
+		_wordmark.add_theme_font_size_override("font_size", clampi(roundi(viewport.x * 0.066), 42, 82))
+	for artwork in [_hero_artwork, _title_artwork]:
+		if is_instance_valid(artwork):
+			artwork.pivot_offset = viewport * 0.5
+	_rebuild_particle_layout()
 
 
-func _update_status_phase() -> void:
-	if not is_instance_valid(_status_value):
+func _update_artwork_motion() -> void:
+	var viewport := get_viewport_rect().size
+	var t := clampf((_elapsed - HERO_REVEAL_START) / 3.2, 0.0, 1.0)
+	if is_instance_valid(_hero_artwork):
+		_hero_artwork.pivot_offset = viewport * 0.5
+		_hero_artwork.scale = Vector2.ONE * (1.055 - 0.035 * t)
+	if is_instance_valid(_title_artwork):
+		var final_t := clampf((_elapsed - FINAL_REVEAL_START) / 3.0, 0.0, 1.0)
+		_title_artwork.pivot_offset = viewport * 0.5
+		_title_artwork.scale = Vector2.ONE * (1.035 - 0.025 * final_t)
+
+
+func _show_final_card() -> void:
+	if _final_ready:
 		return
-	var keys := ["boot.status_1", "boot.status_2", "boot.status_3", "boot.status_4", "boot.status_4"]
-	var key: String = keys[clampi(_phase, 0, keys.size() - 1)]
-	var tween := create_tween()
-	tween.tween_property(_status_value, "modulate:a", 0.25, 0.10)
-	tween.tween_callback(func():
-		if is_instance_valid(_status_value):
-			_status_value.text = FrontlineLocale.text_for(key)
-	)
-	tween.tween_property(_status_value, "modulate:a", 1.0, 0.22)
+	_final_ready = true
+	if is_instance_valid(_hero_artwork):
+		_hero_artwork.modulate.a = 0.0
+		_hero_artwork.visible = false
+	if is_instance_valid(_title_artwork):
+		_title_artwork.modulate.a = 1.0
+		_title_artwork.visible = true
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not _final_ready or _is_finishing:
+		return
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			accept_event()
+			finish()
+	elif event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			finish()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not _final_ready or _is_finishing or not event is InputEventKey:
+		return
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		finish()
+		get_viewport().set_input_as_handled()
 
 
 func _apply_language(_language: String = "") -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_RTL if FrontlineLocale.current_language == "ar" else Control.LAYOUT_DIRECTION_LTR
-	_apply_localized_controls(self)
-	if is_instance_valid(_skip_button):
-		_skip_button.text = FrontlineLocale.text_for("boot.tap_continue")
-	_update_status_phase()
-
-
-func _apply_localized_controls(parent: Node) -> void:
-	for child in parent.get_children():
-		if (child is Label or child is Button) and child.has_meta("frontline_translation_key"):
-			child.text = FrontlineLocale.text_for(String(child.get_meta("frontline_translation_key")))
-		_apply_localized_controls(child)
-
-
-func _label(key: String, size: int, tint: Color) -> Label:
-	var label := Label.new()
-	label.set_meta("frontline_translation_key", key)
-	label.text = FrontlineLocale.text_for(key)
-	label.add_theme_font_size_override("font_size", roundi(float(size) * 1.08))
-	label.add_theme_color_override("font_color", tint)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return label
-
-
-func _button_style(fill_color: Color, border_color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill_color
-	style.border_color = border_color
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 18.0
-	style.content_margin_right = 18.0
-	style.content_margin_top = 10.0
-	style.content_margin_bottom = 10.0
-	return style
 
 
 func finish() -> void:
 	if _is_finishing:
 		return
 	_is_finishing = true
-	if is_instance_valid(_timer):
-		_timer.stop()
-	if is_instance_valid(_skip_button):
-		_skip_button.disabled = true
 	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "modulate:a", 0.0, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.finished.connect(_complete_finish)
 
 
@@ -414,8 +325,6 @@ func finish_immediately() -> void:
 	if _is_finishing:
 		return
 	_is_finishing = true
-	if is_instance_valid(_timer):
-		_timer.stop()
 	_complete_finish()
 
 

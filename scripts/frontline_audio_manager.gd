@@ -30,6 +30,7 @@ var _structure_ready_stream: AudioStreamWAV
 var _production_ready_stream: AudioStreamWAV
 var _construction_stream: AudioStreamWAV
 var _splash_stream: AudioStreamWAV
+var _splash_transition_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_production_ready_stream = _make_tone_stream([330.0, 440.0, 587.0], 0.34, 0.095)
 	_construction_stream = _make_tone_stream([392.0, 523.0, 659.0], 0.32, 0.10)
 	_splash_stream = _make_splash_stream()
+	_splash_transition_stream = _make_splash_transition_stream()
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
 	for index in range(5):
@@ -223,6 +225,15 @@ func has_splash_sting() -> bool:
 	return _splash_stream != null
 
 
+func play_splash_transition() -> void:
+	# A short, original synthesized whoosh and warm impact for the image transitions.
+	_play_ui_stream(_splash_transition_stream, -9.5)
+
+
+func has_splash_transition() -> bool:
+	return _splash_transition_stream != null
+
+
 func play_ui_back() -> void:
 	_play_ui_stream(_back_stream, -10.0)
 
@@ -388,6 +399,33 @@ func _make_splash_stream() -> AudioStreamWAV:
 	return stream
 
 
+func _make_splash_transition_stream() -> AudioStreamWAV:
+	var sample_rate := UI_SAMPLE_RATE
+	var duration := 1.12
+	var frame_count := int(float(sample_rate) * duration)
+	var data := PackedByteArray()
+	data.resize(frame_count * 4)
+	for index in range(frame_count):
+		var t := float(index) / float(sample_rate)
+		var rise := smoothstep(0.0, 0.72, t)
+		var release := 1.0 - smoothstep(0.76, duration, t)
+		var envelope := smoothstep(0.0, 0.12, t) * release
+		var sweep_phase := TAU * (74.0 * t + 190.0 * t * t)
+		var sub := sin(TAU * 58.0 * t) * exp(-9.0 * maxf(0.0, t - 0.09))
+		var shimmer_frequency := 540.0 + 760.0 * rise
+		var shimmer := sin(TAU * shimmer_frequency * t) * exp(-3.8 * absf(t - 0.72))
+		var left_value := (sin(sweep_phase) * 0.105 + sub * 0.11) * envelope + shimmer * 0.022
+		var right_value := (sin(sweep_phase + 0.07) * 0.10 + sub * 0.105) * envelope + shimmer * 0.020
+		data.encode_s16(index * 4, int(clampf(left_value, -0.85, 0.85) * 32767.0))
+		data.encode_s16(index * 4 + 2, int(clampf(right_value, -0.85, 0.85) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = true
+	stream.data = data
+	return stream
+
+
 func _make_vehicle_stream() -> AudioStreamWAV:
 	var sample_rate := AMBIENCE_SAMPLE_RATE
 	var duration := 1.35
@@ -409,7 +447,7 @@ func _make_vehicle_stream() -> AudioStreamWAV:
 
 
 func has_audio_streams() -> bool:
-	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null and _supply_stream != null and has_event_cues()
+	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null and _supply_stream != null and _splash_transition_stream != null and has_event_cues()
 
 
 func shutdown_audio() -> void:

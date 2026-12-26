@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.26.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.27.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -155,3 +155,12 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - Strengthened the splash regression check to require the exact imported texture resource path.
 - Synchronized the project version, Android version code, export filename, and Android workflow release/tag checks to 1.26.0 / versionCode 38.
 - Automated Godot validation and Android export are required before publication. Physical-device splash visibility remains a separate check.
+
+
+## 8. Release 1.27.0 — cinematic golden-particle title sequence
+
+- Added the two supplied title artworks as imported WebP resources, preserving the original scenes while correcting the upload's actual image format.
+- Rebuilt the splash sequence: scattered gold particles gather into the crisp FRONT LINE wordmark, reveal the cinematic logo scene, then transition to the Arabic title artwork as a full-screen tap-to-continue cover.
+- Added a second original synthesized sound cue for the two artwork transitions; the existing splash sting remains at the particle reveal.
+- The final artwork waits for a tap, click or Enter/Space before revealing the existing start menu. The start screen and operation flow remain unchanged.
+- CI checks asset import paths, the particle wordmark, title-card readiness, audio cue availability, all RTS regressions, main-scene startup and Android export. Physical-device appearance/audio review remains required.
