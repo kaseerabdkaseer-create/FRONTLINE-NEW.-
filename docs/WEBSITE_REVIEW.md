@@ -75,4 +75,6 @@ Deploy the `site/` directory as the static root of a separate Vercel project lin
 - [x] Search-engine crawling is allowed by `robots.txt`.
 - [x] Release copy distinguishes announced version metadata from a verified downloadable asset.
 - [ ] Browser screenshot review at phone, tablet and desktop breakpoints.
-- [ ] Live deployment smoke test after Vercel build.
+- [x] Vercel production build completed with READY status for the final commit (`817dd565`).
+- [x] Production alias assigned: `https://frontline-official-site.vercel.app/`.
+- [ ] Browser-level visual review on phone, tablet and desktop remains to be done from a networked browser; direct HTTP checks from the build environment were blocked by DNS/network restrictions.
