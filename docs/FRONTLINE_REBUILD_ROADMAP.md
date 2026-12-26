@@ -109,7 +109,7 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - Prepared Android 1.23.0 (version code 35); automated Godot and Android gates must pass before publication.
 - Physical-device touch, accessibility, RTL, memory, thermal and sustained-performance checks remain external acceptance items.
 
-**Exit gate:** Full regression suite passes; Android package validates; touch/performance/device results are reported honestly; known limitations are listed with the release.
+**Exit gate:** Passed automated Godot 4.8 import, 533/533 RTS integration tests, main-scene smoke, Android export, APK artifact upload and GitHub release publication. Physical-device touch, accessibility, visual, memory, thermal and sustained-performance acceptance remains pending.
 
 ## 4. Production rules
 
@@ -136,4 +136,4 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [x] Phase 04 base editor and offline Credits exchange implemented, merged and published as 1.21.0; 515 integration tests passed.
 - [ ] Physical Android device review for Phase 02, Phase 03, Phase 04 and Phase 05 visual/touch/performance acceptance.
 
-**Phase 01 is a documentation/design milestone.** Phases 02–06 have source implementations and automated validation; physical phone verification remains separate. Phase 05 is published as 1.22.0. Phase 06 is the final production and release gate.
+**Phase 01 is a documentation/design milestone.** Phases 02–06 have source implementations and automated validation; physical phone verification remains separate. Phase 05 is published as 1.22.0. Phase 06 is complete in source and published as Android 1.23.0; physical-device verification remains the outstanding acceptance item.
