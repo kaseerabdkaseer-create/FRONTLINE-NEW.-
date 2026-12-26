@@ -28,6 +28,7 @@ var _vehicle_stream: AudioStreamWAV
 var _supply_stream: AudioStreamWAV
 var _structure_ready_stream: AudioStreamWAV
 var _production_ready_stream: AudioStreamWAV
+var _construction_stream: AudioStreamWAV
 var _splash_stream: AudioStreamWAV
 
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_supply_stream = _make_tone_stream([560.0, 740.0, 920.0], 0.30, 0.11)
 	_structure_ready_stream = _make_tone_stream([392.0, 523.0, 659.0, 784.0], 0.48, 0.12)
 	_production_ready_stream = _make_tone_stream([330.0, 440.0, 587.0], 0.34, 0.095)
+	_construction_stream = _make_tone_stream([392.0, 523.0, 659.0], 0.32, 0.10)
 	_splash_stream = _make_splash_stream()
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
@@ -253,6 +255,10 @@ func play_production_ready() -> void:
 	_play_ui_stream(_production_ready_stream, -9.0)
 
 
+func play_construction_started() -> void:
+	_play_ui_stream(_construction_stream, -10.0)
+
+
 func play_match_result(player_won: bool) -> void:
 	_play_ui_stream(_victory_stream if player_won else _defeat_stream, -6.5)
 
@@ -267,6 +273,7 @@ func has_event_cues() -> bool:
 		and _defeat_stream != null
 		and _structure_ready_stream != null
 		and _production_ready_stream != null
+		and _construction_stream != null
 	)
 
 
