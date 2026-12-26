@@ -130,3 +130,10 @@ The BASE, UNITS, ORDERS, GROUPS and INTEL command pages now wrap their action gr
 - The lower deck is shorter on landscape phones. Selection details can scroll when a selected unit has several quick commands, while contextual action pages retain large touch targets.
 - The resource rail uses a light surface with darker labels for clearer contrast.
 - The desktop layout restores a larger minimap and command deck when the viewport has sufficient height.
+
+
+## 1.26.0 — splash export reliability
+
+- The opening background now loads through Godot's imported texture resource pipeline, so the artwork is packaged with Android exports.
+- The splash regression test verifies that the displayed background keeps its original imported resource path.
+- Version: 1.26.0 · Android versionCode: 38. The debug APK still requires direct device testing; splash visibility has not been physically verified on a handset.

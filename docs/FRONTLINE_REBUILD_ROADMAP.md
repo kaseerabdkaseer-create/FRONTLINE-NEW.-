@@ -1,6 +1,6 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.25.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.26.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
@@ -147,3 +147,11 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - Shortened the mobile command deck, made the selection readout scrollable, and added a viewport-aware layout that restores more detailed panels on desktop.
 - Changed the resource rail to the light ivory palette with dark, higher-contrast resource labels.
 - Automated acceptance covers the fog plane, terrain surface, phone viewport layout and desktop layout. Physical-device touch and performance checks remain pending.
+
+
+## 7. Release 1.26.0 — export-safe splash artwork
+
+- Replaced runtime raw-image decoding of the splash JPG with Godot's imported `Texture2D` resource loading. This ensures the artwork is part of the exported Android package rather than relying on the source file being present at runtime.
+- Strengthened the splash regression check to require the exact imported texture resource path.
+- Synchronized the project version, Android version code, export filename, and Android workflow release/tag checks to 1.26.0 / versionCode 38.
+- Automated Godot validation and Android export are required before publication. Physical-device splash visibility remains a separate check.
