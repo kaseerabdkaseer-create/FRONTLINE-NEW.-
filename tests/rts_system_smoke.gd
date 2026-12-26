@@ -58,6 +58,8 @@ func _run_tests() -> void:
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	var home_panel := start_screen.find_child("FrontlineHomePanel", true, false) as PanelContainer
+	var home_icon := start_screen.find_child("FrontlineHomeIcon", true, false) as TextureRect if is_instance_valid(start_screen) else null
+	_expect(home_icon != null and home_icon.texture != null and home_icon.texture.resource_path.ends_with(".png"), "The home screen must display the original raster icon.")
 	var home_style := home_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(home_panel) else null
 	_expect(home_style != null and home_style.bg_color.r > 0.90 and home_style.bg_color.g > 0.88, "The FRONTLINE home menu must use the warm light palette.")
 	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
@@ -71,7 +73,7 @@ func _run_tests() -> void:
 	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".png"), "The splash emblem must use a real PNG image asset, not a vector file.")
 	var splash_backdrop := splash_screen.find_child("FrontlineSplashBackdrop", true, false) as TextureRect if is_instance_valid(splash_screen) else null
 	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.resource_path.ends_with(".jpg"), "The opening screen must display the original raster environment artwork.")
-	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
+	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
 	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
