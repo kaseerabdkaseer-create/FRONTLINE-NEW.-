@@ -41,7 +41,14 @@ func _run_tests() -> void:
 
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	_expect(packed != null, "Main scene must load.")
+	if packed == null:
+		quit(1)
+		return
 	var game := packed.instantiate()
+	if game == null:
+		_expect(false, "Main scene must instantiate.")
+		quit(1)
+		return
 	root.add_child(game)
 	# SceneTree --script does not expose autoload names as compile-time globals.
 	var locale_node: Node = root.get_node_or_null("FrontlineLocale")
@@ -53,6 +60,10 @@ func _run_tests() -> void:
 	var deployment_menu := game.get("menu_overlay") as Control
 	_expect(deployment_menu != null and not deployment_menu.visible, "The operation briefing must stay behind the new start screen until requested.")
 	var start_screen := game.get("start_screen") as Control
+	if not is_instance_valid(start_screen):
+		_expect(false, "The branded start screen must be created at startup.")
+		quit(1)
+		return
 	var building_image := game.find_child("SelectedStructureImage", true, false) as TextureRect
 	_expect(building_image != null, "The selection panel must expose a dedicated building image preview.")
 	_expect(game.get("hud_structure_preview") is SubViewport, "Facility inspection must render the selected 3D model in its own preview viewport.")
