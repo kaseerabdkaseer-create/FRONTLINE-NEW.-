@@ -395,9 +395,10 @@ func _run_tests() -> void:
 	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
 	var minimap_control := game.get("minimap") as Control
 	_expect(minimap_control != null and minimap_control.get_parent() == ui_root, "The tactical minimap must float above the command deck so it does not consume battlefield height.")
-	_expect(command_deck != null and command_deck.offset_top == -166.0, "The phone command deck must use the compact height instead of covering the battlefield.")
+	_expect(ui_root.get_node_or_null("CameraControls") is HBoxContainer, "Camera controls must remain floating above the field rather than inside the command deck.")
 	_expect(ui_root.find_child("SelectionReadoutScroll", true, false) is ScrollContainer, "The selected-unit readout must scroll when mobile height is constrained.")
 	game.call("_apply_hud_responsive_layout", Vector2(873.0, 393.0))
+	_expect(command_deck != null and command_deck.offset_top == -166.0, "The phone command deck must use the compact height instead of covering the battlefield.")
 	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
 	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
 	_expect(minimap_control.size.y <= 72.0, "The floating minimap must shrink on a short phone viewport.")
