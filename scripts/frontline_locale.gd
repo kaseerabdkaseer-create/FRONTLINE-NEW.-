@@ -120,6 +120,7 @@ const STRINGS := {
 	"status.market_credit_short": {"en": "Not enough Credits for that purchase.", "ar": "رصيد Credits غير كافٍ لهذه الصفقة."},
 	"status.market_resource_short": {"en": "You do not have enough of that resource to sell.", "ar": "لا تملك كمية كافية من هذا المورد للبيع."},
 	"status.market_market_full": {"en": "The exchange is at capacity for that resource.", "ar": "وصل مخزون السوق إلى الحد الأقصى لهذا المورد."},
+	"status.market_wallet_full": {"en": "Your Credits wallet is at capacity; spend some Credits before selling more resources.", "ar": "وصل رصيد Credits إلى الحد الأعلى؛ أنفق جزءاً منه قبل بيع المزيد من الموارد."},
 	"status.market_success": {"en": "%s %d %s  •  %d Credits", "ar": "%s %d %s  •  %d Credits"},
 	"hud.alloy": {"en": "ALLOY", "ar": "سبائك"},
 	"hud.energy": {"en": "ENERGY", "ar": "طاقة"},
