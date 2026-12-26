@@ -77,3 +77,9 @@ FRONTLINE uses an original visual identity and fictional setting. The battlefiel
 - Added two remote, fog-hidden resource caches per theatre. Discovered deposits appear on the minimap; an adaptive operations panel recommends the next economic or exploration step.
 - Batched the 24×24 fog-of-war overlay into one MultiMesh, enlarged HUD typography and improved minimap contrast for mobile readability.
 - The Frontier Survey opening now starts with 260 Alloy and 130 Energy, two Surveyors and one Engineer, and no free combat force or completed generator/extractor. The player must explore and build the economy before scaling up.
+
+## Phase 01 — Rebuild design foundation
+
+- [Six-phase rebuild roadmap](docs/FRONTLINE_REBUILD_ROADMAP.md)
+- [Visual scale, interface and economy specification](docs/FRONTLINE_VISUAL_ECONOMY_SPEC.md)
+- [Screen flow and information architecture](docs/FRONTLINE_SCREEN_FLOW.md)
