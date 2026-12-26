@@ -181,14 +181,7 @@ func _sample_polyline(vertices: PackedVector2Array, count: int) -> Array[Vector2
 
 
 func _build_splash() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.name = "CinematicBackdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#F3EBDD")
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
-
-	_panel = PanelContainer.new()
+		_panel = PanelContainer.new()
 	_panel.name = "FrontlineCinematicCard"
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -234,7 +227,7 @@ func _build_splash() -> void:
 	_title.text = "FRONTLINE"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 68)
-	_title.add_theme_color_override("font_color", GRAPHITE)
+	_title.add_theme_color_override("font_color", Color("#946B2B"))
 	_title.add_theme_color_override("font_shadow_color", Color(0.32, 0.29, 0.20, 0.12))
 	_title.add_theme_constant_override("shadow_offset_x", 1)
 	_title.add_theme_constant_override("shadow_offset_y", 2)
@@ -297,7 +290,7 @@ func _build_splash() -> void:
 	_status_detail.modulate.a = 0.0
 	_progress.modulate.a = 0.0
 	_skip_hint.modulate.a = 0.0
-	_skip_button.modulate.a = 0.0
+	_skip_button.modulate.a = 1.0
 
 	var reveal := create_tween().set_parallel(true)
 	reveal.tween_property(_emblem, "modulate:a", 1.0, 0.55).set_delay(3.65)
@@ -307,7 +300,6 @@ func _build_splash() -> void:
 	reveal.tween_property(_status_detail, "modulate:a", 1.0, 0.40).set_delay(4.62)
 	reveal.tween_property(_progress, "modulate:a", 1.0, 0.34).set_delay(4.72)
 	reveal.tween_property(_skip_hint, "modulate:a", 1.0, 0.34).set_delay(4.85)
-	reveal.tween_property(_skip_button, "modulate:a", 1.0, 0.38).set_delay(4.82)
 
 	var title_glow := create_tween().set_loops()
 	title_glow.tween_property(_title, "modulate", Color(1.0, 0.91, 0.72, 1.0), 0.92).set_trans(Tween.TRANS_SINE)
