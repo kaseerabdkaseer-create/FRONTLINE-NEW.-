@@ -89,6 +89,7 @@ var command_points_label: Label
 var general_passive_label: Label
 var general_supply_info_label: Label
 var general_promote_button: Button
+var general_power_button: Button
 var supply_convoy_button: Button
 var selection_rect: Panel
 var quick_command_grid: GridContainer
@@ -98,6 +99,8 @@ var right_drag_moved := false
 var general_rank := 1
 var command_points := 1
 var command_points_cap := 3
+var command_power_cooldown := 0.0
+var rapid_fabrication_timer := 0.0
 var rewarded_relay_names: Array[String] = []
 var control_groups: Dictionary = {"1": [], "2": [], "3": [], "4": []}
 var combat_flash_counter := 0
@@ -357,7 +360,9 @@ func _process(delta: float) -> void:
 			touch_long_press_ready = true
 	scan_timer = maxf(0.0, scan_timer - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
-	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
+	command_power_cooldown = maxf(0.0, command_power_cooldown - delta)
+	rapid_fabrication_timer = maxf(0.0, rapid_fabrication_timer - delta)
+	signal_surge_timer = maxf(0.0, signal_surge_timer - delta
 	signal_surge_cooldown = maxf(0.0, signal_surge_cooldown - delta)
 	fog_refresh_timer -= delta
 	_update_camera_keyboard(delta)
@@ -2352,6 +2357,8 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	doctrine_income_multiplier = 1.0
 	doctrine_vision_bonus = 0.0
 	doctrine_build_cost_multiplier = 1.0
+	command_power_cooldown = 0.0
+	rapid_fabrication_timer = 0.0
 	match active_command_profile:
 		"atlas_logistics":
 			doctrine_income_multiplier = 1.12
@@ -2656,6 +2663,8 @@ func _build_hud() -> void:
 	general_promote_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "action.supply_convoy", _use_supply_convoy)
 	supply_convoy_button = general_content.get_child(general_content.get_child_count() - 1) as Button
+	_add_action_button(general_content, "action.command_power", _activate_command_power)
+	general_power_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
 	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
 
@@ -3001,7 +3010,7 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 9,
+		"version": 10,
 		"map_id": selected_map_id,
 		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
@@ -3023,6 +3032,8 @@ func _save_game(show_toast: bool = true) -> void:
 		"general_rank": general_rank,
 		"command_points": command_points,
 		"command_points_cap": command_points_cap,
+		"command_power_cooldown": command_power_cooldown,
+		"rapid_fabrication_timer": rapid_fabrication_timer,
 		"rewarded_relay_names": rewarded_relay_names.duplicate(),
 		"control_groups": saved_groups,
 		"units": saved_units,
@@ -3052,7 +3063,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 9:
+	if version < 1 or version > 10:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -3165,6 +3176,8 @@ func _load_game() -> void:
 	general_rank = clampi(int(parsed.get("general_rank", 1)), 1, 3)
 	command_points_cap = maxi(3, int(parsed.get("command_points_cap", 2 + general_rank)))
 	command_points = clampi(int(parsed.get("command_points", 1)), 0, command_points_cap)
+	command_power_cooldown = maxf(0.0, float(parsed.get("command_power_cooldown", 0.0)))
+	rapid_fabrication_timer = maxf(0.0, float(parsed.get("rapid_fabrication_timer", 0.0)))
 	rewarded_relay_names.clear()
 	var saved_relay_rewards: Variant = parsed.get("rewarded_relay_names", [])
 	if saved_relay_rewards is Array:
@@ -3511,10 +3524,21 @@ func _queue_unit(kind: String) -> void:
 		return
 	var production_kind := "hangar" if kind == "wraith" else "workshop"
 	var workshop: Dictionary = {}
-	for building in structures:
-		if int(building["team"]) == 1 and String(building["kind"]) == production_kind:
-			workshop = building
-			break
+	# Selecting a factory directs the queue to that factory; otherwise use the least-loaded matching queue.
+	if not selected_structure.is_empty() and int(selected_structure.get("team", 0)) == 1 and String(selected_structure.get("kind", "")) == production_kind:
+		workshop = selected_structure
+	if workshop.is_empty():
+		var shortest_queue := 999999
+		for building in structures:
+			if int(building["team"]) != 1 or String(building["kind"]) != production_kind:
+				continue
+			var queued: Array = building.get("queue", [])
+			var load := queued.size()
+			if float(building.get("production_timer", 0.0)) > 0.0:
+				load += 1
+			if load < shortest_queue:
+				shortest_queue = load
+				workshop = building
 	if workshop.is_empty():
 		hud_status.text = FrontlineLocale.text_for("status.hangar_required") if kind == "wraith" else FrontlineLocale.text_for("status.workshop_required")
 		return
@@ -3734,13 +3758,27 @@ func _update_construction(delta: float) -> void:
 			continue
 		var build_rate := 1.0
 		if int(building.get("team", 0)) == 1:
+			var has_engineer := false
+			var has_surveyor := false
 			for actor in units:
-				if int(actor.get("team", 0)) != 1 or String(actor.get("kind", "")) != "engineer":
+				if int(actor.get("team", 0)) != 1:
 					continue
-				var engineer_node := actor.get("node") as Node3D
-				if is_instance_valid(engineer_node) and engineer_node.position.distance_to(node.position) <= 11.0:
-					build_rate = 1.65
-					break
+				var builder_kind := String(actor.get("kind", ""))
+				if builder_kind != "engineer" and builder_kind != "surveyor":
+					continue
+				var builder_node := actor.get("node") as Node3D
+				if not is_instance_valid(builder_node) or builder_node.position.distance_to(node.position) > 11.0:
+					continue
+				if builder_kind == "engineer":
+					has_engineer = true
+				else:
+					has_surveyor = true
+			if has_engineer:
+				build_rate += 0.65
+			if has_surveyor:
+				build_rate += 0.20
+			if rapid_fabrication_timer > 0.0:
+				build_rate = minf(3.0, build_rate * 1.6)
 		var duration := maxf(1.0, float(building.get("construction_duration", 8.0)))
 		var elapsed := minf(duration, float(building.get("construction_elapsed", 0.0)) + delta * build_rate)
 		var next_progress := clampf(elapsed / duration, 0.0, 1.0)
@@ -3772,6 +3810,8 @@ func _update_production(delta: float) -> void:
 		var production_rate := 1.0
 		if int(building["team"]) == 1:
 			production_rate += float(general_rank - 1) * 0.10
+			if rapid_fabrication_timer > 0.0:
+				production_rate += 0.85
 		building["production_timer"] = float(building["production_timer"]) - delta * production_rate
 		if float(building["production_timer"]) <= 0.0:
 			var kind := String(queue.pop_front())
@@ -4022,6 +4062,42 @@ func _award_relay_command_point(site: Dictionary) -> void:
 	_refresh_hud()
 
 
+func _activate_command_power() -> void:
+	if match_finished:
+		return
+	if general_rank < 2:
+		hud_status.text = FrontlineLocale.text_for("general.power_unlock")
+		return
+	if command_power_cooldown > 0.0:
+		hud_status.text = FrontlineLocale.text_for("general.power_cooldown") % ceili(command_power_cooldown)
+		return
+	if command_points < 1:
+		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
+		return
+	command_points -= 1
+	command_power_cooldown = 90.0
+	match active_command_profile:
+		"northwatch_recon":
+			scan_timer = maxf(scan_timer, 18.0)
+			scan_cooldown = maxf(scan_cooldown, 76.0)
+			_update_fog_of_war()
+			hud_status.text = FrontlineLocale.text_for("general.power_northwatch_active")
+		"bastion_engineering":
+			rapid_fabrication_timer = 22.0
+			hud_status.text = FrontlineLocale.text_for("general.power_bastion_active")
+		_:
+			var capacity := _resource_storage_capacity(1)
+			var warehouse_count := 0
+			for building in structures:
+				if int(building.get("team", 0)) == 1 and String(building.get("kind", "")) == "warehouse" and float(building.get("construction_progress", 1.0)) >= 0.999:
+					warehouse_count += 1
+			var alloy_drop := 210.0 + float(warehouse_count) * 25.0
+			resources["alloy"] = minf(capacity, float(resources["alloy"]) + alloy_drop)
+			resources["energy"] = minf(capacity, float(resources["energy"]) + 125.0)
+			hud_status.text = FrontlineLocale.text_for("general.power_atlas_active") % [int(alloy_drop), 125]
+	_refresh_hud()
+
+
 func _promote_general() -> void:
 	if match_finished or general_rank >= 3:
 		hud_status.text = FrontlineLocale.text_for("general.max_rank")
@@ -4074,6 +4150,27 @@ func _refresh_general_board() -> void:
 		general_promote_button.tooltip_text = FrontlineLocale.text_for("general.max_rank")
 	general_promote_button.disabled = general_rank >= 3
 	supply_convoy_button.disabled = command_points < 1
+	if is_instance_valid(general_supply_info_label):
+		general_supply_info_label.text = FrontlineLocale.text_for("general.supply_info")
+		if general_rank < 2:
+			general_supply_info_label.text += "\n" + FrontlineLocale.text_for("general.power_unlock")
+		elif rapid_fabrication_timer > 0.0 and active_command_profile == "bastion_engineering":
+			general_supply_info_label.text += "\n" + (FrontlineLocale.text_for("general.fabrication_remaining") % ceili(rapid_fabrication_timer))
+	if is_instance_valid(general_power_button):
+		var power_key := "general.power_atlas_button"
+		match active_command_profile:
+			"northwatch_recon":
+				power_key = "general.power_northwatch_button"
+			"bastion_engineering":
+				power_key = "general.power_bastion_button"
+		general_power_button.text = FrontlineLocale.text_for(power_key)
+		general_power_button.disabled = general_rank < 2 or command_points < 1 or command_power_cooldown > 0.0
+		if general_rank < 2:
+			general_power_button.tooltip_text = FrontlineLocale.text_for("general.power_unlock")
+		elif command_power_cooldown > 0.0:
+			general_power_button.tooltip_text = FrontlineLocale.text_for("general.power_cooldown") % ceili(command_power_cooldown)
+		else:
+			general_power_button.tooltip_text = FrontlineLocale.text_for("general.power_spend")
 
 
 func _apply_localization(_language: String = "") -> void:
