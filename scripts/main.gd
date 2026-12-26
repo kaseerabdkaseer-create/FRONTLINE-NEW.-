@@ -4138,7 +4138,11 @@ func _market_unit_price(resource: String, buying: bool) -> float:
 		return 0.0
 	var stock := float(market_stock.get(resource, 0.0))
 	var supply_factor := clampf(1.0 + (1200.0 - stock) / 4000.0, 0.75, 1.25)
-	var base_price := 1.25 if resource == "alloy" and buying else (0.82 if resource == "alloy" else (1.05 if buying else 0.70))
+	var base_price := 1.25
+	if resource == "alloy":
+		base_price = 1.25 if buying else 0.82
+	else:
+		base_price = 1.05 if buying else 0.70
 	return base_price * supply_factor
 
 
@@ -4179,6 +4183,9 @@ func _execute_market_transaction(resource: String, quantity: int, buying: bool) 
 		if current_stock + float(quantity) > 5000.0:
 			hud_status.text = FrontlineLocale.text_for("status.market_market_full")
 			return false
+		if credits + float(total) > 9999999.0:
+			hud_status.text = FrontlineLocale.text_for("status.market_wallet_full")
+			return false
 		credits += float(total)
 		resources[resource] = float(resources[resource]) - float(quantity)
 		market_stock[resource] = current_stock + float(quantity)
@@ -4188,6 +4195,7 @@ func _execute_market_transaction(resource: String, quantity: int, buying: bool) 
 		market_ledger.pop_front()
 	var side_name := FrontlineLocale.text_for("market.bought" if buying else "market.sold")
 	hud_status.text = FrontlineLocale.text_for("status.market_success") % [side_name, quantity, FrontlineLocale.text_for("hud." + resource), total]
+	_save_game(false)
 	_refresh_hud()
 	return true
 
