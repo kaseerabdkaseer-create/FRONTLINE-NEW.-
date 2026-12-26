@@ -279,7 +279,6 @@ func _resize_layout() -> void:
 	_panel.offset_top = -height * 0.5
 	_panel.offset_bottom = height * 0.5
 	_panel.custom_minimum_size = Vector2(width, height)
-	_main_row.vertical = compact
 	_main_row.add_theme_constant_override("separation", 12 if compact else 34)
 	_panel.pivot_offset = Vector2(width * 0.5, height * 0.5)
 	if is_instance_valid(_emblem):
