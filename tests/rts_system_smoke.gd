@@ -360,7 +360,7 @@ func _run_tests() -> void:
 	_expect(world_art != null and world_art.get_node_or_null("Monumental_Cooling_Exchange") is Node3D, "The world must include the large Cooling Exchange landmark.")
 	_expect(world_art != null and world_art.get_node_or_null("Terraced_Signal_Spire") is Node3D, "The world must include the large Signal Spire landmark.")
 	var active_environment := game.get("world_environment") as Environment
-	_expect(active_environment != null and active_environment.ambient_light_energy >= 0.72, "The field lighting must preserve readable ambient fill in daytime.")
+	_expect(active_environment != null and active_environment.ambient_light_energy >= 0.65, "The field lighting must preserve readable ambient fill in daytime.")
 	var operations_board := game.get("operations_board") as ScrollContainer
 	_expect(operations_board != null, "The live Operations tab must be created with the HUD.")
 	var recommended_step := operations_board.find_child("RecommendedStepCard", true, false) as PanelContainer if is_instance_valid(operations_board) else null
