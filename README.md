@@ -40,6 +40,15 @@ The start menu provides compact navigation for operations, the field manual, set
 
 The original menu and field ambience, interface tones, tactical event cues and distant vehicle-presence cues are synthesized in-project. This build does not claim licensed engine recordings or use realistic real-world weapon recordings.
 
+## Phase 02 identity refresh — source branch
+
+The next interface iteration is being developed on `rebuild/phase-02-identity`. It includes the light ivory/gold identity, the F-to-carrier splash reveal, an illustrated field guide, and matching light deployment/settings surfaces. It is source work under validation and is **not part of the published 1.18.0 APK**.
+
+- [Phase 02 implementation notes](docs/PHASE_02_IDENTITY_IMPLEMENTATION.md)
+- [Six-phase rebuild roadmap](docs/FRONTLINE_REBUILD_ROADMAP.md)
+- [Visual scale and economy specification](docs/FRONTLINE_VISUAL_ECONOMY_SPEC.md)
+- [Screen flow](docs/FRONTLINE_SCREEN_FLOW.md)
+
 ## Android build
 
 The Android export preset is `export_presets.cfg`. GitHub Actions imports the project, runs the RTS regression suite, exports the ARM64 APK, validates the APK archive and publishes the handoff build as a GitHub Release.
