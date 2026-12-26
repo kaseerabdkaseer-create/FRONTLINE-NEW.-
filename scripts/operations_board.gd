@@ -42,6 +42,7 @@ func _ready() -> void:
 	_add_task(content, "extractors", "ops.industry", 2.0, Color(0.85, 0.67, 0.34))
 	_add_task(content, "research_labs", "ops.technology", 1.0, Color(0.64, 0.77, 0.94))
 	_add_task(content, "field_units", "ops.readiness", 8.0, Color(0.56, 0.80, 0.63))
+	_add_task(content, "logistics", "ops.logistics", 2.0, Color(0.82, 0.70, 0.38))
 
 
 func _label(key: String, size: int, tint: Color) -> Label:
@@ -114,20 +115,28 @@ func update_state(unit_rows: Array, building_rows: Array, relay_rows: Array, res
 				lab_count += 1
 	var unit_count := 0
 	var surveyor_count := 0
+	var active_supply_runs := 0
+	var supply_cargo := 0.0
 	for actor in unit_rows:
 		if actor is Dictionary and int(actor.get("team", -1)) == 1:
 			unit_count += 1
 			if String(actor.get("kind", "")) == "surveyor":
 				surveyor_count += 1
+				supply_cargo += float(actor.get("cargo_alloy", 0.0))
+				if String(actor.get("gather_state", "idle")) != "idle":
+					active_supply_runs += 1
 	_set_task("relay_control", float(relay_count))
 	_set_task("extractors", float(extractor_count))
 	_set_task("research_labs", float(lab_count))
 	_set_task("field_units", float(unit_count))
+	_set_task("logistics", float(active_supply_runs))
 	_snapshot = {
 		"relay_control": mini(relay_count, 2),
 		"extractors": mini(extractor_count, 2),
 		"research_labs": mini(lab_count, 1),
 		"field_units": mini(unit_count, 8),
+		"logistics": mini(active_supply_runs, 2),
+		"supply_cargo": int(supply_cargo),
 		"generators": generator_count,
 		"warehouses": warehouse_count
 	}
@@ -204,7 +213,7 @@ func _apply_language(_language: String = "") -> void:
 		var title_label := task.get("title") as Label
 		if is_instance_valid(title_label):
 			title_label.text = FrontlineLocale.text_for(String(task.get("title_key", "")))
-	for key in ["relay_control", "extractors", "research_labs", "field_units"]:
+	for key in ["relay_control", "extractors", "research_labs", "field_units", "logistics"]:
 		var task: Dictionary = _tasks.get(key, {})
 		if not task.is_empty():
 			_set_task(key, float(task["bar"].value))
