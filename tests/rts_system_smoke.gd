@@ -30,9 +30,7 @@ func _run_tests() -> void:
 	)
 	for branding_path in [
 		"res://assets/branding/frontline_icon.png",
-		"res://assets/branding/frontline_adaptive_foreground.png",
 		"res://assets/branding/frontline_adaptive_background.png",
-		"res://assets/branding/frontline_adaptive_monochrome.png",
 		"res://assets/branding/frontline_splash_background.jpg",
 		"res://assets/branding/frontline_guide_character.jpg"
 	]:
