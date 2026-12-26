@@ -137,16 +137,6 @@ func _build_screen() -> void:
 	brand_column.add_theme_constant_override("separation", 12)
 	body.add_child(brand_column)
 
-	var icon := TextureRect.new()
-	icon.name = "FrontlineHomeIcon"
-	icon.texture = load("res://assets/branding/frontline_icon.png") as Texture2D
-	icon.custom_minimum_size = Vector2(96.0, 96.0)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	brand_column.add_child(icon)
-
 	var guide := TextureRect.new()
 	guide.name = "FrontlineGuideCharacter"
 	guide.texture = load("res://assets/branding/frontline_guide_character.jpg") as Texture2D
