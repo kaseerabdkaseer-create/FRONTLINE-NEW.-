@@ -86,7 +86,7 @@ func _build_cooling_exchange(at: Vector3, steel: Material, hull: Material, concr
 		_box(hall, Vector3(1.05, 0.88, 0.10), glass, Vector3(window_x, 3.25, 3.56))
 		_box(hall, Vector3(1.12, 0.08, 0.16), pale, Vector3(window_x, 3.76, 3.60))
 	for side in [-1.0, 1.0]:
-		var tower_x := side * 6.2
+		var tower_x: float = float(side) * 6.2
 		_cylinder(hall, 1.95, 6.6, hull, Vector3(tower_x, 3.45, -0.45), 1.55)
 		_cylinder(hall, 1.62, 0.20, steel, Vector3(tower_x, 6.82, -0.45))
 		_torus(hall, 2.02, 1.88, amber, Vector3(tower_x, 1.22, -0.45))
