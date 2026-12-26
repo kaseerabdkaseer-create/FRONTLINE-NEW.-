@@ -70,7 +70,6 @@ var rival_ai_interval := 17.0
 var scan_timer := 0.0
 var scan_cooldown := 0.0
 var fog_refresh_timer := 0.0
-var fog_shroud_multimesh: MultiMesh
 var fog_shroud_instance: MeshInstance3D
 var fog_mask_image: Image
 var fog_mask_texture: ImageTexture
