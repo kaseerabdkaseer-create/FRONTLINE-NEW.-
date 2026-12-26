@@ -1078,9 +1078,15 @@ func _run_tests() -> void:
 	game.call("_update_resource_gathering", 0.1)
 	game.call("_update_resource_gathering", 20.0)
 	_expect(String(training_surveyor.get("gather_state", "")) == "return" and float(training_surveyor.get("cargo_alloy", 0.0)) > 0.0, "A Surveyor must collect Alloy before returning to base.")
+	var training_alloy_before_delivery := float(game.get("resources").get("alloy", 0.0))
 	training_surveyor_node.position = training_command_node.position + Vector3(4.0, 0.0, 3.2)
 	game.call("_update_resource_gathering", 0.1)
-	_expect(int(game.get("training_step")) == 19 and (game.get("tutorial_next_button") as Button).visible, "Delivering Alloy at the Command Hub must complete the supply lesson.")
+	_expect(
+		int(game.get("training_step")) == 19
+		and (game.get("tutorial_next_button") as Button).visible
+		and float(game.get("resources").get("alloy", 0.0)) > training_alloy_before_delivery,
+		"Unloading the Surveyor at the Command Hub must increase the Alloy balance and complete the supply lesson."
+	)
 	game.call("_on_tutorial_next_pressed")
 	_expect(not bool(game.get("training_mode")) and (game.get("start_screen") as Control).visible, "Completing the tutorial must return the player to the home screen.")
 	_expect(game.get("menu_overlay") != null and not (game.get("menu_overlay") as Control).visible, "The ordinary deployment wizard must be ready for the next operation.")
