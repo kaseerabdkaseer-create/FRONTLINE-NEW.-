@@ -28,7 +28,8 @@ func _run_tests() -> void:
 		"res://assets/branding/frontline_icon.svg",
 		"res://assets/branding/frontline_adaptive_foreground.svg",
 		"res://assets/branding/frontline_adaptive_background.svg",
-		"res://assets/branding/frontline_adaptive_monochrome.svg"
+		"res://assets/branding/frontline_adaptive_monochrome.svg",
+		"res://assets/branding/frontline_guide_character.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
@@ -51,8 +52,14 @@ func _run_tests() -> void:
 	_expect(game.get("hud_structure_preview") is SubViewport, "Facility inspection must render the selected 3D model in its own preview viewport.")
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
+	var home_panel := start_screen.find_child("FrontlineHomePanel", true, false) as PanelContainer
+	var home_style := home_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(home_panel) else null
+	_expect(home_style != null and home_style.bg_color.r > 0.90 and home_style.bg_color.g > 0.88, "The FRONTLINE home menu must use the warm light palette.")
+	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
+	_expect(splash_screen != null and splash_screen.has_method("_build_f_particle_points"), "The splash must animate the F particle mark before the tracked carrier reveal.")
+	_expect(ResourceLoader.exists("res://assets/branding/frontline_guide_character.jpg"), "The illustrated field guide character must be available to the menu.")
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
@@ -84,6 +91,9 @@ func _run_tests() -> void:
 	start_screen.call("open_settings")
 	var settings_screen := start_screen.find_child("FrontlineSettingsScreen", true, false) as Control
 	_expect(settings_screen != null and settings_screen.visible, "The start screen must open dedicated settings pages.")
+	var settings_frame := settings_screen.find_child("SettingsFrame", true, false) as PanelContainer
+	var settings_style := settings_frame.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(settings_frame) else null
+	_expect(settings_style != null and settings_style.bg_color.r > 0.90, "Settings must follow the light FRONTLINE identity.")
 	_expect(start_screen.find_children("*", "HSlider", true, false).size() >= 4, "Settings must expose master, music, effects and camera sensitivity sliders.")
 	for page_name in ["SettingsPageAudio", "SettingsPageDisplay", "SettingsPageControls", "SettingsPageLanguage"]:
 		_expect(settings_screen != null and settings_screen.find_child(page_name, true, false) != null, "Settings must expose " + page_name + ".")
@@ -124,6 +134,8 @@ func _run_tests() -> void:
 	var next_step := deployment_menu.find_child("WizardNextButton", true, false) as Button
 	var back_step := deployment_menu.find_child("WizardBackButton", true, false) as Button
 	var menu_panel := deployment_menu.find_child("DeploymentWizardPanel", true, false) as PanelContainer
+	var wizard_style := menu_panel.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(menu_panel) else null
+	_expect(wizard_style != null and wizard_style.bg_color.r > 0.90, "The deployment wizard must use the light FRONTLINE palette.")
 	_expect(next_step != null and next_step.focus_mode == Control.FOCUS_ALL, "The primary wizard action must be keyboard/gamepad focusable.")
 	_expect(menu_panel != null and menu_panel.custom_minimum_size.x >= 900.0, "The deployment wizard must use the expanded tactical layout.")
 	_expect(deployment_menu.find_child("MissionBriefing", true, false) is Label, "The selected operation must have a dedicated briefing.")

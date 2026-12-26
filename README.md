@@ -2,9 +2,9 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.18.0**  
-APK: `FRONTLINE-1.18.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.18.0
+**Current Android handoff release: 1.19.0**  
+APK: `FRONTLINE-1.19.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.19.0
 
 ## Game systems
 
@@ -39,6 +39,15 @@ The first-run sequence uses a live 3D menu camera over the existing FRONTLINE ba
 The start menu provides compact navigation for operations, the field manual, settings and legal information. Settings use dedicated Audio, Display, Controls and Language pages. Master/music/effects levels, graphics quality, camera speed, desktop edge scrolling, fullscreen/VSync on desktop, and Arabic/English localization are saved locally and applied to their corresponding systems. The menu camera has a subtle cinematic drift; deployment switches back to the top-down RTS camera.
 
 The original menu and field ambience, interface tones, tactical event cues and distant vehicle-presence cues are synthesized in-project. This build does not claim licensed engine recordings or use realistic real-world weapon recordings.
+
+## Phase 02 identity refresh — source branch
+
+The next interface iteration is being developed on `rebuild/phase-02-identity`. It includes the light ivory/gold identity, the F-to-carrier splash reveal, an illustrated field guide, and matching light deployment/settings surfaces. This source update is the basis of **1.19.0**. Its Android package is a debug-signed handoff build for device review, not a Play Store-signed release.
+
+- [Phase 02 implementation notes](docs/PHASE_02_IDENTITY_IMPLEMENTATION.md)
+- [Six-phase rebuild roadmap](docs/FRONTLINE_REBUILD_ROADMAP.md)
+- [Visual scale and economy specification](docs/FRONTLINE_VISUAL_ECONOMY_SPEC.md)
+- [Screen flow](docs/FRONTLINE_SCREEN_FLOW.md)
 
 ## Android build
 
