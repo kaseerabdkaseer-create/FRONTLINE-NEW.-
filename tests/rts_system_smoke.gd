@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.26.0",
-		"FRONTLINE splash export reliability must publish version 1.26.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.27.0",
+		"FRONTLINE cinematic golden-particle intro must publish version 1.27.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -32,6 +32,8 @@ func _run_tests() -> void:
 		"res://assets/branding/frontline_icon.png",
 		"res://assets/branding/frontline_adaptive_background.png",
 		"res://assets/branding/frontline_splash_background.jpg",
+		"res://assets/branding/frontline_intro_logo_scene.webp",
+		"res://assets/branding/frontline_intro_title_ar.webp",
 		"res://assets/branding/frontline_guide_character.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
@@ -63,18 +65,23 @@ func _run_tests() -> void:
 	_expect(start_screen != null and start_screen.find_child("FrontlineGuideCharacter", true, false) is TextureRect, "The main menu must show its original illustrated field guide.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
-	_expect(splash_screen != null and splash_screen.has_method("_build_f_particle_points"), "The splash must animate the F particle mark before the tracked carrier reveal.")
+	_expect(splash_screen != null and splash_screen.has_method("_build_word_particle_points"), "The splash must gather gold particles into the FRONT LINE wordmark.")
 	_expect(ResourceLoader.exists("res://assets/branding/frontline_guide_character.jpg"), "The illustrated field guide character must be available to the menu.")
-	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
-	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
-	var splash_emblem := splash_screen.find_child("FrontlineSplashEmblem", true, false) as TextureRect if is_instance_valid(splash_screen) else null
-	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".png"), "The splash emblem must use a real PNG image asset, not a vector file.")
-	var splash_backdrop := splash_screen.find_child("FrontlineSplashBackdrop", true, false) as TextureRect if is_instance_valid(splash_screen) else null
-	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.get_width() >= 500 and splash_backdrop.texture.resource_path == "res://assets/branding/frontline_splash_background.jpg", "The opening screen must display the imported wide raster texture resource so it survives export.")
+	var splash_hero := splash_screen.find_child("FrontlineSplashHeroArtwork", true, false) as TextureRect if is_instance_valid(splash_screen) else null
+	var splash_title_card := splash_screen.find_child("FrontlineSplashTitleCard", true, false) as TextureRect if is_instance_valid(splash_screen) else null
+	_expect(splash_hero != null and splash_hero.texture != null and splash_hero.texture.resource_path == "res://assets/branding/frontline_intro_logo_scene.webp" and splash_hero.texture.get_width() >= 1200, "The second supplied cinematic scene must be loaded as an imported high-resolution WebP resource.")
+	_expect(splash_title_card != null and splash_title_card.texture != null and splash_title_card.texture.resource_path == "res://assets/branding/frontline_intro_title_ar.webp" and splash_title_card.texture.get_width() >= 1200, "The supplied Arabic title artwork must be loaded as the final tappable title card.")
+	var splash_wordmark := splash_screen.find_child("SplashTitle", true, false) as Label if is_instance_valid(splash_screen) else null
+	_expect(splash_wordmark != null and splash_wordmark.text == "FRONT LINE", "The gold-particle reveal must resolve into the FRONT LINE wordmark.")
+	_expect(splash_screen != null and splash_screen.has_method("is_ready_for_continue") and splash_screen.has_method("_show_final_card"), "The final title card must wait for a real continue input after its cinematic reveal.")
+	if splash_screen != null:
+		splash_screen.call("_show_final_card")
+		_expect(bool(splash_screen.call("is_ready_for_continue")), "The final title artwork must become tappable once the intro is complete.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.png"), "The game must provide its original raster launcher artwork.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
 	_expect(audio_node != null and audio_node.has_method("has_splash_sting") and bool(audio_node.call("has_splash_sting")), "The cinematic splash must reuse a prebuilt original audio sting.")
+	_expect(audio_node != null and audio_node.has_method("play_splash_transition") and audio_node.has_method("has_splash_transition") and bool(audio_node.call("has_splash_transition")), "The logo and title reveals must have an original cinematic transition sound.")
 	_expect(audio_node != null and audio_node.has_method("play_structure_completed") and audio_node.has_method("play_production_ready"), "Facility completion and production must have their own original UI audio cues.")
 	_expect(audio_node != null and audio_node.has_method("play_construction_started"), "Construction must play its own original synthesized start cue.")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
