@@ -35,6 +35,12 @@ func dress_tracked_vehicle(parent: Node3D, kind: String, hull: Material, dark: M
 			for bolt in range(4):
 				var angle := TAU * float(bolt) / 4.0
 				bolts.append(Vector3(side * 1.47, 0.48 + cos(angle) * 0.205, z + sin(angle) * 0.205))
+	var track_pin_heads: Array[Vector3] = []
+	for side in [-1.0, 1.0]:
+		for pin_index in range(14):
+			var pin_z := -1.52 + float(pin_index) * 0.235
+			track_pin_heads.append(Vector3(side * 1.455, 0.48, pin_z))
+	_add_sphere_batch(root, "TrackLinkPinHeads", track_pin_heads, Vector3(0.035, 0.035, 0.035), warm)
 	_add_torus_batch(root, "WheelRim_Rings", rings, 0.265, 0.035, sensor)
 	_add_sphere_batch(root, "WheelHub_Caps", hubs, Vector3(0.10, 0.16, 0.16), plate)
 	_add_sphere_batch(root, "WheelHub_Fasteners", bolts, Vector3(0.045, 0.045, 0.045), warm)
@@ -199,6 +205,14 @@ func dress_structure(parent: Node3D, kind: String, hull: Material, dark: Materia
 		_:
 			_cylinder(root, 0.74, 0.12, concrete, Vector3(0.0, 0.25, 0.0), Vector3.ZERO, "Relay_Foundation")
 			_torus(root, 0.70, 0.065, accent, Vector3(0.0, 2.12, 0.0), Vector3.ZERO, "Relay_EmissiveRing")
+
+	# Shared fastening points are instanced in one draw call instead of dozens of separate nodes.
+	if ["command", "workshop", "generator", "extractor", "research_lab", "warehouse", "hangar", "bastion"].has(kind):
+		var foundation_fasteners: Array[Vector3] = []
+		for x in [-1.15, 0.0, 1.15]:
+			for z in [-1.25, 1.25]:
+				foundation_fasteners.append(Vector3(x, 0.30, z))
+		_add_sphere_batch(root, kind.capitalize() + "_FoundationFasteners", foundation_fasteners, Vector3(0.055, 0.035, 0.055), hazard)
 
 
 func _box(parent: Node3D, size: Vector3, material: Material, at: Vector3, part_name: String = "") -> MeshInstance3D:
