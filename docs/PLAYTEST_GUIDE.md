@@ -121,3 +121,12 @@ Orders are deliberately sticky so rival squads do not abandon every destination 
 The deployment screen now presents the selected operation, primary objective, field statistics and command briefing in a responsive two-column panel. It scrolls on short landscape viewports, exposes a focus path for keyboard/gamepad navigation and remembers the sound preference alongside the already-persistent language setting.
 
 The BASE, UNITS, ORDERS, GROUPS and INTEL command pages now wrap their action grids in vertical ScrollContainers. Short phone screens can reach every row instead of clipping the lower buttons. Action targets have a 42-pixel minimum height and keyboard/gamepad focus.
+
+
+## 1.25.0 — clearer battlefield and compact phone HUD
+
+- The main terrain uses one continuous surface; exploration fog is a single softened overlay rather than separate square tiles.
+- The minimap and camera controls stay in a compact floating corner panel instead of consuming the lower command deck.
+- The lower deck is shorter on landscape phones. Selection details can scroll when a selected unit has several quick commands, while contextual action pages retain large touch targets.
+- The resource rail uses a light surface with darker labels for clearer contrast.
+- The desktop layout restores a larger minimap and command deck when the viewport has sufficient height.
