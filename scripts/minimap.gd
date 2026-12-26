@@ -90,16 +90,16 @@ func _world_from_local(local_position: Vector2) -> Vector2:
 
 func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
-	draw_rect(bounds, Color(0.045, 0.085, 0.082, 0.96), true)
-	draw_rect(bounds, Color(0.28, 0.48, 0.51, 0.95), false, 1.5)
+	draw_rect(bounds, Color(0.29, 0.38, 0.32, 0.98), true)
+	draw_rect(bounds, Color(0.72, 0.55, 0.27, 0.96), false, 1.5)
 
 	var inner := Rect2(Vector2(10.0, 10.0), size - Vector2(20.0, 20.0))
-	draw_rect(inner, Color(0.16, 0.23, 0.19, 0.90), true)
+	draw_rect(inner, Color(0.49, 0.54, 0.43, 0.98), true)
 	for i in range(1, 4):
 		var x := inner.position.x + inner.size.x * float(i) / 4.0
 		var y := inner.position.y + inner.size.y * float(i) / 4.0
-		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(0.45, 0.56, 0.51, 0.18), 1.0)
-		draw_line(Vector2(inner.position.x, y), Vector2(inner.end.x, y), Color(0.45, 0.56, 0.51, 0.18), 1.0)
+		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(0.24, 0.36, 0.28, 0.22), 1.0)
+		draw_line(Vector2(inner.position.x, y), Vector2(inner.end.x, y), Color(0.24, 0.36, 0.28, 0.22), 1.0)
 
 	# Readable terrain landmarks: forest belts and a clear service route.
 	var grove_color := Color(0.14, 0.37, 0.22, 0.50)
@@ -123,7 +123,7 @@ func _draw() -> void:
 				var world_bottom_right := world_top_left + Vector2(FOG_CELL_SIZE, FOG_CELL_SIZE)
 				var screen_top_left := _map(world_top_left)
 				var screen_bottom_right := _map(world_bottom_right)
-				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.028, 0.046, 0.055, 0.88), true)
+				draw_rect(Rect2(screen_top_left, screen_bottom_right - screen_top_left), Color(0.26, 0.33, 0.30, 0.70), true)
 
 	for resource in resource_points:
 		var point := _map(Vector2(float(resource.get("x", 0.0)), float(resource.get("z", 0.0))))
@@ -152,7 +152,7 @@ func _draw() -> void:
 	var viewport_rect := Rect2(viewport_min, viewport_max - viewport_min)
 	draw_rect(viewport_rect, Color(0.75, 0.95, 0.88, 0.06), true)
 	draw_rect(viewport_rect, Color(0.86, 0.96, 0.91, 0.90), false, 1.8)
-	draw_string(get_theme_default_font(), Vector2(9.0, 19.0), FrontlineLocale.text_for("minimap.field_map"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.83, 0.90, 0.87))
+	draw_string(get_theme_default_font(), Vector2(9.0, 19.0), FrontlineLocale.text_for("minimap.field_map"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.98, 0.96, 0.88))
 
 
 func _map(world_point: Vector2) -> Vector2:
