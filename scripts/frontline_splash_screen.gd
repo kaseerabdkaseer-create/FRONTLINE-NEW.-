@@ -271,7 +271,7 @@ func _resize_layout() -> void:
 	if not is_instance_valid(_panel) or not is_instance_valid(_main_row):
 		return
 	var viewport := get_viewport_rect().size
-	var compact := viewport.x < 780.0 or viewport.y < 540.0
+	var compact := viewport.x < 650.0
 	var width := minf(PANEL_MAX_SIZE.x, maxf(300.0, viewport.x - 28.0))
 	var height := minf(PANEL_MAX_SIZE.y, maxf(250.0, viewport.y - 28.0))
 	_panel.offset_left = -width * 0.5
