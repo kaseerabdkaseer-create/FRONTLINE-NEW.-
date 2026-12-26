@@ -9,6 +9,8 @@ var camera_focus := Vector2.ZERO
 var camera_half_extents := Vector2(12.0, 8.0)
 var explored_cells: Array = []
 var resource_points: Array = []
+var _mouse_dragging := false
+var _drag_touch_index := -1
 
 const LIMIT := 340.0
 const FOG_GRID_COUNT := 24
@@ -18,10 +20,13 @@ const RIVAL := Color(0.96, 0.38, 0.24)
 const NEUTRAL := Color(0.72, 0.75, 0.70)
 
 func _ready() -> void:
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	FrontlineLocale.language_changed.connect(_on_language_changed)
+	_on_language_changed(FrontlineLocale.current_language)
 
 
 func _on_language_changed(_language: String) -> void:
+	tooltip_text = FrontlineLocale.text_for("minimap.drag_hint")
 	queue_redraw()
 
 
@@ -39,14 +44,37 @@ func set_world_state(units: Array, structures: Array, sites: Array, focus: Vecto
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
-			location_requested.emit(_world_from_local(mouse_event.position))
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			if mouse_event.pressed:
+				_mouse_dragging = true
+				_request_location(mouse_event.position)
+			else:
+				_mouse_dragging = false
+			accept_event()
+	elif event is InputEventMouseMotion:
+		var mouse_motion := event as InputEventMouseMotion
+		if _mouse_dragging and (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_request_location(mouse_motion.position)
 			accept_event()
 	elif event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
 		if touch_event.pressed:
-			location_requested.emit(_world_from_local(touch_event.position))
+			if _drag_touch_index == -1:
+				_drag_touch_index = touch_event.index
+				_request_location(touch_event.position)
+				accept_event()
+		elif touch_event.index == _drag_touch_index:
+			_drag_touch_index = -1
 			accept_event()
+	elif event is InputEventScreenDrag:
+		var drag_event := event as InputEventScreenDrag
+		if drag_event.index == _drag_touch_index:
+			_request_location(drag_event.position)
+			accept_event()
+
+
+func _request_location(local_position: Vector2) -> void:
+	location_requested.emit(_world_from_local(local_position))
 
 
 func _world_from_local(local_position: Vector2) -> Vector2:
