@@ -266,7 +266,7 @@ func _build_screen() -> void:
 	_feedback.text = FrontlineLocale.text_for("start.profile_saved")
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feedback.add_theme_font_size_override("font_size", 12)
-	_feedback.add_theme_color_override("font_color", Color(0.60, 0.80, 0.72))
+	_feedback.add_theme_color_override("font_color", Color(0.27, 0.43, 0.34))
 	action_column.add_child(_feedback)
 
 	var exit_button := _button("start.exit", false)
@@ -290,7 +290,7 @@ func open_settings() -> void:
 
 func open_legal() -> void:
 	_feedback.text = FrontlineLocale.text_for("start.profile_local_note")
-	_feedback.modulate = Color(0.76, 0.86, 0.81)
+	_feedback.modulate = Color(0.34, 0.43, 0.36)
 
 
 func close_modal() -> void:
