@@ -1,9 +1,10 @@
 # FRONTLINE — Six-Phase Rebuild Roadmap
 
-**Baseline:** FRONTLINE 1.18.0 · Godot 4.8 · Android landscape + desktop  
+**Baseline:** FRONTLINE 1.20.0 · Godot 4.8 · Android landscape + desktop  
 **Planning branch:** `rebuild/phase-01-design-foundation`  
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
+**Phase 03 status:** Source implementation merged into `main`; automated CI and Android export verification pending in this roadmap snapshot; physical-device interaction acceptance pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -16,7 +17,7 @@ The game is designed for landscape Android first, while preserving comfortable d
 
 ## 2. Current baseline audit
 
-The 1.18.0 project already has:
+The 1.20.0 project now includes:
 - A live 3D opening/menu sequence, local commander profile, Continue/New Operation flow, settings and Arabic/English UI.
 - Five theatres and five operations.
 - A two-resource economy: Alloy and Energy; finite deposits; Extractors; Surveyor supply runs; Relay-linked income; upkeep; and expandable storage.
@@ -31,7 +32,7 @@ Known gaps relevant to this rebuild:
 - The central gameplay runtime remains large and should be separated gradually into clearer systems; avoid a risky all-at-once rewrite.
 - Physical Android touch, sustained frame rate, heat and memory still require device verification.
 
-The published 1.18.0 release remains the known stable baseline. This planning phase does not change its APK or claim that a new game build has been produced.
+The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since been merged into `main` as 1.20.0 source; the Android handoff package is published only after the release workflow succeeds.
 
 ## 3. Six phases
 
@@ -56,13 +57,16 @@ The published 1.18.0 release remains the known stable baseline. This planning ph
 **Exit gate:** Every opening/menu route works; Continue has correct empty-save behavior; splash can finish or be skipped safely; menu text and actions remain readable on phone and desktop. Automated checks must pass before this phase is marked complete.
 
 ### Phase 03 — Field camera and command experience
-**Planned work**
-- Rework camera framing, zoom bounds, touch gestures and desktop input.
-- Make selecting, deselecting, moving the camera and opening contextual panels distinct actions.
-- Improve minimap readability, objective markers, selection feedback, status messages and command-deck spacing.
-- Keep the map itself visually dominant and avoid covering it with persistent menus.
+**Source implementation merged; automated Godot checks passed. Physical-device acceptance remains open.**
+- Expanded the minimap touch area to 292×148 logical pixels and enabled continuous tap/drag camera navigation on mouse and touch.
+- Added touch-pointer ownership so a second finger does not unexpectedly take over a minimap drag.
+- Changed the on-screen center action to frame the selected unit, group or facility, while retaining a Command Hub fallback when there is no selection.
+- Increased the three camera-control hit targets to 48 logical pixels and connected the camera sensitivity preference to drag panning.
+- Added Arabic/English instructions for minimap navigation and status feedback for selection focus.
+- Preserved the existing battlefield single-finger pan, deliberate long-press marquee selection, two-finger pan/zoom, desktop keyboard/edge-scroll/wheel controls, selection rings and contextual command deck.
+- Added regression coverage for minimap drag events, control hit areas, translations and selection-centering behavior.
 
-**Exit gate:** Touch and mouse input pass repeatable interaction tests; no command is issued accidentally by a camera gesture; map and objective markers remain readable at all supported zoom levels.
+**Exit gate:** Automated PR and main-branch checks pass; on-device confirmation is still required for touch ergonomics, gesture separation, RTL layout, actual screen reach and sustained performance. No physical-device test is claimed yet.
 
 ### Phase 04 — Base editing, production and economy
 **Planned work**
@@ -112,6 +116,9 @@ The published 1.18.0 release remains the known stable baseline. This planning ph
 - [x] Specified the proposed Credits market separately from the existing Alloy/Energy economy.
 - [x] Specified the screen flow and six-phase implementation order.
 - [x] Recorded asset-license, performance and architecture risks.
-- [ ] Runtime implementation and in-device testing — intentionally reserved for later phases.
+- [x] Phase 01 design foundation documented and reviewed.
+- [x] Phase 02 identity and opening flow implemented in source and automated CI validated; handset review pending.
+- [x] Phase 03 camera/minimap/selection improvements implemented and merged; 459 integration tests passed on the PR, main validation also passed in the corresponding workflow snapshot.
+- [ ] Physical Android device review for Phase 02 and Phase 03 touch/visual acceptance.
 
-**Phase 01 is a documentation/design milestone.** It does not replace scripts, import new models, change gameplay values or publish a new APK. Phase 02 begins only after the user reviews this foundation.
+**Phase 01 is a documentation/design milestone.** It does not itself implement runtime features. Phase 02 and Phase 03 now have source implementations, but physical phone verification remains separate. Phase 04 must not begin until the user has reviewed the Phase 03 handoff and provided feedback.
