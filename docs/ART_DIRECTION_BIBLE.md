@@ -98,3 +98,12 @@ Two substations and two storage yards extend the industrial skyline on the map s
 - The minimap uses a brighter ground field, shows discovered remote resource caches, and retains unexplored sectors under the same 24×24 fog grid as the battlefield.
 - The deployment journey is split into one decision per screen stage; typography and actionable guidance are sized for landscape phones.
 - The Frontier Survey opening uses a lean reserve rather than a pre-funded army, and asks the player to explore, establish extraction and power, and then expand storage and Relay income.
+
+
+## Phase 05 palette and field presentation — 26 December 2026
+
+The command deck uses a warm ivory/paper surface with a visible muted-gold outline. Selection and management panels remain light; action buttons use a saturated petrol/evergreen fill with pale text so controls remain easy to distinguish on a phone. The tactical minimap uses a lifted sage/olive field rather than a near-black well, and unexplored cells are a separate mid-tone overlay.
+
+The default Relay Plateau lighting is a clear, warm daylight setup: pale mineral earth, a soft blue-green sky, restrained depth haze and a warm directional key light. Frostline, Redstone, Greenbelt and Harbor District keep their own distinct biome palettes instead of being forced into one global tint.
+
+The existing launcher and splash emblem remain vector assets at `assets/branding/frontline_icon.svg`; the splash screen loads that same SVG through a Godot TextureRect. The local profile/save configuration files are data storage only and are not image or logo sources.
