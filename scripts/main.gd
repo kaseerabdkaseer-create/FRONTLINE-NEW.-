@@ -4207,8 +4207,8 @@ func _update_resource_gathering(delta: float) -> void:
 				var unloading_point := dropoff_node.position + Vector3(4.0, 0.0, 3.2)
 				actor["goal"] = unloading_point
 				var distance_to_base := Vector2(unloading_point.x - actor_node.position.x, unloading_point.z - actor_node.position.z).length()
+				var storage_room := maxf(0.0, _resource_storage_capacity(1) - float(resources["alloy"]))
 				if distance_to_base <= 5.0 and cargo > 0.0:
-					var storage_room := maxf(0.0, _resource_storage_capacity(1) - float(resources["alloy"]))
 					var delivered := minf(cargo, storage_room)
 					if delivered > 0.0:
 						resources["alloy"] = minf(_resource_storage_capacity(1), float(resources["alloy"]) + delivered)
@@ -4227,7 +4227,7 @@ func _update_resource_gathering(delta: float) -> void:
 					else:
 							actor["gather_state"] = "idle"
 							actor["gather_deposit_index"] = -1
-				elif distance_to_base <= 5.0 and storage_room <= 0.0 and economy_alert_cooldown <= 0.0:
+				elif distance_to_base <= 5.0 and cargo > 0.0 and storage_room <= 0.0 and economy_alert_cooldown <= 0.0:
 					hud_status.text = FrontlineLocale.text_for("status.gather_storage_full")
 					economy_alert_cooldown = 12.0
 		var cargo_visuals := actor.get("cargo_visuals") as Node3D
