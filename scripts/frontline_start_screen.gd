@@ -138,8 +138,8 @@ func _build_screen() -> void:
 	body.add_child(brand_column)
 
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
-	icon.custom_minimum_size = Vector2(104.0, 104.0)
+	icon.texture = load("res://assets/branding/frontline_icon_192.png") as Texture2D
+	icon.custom_minimum_size = Vector2(118.0, 118.0)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -199,7 +199,7 @@ func _build_screen() -> void:
 
 	var new_operation := _button("start.new_operation", true)
 	new_operation.name = "NewOperationButton"
-	new_operation.custom_minimum_size = Vector2(0.0, 66.0)
+	new_operation.custom_minimum_size = Vector2(0.0, 72.0)
 	new_operation.pressed.connect(func():
 		ui_sound_requested.emit()
 		if _save_profile():
@@ -209,7 +209,7 @@ func _build_screen() -> void:
 
 	_continue_button = _button("start.continue_game", true)
 	_continue_button.name = "ContinueSavedOperationButton"
-	_continue_button.custom_minimum_size = Vector2(0.0, 60.0)
+	_continue_button.custom_minimum_size = Vector2(0.0, 66.0)
 	_continue_button.pressed.connect(func():
 		ui_sound_requested.emit()
 		if _save_profile():
@@ -319,7 +319,7 @@ func _label(key: String, size: int, tint: Color) -> Label:
 	var label := Label.new()
 	label.set_meta("frontline_translation_key", key)
 	label.text = FrontlineLocale.text_for(key)
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", roundi(float(size) * 1.10))
 	label.add_theme_color_override("font_color", tint)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
@@ -329,9 +329,9 @@ func _button(key: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.set_meta("frontline_translation_key", key)
 	button.text = FrontlineLocale.text_for(key)
-	button.custom_minimum_size = Vector2(0.0, 50.0)
+	button.custom_minimum_size = Vector2(0.0, 54.0)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 16 if primary else 14)
+	button.add_theme_font_size_override("font_size", 18 if primary else 16)
 	button.add_theme_color_override("font_color", Color(0.96, 0.98, 0.94))
 	button.add_theme_stylebox_override("normal", _panel_style(Color(0.10, 0.35, 0.32, 0.98) if primary else Color(0.07, 0.17, 0.17, 0.98), 10, Color(0.36, 0.64, 0.56, 0.76)))
 	button.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.44, 0.39, 1.0) if primary else Color(0.10, 0.26, 0.24, 1.0), 10, Color(0.58, 0.83, 0.72, 0.92)))
