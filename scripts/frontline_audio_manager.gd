@@ -25,6 +25,7 @@ var _capture_stream: AudioStreamWAV
 var _victory_stream: AudioStreamWAV
 var _defeat_stream: AudioStreamWAV
 var _vehicle_stream: AudioStreamWAV
+var _supply_stream: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 	_victory_stream = _make_tone_stream([523.0, 659.0, 784.0, 1046.0], 0.72, 0.13)
 	_defeat_stream = _make_tone_stream([392.0, 330.0, 262.0], 0.62, 0.12)
 	_vehicle_stream = _make_vehicle_stream()
+	_supply_stream = _make_tone_stream([560.0, 740.0, 920.0], 0.30, 0.11)
 	_menu_player = _make_player("MenuAmbience", &"Music")
 	_field_player = _make_player("FieldAmbience", &"Ambience")
 	for index in range(5):
@@ -224,6 +226,10 @@ func play_capture() -> void:
 	_play_ui_stream(_capture_stream, -8.5)
 
 
+func play_supply_delivery() -> void:
+	_play_ui_stream(_supply_stream, -9.0)
+
+
 func play_match_result(player_won: bool) -> void:
 	_play_ui_stream(_victory_stream if player_won else _defeat_stream, -6.5)
 
@@ -335,7 +341,7 @@ func _make_vehicle_stream() -> AudioStreamWAV:
 
 
 func has_audio_streams() -> bool:
-	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null and has_event_cues()
+	return _menu_stream != null and _field_stream != null and _confirm_stream != null and _vehicle_stream != null and _supply_stream != null and has_event_cues()
 
 
 func shutdown_audio() -> void:
