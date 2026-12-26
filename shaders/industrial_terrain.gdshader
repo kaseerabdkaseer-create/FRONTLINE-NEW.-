@@ -30,6 +30,9 @@ void fragment() {
 	float mid = value_noise(p * 0.24);
 	float fine = value_noise(p * 1.15);
 	float grain = value_noise(p * 3.8);
+	float pebble = value_noise(p * 6.4 + vec2(13.7, 4.2));
+	float wear = value_noise(p * 0.052 + vec2(21.0, 9.0));
+	float fissure = value_noise(p * vec2(0.34, 2.15) + vec2(7.0, 31.0));
 	float strata = sin(p.y * 0.052 + broad * 2.8 + sediment * 1.1) * 0.5 + 0.5;
 	float mineral_mask = smoothstep(0.31, 0.80, broad * 0.66 + strata * 0.20 + sediment * 0.14);
 	vec3 ground = mix(base_tone, mineral_tone, mineral_mask * 0.46);
@@ -37,11 +40,17 @@ void fragment() {
 	float damp_patch = smoothstep(0.70, 0.90, value_noise(p * 0.11 + 29.0));
 	vec3 damp_tone = mix(dark_tone * 0.82, ground, 0.26);
 	ground = mix(ground, damp_tone, damp_patch * 0.22);
-	float micro_grit = (fine - 0.5) * 0.045 + (grain - 0.5) * 0.020;
+	float erosion = smoothstep(0.68, 0.91, wear) * (1.0 - smoothstep(0.86, 0.96, broad));
+	vec3 pale_wear = mix(ground, mineral_tone * 1.08, 0.34);
+	ground = mix(ground, pale_wear, erosion * 0.18);
+	float hairline = smoothstep(0.83, 0.97, fissure) * smoothstep(0.3, 0.8, mid);
+	ground = mix(ground, dark_tone * 0.82, hairline * 0.055);
+	float micro_grit = (fine - 0.5) * 0.050 + (grain - 0.5) * 0.023 + (pebble - 0.5) * 0.012;
 	float pale_gravel = smoothstep(0.77, 0.94, grain) * 0.055;
+	float mineral_speckle = smoothstep(0.84, 0.98, pebble) * 0.024;
 	float rusty_dust = smoothstep(0.71, 0.93, sediment) * 0.035;
-	ALBEDO = clamp(ground + vec3(micro_grit + pale_gravel + rusty_dust, micro_grit + pale_gravel * 0.90, micro_grit + pale_gravel * 0.66 - rusty_dust * 0.45), vec3(0.0), vec3(1.0));
-	ROUGHNESS = clamp(0.91 + (fine - 0.5) * 0.10 + damp_patch * 0.045, 0.78, 1.0);
+	ALBEDO = clamp(ground + vec3(micro_grit + pale_gravel + rusty_dust + mineral_speckle, micro_grit + pale_gravel * 0.90 + mineral_speckle * 0.78, micro_grit + pale_gravel * 0.66 - rusty_dust * 0.45 + mineral_speckle * 0.58), vec3(0.0), vec3(1.0));
+	ROUGHNESS = clamp(0.91 + (fine - 0.5) * 0.10 + damp_patch * 0.045 + erosion * 0.018, 0.78, 1.0);
 	METALLIC = 0.008;
 	AO = 0.84 + fine * 0.16;
 }
