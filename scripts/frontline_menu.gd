@@ -1,6 +1,7 @@
 extends Control
 
 signal deploy_requested(mission_id: String, map_id: String, doctrine_id: String, difficulty_id: String)
+signal training_requested
 signal sound_changed(enabled: bool)
 signal ui_sound_requested
 
@@ -262,6 +263,13 @@ func _build_screen() -> void:
 	manual.custom_minimum_size = Vector2(140.0, 48.0)
 	manual.pressed.connect(open_manual)
 	footer.add_child(manual)
+	var training := _button("menu.training", false)
+	training.custom_minimum_size = Vector2(170.0, 48.0)
+	training.pressed.connect(func():
+		ui_sound_requested.emit()
+		training_requested.emit()
+	)
+	footer.add_child(training)
 	var sound := _button("menu.sound_on", false)
 	sound.name = "SoundButton"
 	sound.pressed.connect(func():
