@@ -160,7 +160,7 @@ func _build_splash() -> void:
 
 	_emblem = TextureRect.new()
 	_emblem.name = "FrontlineSplashEmblem"
-	_emblem.texture = load("res://assets/branding/frontline_icon_192.jpg") as Texture2D
+	_emblem.texture = load("res://assets/branding/frontline_icon.svg") as Texture2D
 	_emblem.custom_minimum_size = Vector2(224.0, 224.0)
 	_emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

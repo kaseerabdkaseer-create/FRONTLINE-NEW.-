@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Original gameplay layouts. The playable theatre spans 552 x 552 world units with remote resource outposts.
+# Original gameplay layouts. The playable theatre spans 680 x 680 world units with remote resource outposts.
 # Every theatre has three Relay objectives and five finite resource deposits, including two remote caches.
 func get_map(map_id: String) -> Dictionary:
 	var player_start := Vector3(-24.0, 0.0, 0.0)

@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon_192.jpg",
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.svg",
 		"FRONTLINE must define its own application icon instead of the Godot fallback."
 	)
 	_expect(
@@ -25,7 +25,10 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon_192.jpg"
+		"res://assets/branding/frontline_icon.svg",
+		"res://assets/branding/frontline_adaptive_foreground.svg",
+		"res://assets/branding/frontline_adaptive_background.svg",
+		"res://assets/branding/frontline_adaptive_monochrome.svg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
 
@@ -45,15 +48,17 @@ func _run_tests() -> void:
 	var start_screen := game.get("start_screen") as Control
 	var building_image := game.find_child("SelectedStructureImage", true, false) as TextureRect
 	_expect(building_image != null, "The selection panel must expose a dedicated building image preview.")
+	_expect(game.get("hud_structure_preview") is SubViewport, "Facility inspection must render the selected 3D model in its own preview viewport.")
 	var splash_screen := game.get("splash_screen") as Control
 	_expect(start_screen != null and start_screen.visible, "The branded start screen must be created at startup.")
 	_expect(splash_screen != null and splash_screen.visible, "A skippable splash screen must precede the start screen.")
 	_expect(splash_screen != null and splash_screen.has_method("get_intro_progress"), "The cinematic splash must expose its timed intro progression.")
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
-	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon_192.jpg"), "The game must provide its custom radar-command app icon.")
+	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
+	_expect(audio_node != null and audio_node.has_method("play_structure_completed") and audio_node.has_method("play_production_ready"), "Facility completion and production must have their own original UI audio cues.")
 	_expect(audio_node != null and bool(audio_node.call("has_audio_streams")) and bool(audio_node.call("has_event_cues")), "The audio director must initialize original ambience plus selection, order, warning, capture and result cues.")
 	for bus_name in ["Music", "Ambience", "SFX", "UI"]:
 		_expect(AudioServer.get_bus_index(bus_name) >= 0, "Missing audio mixer bus: " + bus_name)
@@ -253,6 +258,21 @@ func _run_tests() -> void:
 			break
 	game.call("_select_friendly_structure", base_facility)
 	_expect((game.get("selected_structure") as Dictionary).get("kind", "") == "command", "The command panel must track a selected friendly facility.")
+	var command_visual := base_facility.get("visual_root") as Node3D
+	_expect(command_visual != null and command_visual.name == "StructureVisual", "The Command Hub must use an independent art root.")
+	_expect(command_visual != null and command_visual.scale.x >= 1.30, "The Command Hub model must be visibly enlarged without changing its logical footprint.")
+	_expect(base_facility.has("visual_full_scale"), "Structure art scale must remain independent from its logical selection node.")
+	var art_kinds: Dictionary = {}
+	var art_scales: Array[float] = []
+	for structure_record in structures:
+		var art_root := structure_record.get("visual_root") as Node3D
+		var art_kind := String(structure_record.get("kind", ""))
+		if is_instance_valid(art_root):
+			art_kinds[art_kind] = true
+			art_scales.append(art_root.scale.x)
+			_expect(art_root.get_child_count() >= 4, art_kind + " must have an individually detailed visual model.")
+	_expect(art_kinds.size() >= 5, "The starting base must contain multiple distinct facility silhouettes.")
+	_expect(not art_scales.is_empty() and (art_scales.max() - art_scales.min()) >= 0.08, "Different facilities must have visibly different model scale profiles.")
 	_expect(command_tabs.current_tab == 0, "Selecting the Command Hub must open the base command page.")
 	game.call("_clear_selection")
 	_expect(base_facility.has("team") and int(base_facility.get("team", -1)) == 1 and String(base_facility.get("kind", "")) == "command", "Clearing a structure selection must not erase the selected facility from the world.")
@@ -264,7 +284,9 @@ func _run_tests() -> void:
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
 	if minimap_control != null:
 		var map_corner: Vector2 = minimap_control.call("_world_from_local", Vector2(10.0, 10.0))
-		_expect(map_corner.distance_to(Vector2(-276.0, -276.0)) < 0.05, "The minimap corner mapping must resolve to the world edge.")
+		var map_far_corner: Vector2 = minimap_control.call("_world_from_local", minimap_control.size - Vector2(10.0, 10.0))
+		_expect(map_corner.distance_to(Vector2(-340.0, -340.0)) < 0.05, "The minimap near corner must map to the expanded world edge.")
+		_expect(map_far_corner.distance_to(Vector2(340.0, 340.0)) < 0.05, "The minimap far corner must map to the expanded world edge.")
 	_expect(game.get("general_board") is ScrollContainer, "The General command page must remain usable on short phone screens.")
 	_expect(game.get("general_power_button") is Button and (game.get("general_power_button") as Button).disabled, "Commander powers must be visible but rank-locked at General rank one.")
 	_expect(int(game.get("general_rank")) == 1 and int(game.get("command_points")) == 1, "The opening force must have a General rank and an initial Command Point.")
@@ -590,7 +612,7 @@ func _run_tests() -> void:
 	_expect(String(game.get("selected_map_id")) == "greenbelt", "The selected Greenbelt theatre must become the active match map.")
 	var greenbelt_sites: Array = game.get("sites")
 	var greenbelt_first_site := (greenbelt_sites[0].get("node") as Node3D).position
-	_expect(greenbelt_first_site.distance_to(Vector3(-14.0, 0.0, -22.0)) < 0.05, "Greenbelt must move its first Relay to its own layout coordinate.")
+	_expect(greenbelt_first_site.distance_to(Vector3(-14.0, 0.0, -22.0) * 1.22) < 0.05, "Greenbelt must move its first Relay to its own layout coordinate.")
 	var greenbelt_player_command := Vector3.ZERO
 	var greenbelt_rival_command := Vector3.ZERO
 	for building in game.get("structures"):
@@ -599,8 +621,8 @@ func _run_tests() -> void:
 				greenbelt_player_command = (building.get("node") as Node3D).position
 			else:
 				greenbelt_rival_command = (building.get("node") as Node3D).position
-		_expect(greenbelt_player_command.distance_to(Vector3(-32.0, 0.0, -3.0)) < 0.05, "Greenbelt must move the player command base to its own starting position.")
-	_expect(greenbelt_rival_command.distance_to(Vector3(32.0, 0.0, 3.0)) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
+		_expect(greenbelt_player_command.distance_to(Vector3(-32.0, 0.0, -3.0) * 1.22) < 0.05, "Greenbelt must move the player command base to its own starting position.")
+	_expect(greenbelt_rival_command.distance_to(Vector3(32.0, 0.0, 3.0) * 1.22) < 0.05, "Greenbelt must move the rival command base to its own starting position.")
 	var greenbelt_visuals := game.get("map_visuals") as Node3D
 	_expect(greenbelt_visuals != null and greenbelt_visuals.get_node_or_null("Greenbelt_Dense_Canopy") is MultiMeshInstance3D, "Greenbelt must render its instanced forest canopy.")
 	var rival_economic_buildings_before := 0

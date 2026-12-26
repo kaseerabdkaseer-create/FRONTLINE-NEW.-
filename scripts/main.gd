@@ -3984,20 +3984,25 @@ func _begin_structure_construction(building: Dictionary, duration: float, progre
 	building["construction_duration"] = safe_duration
 	building["construction_progress"] = safe_progress
 	building["construction_elapsed"] = safe_duration * safe_progress
+	var visual_root := building.get("visual_root") as Node3D
+	if not is_instance_valid(visual_root):
+		visual_root = node
+	var full_visual_scale: Vector3 = building.get("visual_full_scale", visual_root.scale)
+	building["visual_full_scale"] = full_visual_scale
 	if safe_progress >= 0.999:
-		node.scale = Vector3.ONE
+		visual_root.scale = full_visual_scale
 		return
-	node.scale = Vector3(1.0, lerpf(0.12, 1.0, safe_progress), 1.0)
+	visual_root.scale = Vector3(full_visual_scale.x, full_visual_scale.y * lerpf(0.12, 1.0, safe_progress), full_visual_scale.z)
 	var site := Node3D.new()
 	site.name = "ConstructionSite_%s" % String(building.get("kind", "facility"))
 	site.position = node.position
 	world_root.add_child(site)
 	var marker_material := _make_material(Color(0.88, 0.60, 0.23), 0.12, 0.76, Color(0.18, 0.085, 0.018))
-	_add_torus(site, 3.2, 3.05, marker_material, Vector3(0.0, 0.16, 0.0))
+	_add_torus(site, 3.8, 3.62, marker_material, Vector3(0.0, 0.16, 0.0))
 	var label := Label3D.new()
 	label.text = "BUILDING  %d%%" % int(safe_progress * 100.0)
-	label.position = Vector3(0.0, 5.8, 0.0)
-	label.font_size = 22
+	label.position = Vector3(0.0, 7.2, 0.0)
+	label.font_size = 24
 	label.pixel_size = 0.008
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.modulate = Color(0.95, 0.77, 0.44)
@@ -4042,12 +4047,16 @@ func _update_construction(delta: float) -> void:
 		var next_progress := clampf(elapsed / duration, 0.0, 1.0)
 		building["construction_elapsed"] = elapsed
 		building["construction_progress"] = next_progress
-		node.scale = Vector3(1.0, lerpf(0.12, 1.0, next_progress), 1.0)
+		var visual_root := building.get("visual_root") as Node3D
+		if not is_instance_valid(visual_root):
+			visual_root = node
+		var full_visual_scale: Vector3 = building.get("visual_full_scale", visual_root.scale)
+		visual_root.scale = Vector3(full_visual_scale.x, full_visual_scale.y * lerpf(0.12, 1.0, next_progress), full_visual_scale.z)
 		var label := building.get("construction_label") as Label3D
 		if is_instance_valid(label):
 			label.text = "BUILDING  %d%%" % int(next_progress * 100.0)
 		if next_progress >= 0.999:
-			node.scale = Vector3.ONE
+			visual_root.scale = full_visual_scale
 			var visual := building.get("construction_visual") as Node3D
 			if is_instance_valid(visual):
 				visual.queue_free()
