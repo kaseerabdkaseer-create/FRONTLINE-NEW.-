@@ -248,7 +248,10 @@ func _run_tests() -> void:
 	var operation_snapshot: Dictionary = operations_board.call("get_progress_snapshot")
 	_expect(game.get("selection_rect") is Panel, "Classic RTS drag selection must show a blue marquee.")
 	var command_tabs := game.get("command_tabs") as TabContainer
-	_expect(command_tabs != null and command_tabs.get_tab_count() == 8, "The command HUD must expose eight RTS command categories.")
+	_expect(command_tabs != null and command_tabs.get_tab_count() == 8, "All eight internal command pages must remain available to contextual selection.")
+	_expect(command_tabs != null and not command_tabs.tabs_visible, "The player-facing HUD must hide the old eight-tab category bar.")
+	_expect(game.get("command_context_title") is Label and game.get("operations_shortcut") is Button and game.get("general_shortcut") is Button, "The contextual command deck must show a selection heading and compact Operations/General shortcuts.")
+	_expect(not command_tabs.visible, "The command area must not show a catalogue when nothing is selected.")
 	if command_tabs != null:
 		for page_index in range(6):
 			var page := command_tabs.get_child(page_index) as ScrollContainer
@@ -284,7 +287,27 @@ func _run_tests() -> void:
 	_expect(base_facility.has("team") and int(base_facility.get("team", -1)) == 1 and String(base_facility.get("kind", "")) == "command", "Clearing a structure selection must not erase the selected facility from the world.")
 	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
 	var quick_grid := game.find_child("QuickCommandGrid", true, false) as GridContainer
-	_expect(quick_grid != null and quick_grid.get_child_count() == 6, "A permanent six-action command strip must be visible beside the selection panel.")
+	_expect(quick_grid != null and quick_grid.get_child_count() == 6 and not quick_grid.visible, "The six quick commands must stay hidden until a unit group is selected.")
+	var context_engineer: Dictionary = game.call("_find_training_actor", "engineer")
+	game.call("_select_unit", context_engineer)
+	_expect(command_tabs.visible and command_tabs.current_tab == 0, "Selecting an Engineer must reveal only the contextual construction page.")
+	_expect(quick_grid.visible, "Selecting a mobile unit must reveal its compact quick-command controls.")
+	game.call("_clear_selection")
+	game.call("_refresh_hud")
+	_expect(not command_tabs.visible and not quick_grid.visible, "Clearing selection must return the command deck to its clean empty state.")
+	var context_surveyor: Dictionary = game.call("_find_training_actor", "surveyor")
+	game.call("_select_unit", context_surveyor)
+	_expect(command_tabs.visible and command_tabs.current_tab == 1, "Selecting a Surveyor must open its contextual supply page.")
+	var visible_surveyor_actions := 0
+	var surveyor_page := command_tabs.get_child(1) as ScrollContainer
+	for node in surveyor_page.find_children("*", "Button", true, false):
+		var action_button := node as Button
+		if action_button.visible:
+			visible_surveyor_actions += 1
+			_expect(String(action_button.get_meta("frontline_translation_key", "")) == "action.gather", "The Surveyor page must hide unrelated production choices.")
+	_expect(visible_surveyor_actions == 1, "A Surveyor must see only its relevant supply action.")
+	game.call("_clear_selection")
+	game.call("_refresh_hud")
 	var minimap_control := game.get("minimap") as Control
 	_expect(minimap_control != null and minimap_control.mouse_filter == Control.MOUSE_FILTER_STOP, "The minimap must receive taps instead of ignoring touch input.")
 	_expect(minimap_control != null and minimap_control.has_signal("location_requested"), "The minimap must expose a camera-jump event.")
@@ -308,7 +331,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -784,6 +807,73 @@ func _run_tests() -> void:
 			restored_supply_load = true
 			break
 	_expect(restored_supply_load, "Save/load must restore the Surveyor's assigned field, return state and cargo amount.")
+
+	# Run the complete guided training loop on an isolated starting force.
+	game.call("_open_training_from_start")
+	_expect(bool(game.get("training_mode")), "The Training action must launch its own guided operation.")
+	_expect(int(game.get("training_step")) == 0 and bool((game.get("tutorial_panel") as Control).visible), "The tutorial must begin with a visible first-step instruction.")
+	var training_player_units := 0
+	var training_player_structures := 0
+	var training_rival_units := 0
+	var training_rival_structures := 0
+	for actor in game.get("units"):
+		if int(actor.get("team", 0)) == 1:
+			training_player_units += 1
+		elif int(actor.get("team", 0)) == -1:
+			training_rival_units += 1
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == 1:
+			training_player_structures += 1
+		elif int(building.get("team", 0)) == -1:
+			training_rival_structures += 1
+	_expect(training_player_units == 1 and String(game.call("_find_training_actor", "engineer").get("kind", "")) == "engineer", "The tutorial must begin with one friendly Engineer.")
+	_expect(training_player_structures == 1 and training_rival_structures == 1 and training_rival_units == 0, "The training field must keep only the two Command Hubs and no rival units.")
+	_expect(is_equal_approx(float(game.get("resources").get("alloy", 0.0)), 900.0) and is_equal_approx(float(game.get("resources").get("energy", 0.0)), 560.0), "The tutorial must start with a controlled construction budget.")
+	game.call("_on_tutorial_next_pressed")
+	var training_engineer: Dictionary = game.call("_find_training_actor", "engineer")
+	game.call("_select_unit", training_engineer)
+	_expect(int(game.get("training_step")) == 2, "Selecting the Engineer must advance the tutorial to construction.")
+	var training_command: Dictionary = {}
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == 1 and String(building.get("kind", "")) == "command":
+			training_command = building
+			break
+	var training_command_node := training_command.get("node") as Node3D
+	var generator_site: Vector3 = training_command_node.position + Vector3(0.0, 0.0, 12.0)
+	game.call("_begin_placement", "generator")
+	_expect(int(game.get("training_step")) == 3, "Choosing Generator must advance to its placement instruction.")
+	game.call("_place_structure", generator_site)
+	game.call("_update_construction", 10.0)
+	_expect(int(game.get("training_step")) == 5, "Completing the Generator must advance the tutorial to resource extraction.")
+	var tutorial_deposit: Vector3 = (game.get("resource_deposits") as Array)[0]
+	game.call("_begin_placement", "extractor")
+	game.call("_place_structure", tutorial_deposit)
+	game.call("_update_construction", 10.0)
+	_expect(int(game.get("training_step")) == 8, "Completing the Extractor must advance the tutorial to Workshop construction.")
+	var workshop_site: Vector3 = training_command_node.position + Vector3(12.0, 0.0, 0.0)
+	game.call("_begin_placement", "workshop")
+	game.call("_place_structure", workshop_site)
+	game.call("_update_construction", 13.0)
+	_expect(int(game.get("training_step")) == 11, "Completing the Workshop must advance to the facility-selection step.")
+	var training_workshop: Dictionary = game.call("_find_training_structure", int(game.get("training_workshop_id")))
+	game.call("_select_friendly_structure", training_workshop)
+	_expect(int(game.get("training_step")) == 12 and command_tabs.current_tab == 2, "Selecting the Workshop must reveal its own contextual production page.")
+	game.call("_queue_unit", "surveyor")
+	_expect(int(game.get("training_step")) == 13, "Queueing a Surveyor must advance the tutorial to production.")
+	game.call("_update_production", 100.0)
+	_expect(int(game.get("training_step")) == 14 and int(game.get("training_target_unit_id")) > 0, "Completing production must identify the newly produced Surveyor.")
+	var training_surveyor: Dictionary = {}
+	for actor in game.get("units"):
+		if int(actor.get("id", -1)) == int(game.get("training_target_unit_id")):
+			training_surveyor = actor
+			break
+	game.call("_select_unit", training_surveyor)
+	_expect(int(game.get("training_step")) == 15, "Selecting the new Surveyor must reveal the movement lesson.")
+	game.call("_issue_move_order", training_command_node.position + Vector3(25.0, 0.0, 20.0))
+	_expect(int(game.get("training_step")) == 16 and (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must complete the guided training.")
+	game.call("_on_tutorial_next_pressed")
+	_expect(not bool(game.get("training_mode")) and (game.get("start_screen") as Control).visible, "Completing the tutorial must return the player to the home screen.")
+	_expect(game.get("menu_overlay") != null and not (game.get("menu_overlay") as Control).visible, "The ordinary deployment wizard must be ready for the next operation.")
 
 	game.call("_finish_match", true, "relay")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
