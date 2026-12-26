@@ -2,14 +2,14 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Android handoff milestone: 1.12.0**  
+**Android handoff milestone: 1.13.0**  
 Package: `com.aaage.frontline` · Landscape orientation · ARM64
 
 ## Game systems
 
 - Five operations with distinct objectives and starting conditions, including the 45-minute Frontier Survey exploration/economy operation and the 18-minute Frontier Hold operation.
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
-- Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
+- Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Surveyor supply runs with 120-Alloy cargo, Command Hub/Warehouse drop-off, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
 - Grid-based navigation, a persistent exploration shroud on the battlefield and minimap, rival economy adaptation, and expanded terrain bounds.
 - Victory, defeat, timeout scoring and a match report.
@@ -19,6 +19,8 @@ Package: `com.aaage.frontline` · Landscape orientation · ARM64
 - Engineers and nearby Surveyors accelerate construction, with progress and assistance state preserved in local saves.
 - The selected Workshop or Hangar receives the next order directly; without a selected factory, production is sent to the least-loaded matching queue.
 - General rank 2 unlocks a doctrine-specific Command Power: Atlas Logistics calls a supply airlift, Northwatch Recon performs an extended sweep, and Bastion Engineering triggers a rapid fabrication window.
+- Surveyors can be assigned finite-field supply routes, gather cargo, return automatically to Command Hubs/Warehouses and visibly carry the load. One starting Surveyor is assigned a nearby discovered route when available.
+- The tactical HUD reports active supply runs, cargo in transit, current factory production progress, remaining seconds and queue size.
 - Rival strategy can invest in unclaimed deposits and generator infrastructure when its reserve can support expansion.
 - Original synthesized tactical event cues cover unit selection, issued orders, low-energy alerts, Relay captures and match results.
 - Arabic RTL and English LTR interface localization.
@@ -53,6 +55,8 @@ Android: tap a friendly unit or facility to select it. The command panel switche
 - [Playtest guide](docs/PLAYTEST_GUIDE.md)
 - [Project-local agent skills](.agents/skills/README.md)
 - [Asset sources and licences](docs/ASSET_LICENSES.md)
+- [1.13.0 release notes](docs/RELEASE_1.13.0.md)
+- [1.13.0 field logistics design](docs/RTS_RESOURCE_LOGISTICS.md)
 - [1.12.0 release notes](docs/RELEASE_1.12.0.md)
 - [1.7.1 release notes](docs/RELEASE_1.7.1.md)
 
