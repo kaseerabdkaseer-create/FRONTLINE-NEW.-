@@ -1,7 +1,7 @@
 # FRONTLINE asset sources and licence register
 
 Last reviewed: 26 December 2026  
-Scope: the assets and runtime-authored environment content included in FRONTLINE 1.22.0.
+Scope: the assets and runtime-authored environment content included in FRONTLINE 1.28.0.
 
 ## Kenney — City Kit (Suburban)
 
