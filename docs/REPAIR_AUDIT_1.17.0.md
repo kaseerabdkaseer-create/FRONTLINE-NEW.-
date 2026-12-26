@@ -1,6 +1,6 @@
 # FRONTLINE 1.17.0 — Repair Audit and UX Direction
 
-**Status:** Phase 1 audit and Phase 2 camera/map repair are complete on `main`. Godot validation passed, and Android release 1.17.1 was built and published on 2026-12-26.
+**Status:** Phases 1–4 have been implemented on `main`. Contextual HUD and interactive training are integrated; Godot/Android regression results for 1.18.0 are pending final CI verification.
 **Inspected baseline:** `main`, Godot 4.8, Compatibility renderer, Android landscape + desktop.
 **Purpose:** Track the audit findings, verified camera/map repair, and remaining UX work.
 
@@ -146,13 +146,28 @@ These are references for design principles only. FRONTLINE will use a distinct l
 - The first tutorial can be completed or skipped and replayed.
 - No claim of device frame rate or real-device input quality is made without measured evidence.
 
-## Next execution order
+## Phase 3 — Contextual command HUD
 
-1. Capture the existing runtime behavior in tests and commit a safe baseline.
-2. Repair camera framing, zoom bounds and base separation.
-3. Replace the eight-tab HUD with contextual command content.
-4. Create the isolated first-match tutorial opening and builder-driven progression.
-5. Produce the icon family and the controlled art test scene.
-6. Review renders/build on target device before expanding faction content.
+- [x] Keep the eight internal command pages for backward-compatible action wiring, but hide the category-tab bar from the battlefield.
+- [x] Show a contextual heading and action area for the selected Command Hub, Engineer, Surveyor, Workshop, Hangar, research facility or selected unit group.
+- [x] Hide the quick-command strip until a mobile unit/group is selected; keep Operations and General reachable through compact shortcuts.
+- [x] Add Workshop construction and expose Surveyor production in the Workshop page.
+- [x] Keep action controls at touch-sized heights and preserve the existing localization/RTL path.
 
-**Phase 1–2 conclusion:** Godot 4.8 remains the correct engine for the immediate repair. The camera and map-spacing slice is committed and covered by the regression suite; its Godot and Android workflow results are still pending at the time of this document update. The icon redesign remains a parallel branding task, while the full contextual HUD and tutorial follow next.
+## Phase 4 — Guided first-match training
+
+- [x] Launch Training as a separate sandbox operation, not as the written manual.
+- [x] Begin with one Command Hub, one Engineer, no active rival units and a controlled resource reserve.
+- [x] Guide the player through camera movement, Engineer selection, Generator, Extractor and Workshop construction, Surveyor production, Surveyor selection and a simple move order.
+- [x] Use highlighted contextual actions, a moving world marker and a step-by-step instruction panel.
+- [x] Provide a skip path back to the home screen and an option to replay Training from the deployment wizard.
+- [x] Keep tutorial autosaves disabled and block normal save/load actions during the sandbox so ordinary operation saves remain untouched.
+- [ ] Physical Android visual/touch validation remains outstanding.
+
+## Verification and release
+
+- Godot import, the contextual HUD/training regression tests and the main-scene smoke run are pending final CI verification for 1.18.0.
+- Android export, APK integrity validation and release publication are pending.
+- Physical-device frame rate, touch feel, thermals and final visual composition remain unverified.
+
+**Phase 1–4 conclusion:** Camera/map repair, contextual command presentation and a separate guided onboarding loop are now implemented in Godot 4.8. The next visual priorities remain the new launcher icon and a contained art test scene; do not claim device performance without a measured device pass.

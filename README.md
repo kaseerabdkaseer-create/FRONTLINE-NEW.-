@@ -2,14 +2,16 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.17.1**  
-APK: `FRONTLINE-1.17.1-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.1
+**Current Android handoff release: 1.18.0**  
+APK: `FRONTLINE-1.18.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.18.0
 
 ## Game systems
 
 - Improved first-match camera framing: deployment opens over the player Command Hub at a tighter tactical zoom, with consistent close/far zoom bounds.
 - Expanded the starting-base separation across all five theatres and repositioned each theatre's nearby resource fields while keeping central Relay objectives and remote caches.
+- Replaced the player-facing eight-tab command strip with a contextual panel that changes its available actions for Engineers, Surveyors, Command Hubs, Workshops, Hangars and research facilities.
+- Added a guided first-match training sandbox: camera controls, Engineer selection, Generator and Extractor placement, Workshop construction, Surveyor production and a movement lesson, with a skip option and no effect on ordinary saves.
 - Five operations with distinct objectives and starting conditions, including the 45-minute Frontier Survey exploration/economy operation and the 18-minute Frontier Hold operation.
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
 - Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Surveyor supply runs with 120-Alloy cargo, Command Hub/Warehouse drop-off, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
@@ -48,7 +50,7 @@ The direct-install APK is debug-signed for device testing and sharing. It is not
 
 Desktop: left-click selects, blue left-drag selects groups, Shift modifies selection, right-click issues contextual orders, right-drag pans the camera, and the mouse wheel zooms. Q selects visible combat units; E selects visible units of the selected type; H centers on the base. Ctrl+1–4 saves groups and 1–4 recalls them.
 
-Android: tap a friendly unit or facility to select it. The command panel switches to its matching page. Tap the minimap to jump the camera; its frame shows the current view. A short one-finger drag pans; press for 280 ms and then drag to select a group; pinch to zoom. The bottom command bar is divided into Base, Infantry, Vehicles, Air, Command, Upgrades, Operations and General. Production buttons show resource costs. The project is configured for landscape.
+Android: tap a friendly unit or facility to select it. The command deck shows only the relevant contextual actions; Operations and General remain available through compact shortcuts. Tap the minimap to jump the camera; its frame shows the current view. A short one-finger drag pans; press for 280 ms and then drag to select a group; pinch to zoom. Production buttons show resource costs. The guided Training option teaches camera control, base construction, resource extraction, production and movement. The project is configured for landscape.
 
 ## Production references
 
