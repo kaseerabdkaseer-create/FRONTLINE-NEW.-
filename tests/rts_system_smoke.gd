@@ -21,7 +21,7 @@ func _run_tests() -> void:
 		"Phase 05 must publish the project as version 1.22.0."
 	)
 	_expect(
-		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.svg",
+		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
 		"FRONTLINE must define its own application icon instead of the Godot fallback."
 	)
 	_expect(
@@ -29,10 +29,11 @@ func _run_tests() -> void:
 		"Android must launch in landscape to match the RTS viewport and HUD."
 	)
 	for branding_path in [
-		"res://assets/branding/frontline_icon.svg",
-		"res://assets/branding/frontline_adaptive_foreground.svg",
-		"res://assets/branding/frontline_adaptive_background.svg",
-		"res://assets/branding/frontline_adaptive_monochrome.svg",
+		"res://assets/branding/frontline_icon.png",
+		"res://assets/branding/frontline_adaptive_foreground.png",
+		"res://assets/branding/frontline_adaptive_background.png",
+		"res://assets/branding/frontline_adaptive_monochrome.png",
+		"res://assets/branding/frontline_splash_background.jpg",
 		"res://assets/branding/frontline_guide_character.jpg"
 	]:
 		_expect(ResourceLoader.exists(branding_path), "Missing app branding resource: " + branding_path)
@@ -67,7 +68,9 @@ func _run_tests() -> void:
 	_expect(splash_screen != null and splash_screen.find_child("FrontlineCinematicCard", true, false) is PanelContainer, "The splash must present the full-screen FRONTLINE cinematic brand reveal.")
 	_expect(splash_screen != null and splash_screen.find_child("SplashTitle", true, false) is Label, "The splash must reveal the FRONTLINE title.")
 	var splash_emblem := splash_screen.find_child("FrontlineSplashEmblem", true, false) as TextureRect if is_instance_valid(splash_screen) else null
-	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".svg"), "The splash emblem must remain the original SVG vector asset, not a CFG or raster placeholder.")
+	_expect(splash_emblem != null and splash_emblem.texture != null and splash_emblem.texture.resource_path.ends_with(".png"), "The splash emblem must use a real PNG image asset, not a vector file.")
+	var splash_backdrop := splash_screen.find_child("FrontlineSplashBackdrop", true, false) as TextureRect if is_instance_valid(splash_screen) else null
+	_expect(splash_backdrop != null and splash_backdrop.texture != null and splash_backdrop.texture.resource_path.ends_with(".jpg"), "The opening screen must display the original raster environment artwork.")
 	_expect(FileAccess.file_exists("res://assets/branding/frontline_icon.svg"), "The game must provide its custom radar-command app icon.")
 	var audio_node := root.get_node_or_null("FrontlineAudio")
 	_expect(audio_node != null and audio_node.has_method("play_splash_reveal"), "The audio director must expose the original cinematic splash cue.")
@@ -373,8 +376,8 @@ func _run_tests() -> void:
 	var command_deck := ui_root.get_node_or_null("CommandDeck") as PanelContainer if is_instance_valid(ui_root) else null
 	var command_deck_style := command_deck.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(command_deck) else null
 	_expect(command_deck_style != null and command_deck_style.bg_color.get_luminance() > 0.68, "The lower command deck must use a light ivory surface rather than a black panel.")
-	var selection_surface := command_deck.get_node_or_null("SelectionReadoutPanel") as PanelContainer if is_instance_valid(command_deck) else null
-	var action_surface := command_deck.get_node_or_null("CommandActionsPanel") as PanelContainer if is_instance_valid(command_deck) else null
+	var selection_surface := command_deck.find_child("SelectionReadoutPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
+	var action_surface := command_deck.find_child("CommandActionsPanel", true, false) as PanelContainer if is_instance_valid(command_deck) else null
 	var selection_style := selection_surface.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(selection_surface) else null
 	var action_surface_style := action_surface.get_theme_stylebox("panel") as StyleBoxFlat if is_instance_valid(action_surface) else null
 	_expect(selection_style != null and selection_style.bg_color.get_luminance() > 0.72, "The unit-selection readout must stay light.")
