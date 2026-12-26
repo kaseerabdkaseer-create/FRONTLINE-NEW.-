@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://frontline-official-site.vercel.app/sitemap.xml
