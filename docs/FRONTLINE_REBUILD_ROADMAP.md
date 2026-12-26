@@ -5,7 +5,7 @@
 **Phase 01 status:** Design foundation documented  
 **Phase 02 status:** Source implementation and automated CI complete; physical-device visual/touch acceptance pending  
 **Phase 03 status:** Source implementation merged into `main`; 459/459 Godot integration tests passed; Android 1.20.0 APK exported and published; physical-device interaction acceptance pending  
-**Phase 04 status:** Source implementation on `rebuild/phase-04-base-market`; automated validation and Android export pending  
+**Phase 04 status:** Merged into `main` and published as Android 1.21.0; 515/515 Godot integration tests passed; physical-device interaction acceptance pending  
 **Important:** This roadmap describes the intended rebuild. A documented target is not a claim that its feature is already implemented.
 
 ## 1. Product direction
@@ -70,21 +70,19 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 **Exit gate:** Automated PR and main-branch checks pass; on-device confirmation is still required for touch ergonomics, gesture separation, RTL layout, actual screen reach and sustained performance. No physical-device test is claimed yet.
 
 ### Phase 04 — Base editing, production and economy
-**Implemented on the phase branch; automated validation pending**
+**Merged and released in 1.21.0; automated CI passed. Physical-device review pending.**
 - Added a dedicated layout-edit mode for completed friendly facilities, with grid snapping, valid/blocked footprint preview, 90-degree rotation, confirm/cancel rollback, and save-persistent position/rotation. Command Hubs remain fixed.
 - Added a separate 1,000-Credit wallet for standard operations and an offline exchange for Alloy/Energy.
 - Added visible quantity controls, per-100 unit quotes, stock-aware bounded pricing, purchase/sale validation, and a local recent-transaction ledger.
 - Added migration from earlier save files to schema version 12, preserving prior resources and assigning the standard starting Credits balance only when the legacy save has no wallet field.
 - Added Arabic/English UI copy and regression checks for the market, editor and persistence.
 
-**Planned work**
-- Add a dedicated layout-edit mode for moving, rotating, snapping and reorganizing eligible buildings on a grid.
-- Add valid-placement previews, blocked-area feedback, cancel/confirm behavior and save-safe layout changes.
-- Preserve Alloy and Energy as material/operating resources, then add a separate in-game Credits wallet and a neutral trade exchange.
-- Implement transparent buy/sell quotes, stock-aware prices, delivery contracts, a transaction ledger and clear income/spend notifications.
-- Add carefully tested building salvage rules and production-cost feedback.
+**Follow-on work (not included in 1.21.0)**
+- Add dedicated base-layout presets and multi-building reorganization tools if physical-device testing confirms the current single-building editor is comfortable.
+- Consider delivery contracts, building salvage and additional production-cost feedback.
+- Review balance and price progression after observing how the Credits exchange behaves in longer operations.
 
-**Exit gate:** No transaction can create negative balances or duplicate resources; every price is visible before confirmation; saving/loading preserves the economy and layout; market and building-editor tests pass.
+**Exit gate:** The 1.21.0 automated gate passed: the PR validation and main-branch Android workflow completed, 515/515 integration tests passed, the main scene smoke test succeeded, and the Android APK was published. Physical-device touch and performance acceptance remain open.
 
 ### Phase 05 — 3D art, environment and audio
 **Planned work**
@@ -126,7 +124,8 @@ The published 1.19.0 release was the baseline for Phase 03. Phase 03 has since b
 - [x] Recorded asset-license, performance and architecture risks.
 - [x] Phase 01 design foundation documented and reviewed.
 - [x] Phase 02 identity and opening flow implemented in source and automated CI validated; handset review pending.
-- [x] Phase 03 camera/minimap/selection improvements implemented and merged; 459 integration tests passed on the PR, main validation also passed in the corresponding workflow snapshot.
-- [ ] Physical Android device review for Phase 02 and Phase 03 touch/visual acceptance.
+- [x] Phase 03 camera/minimap/selection improvements implemented and merged; 459 integration tests passed on the PR, and Android 1.20.0 was published.
+- [x] Phase 04 base editor and offline Credits exchange implemented, merged and published as 1.21.0; 515 integration tests passed.
+- [ ] Physical Android device review for Phase 02, Phase 03 and Phase 04 visual/touch acceptance.
 
-**Phase 01 is a documentation/design milestone.** Phase 02 and Phase 03 have source implementations; physical phone verification remains separate. Phase 04 is now implemented on its feature branch and must pass CI plus user review before the next phase begins.
+**Phase 01 is a documentation/design milestone.** Phases 02–04 now have source implementations and automated validation; physical phone verification remains separate. Phase 04 is ready for user review, and Phase 05 should wait until the user has tested the 1.21.0 handoff and shared any feedback.
