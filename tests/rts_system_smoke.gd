@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.23.0",
-		"Phase 05 must publish the project as version 1.23.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.24.0",
+		"Playability recovery must publish the project as version 1.24.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -512,7 +512,7 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.step.camera.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
@@ -1059,7 +1059,34 @@ func _run_tests() -> void:
 	game.call("_select_unit", training_surveyor)
 	_expect(int(game.get("training_step")) == 15, "Selecting the new Surveyor must reveal the movement lesson.")
 	game.call("_issue_move_order", training_command_node.position + Vector3(25.0, 0.0, 20.0))
-	_expect(int(game.get("training_step")) == 16 and (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must complete the guided training.")
+	_expect(int(game.get("training_step")) == 16 and not (game.get("tutorial_next_button") as Button).visible, "A Surveyor move order must advance to the supply-run lesson.")
+	game.call("_begin_gather_target_mode")
+	_expect(int(game.get("training_step")) == 17 and bool(game.get("gather_target_mode")), "The Surveyor's supply command must start the deposit-selection lesson.")
+	var training_deposit_index := -1
+	var training_deposits: Array = game.get("deposit_stock")
+	for deposit_index in range(training_deposits.size()):
+		if float(training_deposits[deposit_index].get("amount", 0.0)) > 0.0:
+			training_deposit_index = deposit_index
+			break
+	_expect(training_deposit_index >= 0, "Training must retain at least one usable supply field.")
+	game.call("_issue_gather_order", training_deposit_index)
+	_expect(int(game.get("training_step")) == 18 and String(training_surveyor.get("gather_state", "")) == "outbound", "Choosing a supply pile must assign the Surveyor a complete supply route.")
+	var training_deposit: Dictionary = training_deposits[training_deposit_index]
+	var training_deposit_node := training_deposit.get("node") as Node3D
+	var training_surveyor_node := training_surveyor.get("node") as Node3D
+	training_surveyor_node.position = training_deposit_node.position + Vector3(3.8, 0.0, 0.0)
+	game.call("_update_resource_gathering", 0.1)
+	game.call("_update_resource_gathering", 20.0)
+	_expect(String(training_surveyor.get("gather_state", "")) == "return" and float(training_surveyor.get("cargo_alloy", 0.0)) > 0.0, "A Surveyor must collect Alloy before returning to base.")
+	var training_alloy_before_delivery := float(game.get("resources").get("alloy", 0.0))
+	training_surveyor_node.position = training_command_node.position + Vector3(4.0, 0.0, 3.2)
+	game.call("_update_resource_gathering", 0.1)
+	_expect(
+		int(game.get("training_step")) == 19
+		and (game.get("tutorial_next_button") as Button).visible
+		and float(game.get("resources").get("alloy", 0.0)) > training_alloy_before_delivery,
+		"Unloading the Surveyor at the Command Hub must increase the Alloy balance and complete the supply lesson."
+	)
 	game.call("_on_tutorial_next_pressed")
 	_expect(not bool(game.get("training_mode")) and (game.get("start_screen") as Control).visible, "Completing the tutorial must return the player to the home screen.")
 	_expect(game.get("menu_overlay") != null and not (game.get("menu_overlay") as Control).visible, "The ordinary deployment wizard must be ready for the next operation.")
