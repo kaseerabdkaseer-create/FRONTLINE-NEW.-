@@ -22,3 +22,11 @@
 - Physical Android device testing for touch accuracy, visual layout, sustained frame rate, heat and memory remains a separate user/device validation step.
 
 The direct-install APK is debug-signed for device testing and sharing. It is not Play Store-signed.
+
+
+## Published build details
+- GitHub Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.19.0
+- APK: `FRONTLINE-1.19.0-debug.apk`
+- File size: 36,688,918 bytes
+- SHA-256: `e38840f02d119d2557b7ccd6492a5fffdf3749fe7240fd09cc40d5d9b5e1225a`
+- Workflow: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/actions/runs/51948868595
