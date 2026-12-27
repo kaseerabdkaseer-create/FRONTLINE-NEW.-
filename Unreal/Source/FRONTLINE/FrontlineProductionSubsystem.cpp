@@ -2,6 +2,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlineGeneralSubsystem.h"
 #include "FrontlineSurveyorUnit.h"
 
 #include "Engine/GameInstance.h"
@@ -64,6 +65,15 @@ bool UFrontlineProductionSubsystem::TryQueueUnit(
     if (!Economy->TrySpendResourceBundle(AlloyCost, EnergyCost, OutFailureReason))
     {
         return false;
+    }
+
+    const UFrontlineGeneralSubsystem* General =
+        GetWorld()->GetGameInstance()
+            ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
+            : nullptr;
+    if (General)
+    {
+        DurationSeconds /= FMath::Max(1.0f, General->GetProductionSpeedMultiplier());
     }
 
     FProductionItem NewItem;
