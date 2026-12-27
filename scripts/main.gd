@@ -3761,6 +3761,7 @@ func _build_hud() -> void:
 	_add_action_button(infantry_tab, "action.gather", _begin_gather_target_mode)
 	_add_action_button(infantry_tab, "action.engineer", func(): _queue_unit("engineer"))
 	_add_action_button(infantry_tab, "action.sentinel", func(): _queue_unit("sentinel"))
+	_add_action_button(infantry_tab, "action.ranger", func(): _queue_unit("ranger"))
 
 	var vehicles_tab := _create_command_grid_tab("VEHICLES", 3)
 	_add_action_button(vehicles_tab, "action.surveyor", func(): _queue_unit("surveyor"))
@@ -3768,9 +3769,12 @@ func _build_hud() -> void:
 	_add_action_button(vehicles_tab, "action.aegis", func(): _queue_unit("aegis"))
 	_add_action_button(vehicles_tab, "action.vanguard", func(): _queue_unit("vanguard"))
 	_add_action_button(vehicles_tab, "action.skyguard", func(): _queue_unit("skyguard"))
+	_add_action_button(vehicles_tab, "action.strider", func(): _queue_unit("strider"))
 
 	var air_tab := _create_command_grid_tab("AIR", 3)
 	_add_action_button(air_tab, "action.wraith", func(): _queue_unit("wraith"))
+	_add_action_button(air_tab, "action.falcon", func(): _queue_unit("falcon"))
+	_add_action_button(air_tab, "action.scout_drone", func(): _queue_unit("scout_drone"))
 
 	var command_tab := _create_command_grid_tab("COMMAND", 4)
 	_add_action_button(command_tab, "action.rally", _begin_rally_order)
@@ -5336,6 +5340,7 @@ func _show_management_page(page_index: int) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
+	_refresh_economy_visuals()
 	var storage_capacity := int(_resource_storage_capacity(1))
 	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
@@ -6678,7 +6683,7 @@ func _update_rival_ai(delta: float) -> void:
 		var rival_sentinels := 0
 		var rival_aegis := 0
 		var player_bastions := 0
-		var player_wraiths := 0
+		var player_air_strikers := 0
 		var rival_skyguards := 0
 		var player_heavy_armor := 0
 		var rival_heavy_armor := 0
@@ -6696,8 +6701,8 @@ func _update_rival_ai(delta: float) -> void:
 				rival_sentinels += 1
 			if actor_kind == "aegis" and actor_team == -1:
 				rival_aegis += 1
-			if actor_kind == "wraith" and actor_team == 1:
-				player_wraiths += 1
+			if actor_team == 1 and actor_kind in ["wraith", "falcon"]:
+				player_air_strikers += 1
 			if actor_kind == "skyguard" and actor_team == -1:
 				rival_skyguards += 1
 			if actor_kind in ["vanguard", "bulwark"] and actor_team == 1:
@@ -6711,7 +6716,7 @@ func _update_rival_ai(delta: float) -> void:
 			if is_instance_valid(building_node) and _team_can_see_position(-1, building_node.position) and String(building.get("kind", "")) == "bastion":
 				player_bastions += 1
 		var kind := "surveyor"
-		if player_wraiths > rival_skyguards and rival_skyguards < 4:
+		if player_air_strikers > rival_skyguards and rival_skyguards < 4:
 			kind = "skyguard"
 		elif player_heavy_armor > rival_heavy_armor + 1:
 			kind = "bulwark"
