@@ -2,6 +2,8 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineDurabilityComponent.h"
+#include "FrontlineGeneralSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "FrontlineNavigationSubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -92,7 +94,12 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         ActionIntervalAccumulator += DeltaSeconds;
         if (bRepairOrderActive)
         {
-            const float Restored = TargetDurability->RestoreIntegrity(RepairRatePerSecond * DeltaSeconds);
+            const UFrontlineGeneralSubsystem* General =
+                GetWorld() && GetWorld()->GetGameInstance()
+                    ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
+                    : nullptr;
+            const float RepairMultiplier = General ? General->GetRepairEfficiencyMultiplier() : 1.0f;
+            const float Restored = TargetDurability->RestoreIntegrity(RepairRatePerSecond * RepairMultiplier * DeltaSeconds);
             if (Restored > 0.0f)
             {
                 AddExperience(Restored * 0.10f);
