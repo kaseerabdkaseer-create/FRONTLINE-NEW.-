@@ -6545,7 +6545,7 @@ func _use_ion_cascade() -> void:
 		if int(actor.get("team", 0)) != -1:
 			continue
 		var actor_node := actor.get("node") as Node3D
-		if not is_instance_valid(actor_node) or actor_node.position.distance_to(center) > 18.0:
+		if not is_instance_valid(actor_node) or Vector2(actor_node.position.x - center.x, actor_node.position.z - center.z).length() > 18.0:
 			continue
 		actor["ion_slow_timer"] = maxf(10.0, float(actor.get("ion_slow_timer", 0.0)))
 		affected_units += 1
