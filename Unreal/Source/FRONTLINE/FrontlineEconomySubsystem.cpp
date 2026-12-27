@@ -291,6 +291,31 @@ void UFrontlineEconomySubsystem::SetStorageCapacity(
     }
 }
 
+void UFrontlineEconomySubsystem::RestoreEconomyState(
+    const int64 InCredits,
+    const int64 InAlloy,
+    const int64 InEnergy,
+    const int64 InAlloyCapacity,
+    const int64 InEnergyCapacity,
+    const int64 InMarketAlloyStock,
+    const int64 InMarketEnergyStock,
+    const TArray<FFrontlineMarketTransaction>& InRecentTransactions)
+{
+    AlloyCapacity = FMath::Max<int64>(0, InAlloyCapacity);
+    EnergyCapacity = FMath::Max<int64>(0, InEnergyCapacity);
+    Credits = FMath::Clamp<int64>(InCredits, 0, CreditsWalletCap);
+    Alloy = FMath::Clamp<int64>(InAlloy, 0, AlloyCapacity);
+    Energy = FMath::Clamp<int64>(InEnergy, 0, EnergyCapacity);
+    MarketAlloyStock = FMath::Max<int64>(0, InMarketAlloyStock);
+    MarketEnergyStock = FMath::Max<int64>(0, InMarketEnergyStock);
+    RecentTransactions = InRecentTransactions;
+
+    if (RecentTransactions.Num() > MaximumRecentTransactions)
+    {
+        RecentTransactions.SetNum(MaximumRecentTransactions);
+    }
+}
+
 void UFrontlineEconomySubsystem::SetMarketStock(
     const EFrontlineResource Resource,
     const int64 NewStock)
