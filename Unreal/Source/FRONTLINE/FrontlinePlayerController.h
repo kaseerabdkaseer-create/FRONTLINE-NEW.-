@@ -5,6 +5,7 @@
 #include "InputCoreTypes.h"
 #include "FrontlinePlayerController.generated.h"
 
+class AFrontlineBuilding;
 class AFrontlineRTSCameraPawn;
 class AFrontlineUnit;
 enum class EFrontlineUnitRole : uint8;
@@ -40,6 +41,7 @@ public:
     FVector2D GetSelectionBoxStart() const;
     FVector2D GetSelectionBoxEnd() const;
     const TArray<AFrontlineUnit*>& GetSelectedUnits() const { return SelectedUnits; }
+    const TArray<AFrontlineBuilding*>& GetSelectedBuildings() const { return SelectedBuildings; }
 
 protected:
     virtual void BeginPlay() override;
@@ -49,6 +51,7 @@ private:
     TObjectPtr<AFrontlineRTSCameraPawn> CachedCameraPawn;
 
     TArray<AFrontlineUnit*> SelectedUnits;
+    TArray<AFrontlineBuilding*> SelectedBuildings;
     TArray<FFrontlineTouchContact> ActiveTouches;
 
     bool bMouseSelectHeld = false;
