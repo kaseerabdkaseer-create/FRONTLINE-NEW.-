@@ -100,7 +100,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building))
+        if (!IsValid(Building) || Building->IsPlacementPreview())
         {
             continue;
         }
