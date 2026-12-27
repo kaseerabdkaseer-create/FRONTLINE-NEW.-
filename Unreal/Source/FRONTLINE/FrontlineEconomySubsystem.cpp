@@ -102,6 +102,31 @@ bool UFrontlineEconomySubsystem::TrySpendResource(
     return true;
 }
 
+bool UFrontlineEconomySubsystem::TrySpendResourceBundle(
+    const int64 AlloyCost,
+    const int64 EnergyCost,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (AlloyCost < 0 || EnergyCost < 0)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidResourceBundle", "The requested resource cost is invalid.");
+        return false;
+    }
+
+    if (Alloy < AlloyCost || Energy < EnergyCost)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "InsufficientBuildResources", "Not enough Alloy or Energy for this action.");
+        return false;
+    }
+
+    // Validate the full bundle before changing either balance.
+    Alloy -= AlloyCost;
+    Energy -= EnergyCost;
+    return true;
+}
+
 int64 UFrontlineEconomySubsystem::GetMarketStock(const EFrontlineResource Resource) const
 {
     switch (Resource)
