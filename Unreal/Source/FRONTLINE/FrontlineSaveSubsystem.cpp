@@ -215,10 +215,16 @@ bool UFrontlineSaveSubsystem::LoadGame(
     UFrontlineSaveGame* SaveData = Cast<UFrontlineSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, FrontlineSave::LocalUserIndex));
 
-    if (!SaveData || SaveData->SaveVersion <= 0 ||
-        SaveData->SaveVersion > UFrontlineSaveGame::CurrentSaveVersion)
+    if (!SaveData || SaveData->SaveVersion != UFrontlineSaveGame::CurrentSaveVersion)
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadVersionUnsupported", "This save version is not supported.");
+        return false;
+    }
+
+    const FString CurrentMapName = World->GetMapName();
+    if (!SaveData->MapName.IsEmpty() && SaveData->MapName != CurrentMapName)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadWrongMap", "This save belongs to a different theatre.");
         return false;
     }
 
