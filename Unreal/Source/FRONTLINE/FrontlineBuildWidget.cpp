@@ -10,6 +10,8 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "GameFramework/PlayerController.h"
 
 namespace FrontlineBuildUI
@@ -90,8 +92,19 @@ void UFrontlineBuildWidget::NativeConstruct()
     FrontlineBuildUI::AddLabel(WidgetTree, Layout, TEXT("Choose a facility, then tap the ground to place it."));
     FrontlineBuildUI::AddLabel(WidgetTree, Layout, TEXT("Disabled entries have reached their building limit."));
 
+    UScrollBox* FacilityScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    FacilityScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
+    FacilityScroll->SetAllowOverscroll(true);
+    UVerticalBox* FacilityList = WidgetTree->ConstructWidget<UVerticalBox>();
+    FacilityScroll->AddChild(FacilityList);
+    if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(FacilityScroll))
+    {
+        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
+    }
+
     FText FacilityFailure;
-    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("WORKSHOP  |  360 AL / 140 EN"));
+    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WORKSHOP  |  360 AL / 140 EN"));
     if (WorkshopButton)
     {
         WorkshopButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Workshop, nullptr, FacilityFailure));
@@ -100,7 +113,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("GENERATOR  |  140 AL / 60 EN"));
+    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("GENERATOR  |  140 AL / 60 EN"));
     if (GeneratorButton)
     {
         GeneratorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Generator, nullptr, FacilityFailure));
@@ -109,7 +122,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("EXTRACTOR  |  180 AL / 80 EN"));
+    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("EXTRACTOR  |  180 AL / 80 EN"));
     if (ExtractorButton)
     {
         ExtractorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Extractor, nullptr, FacilityFailure));
@@ -118,7 +131,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("RELAY BEACON  |  220 AL / 100 EN"));
+    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RELAY BEACON  |  220 AL / 100 EN"));
     if (RelayButton)
     {
         RelayButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::RelayBeacon, nullptr, FacilityFailure));
@@ -127,7 +140,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("BASTION  |  280 AL / 120 EN"));
+    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("BASTION  |  280 AL / 120 EN"));
     if (BastionButton)
     {
         BastionButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Bastion, nullptr, FacilityFailure));
@@ -136,7 +149,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("RESEARCH LAB  |  330 AL / 150 EN"));
+    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RESEARCH LAB  |  330 AL / 150 EN"));
     if (ResearchButton)
     {
         ResearchButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::ResearchLab, nullptr, FacilityFailure));
@@ -145,7 +158,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("HANGAR  |  400 AL / 200 EN"));
+    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("HANGAR  |  400 AL / 200 EN"));
     if (HangarButton)
     {
         HangarButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Hangar, nullptr, FacilityFailure));
@@ -154,7 +167,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("WAREHOUSE  |  240 AL / 110 EN"));
+    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WAREHOUSE  |  240 AL / 110 EN"));
     if (WarehouseButton)
     {
         WarehouseButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Warehouse, nullptr, FacilityFailure));
@@ -163,7 +176,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* TradeButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"));
+    UButton* TradeButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"));
     if (TradeButton)
     {
         TradeButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::TradeExchange, nullptr, FacilityFailure));
@@ -174,8 +187,22 @@ void UFrontlineBuildWidget::NativeConstruct()
     if (UButton* Button = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
         Button->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleClose);
 
-    SetDesiredSizeInViewport(FVector2D(370.0f, 620.0f));
-    SetPositionInViewport(FVector2D(18.0f, 76.0f), false);
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->GetViewportSize(ViewportWidth, ViewportHeight);
+    }
+
+    const float SafeWidth = ViewportWidth > 0
+        ? FMath::Clamp(static_cast<float>(ViewportWidth) - 32.0f, 290.0f, 370.0f)
+        : 340.0f;
+    const float SafeHeight = ViewportHeight > 0
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 80.0f, 250.0f, 620.0f)
+        : 520.0f;
+
+    SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
+    SetPositionInViewport(FVector2D(16.0f, 56.0f), false);
 }
 
 void UFrontlineBuildWidget::BeginPlacement(const EFrontlineBuildingType Type)
