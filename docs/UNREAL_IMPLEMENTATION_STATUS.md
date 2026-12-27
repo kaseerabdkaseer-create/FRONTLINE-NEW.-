@@ -75,6 +75,10 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
 - The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v2 persists operation id and elapsed match time, while accepting v1 saves with Relay Belt defaults.
+
+- The timeout score currently uses the mission's configured rival resource reserve as a placeholder; it is not yet a live rival Credits/Alloy/Energy economy. The rival AI does not yet build, trade, reserve army supply, or maintain a full independent resource ledger. Player-side economy and caps are the systems currently connected to gameplay code.
+- Operation profiles are selectable through the GameMode's development setting for testing. A finished Android mission/map/difficulty selection screen has not yet been implemented.
+
 - **Not yet implemented as a complete player-facing flow:** the Android mission/map/difficulty selection screen; full five-map geometry and art; live rival economy/spending/building and rival-side supply reservations; the full doctrine/research menu and all Godot career/report screens; final vehicle/building art, animations, sound and localization. The GameMode operation setting currently selects the starting profile for development/testing rather than through a finished Android selection page.
 
 ## Latest verification boundary
