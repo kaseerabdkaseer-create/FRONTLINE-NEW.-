@@ -293,7 +293,7 @@ void AFrontlinePlayerController::SelectAtScreenPosition(const FVector2D& ScreenP
     {
         if (AFrontlineBuilding* Building = Cast<AFrontlineBuilding>(Hit.GetActor()))
         {
-            if (Building->IsFriendly())
+            if (Building->IsFriendly() && Building->IsOperational())
             {
                 if (!bAddToSelection)
                 {
@@ -310,7 +310,7 @@ void AFrontlinePlayerController::SelectAtScreenPosition(const FVector2D& ScreenP
 
         if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()))
         {
-            if (Unit->IsFriendly())
+            if (Unit->IsFriendly() && Unit->IsOperational())
             {
                 const double Now = FPlatformTime::Seconds();
                 const bool bDoubleClickSameClass = LastUnitClickClass == Unit->GetClass() &&
@@ -356,7 +356,7 @@ void AFrontlinePlayerController::SelectUnitsInScreenRectangle(
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly())
+        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational())
         {
             continue;
         }
@@ -373,26 +373,67 @@ void AFrontlinePlayerController::SelectUnitsInScreenRectangle(
 
 void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition)
 {
-    if (SelectedUnits.IsEmpty())
-    {
-        return;
-    }
-
     FHitResult Hit;
-    FVector Destination = FVector::ZeroVector;
+    const bool bHitWorld = GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit);
 
-    if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
+    if (bHitWorld)
     {
-        if (const AFrontlineUnit* HitUnit = Cast<AFrontlineUnit>(Hit.GetActor()))
+        if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Hit.GetActor()))
         {
-            // Engagement and repair are deliberately separate command types.
-            // A click on a rival is never silently converted into a ground move.
-            if (!HitUnit->IsFriendly())
+            if (!TargetUnit->IsOperational())
             {
                 return;
             }
+
+            for (AFrontlineUnit* Unit : SelectedUnits)
+            {
+                if (!IsValid(Unit) || !Unit->IsOperational())
+                {
+                    continue;
+                }
+
+                if (TargetUnit->IsFriendly())
+                {
+                    Unit->IssueRepairOrder(TargetUnit);
+                }
+                else
+                {
+                    Unit->IssueAttackOrder(TargetUnit);
+                }
+            }
+            return;
         }
 
+        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Hit.GetActor()))
+        {
+            if (!TargetBuilding->IsOperational())
+            {
+                return;
+            }
+
+            for (AFrontlineUnit* Unit : SelectedUnits)
+            {
+                if (!IsValid(Unit) || !Unit->IsOperational())
+                {
+                    continue;
+                }
+
+                if (TargetBuilding->IsFriendly())
+                {
+                    Unit->IssueRepairOrder(TargetBuilding);
+                }
+                else
+                {
+                    Unit->IssueAttackOrder(TargetBuilding);
+                }
+            }
+            return;
+        }
+    }
+
+    FVector Destination = FVector::ZeroVector;
+    if (bHitWorld)
+    {
         Destination = Hit.ImpactPoint;
     }
     else if (!ResolveGroundPoint(ScreenPosition, Destination))
@@ -400,11 +441,24 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
         return;
     }
 
+    // Right-clicking open ground while facilities are selected sets their
+    // rally point instead of trying to move the structures.
+    if (!SelectedBuildings.IsEmpty())
+    {
+        for (AFrontlineBuilding* Building : SelectedBuildings)
+        {
+            if (IsValid(Building) && Building->IsOperational())
+            {
+                Building->SetRallyPoint(Destination);
+            }
+        }
+    }
+
     const int32 UnitCount = SelectedUnits.Num();
     for (int32 Index = 0; Index < UnitCount; ++Index)
     {
         AFrontlineUnit* Unit = SelectedUnits[Index];
-        if (!IsValid(Unit))
+        if (!IsValid(Unit) || !Unit->IsOperational())
         {
             continue;
         }
@@ -486,7 +540,7 @@ void AFrontlinePlayerController::ClearSelection()
 
 void AFrontlinePlayerController::AddUnitToSelection(AFrontlineUnit* Unit)
 {
-    if (!IsValid(Unit) || !Unit->IsFriendly() || SelectedUnits.Contains(Unit))
+    if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational() || SelectedUnits.Contains(Unit))
     {
         return;
     }
@@ -517,7 +571,7 @@ void AFrontlinePlayerController::SelectVisibleUnitsOfRole(
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly() || Unit->GetUnitRole() != Role || Unit->GetClass() != UnitClass)
+        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational() || Unit->GetUnitRole() != Role || Unit->GetClass() != UnitClass)
         {
             continue;
         }
@@ -598,7 +652,7 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
             return;
         }
 
-        if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()); Unit && Unit->IsFriendly())
+        if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()); Unit && Unit->IsFriendly() && Unit->IsOperational())
         {
             SelectAtScreenPosition(ScreenPosition, false);
             return;
