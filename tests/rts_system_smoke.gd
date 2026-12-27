@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.32.0",
-		"FRONTLINE touch-first control modes and squad groups pass must publish version 1.32.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.33.0",
+		"FRONTLINE HUD clarity pass must publish version 1.33.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -542,10 +542,10 @@ func _run_tests() -> void:
 	_expect(ui_root.get_node_or_null("CameraControls") is HBoxContainer, "Camera controls must remain floating above the field rather than inside the command deck.")
 	_expect(ui_root.find_child("SelectionReadoutScroll", true, false) is ScrollContainer, "The selected-unit readout must scroll when mobile height is constrained.")
 	game.call("_apply_hud_responsive_layout", Vector2(873.0, 393.0))
-	_expect(command_deck != null and command_deck.offset_top == -166.0, "The phone command deck must use the compact height instead of covering the battlefield.")
+	_expect(command_deck != null and command_deck.offset_top == -58.0, "The idle phone command deck must collapse into a slim strip.")
 	_expect(bool(game.get("hud_compact_layout")), "A landscape phone viewport must activate the compact HUD.")
-	_expect((game.get("hud_energy") as Label).text.contains("UP") or (game.get("hud_energy") as Label).text.contains("ص"), "The compact energy indicator must preserve visible net income and upkeep.")
-	_expect(command_deck != null and command_deck.offset_top == -166.0, "The compact phone layout must keep its reduced command-deck height.")
+	_expect((game.get("hud_energy") as Label).tooltip_text.contains(String(locale_node.call("text_for", "hud.upkeep"))), "The compact energy indicator must keep upkeep information available in its tooltip.")
+	_expect(command_deck != null and command_deck.offset_top == -58.0, "The idle compact phone layout must keep its slim command-deck height.")
 	_expect(floating_minimap_control.custom_minimum_size.y <= 72.0 and is_equal_approx(floating_minimap_control.offset_bottom - floating_minimap_control.offset_top, 70.0), "The floating minimap must use the compact 70-pixel phone height.")
 	game.call("_apply_hud_responsive_layout", Vector2(1920.0, 1080.0))
 	_expect(not bool(game.get("hud_compact_layout")), "A desktop viewport must restore the expanded HUD layout.")
