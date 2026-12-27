@@ -1,0 +1,68 @@
+name: Unreal Project Scaffold Check
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/unreal-scaffold-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/unreal-scaffold-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-scaffold-check
+  cancel-in-progress: true
+
+jobs:
+  validate-scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal project descriptor and source layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("Unreal")
+          project_path = root / "FRONTLINE.uproject"
+          data = json.loads(project_path.read_text(encoding="utf-8"))
+
+          assert data["EngineAssociation"] == "5.9", "Unexpected Unreal version"
+          assert any(m["Name"] == "FRONTLINE" and m["Type"] == "Runtime" for m in data["Modules"]), "Runtime module missing"
+          assert {"Android", "Windows"}.issubset(set(data["TargetPlatforms"])), "Expected Android and Windows targets"
+
+          expected = [
+              "Source/FRONTLINE.Target.cs",
+              "Source/FRONTLINEEditor.Target.cs",
+              "Source/FRONTLINE/FRONTLINE.Build.cs",
+              "Source/FRONTLINE/FRONTLINE.h",
+              "Source/FRONTLINE/FRONTLINE.cpp",
+              "Source/FRONTLINE/FrontlineGameMode.h",
+              "Source/FRONTLINE/FrontlineGameMode.cpp",
+              "Source/FRONTLINE/FrontlinePlayerController.h",
+              "Source/FRONTLINE/FrontlinePlayerController.cpp",
+              "Config/DefaultEngine.ini",
+          ]
+          missing = [p for p in expected if not (root / p).is_file()]
+          assert not missing, f"Missing project files: {missing}"
+
+          game_mode_cpp = (root / "Source/FRONTLINE/FrontlineGameMode.cpp").read_text()
+          assert '#include "FrontlinePlayerController.h"' in game_mode_cpp
+          assert "AFrontlinePlayerController::StaticClass()" in game_mode_cpp
+
+          print("FRONTLINE Unreal scaffold: PASS")
+          print(f"Project version: {data['EngineAssociation']}")
+          print(f"Verified files: {len(expected)}")
+          PY
