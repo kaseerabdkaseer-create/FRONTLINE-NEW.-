@@ -259,6 +259,7 @@ const STRINGS := {
 	"status.mobile_camera_enabled": {"en": "CAMERA MODE: drag to pan; use two fingers to zoom and pan.", "ar": "وضع الكاميرا: اسحب لتحريكها واستخدم إصبعين للتكبير والتحريك."},
 	"status.mobile_attack_mode": {"en": "ATTACK MODE: tap a visible rival unit or structure. Ground taps will not move the squad.", "ar": "وضع الهجوم: اختر وحدة أو منشأة معادية ظاهرة. لمس الأرض لن يحرك الفرقة."},
 	"status.mobile_group_empty": {"en": "Select friendly units before saving a control group.", "ar": "حدد قوات تابعة لك قبل حفظ مجموعة تحكم."},
+	"status.mobile_group_slot_empty": {"en": "Group %s is empty. Select a squad, tap SAVE, then choose this slot.", "ar": "المجموعة %s فارغة. حدد فرقة ثم اضغط حفظ واختر هذه الخانة."},
 	"status.mobile_group_choose": {"en": "Choose a numbered slot to save the selected %d unit(s).", "ar": "اختر خانة مرقمة لحفظ %d وحدة محددة."},
 	"action.general_promote": {"en": "PROMOTE GENERAL", "ar": "ترقية الجنرال"},
 	"action.supply_convoy": {"en": "SUPPLY CONVOY  /  1 CP", "ar": "قافلة إمداد  /  ١ نقطة"},
