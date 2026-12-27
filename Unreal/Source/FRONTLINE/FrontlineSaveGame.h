@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "FrontlineEconomySubsystem.h"
+#include "FrontlineProductionSubsystem.h"
 #include "FrontlineSaveGame.generated.h"
 
 USTRUCT()
@@ -177,4 +179,7 @@ public:
 
     UPROPERTY()
     TArray<FFrontlineSavedRelay> Relays;
+
+    UPROPERTY()
+    TArray<FFrontlineProductionQueueSaveData> ProductionQueue;
 };
