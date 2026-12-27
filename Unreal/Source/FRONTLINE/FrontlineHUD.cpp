@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineCapacitySubsystem.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
@@ -180,6 +181,24 @@ void AFrontlineHUD::DrawHUD()
         FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(12.0f * Scale, 13.0f * Scale), CreditsText, 0.88f * Scale, FrontlineHUD::GoldColor);
         FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth + 8.0f * Scale, 13.0f * Scale), AlloyText, 0.88f * Scale);
         FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth * 2.0f + 8.0f * Scale, 13.0f * Scale), EnergyText, 0.88f * Scale);
+    }
+
+    if (const UFrontlineCapacitySubsystem* Capacity = GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>())
+    {
+        const FFrontlineCapacitySnapshot Snapshot = Capacity->GetCapacitySnapshot();
+        const FVector2D CapacitySize(228.0f * Scale, 28.0f * Scale);
+        const FVector2D CapacityPosition((ScreenWidth - CapacitySize.X) * 0.5f, Margin + 47.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, CapacityPosition, CapacitySize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            CapacityPosition + FVector2D(8.0f * Scale, 7.0f * Scale),
+            FString::Printf(TEXT("SUP %d/%d   FAC %d/%d"),
+                Snapshot.ArmySupplyUsed,
+                Snapshot.ArmySupplyCapacity,
+                Snapshot.BuildingCount,
+                Snapshot.BuildingCapacity),
+            0.68f * Scale,
+            FrontlineHUD::GoldColor);
     }
 
     const FVector2D MarketButtonSize(92.0f * Scale, 32.0f * Scale);
@@ -498,7 +517,7 @@ void AFrontlineHUD::DrawHUD()
     if (FrontlineController && !FrontlineController->GetOperationStatusMessage().IsEmpty())
     {
         const FVector2D StatusSize(280.0f * Scale, 34.0f * Scale);
-        const FVector2D StatusPosition((ScreenWidth - StatusSize.X) * 0.5f, 54.0f * Scale);
+        const FVector2D StatusPosition((ScreenWidth - StatusSize.X) * 0.5f, 94.0f * Scale);
         FrontlineHUD::DrawPanel(Canvas, StatusPosition, StatusSize, 1.0f * Scale);
         FrontlineHUD::DrawLabel(Canvas, StatusPosition + FVector2D(10.0f * Scale, 9.0f * Scale),
             FrontlineController->GetOperationStatusMessage(), 0.70f * Scale, FrontlineHUD::GoldColor);
