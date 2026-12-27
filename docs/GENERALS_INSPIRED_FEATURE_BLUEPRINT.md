@@ -161,6 +161,16 @@ FRONTLINE retains Alloy and Energy as its own logistics layer. The UI must make 
 - Tier progression creates visible new choices in production panels.
 - Existing Godot research categories Armor, Optics and Logistics are preserved as the initial baseline, then expanded only after parity.
 
+
+### Current FRONTLINE implementation update
+
+FRONTLINE keeps three separate values:
+- **Credits:** trade/build economy currency.
+- **Command Points:** limited action resource for features such as Supply Convoy.
+- **General Skill Points:** strategic progression points used to unlock support abilities.
+
+First-time capture of each Relay awards 100 General XP and one Skill Point (one award per Relay ID). Three initial support abilities are planned/implemented in code: Logistics Efficiency (+25% Surveyor collection), Field Service (+25% Engineer repair), and Industrial Planning (+10% production speed). These are objective/support rewards rather than a kill-based point farm. Schema v3 persists all three progression categories.
+
 ## 6. General progression
 
 Generals' manual describes experience and skill points earned through match progress, promotions, and abilities becoming available by rank. FRONTLINE should provide the same type of strategic progression with original powers.
