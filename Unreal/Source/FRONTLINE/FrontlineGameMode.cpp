@@ -4,6 +4,7 @@
 #include "FrontlineHUD.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineResourceDeposit.h"
+#include "FrontlineRelayBeacon.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineSurveyorUnit.h"
 #include "FrontlineUnit.h"
@@ -123,6 +124,21 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         AFrontlineResourceDeposit::StaticClass(),
         FVector(-500.0f, -1350.0f, -20.0f),
         FRotator::ZeroRotator);
+
+    const auto SpawnRelay = [World](const FName RelayId, const FVector& Location)
+    {
+        if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
+            AFrontlineRelayBeacon::StaticClass(),
+            Location,
+            FRotator::ZeroRotator))
+        {
+            Relay->SetRelayId(RelayId);
+        }
+    };
+
+    SpawnRelay(TEXT("Relay_01"), FVector(-1100.0f, 350.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_02"), FVector(800.0f, -1200.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_03"), FVector(1800.0f, 700.0f, 105.0f));
 
     const auto SpawnUnit = [World](
         const FVector& Location,
