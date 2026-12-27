@@ -1860,7 +1860,14 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		var rotor_parts: Array[MeshInstance3D] = []
 		_add_box(node, Vector3(0.78, 0.34, 0.92), hull, Vector3(0.0, 0.0, 0.0))
 		_add_box(node, Vector3(0.36, 0.20, 0.48), sensor, Vector3(0.0, 0.13, 0.30))
-		_add_sphere(node, 0.19, accent, Vector3(0.0, 0.22, 0.68))
+		var camera_lens := MeshInstance3D.new()
+		var camera_lens_mesh := SphereMesh.new()
+		camera_lens_mesh.radius = 0.19
+		camera_lens_mesh.height = 0.38
+		camera_lens.mesh = camera_lens_mesh
+		camera_lens.material_override = accent
+		camera_lens.position = Vector3(0.0, 0.22, 0.68)
+		node.add_child(camera_lens)
 		for rotor_x in [-1.0, 1.0]:
 			for rotor_z in [-1.0, 1.0]:
 				var arm := _add_box(node, Vector3(1.40, 0.10, 0.12), dark, Vector3(rotor_x * 0.62, 0.02, rotor_z * 0.62))
