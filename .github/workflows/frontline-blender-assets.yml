@@ -54,7 +54,7 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
-          assert len(manifest["assets"]) == 17, f"Expected 15 assets, got {len(manifest['assets'])}"
+          assert len(manifest["assets"]) == 18, f"Expected 15 assets, got {len(manifest['assets'])}"
           for entry in manifest["assets"]:
               model = root / entry["file"]
               preview = root / entry["preview"]
