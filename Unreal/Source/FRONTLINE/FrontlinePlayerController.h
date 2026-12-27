@@ -52,6 +52,8 @@ private:
 
     TArray<AFrontlineUnit*> SelectedUnits;
     TArray<AFrontlineBuilding*> SelectedBuildings;
+    TArray<TWeakObjectPtr<AFrontlineUnit>> ControlGroups[4];
+    EFrontlineFormation CurrentFormation = EFrontlineFormation::Line;
     TArray<FFrontlineTouchContact> ActiveTouches;
 
     bool bMouseSelectHeld = false;
@@ -82,6 +84,16 @@ private:
     void HandleContextReleased();
     void HandleCancelPressed();
     void HandleCenterBasePressed();
+    void HandleStopPressed();
+    void HandleHoldPressed();
+    void HandleGroup1Pressed();
+    void HandleGroup2Pressed();
+    void HandleGroup3Pressed();
+    void HandleGroup4Pressed();
+    void StoreOrRecallControlGroup(int32 GroupIndex);
+    void HandleFormationLinePressed();
+    void HandleFormationColumnPressed();
+    void HandleFormationWedgePressed();
 
     void HandleCameraHorizontal(float Value);
     void HandleCameraVertical(float Value);
