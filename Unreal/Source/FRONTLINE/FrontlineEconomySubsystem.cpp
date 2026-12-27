@@ -19,8 +19,8 @@ void UFrontlineEconomySubsystem::Initialize(FSubsystemCollectionBase& Collection
     Credits = FMath::Clamp<int64>(Credits, 0, CreditsWalletCap);
     Alloy = FMath::Clamp<int64>(Alloy, 0, AlloyCapacity);
     Energy = FMath::Clamp<int64>(Energy, 0, EnergyCapacity);
-    MarketAlloyStock = FMath::Max<int64>(0, MarketAlloyStock);
-    MarketEnergyStock = FMath::Max<int64>(0, MarketEnergyStock);
+    MarketAlloyStock = FMath::Clamp<int64>(MarketAlloyStock, 0, FrontlineEconomy::MaximumMarketStock);
+    MarketEnergyStock = FMath::Clamp<int64>(MarketEnergyStock, 0, FrontlineEconomy::MaximumMarketStock);
     RecentTransactions.Reset();
 }
 
