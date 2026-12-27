@@ -26,7 +26,9 @@ enum class EFrontlineUnitOrder : uint8
     Idle UMETA(DisplayName = "Idle"),
     Move UMETA(DisplayName = "Move"),
     Hold UMETA(DisplayName = "Hold"),
-    ReturnToBase UMETA(DisplayName = "Return to Base")
+    ReturnToBase UMETA(DisplayName = "Return to Base"),
+    AttackTarget UMETA(DisplayName = "Attack Target"),
+    RepairTarget UMETA(DisplayName = "Repair Target")
 };
 
 /**
