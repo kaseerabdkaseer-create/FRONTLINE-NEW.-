@@ -95,70 +95,6 @@ void AFrontlineHUD::DrawHUD()
     const AFrontlinePlayerController* FrontlineController =
         Cast<AFrontlinePlayerController>(PlayerOwner);
 
-    // Compact top resource rail: values only, no oversized headings.
-    const FVector2D ResourcePanelSize(372.0f * Scale, 43.0f * Scale);
-    const FVector2D ResourcePanelPosition((ScreenWidth - ResourcePanelSize.X) * 0.5f, Margin);
-    FrontlineHUD::DrawPanel(Canvas, ResourcePanelPosition, ResourcePanelSize, 1.0f * Scale);
-
-    if (Economy)
-    {
-        const float SegmentWidth = ResourcePanelSize.X / 3.0f;
-        const FString CreditsText = FString::Printf(TEXT("CR  %lld"), Economy->GetBalance(EFrontlineResource::Credits));
-        const FString AlloyText = FString::Printf(TEXT("AL  %lld"), Economy->GetBalance(EFrontlineResource::Alloy));
-        const FString EnergyText = FString::Printf(TEXT("EN  %lld"), Economy->GetBalance(EFrontlineResource::Energy));
-
-        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(12.0f * Scale, 13.0f * Scale), CreditsText, 0.88f * Scale, FrontlineHUD::GoldColor);
-        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth + 8.0f * Scale, 13.0f * Scale), AlloyText, 0.88f * Scale);
-        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth * 2.0f + 8.0f * Scale, 13.0f * Scale), EnergyText, 0.88f * Scale);
-    }
-
-    // Objective status occupies a small, separate chip.
-    if (Objectives)
-    {
-        const FVector2D ObjectivePanelPosition(Margin, Margin);
-        const FVector2D ObjectivePanelSize(140.0f * Scale, 43.0f * Scale);
-        FrontlineHUD::DrawPanel(Canvas, ObjectivePanelPosition, ObjectivePanelSize, 1.0f * Scale);
-
-        const FString RelayText = FString::Printf(
-            TEXT("RELAY  %d / %d"),
-            Objectives->GetFriendlyRelayCount(),
-            3);
-        FrontlineHUD::DrawLabel(Canvas, ObjectivePanelPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RelayText, 0.78f * Scale);
-        FrontlineHUD::DrawLabel(
-            Canvas,
-            ObjectivePanelPosition + FVector2D(10.0f * Scale, 24.0f * Scale),
-            FString::Printf(TEXT("HOLD  %d%%"), FMath::RoundToInt(Objectives->GetFriendlyHoldProgress() * 100.0f)),
-            0.72f * Scale,
-            FrontlineHUD::GoldColor);
-    }
-
-    // Context strip: keep it short and tied to current selection.
-    if (FrontlineController)
-    {
-        const int32 UnitCount = FrontlineController->GetSelectedUnits().Num();
-        const int32 BuildingCount = FrontlineController->GetSelectedBuildings().Num();
-        if (UnitCount > 0 || BuildingCount > 0)
-        {
-            const FVector2D SelectionSize(220.0f * Scale, 42.0f * Scale);
-            const FVector2D SelectionPosition(Margin, ScreenHeight - SelectionSize.Y - Margin);
-            FrontlineHUD::DrawPanel(Canvas, SelectionPosition, SelectionSize, 1.0f * Scale);
-
-            const FString SelectionText = UnitCount > 0
-                ? FString::Printf(TEXT("UNITS  %d"), UnitCount)
-                : FString::Printf(TEXT("FACILITIES  %d"), BuildingCount);
-            FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(12.0f * Scale, 12.0f * Scale), SelectionText, 0.9f * Scale, FrontlineHUD::FriendlyColor);
-        }
-    }
-
-    // Minimap blockout. Map coordinates will remain stable as original theatre
-    // art and terrain replace the temporary primitives.
-    const float MapHalfExtent = 28000.0f;
-    const FVector2D MiniMapSize(154.0f * Scale, 154.0f * Scale);
-    const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
-    FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
-
-    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
-
     // Screen-space fog overlay is drawn before the HUD so UI remains readable.
     if (Fog)
     {
@@ -225,6 +161,72 @@ void AFrontlineHUD::DrawHUD()
             }
         }
     }
+
+
+    // Compact top resource rail: values only, no oversized headings.
+    const FVector2D ResourcePanelSize(372.0f * Scale, 43.0f * Scale);
+    const FVector2D ResourcePanelPosition((ScreenWidth - ResourcePanelSize.X) * 0.5f, Margin);
+    FrontlineHUD::DrawPanel(Canvas, ResourcePanelPosition, ResourcePanelSize, 1.0f * Scale);
+
+    if (Economy)
+    {
+        const float SegmentWidth = ResourcePanelSize.X / 3.0f;
+        const FString CreditsText = FString::Printf(TEXT("CR  %lld"), Economy->GetBalance(EFrontlineResource::Credits));
+        const FString AlloyText = FString::Printf(TEXT("AL  %lld"), Economy->GetBalance(EFrontlineResource::Alloy));
+        const FString EnergyText = FString::Printf(TEXT("EN  %lld"), Economy->GetBalance(EFrontlineResource::Energy));
+
+        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(12.0f * Scale, 13.0f * Scale), CreditsText, 0.88f * Scale, FrontlineHUD::GoldColor);
+        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth + 8.0f * Scale, 13.0f * Scale), AlloyText, 0.88f * Scale);
+        FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth * 2.0f + 8.0f * Scale, 13.0f * Scale), EnergyText, 0.88f * Scale);
+    }
+
+    // Objective status occupies a small, separate chip.
+    if (Objectives)
+    {
+        const FVector2D ObjectivePanelPosition(Margin, Margin);
+        const FVector2D ObjectivePanelSize(140.0f * Scale, 43.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, ObjectivePanelPosition, ObjectivePanelSize, 1.0f * Scale);
+
+        const FString RelayText = FString::Printf(
+            TEXT("RELAY  %d / %d"),
+            Objectives->GetFriendlyRelayCount(),
+            3);
+        FrontlineHUD::DrawLabel(Canvas, ObjectivePanelPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RelayText, 0.78f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            ObjectivePanelPosition + FVector2D(10.0f * Scale, 24.0f * Scale),
+            FString::Printf(TEXT("HOLD  %d%%"), FMath::RoundToInt(Objectives->GetFriendlyHoldProgress() * 100.0f)),
+            0.72f * Scale,
+            FrontlineHUD::GoldColor);
+    }
+
+    // Context strip: keep it short and tied to current selection.
+    if (FrontlineController)
+    {
+        const int32 UnitCount = FrontlineController->GetSelectedUnits().Num();
+        const int32 BuildingCount = FrontlineController->GetSelectedBuildings().Num();
+        if (UnitCount > 0 || BuildingCount > 0)
+        {
+            const FVector2D SelectionSize(220.0f * Scale, 42.0f * Scale);
+            const FVector2D SelectionPosition(Margin, ScreenHeight - SelectionSize.Y - Margin);
+            FrontlineHUD::DrawPanel(Canvas, SelectionPosition, SelectionSize, 1.0f * Scale);
+
+            const FString SelectionText = UnitCount > 0
+                ? FString::Printf(TEXT("UNITS  %d"), UnitCount)
+                : FString::Printf(TEXT("FACILITIES  %d"), BuildingCount);
+            FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(12.0f * Scale, 12.0f * Scale), SelectionText, 0.9f * Scale, FrontlineHUD::FriendlyColor);
+        }
+    }
+
+    // Minimap blockout. Map coordinates will remain stable as original theatre
+    // art and terrain replace the temporary primitives.
+    const float MapHalfExtent = 28000.0f;
+    const FVector2D MiniMapSize(154.0f * Scale, 154.0f * Scale);
+    const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
+    FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
+
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+
 
     const FVector2D InnerPosition = MiniMapPosition + FVector2D(5.0f * Scale, 5.0f * Scale);
     const FVector2D InnerSize = MiniMapSize - FVector2D(10.0f * Scale, 10.0f * Scale);
