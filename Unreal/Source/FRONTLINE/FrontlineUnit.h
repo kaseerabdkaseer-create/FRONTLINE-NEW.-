@@ -1,0 +1,92 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FrontlineUnit.generated.h"
+
+class UStaticMeshComponent;
+
+UENUM(BlueprintType)
+enum class EFrontlineUnitRole : uint8
+{
+    Surveyor UMETA(DisplayName = "Surveyor"),
+    Engineer UMETA(DisplayName = "Engineer"),
+    Sentinel UMETA(DisplayName = "Sentinel"),
+    Bulwark UMETA(DisplayName = "Bulwark"),
+    Aegis UMETA(DisplayName = "Aegis"),
+    Vanguard UMETA(DisplayName = "Vanguard"),
+    Skyguard UMETA(DisplayName = "Skyguard"),
+    Wraith UMETA(DisplayName = "Wraith")
+};
+
+UENUM(BlueprintType)
+enum class EFrontlineUnitOrder : uint8
+{
+    Idle UMETA(DisplayName = "Idle"),
+    Move UMETA(DisplayName = "Move"),
+    Hold UMETA(DisplayName = "Hold"),
+    ReturnToBase UMETA(DisplayName = "Return to Base")
+};
+
+/**
+ * First-pass unit actor. The blockout mesh is temporary; the role, order and
+ * movement state are the stable simulation-facing contract.
+ */
+UCLASS()
+class FRONTLINE_API AFrontlineUnit : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AFrontlineUnit();
+
+    virtual void Tick(float DeltaSeconds) override;
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void IssueMoveOrder(const FVector& Destination);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void SetSelected(bool bSelected);
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    bool IsFriendly() const { return bFriendly; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    bool IsSelected() const { return bSelected; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    EFrontlineUnitRole GetUnitRole() const { return UnitRole; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    FVector GetMoveDestination() const { return MoveDestination; }
+
+    void SetFriendly(bool bInFriendly) { bFriendly = bInFriendly; }
+
+protected:
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    TObjectPtr<UStaticMeshComponent> VisualMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit")
+    EFrontlineUnitRole UnitRole = EFrontlineUnitRole::Surveyor;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit")
+    bool bFriendly = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "50.0"))
+    float MoveSpeed = 430.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "1.0"))
+    float ArrivalRadius = 85.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Unit")
+    EFrontlineUnitOrder CurrentOrder = EFrontlineUnitOrder::Idle;
+
+private:
+    FVector MoveDestination = FVector::ZeroVector;
+    FVector BaseVisualScale = FVector(2.0f, 1.25f, 0.48f);
+    bool bMoveOrderActive = false;
+    bool bSelected = false;
+};
