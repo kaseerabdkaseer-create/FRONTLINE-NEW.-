@@ -105,6 +105,35 @@ func dress_aircraft(parent: Node3D, hull: Material, dark: Material, accent: Mate
 	_box(root, Vector3(0.72, 0.09, 0.32), edge, Vector3(0.0, -0.22, -1.35), "LowerServicePanel")
 
 
+func dress_infantry_squad(parent: Node3D, hull: Material, dark: Material, accent: Material, sensor: Material) -> void:
+	var root := Node3D.new()
+	root.name = "SurfaceFidelity_InfantrySquad"
+	parent.add_child(root)
+	var armour := _material(Color(0.23, 0.30, 0.32), 0.34, 0.82)
+	var visor := _material(Color(0.07, 0.22, 0.27), 0.42, 0.24, Color(0.03, 0.14, 0.20))
+	var formation := [
+		Vector3(-0.58, 0.0, 0.34),
+		Vector3(0.0, 0.0, -0.18),
+		Vector3(0.58, 0.0, 0.34)
+	]
+	for index in range(formation.size()):
+		var soldier := Node3D.new()
+		soldier.name = "Ranger_Operative_%02d" % (index + 1)
+		soldier.position = formation[index]
+		soldier.rotation.y = -0.08 if index == 0 else (0.08 if index == 2 else 0.0)
+		root.add_child(soldier)
+		_box(soldier, Vector3(0.34, 0.50, 0.23), hull, Vector3(0.0, 0.84, 0.0), "ArmouredTorso")
+		_box(soldier, Vector3(0.40, 0.18, 0.27), armour, Vector3(0.0, 0.96, 0.0), "ChestPlate")
+		_sphere(soldier, 0.17, armour, Vector3(0.0, 1.23, 0.02), Vector3(0.88, 1.0, 0.94), "Helmet")
+		_box(soldier, Vector3(0.22, 0.075, 0.045), visor, Vector3(0.0, 1.25, 0.17), "Visor")
+		for side in [-1.0, 1.0]:
+			_box(soldier, Vector3(0.12, 0.35, 0.14), hull, Vector3(side * 0.25, 0.83, 0.0), "ArmouredArm_%s" % ("L" if side < 0.0 else "R"))
+			_box(soldier, Vector3(0.13, 0.38, 0.15), dark, Vector3(side * 0.12, 0.39, 0.0), "Leg_%s" % ("L" if side < 0.0 else "R"))
+			_box(soldier, Vector3(0.17, 0.09, 0.25), dark, Vector3(side * 0.12, 0.17, 0.05), "Boot_%s" % ("L" if side < 0.0 else "R"))
+		_box(soldier, Vector3(0.09, 0.14, 0.08), accent, Vector3(0.20, 0.98, -0.08), "FactionShoulderMark")
+		_sphere(soldier, 0.045, sensor, Vector3(0.0, 0.98, 0.16), Vector3.ONE, "ChestStatusLight")
+
+
 func dress_support_rover(parent: Node3D, kind: String, hull: Material, dark: Material, accent: Material, sensor: Material) -> void:
 	var root := Node3D.new()
 	root.name = "SurfaceFidelity_SupportRover"
