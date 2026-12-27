@@ -3,6 +3,7 @@
 #include "FrontlineMarketWidget.h"
 #include "FrontlineBuildWidget.h"
 #include "FrontlineBuildSubsystem.h"
+#include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineUnit.h"
@@ -50,6 +51,8 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AFrontlinePlayerController::HandleMarketPressed);
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
+    InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickSavePressed);
+    InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickLoadPressed);
     InputComponent->BindAction(TEXT("FR_Stop"), IE_Pressed, this, &AFrontlinePlayerController::HandleStopPressed);
     InputComponent->BindAction(TEXT("FR_Hold"), IE_Pressed, this, &AFrontlinePlayerController::HandleHoldPressed);
 
@@ -147,6 +150,11 @@ void AFrontlinePlayerController::HandleSelectReleased()
         return;
     }
 
+    if (TryQuickSaveAtScreenPosition(ReleasePosition) || TryQuickLoadAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+
     if (TryToggleMarketAtScreenPosition(ReleasePosition))
     {
         return;
@@ -217,6 +225,87 @@ void AFrontlinePlayerController::HandleCancelPressed()
 void AFrontlinePlayerController::HandleCenterBasePressed()
 {
     CenterCameraOnFriendlyHub();
+}
+
+void AFrontlinePlayerController::HandleQuickSavePressed()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineSaveSubsystem* SaveSystem = GameInstance ? GameInstance->GetSubsystem<UFrontlineSaveSubsystem>() : nullptr;
+
+    FText Failure;
+    const bool bSaved = SaveSystem && SaveSystem->SaveCurrentGame(Failure);
+    OperationStatusMessage = bSaved ? TEXT("OPERATION SAVED") : Failure.ToString();
+    if (!SaveSystem)
+    {
+        OperationStatusMessage = TEXT("SAVE SYSTEM UNAVAILABLE");
+    }
+    OperationStatusSeconds = 4.0f;
+}
+
+void AFrontlinePlayerController::HandleQuickLoadPressed()
+{
+    ClearSelection();
+
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineSaveSubsystem* SaveSystem = GameInstance ? GameInstance->GetSubsystem<UFrontlineSaveSubsystem>() : nullptr;
+
+    FText Failure;
+    const bool bLoaded = SaveSystem && SaveSystem->LoadGame(Failure);
+    OperationStatusMessage = bLoaded ? TEXT("OPERATION LOADED") : Failure.ToString();
+    if (!SaveSystem)
+    {
+        OperationStatusMessage = TEXT("SAVE SYSTEM UNAVAILABLE");
+    }
+    OperationStatusSeconds = 4.0f;
+}
+
+bool AFrontlinePlayerController::TryQuickSaveAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float Scale = FMath::Clamp(static_cast<float>(ViewportWidth) / 1280.0f, 0.62f, 1.12f);
+    const FVector2D ButtonSize(72.0f * Scale, 26.0f * Scale);
+    const FVector2D SavePosition(12.0f * Scale, 62.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= SavePosition.X && ScreenPosition.X <= SavePosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= SavePosition.Y && ScreenPosition.Y <= SavePosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleQuickSavePressed();
+        return true;
+    }
+    return false;
+}
+
+bool AFrontlinePlayerController::TryQuickLoadAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float Scale = FMath::Clamp(static_cast<float>(ViewportWidth) / 1280.0f, 0.62f, 1.12f);
+    const FVector2D ButtonSize(72.0f * Scale, 26.0f * Scale);
+    const FVector2D LoadPosition(90.0f * Scale, 62.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= LoadPosition.X && ScreenPosition.X <= LoadPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= LoadPosition.Y && ScreenPosition.Y <= LoadPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleQuickLoadPressed();
+        return true;
+    }
+    return false;
 }
 
 void AFrontlinePlayerController::HandleMarketPressed()
@@ -1039,6 +1128,11 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
     if (bBuildPlacementActive)
     {
         TryPlaceBuildingAtScreenPosition(ScreenPosition);
+        return;
+    }
+
+    if (TryQuickSaveAtScreenPosition(ScreenPosition) || TryQuickLoadAtScreenPosition(ScreenPosition))
+    {
         return;
     }
 
