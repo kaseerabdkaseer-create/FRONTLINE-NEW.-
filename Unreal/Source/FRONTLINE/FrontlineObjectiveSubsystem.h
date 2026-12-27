@@ -5,21 +5,40 @@
 #include "FrontlineObjectiveSubsystem.generated.h"
 
 UENUM(BlueprintType)
+enum class EFrontlineOperationId : uint8
+{
+    RelayBelt UMETA(DisplayName = "Relay Belt"),
+    BlackoutProtocol UMETA(DisplayName = "Blackout Protocol"),
+    SupplyLine UMETA(DisplayName = "Supply Line"),
+    FrontierHold UMETA(DisplayName = "Frontier Hold"),
+    FrontierSurvey UMETA(DisplayName = "Frontier Survey")
+};
+
+UENUM(BlueprintType)
 enum class EFrontlineOperationResult : uint8
 {
     Ongoing UMETA(DisplayName = "Ongoing"),
     FriendlyVictory UMETA(DisplayName = "Friendly Victory"),
-    RivalVictory UMETA(DisplayName = "Rival Victory")
+    RivalVictory UMETA(DisplayName = "Rival Victory"),
+    Draw UMETA(DisplayName = "Draw")
 };
 
+/** Match rules, objective timing and timeout score for one FRONTLINE operation. */
 UCLASS()
 class FRONTLINE_API UFrontlineObjectiveSubsystem : public UTickableWorldSubsystem
 {
     GENERATED_BODY()
 
 public:
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Tick(float DeltaTime) override;
     virtual TStatId GetStatId() const override;
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Objectives")
+    void ConfigureOperation(EFrontlineOperationId InOperation);
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    EFrontlineOperationId GetOperationId() const { return OperationId; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     int32 GetFriendlyRelayCount() const { return FriendlyRelayCount; }
@@ -42,19 +61,59 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     float GetRivalHoldSeconds() const { return RivalHoldSeconds; }
 
-    void RestoreObjectiveProgress(float InFriendlyHoldSeconds, float InRivalHoldSeconds, EFrontlineOperationResult InResult);
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetMissionElapsedSeconds() const { return MissionElapsedSeconds; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetMissionTimeLimitSeconds() const { return MissionTimeLimitSeconds; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetMissionTimeRemainingSeconds() const
+    {
+        return FMath::Max(0.0f, MissionTimeLimitSeconds - MissionElapsedSeconds);
+    }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetMissionOpeningSeconds() const { return MissionOpeningSeconds; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    bool IsCentralRelayOperation() const { return bCentralRelayOperation; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetFriendlyTimeoutScore() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetRivalTimeoutScore() const;
+
+    void RestoreMissionState(
+        EFrontlineOperationId InOperation,
+        float InElapsedSeconds,
+        float InFriendlyHoldSeconds,
+        float InRivalHoldSeconds,
+        EFrontlineOperationResult InResult);
 
 protected:
-    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives", meta = (ClampMin = "1"))
-    int32 RelaysRequiredToWin = 2;
-
-    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives", meta = (ClampMin = "1.0"))
-    float RequiredHoldSeconds = 32.0f;
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives")
+    EFrontlineOperationId DefaultOperation = EFrontlineOperationId::RelayBelt;
 
 private:
+    EFrontlineOperationId OperationId = EFrontlineOperationId::RelayBelt;
+    int32 RelaysRequiredToWin = 2;
+    float RequiredHoldSeconds = 65.0f;
+    float MissionTimeLimitSeconds = 900.0f;
+    float MissionOpeningSeconds = 0.0f;
+    bool bCentralRelayOperation = false;
+    FName CentralRelayId = TEXT("Relay_02");
+
     int32 FriendlyRelayCount = 0;
     int32 RivalRelayCount = 0;
     float FriendlyHoldSeconds = 0.0f;
     float RivalHoldSeconds = 0.0f;
+    float MissionElapsedSeconds = 0.0f;
+    float RivalResourcesForScore = 420.0f;
     EFrontlineOperationResult OperationResult = EFrontlineOperationResult::Ongoing;
+
+    void ApplyOperationRules(EFrontlineOperationId InOperation);
+    float CalculateTimeoutScore(bool bFriendlyTeam) const;
+    void ResolveTimeout();
 };
