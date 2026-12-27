@@ -147,7 +147,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     FractionalEnergyIncome -= static_cast<float>(GrossEnergyProduction);
 
     FractionalEnergyUpkeep += BuildingEnergyUpkeep + UnitEnergyUpkeep;
-    const int64 EnergyUpkeepDue = static_cast<int64>(FMath::FloorToDouble(FractionalEnergyUpkeep));
+    const int64 EnergyUpkeepDue = static_cast<int64>(FMath::FloorToInt(FractionalEnergyUpkeep));
     FractionalEnergyUpkeep -= static_cast<float>(EnergyUpkeepDue);
 
     LastEnergyProduction = GrossEnergyProduction;
@@ -168,19 +168,19 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     LastAlloyExtracted = 0;
 
     FractionalPassiveAlloyIncome += BaseAlloyIncomePerSecond;
-    const int64 PassiveAlloy = static_cast<int64>(FMath::FloorToDouble(FractionalPassiveAlloyIncome));
+    const int64 PassiveAlloy = static_cast<int64>(FMath::FloorToInt(FractionalPassiveAlloyIncome));
     FractionalPassiveAlloyIncome -= static_cast<float>(PassiveAlloy);
     Economy->AddResource(EFrontlineResource::Alloy, PassiveAlloy);
 
     FractionalRelayAlloyIncome += FriendlyRelayAlloyPerSecond * static_cast<float>(FriendlyOwnedRelays);
-    LastRelayAlloyIncome = static_cast<int64>(FMath::FloorToDouble(FractionalRelayAlloyIncome));
+    LastRelayAlloyIncome = static_cast<int64>(FMath::FloorToInt(FractionalRelayAlloyIncome));
     FractionalRelayAlloyIncome -= static_cast<float>(LastRelayAlloyIncome);
     if (LastRelayAlloyIncome > 0)
     {
         Economy->AddResource(EFrontlineResource::Alloy, LastRelayAlloyIncome);
     }
 
-    LastRelayEnergyIncome = static_cast<int64>(FMath::FloorToDouble(
+    LastRelayEnergyIncome = static_cast<int64>(FMath::FloorToInt(
         FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays)));
 
     // Assign each completed Extractor to its nearest finite deposit. This
