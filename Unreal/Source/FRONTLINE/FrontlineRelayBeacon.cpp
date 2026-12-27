@@ -81,6 +81,14 @@ float AFrontlineRelayBeacon::GetCaptureProgress() const
         : 0.0f;
 }
 
+void AFrontlineRelayBeacon::RestoreOwner(const EFrontlineRelayOwner InOwner)
+{
+    OwnerTeam = InOwner;
+    CapturingTeam = EFrontlineRelayOwner::Neutral;
+    CaptureProgressSeconds = 0.0f;
+    bContested = false;
+}
+
 void AFrontlineRelayBeacon::UpdateCaptureState(
     const float DeltaSeconds,
     const int32 FriendlyPresence,
