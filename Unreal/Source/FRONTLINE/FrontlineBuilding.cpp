@@ -91,6 +91,18 @@ void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
     }
 }
 
+void AFrontlineBuilding::SetRallyPoint(const FVector& WorldLocation)
+{
+    RallyPoint = FVector(WorldLocation.X, WorldLocation.Y, 0.0f);
+    bHasRallyPoint = true;
+}
+
+void AFrontlineBuilding::ClearRallyPoint()
+{
+    bHasRallyPoint = false;
+    RallyPoint = FVector::ZeroVector;
+}
+
 bool AFrontlineBuilding::SetSelected(const bool bInSelected)
 {
     bSelected = bInSelected;
