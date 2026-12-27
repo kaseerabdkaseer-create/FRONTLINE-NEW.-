@@ -8,6 +8,10 @@
 class AFrontlineBuilding;
 class AFrontlineRTSCameraPawn;
 class AFrontlineUnit;
+class UFrontlineMarketWidget;
+class UFrontlineBuildWidget;
+class UFrontlineProductionWidget;
+enum class EFrontlineBuildingType : uint8;
 enum class EFrontlineUnitRole : uint8;
 
 enum class EFrontlineFormation : uint8
@@ -50,6 +54,7 @@ public:
     const TArray<AFrontlineUnit*>& GetSelectedUnits() const { return SelectedUnits; }
     const TArray<AFrontlineBuilding*>& GetSelectedBuildings() const { return SelectedBuildings; }
     bool IsBuildPlacementActive() const { return bBuildPlacementActive; }
+    bool IsProductionAvailableForSelection() const { return CanOpenProductionForSelection(); }
     bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
     const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
     const FString& GetOperationStatusMessage() const { return OperationStatusMessage; }
