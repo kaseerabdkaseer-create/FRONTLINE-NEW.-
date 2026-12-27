@@ -150,4 +150,31 @@
       }
     });
   });
+  document.querySelectorAll("[data-share-site]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const status = document.querySelector("[data-share-status]");
+      const shareData = {
+        title: "FRONTLINE",
+        text: root.lang === "ar"
+          ? "تعرّف على FRONTLINE — لعبة استراتيجية آنية ثلاثية الأبعاد. نسخة Android التجريبية متاحة."
+          : "Discover FRONTLINE — an original 3D real-time strategy game. Android preview available.",
+        url: window.location.href.split("#")[0]
+      };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          if (status) status.textContent = root.lang === "ar" ? "تم فتح قائمة المشاركة." : "Share sheet opened.";
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareData.url);
+          if (status) status.textContent = root.lang === "ar" ? "تم نسخ رابط الموقع." : "Website link copied.";
+        } else {
+          if (status) status.textContent = root.lang === "ar" ? "انسخ رابط الصفحة من شريط العنوان." : "Copy the page address from your browser.";
+        }
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+        if (status) status.textContent = root.lang === "ar" ? "تعذرت المشاركة من هذا المتصفح." : "Sharing is unavailable in this browser.";
+      }
+    });
+  });
+
 })();
