@@ -24,6 +24,19 @@ void UFrontlineEconomySubsystem::Initialize(FSubsystemCollectionBase& Collection
     RecentTransactions.Reset();
 }
 
+void UFrontlineEconomySubsystem::SetStartingResources(
+    const int64 InCredits,
+    const int64 InAlloy,
+    const int64 InEnergy)
+{
+    Credits = FMath::Clamp<int64>(InCredits, 0, CreditsWalletCap);
+    Alloy = FMath::Clamp<int64>(InAlloy, 0, AlloyCapacity);
+    Energy = FMath::Clamp<int64>(InEnergy, 0, EnergyCapacity);
+    MarketAlloyStock = 1200;
+    MarketEnergyStock = 1200;
+    RecentTransactions.Reset();
+}
+
 int64 UFrontlineEconomySubsystem::GetBalance(const EFrontlineResource Resource) const
 {
     switch (Resource)
