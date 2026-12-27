@@ -41,7 +41,7 @@ void AFrontlineRelayBeacon::Tick(const float DeltaSeconds)
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit))
+        if (!IsValid(Unit) || !Unit->IsOperational())
         {
             continue;
         }
