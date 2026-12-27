@@ -22,6 +22,44 @@ def parse_asset_root():
     return os.path.abspath(args[args.index("--asset-root") + 1])
 
 
+def import_preview(asset_root, record):
+    source_path = os.path.join(asset_root, *record["preview"].split("/"))
+    if not os.path.isfile(source_path):
+        raise FileNotFoundError(source_path)
+
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source_path)
+    task.set_editor_property("destination_path", "/Game/FRONTLINE/Previews")
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    imported_paths = task.get_editor_property("imported_object_paths") or []
+    textures = []
+    for object_path in imported_paths:
+        texture = unreal.EditorAssetLibrary.load_asset(object_path)
+        if isinstance(texture, unreal.Texture2D):
+            textures.append(texture)
+
+    if len(textures) != 1:
+        raise RuntimeError(
+            f"{record['name']} preview did not import as exactly one Texture2D. "
+            f"Returned objects: {imported_paths}"
+        )
+
+    texture = textures[0]
+    expected_name = "T_" + record["name"]
+    if texture.get_name() != expected_name:
+        expected_path = f"/Game/FRONTLINE/Previews/{expected_name}"
+        if not unreal.EditorAssetLibrary.rename_asset(texture.get_path_name(), expected_path):
+            raise RuntimeError(f"Could not rename preview texture to {expected_path}")
+        texture = unreal.EditorAssetLibrary.load_asset(expected_path)
+
+    unreal.log(f"FRONTLINE_PREVIEW_IMPORTED={texture.get_path_name()}")
+    return texture.get_path_name()
+
+
 def import_one(manager, asset_root, record):
     source_path = os.path.join(asset_root, *record["file"].split("/"))
     if not os.path.isfile(source_path):
@@ -95,15 +133,20 @@ def main():
     if manager is None:
         raise RuntimeError("Could not obtain the Interchange Manager.")
 
-    for category in ("Buildings", "Vehicles"):
+    for category in ("Buildings", "Vehicles", "Previews"):
         unreal.EditorAssetLibrary.make_directory(f"/Game/FRONTLINE/{category}")
 
     imported_paths = []
+    preview_paths = []
     for record in records:
         imported_paths.append(import_one(manager, asset_root, record))
+        preview_paths.append(import_preview(asset_root, record))
 
-    if len(imported_paths) != 17:
-        raise RuntimeError(f"Only {len(imported_paths)} of 17 assets were imported.")
+    if len(imported_paths) != 18 or len(preview_paths) != 18:
+        raise RuntimeError(
+            f"Imported {len(imported_paths)} of 18 Static Meshes and "
+            f"{len(preview_paths)} of 18 preview textures."
+        )
 
     unreal.EditorAssetLibrary.save_directory(
         "/Game/FRONTLINE",
@@ -113,6 +156,7 @@ def main():
 
     unreal.log("FRONTLINE_GLTF_IMPORT=PASS")
     unreal.log(f"FRONTLINE_IMPORT_COUNT={len(imported_paths)}")
+    unreal.log(f"FRONTLINE_PREVIEW_COUNT={len(preview_paths)}")
 
 
 if __name__ == "__main__":
