@@ -92,6 +92,8 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
 
     if (const UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
     {
+        SaveData->OperationId = static_cast<uint8>(Objectives->GetOperationId());
+        SaveData->MissionElapsedSeconds = Objectives->GetMissionElapsedSeconds();
         SaveData->FriendlyHoldSeconds = Objectives->GetFriendlyHoldSeconds();
         SaveData->RivalHoldSeconds = Objectives->GetRivalHoldSeconds();
         SaveData->OperationResult = static_cast<uint8>(Objectives->GetOperationResult());
@@ -215,7 +217,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
     UFrontlineSaveGame* SaveData = Cast<UFrontlineSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, FrontlineSave::LocalUserIndex));
 
-    if (!SaveData || SaveData->SaveVersion != UFrontlineSaveGame::CurrentSaveVersion)
+    if (!SaveData || SaveData->SaveVersion < 1 || SaveData->SaveVersion > UFrontlineSaveGame::CurrentSaveVersion)
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadVersionUnsupported", "This save version is not supported.");
         return false;
@@ -329,9 +331,13 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
     if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
     {
+        const EFrontlineOperationId Operation = static_cast<EFrontlineOperationId>(
+            FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
         const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
-            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::RivalVictory)));
-        Objectives->RestoreObjectiveProgress(
+            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
+        Objectives->RestoreMissionState(
+            Operation,
+            SaveData->MissionElapsedSeconds,
             SaveData->FriendlyHoldSeconds,
             SaveData->RivalHoldSeconds,
             Result);
