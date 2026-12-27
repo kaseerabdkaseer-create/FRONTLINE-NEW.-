@@ -1,5 +1,7 @@
 #include "FrontlineBuildSubsystem.h"
 
+#include "FrontlineCapacitySubsystem.h"
+
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineUnit.h"
@@ -44,6 +46,17 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
     if (!FindBuildingPlan(Type, Plan))
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidBuildingType", "This facility cannot be placed here.");
+        return false;
+    }
+
+    const UFrontlineCapacitySubsystem* Capacity =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>() : nullptr;
+    if (!Capacity || !Capacity->CanBuildBuilding(Type, IgnoredBuilding, OutFailureReason))
+    {
+        if (!Capacity)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingCapacityUnavailable", "The facility capacity service is unavailable.");
+        }
         return false;
     }
 
