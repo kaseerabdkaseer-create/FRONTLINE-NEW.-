@@ -854,7 +854,7 @@ bool AFrontlinePlayerController::InputTouch(
         return true;
     }
 
-    if (Type == ETouchType::Ended)
+    if (Type == ETouchType::Ended || Type == ETouchType::Canceled)
     {
         const bool bWasPinching = bPinchGestureActive || ActiveTouches.Num() >= 2;
         if (!bWasPinching && Type == ETouchType::Ended)
