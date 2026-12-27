@@ -2091,7 +2091,9 @@ func _award_unit_xp(actor: Dictionary, amount: float) -> void:
 
 
 func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_is_structure: bool = false) -> float:
-	if attacker_kind == "scout_drone":
+	if attacker_kind in ["scout_drone", "medevac_heli"]:
+		return 0.0
+	if attacker_kind == "viper_heli" and target_is_structure:
 		return 0.0
 	if target_is_structure:
 		if attacker_kind in ["skyguard", "falcon"]:
@@ -2109,6 +2111,8 @@ func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_
 		return 1.45 if AIR_UNIT_KINDS.has(target_kind) else 0.0
 	if AIR_UNIT_KINDS.has(target_kind) and attacker_kind != "wraith":
 		return 0.0
+	if attacker_kind == "viper_heli" and target_kind in ["bulwark", "vanguard", "strider"]:
+		return 1.22
 	if attacker_kind == "sentinel" and (target_kind == "surveyor" or target_kind == "engineer"):
 		return 1.28
 	if attacker_kind == "sentinel" and target_kind == "bulwark":
@@ -2125,6 +2129,10 @@ func _can_target_unit(attacker: Dictionary, target: Dictionary) -> bool:
 	var target_is_air := bool(target.get("is_air", AIR_UNIT_KINDS.has(String(target.get("kind", "")))))
 	if attacker_kind in ["skyguard", "falcon"]:
 		return target_is_air
+	if attacker_kind == "medevac_heli":
+		return false
+	if attacker_kind == "viper_heli":
+		return not target_is_air
 	if target_is_air:
 		return attacker_kind == "wraith"
 	return true
@@ -2571,6 +2579,43 @@ func _update_support_actions(delta: float) -> void:
 				else:
 					enemy_resources = maxf(0.0, enemy_resources - 1.1 * delta)
 				_update_health_display(building)
+
+	for medic in units:
+		if String(medic.get("kind", "")) != "medevac_heli":
+			continue
+		var medic_node := medic.get("node") as Node3D
+		if not is_instance_valid(medic_node):
+			continue
+		var best_patient: Dictionary = {}
+		var best_distance := 15.0
+		for ally in units:
+			if ally == medic or int(ally.get("team", 0)) != int(medic.get("team", 0)):
+				continue
+			var ally_node := ally.get("node") as Node3D
+			if not is_instance_valid(ally_node):
+				continue
+			var missing_health := float(ally.get("max_hp", 0.0)) - float(ally.get("hp", 0.0))
+			if missing_health < 2.0:
+				continue
+			var distance := Vector2(ally_node.position.x - medic_node.position.x, ally_node.position.z - medic_node.position.z).length()
+			if distance < best_distance:
+				best_distance = distance
+				best_patient = ally
+		if best_patient.is_empty():
+			medic["support_target_id"] = 0
+			continue
+		var patient_node := best_patient.get("node") as Node3D
+		if not is_instance_valid(patient_node):
+			continue
+		medic["support_target_id"] = int(best_patient.get("id", 0))
+		if best_distance > 2.8:
+			medic["goal"] = patient_node.position + Vector3(2.1, 0.0, 0.0)
+			medic["order_mode"] = "support"
+		else:
+			medic["goal"] = medic_node.position
+			best_patient["hp"] = minf(float(best_patient.get("max_hp", 0.0)), float(best_patient.get("hp", 0.0)) + 15.0 * delta)
+			best_patient["health_show_timer"] = 1.0
+			_update_health_display(best_patient)
 
 
 func _player_can_see_position(point: Vector3) -> bool:
