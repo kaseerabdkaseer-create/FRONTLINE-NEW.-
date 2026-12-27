@@ -454,28 +454,6 @@ def export_asset(name, builder, description, folder):
     bpy.context.view_layer.objects.active = mesh_objects[0]
 
     glb_path = os.path.join(folder, name + ".glb")
-    fbx_path = os.path.join(folder, "SM_" + name + ".fbx")
-    # Blender's FBX exporter RNA changes between major versions. Only
-    # pass options advertised by the installed operator. The scene contains
-    # only this asset's meshes at this point, so exporting all MESH objects
-    # remains deterministic even when use_selection is not exposed.
-    fbx_properties = set(bpy.ops.export_scene.fbx.get_rna_type().properties.keys())
-    fbx_options = {
-        "filepath": fbx_path,
-        "use_selection": True,
-        "object_types": {"MESH"},
-        "use_mesh_modifiers": True,
-        "add_leaf_bones": False,
-        "mesh_smooth_type": "FACE",
-        "use_custom_props": False,
-        "apply_unit_scale": True,
-        "apply_scale_options": "FBX_SCALE_ALL",
-        "axis_forward": "-Z",
-        "axis_up": "Y",
-        "bake_space_transform": False,
-    }
-    supported_fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
-    bpy.ops.export_scene.fbx(**supported_fbx_options)
     bpy.ops.export_scene.gltf(
         filepath=glb_path,
         export_format="GLB",
@@ -495,7 +473,6 @@ def export_asset(name, builder, description, folder):
         "name": name,
         "type": "building" if folder == BUILDINGS else "vehicle",
         "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
-        "fbx": os.path.relpath(fbx_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
         "mesh_object_count": len(mesh_objects),
