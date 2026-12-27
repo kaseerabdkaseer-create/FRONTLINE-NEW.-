@@ -68,6 +68,56 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
     CurrentOrder = EFrontlineUnitOrder::Move;
 }
 
+void AFrontlineUnit::SetFriendly(const bool bInFriendly)
+{
+    bFriendly = bInFriendly;
+    if (VisualMesh)
+    {
+        VisualMesh->SetCustomDepthStencilValue(bFriendly ? 1 : 2);
+    }
+}
+
+void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
+{
+    UnitRole = InRole;
+
+    switch (UnitRole)
+    {
+    case EFrontlineUnitRole::Surveyor:
+        BaseVisualScale = FVector(1.70f, 1.00f, 0.42f);
+        break;
+    case EFrontlineUnitRole::Engineer:
+        BaseVisualScale = FVector(1.55f, 1.15f, 0.58f);
+        break;
+    case EFrontlineUnitRole::Sentinel:
+        BaseVisualScale = FVector(2.00f, 1.40f, 0.60f);
+        break;
+    case EFrontlineUnitRole::Bulwark:
+        BaseVisualScale = FVector(2.70f, 1.80f, 0.68f);
+        break;
+    case EFrontlineUnitRole::Aegis:
+        BaseVisualScale = FVector(2.00f, 1.50f, 0.85f);
+        break;
+    case EFrontlineUnitRole::Vanguard:
+        BaseVisualScale = FVector(2.40f, 1.70f, 0.85f);
+        break;
+    case EFrontlineUnitRole::Skyguard:
+        BaseVisualScale = FVector(2.20f, 1.60f, 0.70f);
+        break;
+    case EFrontlineUnitRole::Wraith:
+        BaseVisualScale = FVector(2.50f, 1.20f, 0.30f);
+        break;
+    default:
+        BaseVisualScale = FVector(2.00f, 1.25f, 0.48f);
+        break;
+    }
+
+    if (VisualMesh)
+    {
+        VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.14f : BaseVisualScale);
+    }
+}
+
 void AFrontlineUnit::SetSelected(const bool bInSelected)
 {
     bSelected = bInSelected;
