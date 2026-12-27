@@ -1,6 +1,8 @@
 #include "FrontlinePlayerController.h"
 
 #include "FrontlineMarketWidget.h"
+#include "FrontlineBuildWidget.h"
+#include "FrontlineBuildSubsystem.h"
 #include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineUnit.h"
@@ -46,6 +48,8 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindAction(TEXT("FR_Cancel"), IE_Pressed, this, &AFrontlinePlayerController::HandleCancelPressed);
     InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
     InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AFrontlinePlayerController::HandleMarketPressed);
+    InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
+    InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
     InputComponent->BindAction(TEXT("FR_Stop"), IE_Pressed, this, &AFrontlinePlayerController::HandleStopPressed);
     InputComponent->BindAction(TEXT("FR_Hold"), IE_Pressed, this, &AFrontlinePlayerController::HandleHoldPressed);
 
@@ -137,7 +141,17 @@ void AFrontlinePlayerController::HandleSelectReleased()
         return;
     }
 
+    if (bBuildPlacementActive)
+    {
+        TryPlaceBuildingAtScreenPosition(ReleasePosition);
+        return;
+    }
+
     if (TryToggleMarketAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+    if (TryToggleBuildMenuAtScreenPosition(ReleasePosition))
     {
         return;
     }
@@ -207,6 +221,16 @@ void AFrontlinePlayerController::HandleCenterBasePressed()
 
 void AFrontlinePlayerController::HandleMarketPressed()
 {
+    if (bBuildPlacementActive)
+    {
+        CancelBuildingPlacement();
+    }
+
+    if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
+    {
+        BuildWidget->RemoveFromParent();
+    }
+
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
     {
         MarketWidget->RemoveFromParent();
@@ -224,6 +248,254 @@ void AFrontlinePlayerController::HandleMarketPressed()
     MarketWidget->AddToViewport(20);
     SetInputMode(FInputModeGameAndUI());
     bShowMouseCursor = true;
+}
+
+void AFrontlinePlayerController::HandleBuildMenuPressed()
+{
+    if (bBuildPlacementActive)
+    {
+        CancelBuildingPlacement();
+    }
+
+    if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
+    {
+        MarketWidget->RemoveFromParent();
+    }
+
+    if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
+    {
+        BuildWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    BuildWidget = CreateWidget<UFrontlineBuildWidget>(this, UFrontlineBuildWidget::StaticClass());
+    if (!IsValid(BuildWidget))
+    {
+        return;
+    }
+
+    BuildWidget->AddToViewport(20);
+    SetInputMode(FInputModeGameAndUI());
+    bShowMouseCursor = true;
+}
+
+bool AFrontlinePlayerController::TryToggleBuildMenuAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(92.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 132.0f * Scale);
+
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleBuildMenuPressed();
+        return true;
+    }
+
+    return false;
+}
+
+void AFrontlinePlayerController::BeginBuildingPlacement(const EFrontlineBuildingType Type)
+{
+    CancelBuildingPlacement();
+
+    if (IsValid(BuildWidget))
+    {
+        BuildWidget->RemoveFromParent();
+    }
+
+    UFrontlineBuildSubsystem* BuildSystem = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineBuildSubsystem>() : nullptr;
+    if (!BuildSystem)
+    {
+        BuildPlacementFeedback = TEXT("BUILD SYSTEM UNAVAILABLE");
+        return;
+    }
+
+    FFrontlineBuildingPlan Plan;
+    FText Failure;
+    if (!BuildSystem->GetBuildingPlan(Type, Plan, Failure))
+    {
+        BuildPlacementFeedback = Failure.ToString();
+        return;
+    }
+
+    const FVector SpawnLocation(0.0f, 0.0f, -55.0f + Plan.ModelHeight * 0.5f);
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    PlacementPreview = GetWorld()->SpawnActor<AFrontlineBuilding>(
+        AFrontlineBuilding::StaticClass(),
+        SpawnLocation,
+        FRotator::ZeroRotator,
+        SpawnParameters);
+
+    if (!IsValid(PlacementPreview))
+    {
+        BuildPlacementFeedback = TEXT("PREVIEW COULD NOT BE CREATED");
+        return;
+    }
+
+    ActiveBuildType = Type;
+    ActiveBuildYaw = 0.0f;
+    PlacementPreview->ConfigureBuilding(
+        Type,
+        true,
+        Plan.FootprintCells,
+        Plan.AlloyCost,
+        Plan.EnergyCost,
+        Plan.ConstructionSeconds);
+    PlacementPreview->SetPlacementPreviewVisual(true, false);
+
+    bBuildPlacementActive = true;
+    bBuildPlacementValid = false;
+    BuildPlacementFeedback = TEXT("MOVE TO A VALID LOCATION  /  LMB PLACE  /  R ROTATE  /  RMB CANCEL");
+    SetInputMode(FInputModeGameOnly());
+    bShowMouseCursor = true;
+}
+
+void AFrontlinePlayerController::CancelBuildingPlacement()
+{
+    bBuildPlacementActive = false;
+    bBuildPlacementValid = false;
+    if (IsValid(PlacementPreview))
+    {
+        PlacementPreview->Destroy();
+    }
+    PlacementPreview = nullptr;
+    BuildPlacementFeedback.Reset();
+
+    if (!IsValid(MarketWidget) && !IsValid(BuildWidget))
+    {
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+    }
+}
+
+void AFrontlinePlayerController::HandleRotateBuildingPressed()
+{
+    if (!bBuildPlacementActive || !IsValid(PlacementPreview))
+    {
+        return;
+    }
+
+    ActiveBuildYaw = FMath::UnwindDegrees(ActiveBuildYaw + 90.0f);
+    UpdateBuildPreviewAtScreenPosition(LastPointerScreenPosition);
+}
+
+void AFrontlinePlayerController::UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!bBuildPlacementActive || !IsValid(PlacementPreview) || !GetWorld())
+    {
+        return;
+    }
+
+    UFrontlineBuildSubsystem* BuildSystem = GetWorld()->GetSubsystem<UFrontlineBuildSubsystem>();
+    if (!BuildSystem)
+    {
+        bBuildPlacementValid = false;
+        BuildPlacementFeedback = TEXT("BUILD SYSTEM UNAVAILABLE");
+        return;
+    }
+
+    FHitResult Hit;
+    FVector DesiredLocation = FVector::ZeroVector;
+    if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
+    {
+        DesiredLocation = Hit.ImpactPoint;
+    }
+    else if (!ResolveGroundPoint(ScreenPosition, DesiredLocation))
+    {
+        bBuildPlacementValid = false;
+        PlacementPreview->SetPlacementPreviewVisual(true, false);
+        BuildPlacementFeedback = TEXT("CANNOT PLACE OUTSIDE THE MAP");
+        return;
+    }
+
+    FFrontlineBuildingPlan Plan;
+    FText Failure;
+    if (!BuildSystem->GetBuildingPlan(ActiveBuildType, Plan, Failure))
+    {
+        bBuildPlacementValid = false;
+        PlacementPreview->SetPlacementPreviewVisual(true, false);
+        BuildPlacementFeedback = Failure.ToString();
+        return;
+    }
+
+    const FVector Snapped = BuildSystem->SnapLocationToBuildGrid(DesiredLocation);
+    const FVector PreviewLocation(Snapped.X, Snapped.Y, -55.0f + Plan.ModelHeight * 0.5f);
+    PlacementPreview->SetActorLocationAndRotation(
+        PreviewLocation,
+        FRotator(0.0f, ActiveBuildYaw, 0.0f),
+        false,
+        nullptr,
+        ETeleportType::TeleportPhysics);
+
+    bBuildPlacementValid = BuildSystem->CanPlaceBuilding(
+        ActiveBuildType,
+        PreviewLocation,
+        ActiveBuildYaw,
+        PlacementPreview,
+        Failure);
+
+    PlacementPreview->SetPlacementPreviewVisual(true, bBuildPlacementValid);
+    BuildPlacementFeedback = bBuildPlacementValid
+        ? TEXT("VALID SITE  /  LMB PLACE")
+        : Failure.ToString();
+}
+
+bool AFrontlinePlayerController::TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!bBuildPlacementActive)
+    {
+        return false;
+    }
+
+    UpdateBuildPreviewAtScreenPosition(ScreenPosition);
+    if (!bBuildPlacementValid || !IsValid(PlacementPreview))
+    {
+        return true;
+    }
+
+    UFrontlineBuildSubsystem* BuildSystem = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineBuildSubsystem>() : nullptr;
+    if (!BuildSystem)
+    {
+        BuildPlacementFeedback = TEXT("BUILD SYSTEM UNAVAILABLE");
+        return true;
+    }
+
+    FText Failure;
+    AFrontlineBuilding* Placed = BuildSystem->TryPlaceBuilding(
+        ActiveBuildType,
+        PlacementPreview->GetActorLocation(),
+        ActiveBuildYaw,
+        Failure);
+
+    if (!IsValid(Placed))
+    {
+        BuildPlacementFeedback = Failure.ToString();
+        return true;
+    }
+
+    BuildPlacementFeedback = TEXT("FACILITY DEPLOYED");
+    UpdateBuildPreviewAtScreenPosition(ScreenPosition);
+    return true;
 }
 
 bool AFrontlinePlayerController::TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition)
@@ -762,7 +1034,17 @@ AFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouc
 
 void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
 {
+    if (bBuildPlacementActive)
+    {
+        TryPlaceBuildingAtScreenPosition(ScreenPosition);
+        return;
+    }
+
     if (TryToggleMarketAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+    if (TryToggleBuildMenuAtScreenPosition(ScreenPosition))
     {
         return;
     }
@@ -823,6 +1105,8 @@ bool AFrontlinePlayerController::InputTouch(
     const float Force,
     const uint64 Timestamp)
 {
+    LastPointerScreenPosition = Location;
+
     if (Type == ETouchType::Began)
     {
         FFrontlineTouchContact NewContact;
