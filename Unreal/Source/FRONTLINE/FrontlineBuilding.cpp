@@ -92,6 +92,24 @@ void AFrontlineBuilding::ConfigureBuilding(
     UpdateVisualScale();
 }
 
+float AFrontlineBuilding::GetDefaultModelHeight(const EFrontlineBuildingType Type)
+{
+    switch (Type)
+    {
+    case EFrontlineBuildingType::CommandHub: return 1000.0f;
+    case EFrontlineBuildingType::Workshop: return 650.0f;
+    case EFrontlineBuildingType::Generator: return 500.0f;
+    case EFrontlineBuildingType::Extractor: return 520.0f;
+    case EFrontlineBuildingType::RelayBeacon: return 900.0f;
+    case EFrontlineBuildingType::Bastion: return 500.0f;
+    case EFrontlineBuildingType::ResearchLab: return 650.0f;
+    case EFrontlineBuildingType::Hangar: return 750.0f;
+    case EFrontlineBuildingType::Warehouse: return 520.0f;
+    case EFrontlineBuildingType::TradeExchange: return 500.0f;
+    default: return 450.0f;
+    }
+}
+
 void AFrontlineBuilding::BeginConstruction()
 {
     BuildingState = EFrontlineBuildingState::Constructing;
