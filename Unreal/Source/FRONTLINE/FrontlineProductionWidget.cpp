@@ -128,26 +128,26 @@ void UFrontlineProductionWidget::NativeConstruct()
 
     if (bIsHangar)
     {
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  300 AL / 150 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("WRAITH  |  280 AL / 140 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("WRAITH  |  420 AL / 260 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
     }
     else
     {
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SURVEYOR  |  120 AL / 60 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SURVEYOR  |  95 AL / 30 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSurveyor);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("ENGINEER  |  150 AL / 75 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("ENGINEER  |  140 AL / 65 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SENTINEL  |  210 AL / 90 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SENTINEL  |  190 AL / 100 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("BULWARK  |  280 AL / 120 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("BULWARK  |  300 AL / 165 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("AEGIS  |  220 AL / 120 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("AEGIS  |  225 AL / 145 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("VANGUARD  |  330 AL / 160 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("VANGUARD  |  325 AL / 155 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  300 AL / 150 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
     }
 
