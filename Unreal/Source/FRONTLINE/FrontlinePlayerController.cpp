@@ -206,6 +206,23 @@ void AFrontlinePlayerController::SelectAtScreenPosition(const FVector2D& ScreenP
     FHitResult Hit;
     if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
     {
+        if (AFrontlineBuilding* Building = Cast<AFrontlineBuilding>(Hit.GetActor()))
+        {
+            if (Building->IsFriendly())
+            {
+                if (!bAddToSelection)
+                {
+                    ClearSelection();
+                }
+                if (!SelectedBuildings.Contains(Building))
+                {
+                    SelectedBuildings.Add(Building);
+                    Building->SetSelected(true);
+                }
+                return;
+            }
+        }
+
         if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()))
         {
             if (Unit->IsFriendly())
@@ -343,7 +360,15 @@ void AFrontlinePlayerController::ClearSelection()
             Unit->SetSelected(false);
         }
     }
+    for (AFrontlineBuilding* Building : SelectedBuildings)
+    {
+        if (IsValid(Building))
+        {
+            Building->SetSelected(false);
+        }
+    }
     SelectedUnits.Reset();
+    SelectedBuildings.Reset();
 }
 
 void AFrontlinePlayerController::AddUnitToSelection(AFrontlineUnit* Unit)
@@ -454,6 +479,12 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
     FHitResult Hit;
     if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
     {
+        if (AFrontlineBuilding* Building = Cast<AFrontlineBuilding>(Hit.GetActor()); Building && Building->IsFriendly())
+        {
+            SelectAtScreenPosition(ScreenPosition, false);
+            return;
+        }
+
         if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()); Unit && Unit->IsFriendly())
         {
             SelectAtScreenPosition(ScreenPosition, false);
