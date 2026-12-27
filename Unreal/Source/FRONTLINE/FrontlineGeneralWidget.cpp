@@ -57,6 +57,32 @@ namespace FrontlineGeneralUI
 
         return Button;
     }
+
+    UButton* AddAbilityButton(
+        UWidgetTree* Tree,
+        UVerticalBox* Parent,
+        const FString& Text,
+        TObjectPtr<UTextBlock>& OutLabel)
+    {
+        if (!Tree || !Parent)
+        {
+            return nullptr;
+        }
+
+        UButton* Button = Tree->ConstructWidget<UButton>();
+        OutLabel = Tree->ConstructWidget<UTextBlock>();
+        OutLabel->SetText(FText::FromString(Text));
+        OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
+        OutLabel->SetJustification(ETextJustify::Center);
+        Button->AddChild(OutLabel);
+        Button->SetIsFocusable(true);
+
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
+        {
+            Slot->SetPadding(FMargin(0.0f, 3.0f));
+        }
+        return Button;
+    }
 }
 
 void UFrontlineGeneralWidget::NativeConstruct()
@@ -90,6 +116,28 @@ void UFrontlineGeneralWidget::NativeConstruct()
     if (SupplyConvoyButton)
     {
         SupplyConvoyButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
+    }
+
+    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("STRATEGIC SKILL TREE  /  1 POINT EACH"), 8.0f);
+    LogisticsAbilityButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("LOGISTICS EFFICIENCY  |  +25%"), LogisticsAbilityLabel);
+    if (LogisticsAbilityButton)
+    {
+        LogisticsAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockLogistics);
+    }
+
+    FieldServiceAbilityButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("FIELD SERVICE  |  +25% REPAIR"), FieldServiceAbilityLabel);
+    if (FieldServiceAbilityButton)
+    {
+        FieldServiceAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockFieldService);
+    }
+
+    IndustrialAbilityButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("INDUSTRIAL PLANNING  |  +10%"), IndustrialAbilityLabel);
+    if (IndustrialAbilityButton)
+    {
+        IndustrialAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning);
     }
 
     StatusText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 9.0f);
@@ -144,12 +192,15 @@ void UFrontlineGeneralWidget::UpdateSummary()
     const int64 EnergyPromotionCost = General->GetGeneralRank() == 1 ? 160 : 260;
 
     SummaryText->SetText(FText::FromString(FString::Printf(
-        TEXT("RANK  %d / 3\nCOMMAND POINTS  %d / %d\nPRODUCTION SPEED  +%d%%\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %s"),
-
+        TEXT("RANK  %d / 3    XP  %d\nSKILL POINTS  %d    COMMAND  %d / %d\nPRODUCTION  +%d%%   LOGISTICS  +%d%%   REPAIR  +%d%%\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %s"),
         General->GetGeneralRank(),
+        General->GetGeneralExperience(),
+        General->GetGeneralSkillPoints(),
         General->GetCommandPoints(),
         General->GetCommandPointCapacity(),
         FMath::RoundToInt((General->GetProductionSpeedMultiplier() - 1.0f) * 100.0f),
+        FMath::RoundToInt((General->GetSurveyorEfficiencyMultiplier() - 1.0f) * 100.0f),
+        FMath::RoundToInt((General->GetRepairEfficiencyMultiplier() - 1.0f) * 100.0f),
         Economy->GetBalance(EFrontlineResource::Credits),
         Economy->GetBalance(EFrontlineResource::Alloy),
         Economy->GetBalance(EFrontlineResource::Energy),
@@ -164,6 +215,33 @@ void UFrontlineGeneralWidget::UpdateSummary()
     if (SupplyConvoyButton)
     {
         SupplyConvoyButton->SetIsEnabled(General->GetCommandPoints() > 0);
+    }
+
+    const bool bCanUnlock = General->GetGeneralSkillPoints() > 0;
+    const bool bLogisticsUnlocked = General->HasUnlockedAbility(EFrontlineGeneralAbility::LogisticsEfficiency);
+    const bool bFieldServiceUnlocked = General->HasUnlockedAbility(EFrontlineGeneralAbility::FieldService);
+    const bool bIndustrialUnlocked = General->HasUnlockedAbility(EFrontlineGeneralAbility::IndustrialPlanning);
+
+    if (LogisticsAbilityButton)
+    {
+        LogisticsAbilityButton->SetIsEnabled(bCanUnlock && !bLogisticsUnlocked);
+        LogisticsAbilityLabel->SetText(FText::FromString(bLogisticsUnlocked
+            ? TEXT("LOGISTICS EFFICIENCY  /  UNLOCKED")
+            : TEXT("LOGISTICS EFFICIENCY  /  +25%")));
+    }
+    if (FieldServiceAbilityButton)
+    {
+        FieldServiceAbilityButton->SetIsEnabled(bCanUnlock && !bFieldServiceUnlocked);
+        FieldServiceAbilityLabel->SetText(FText::FromString(bFieldServiceUnlocked
+            ? TEXT("FIELD SERVICE  /  UNLOCKED")
+            : TEXT("FIELD SERVICE  /  +25% REPAIR")));
+    }
+    if (IndustrialAbilityButton)
+    {
+        IndustrialAbilityButton->SetIsEnabled(bCanUnlock && !bIndustrialUnlocked);
+        IndustrialAbilityLabel->SetText(FText::FromString(bIndustrialUnlocked
+            ? TEXT("INDUSTRIAL PLANNING  /  UNLOCKED")
+            : TEXT("INDUSTRIAL PLANNING  /  +10%")));
     }
 }
 
@@ -200,6 +278,54 @@ void UFrontlineGeneralWidget::HandleSupplyConvoy()
             : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
     }
 
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockLogistics()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineGeneralSubsystem* General =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = General && General->TryUnlockAbility(EFrontlineGeneralAbility::LogisticsEfficiency, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("LOGISTICS EFFICIENCY UNLOCKED  /  SURVEYORS +25%"))
+            : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockFieldService()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineGeneralSubsystem* General =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = General && General->TryUnlockAbility(EFrontlineGeneralAbility::FieldService, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("FIELD SERVICE UNLOCKED  /  REPAIR +25%"))
+            : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineGeneralSubsystem* General =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = General && General->TryUnlockAbility(EFrontlineGeneralAbility::IndustrialPlanning, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("INDUSTRIAL PLANNING UNLOCKED  /  PRODUCTION +10%"))
+            : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
+    }
     UpdateSummary();
 }
 
