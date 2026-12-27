@@ -19,9 +19,33 @@ AFrontlineBuilding::AFrontlineBuilding()
 
     if (BlockoutMesh.Succeeded())
     {
+        this->BlockoutMesh = BlockoutMesh.Object;
         VisualMesh->SetStaticMesh(BlockoutMesh.Object);
     }
 
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CommandHubAsset(TEXT("/Game/FRONTLINE/Buildings/SM_CommandHub.SM_CommandHub"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> WorkshopAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Workshop.SM_Workshop"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> GeneratorAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Generator.SM_Generator"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> ExtractorAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Extractor.SM_Extractor"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> RelayAsset(TEXT("/Game/FRONTLINE/Buildings/SM_RelayBeacon.SM_RelayBeacon"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> BastionAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Bastion.SM_Bastion"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> ResearchAsset(TEXT("/Game/FRONTLINE/Buildings/SM_ResearchLab.SM_ResearchLab"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> HangarAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Hangar.SM_Hangar"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> WarehouseAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Warehouse.SM_Warehouse"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> TradeAsset(TEXT("/Game/FRONTLINE/Buildings/SM_TradeExchange.SM_TradeExchange"));
+
+    if (CommandHubAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::CommandHub, CommandHubAsset.Object);
+    if (WorkshopAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Workshop, WorkshopAsset.Object);
+    if (GeneratorAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Generator, GeneratorAsset.Object);
+    if (ExtractorAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Extractor, ExtractorAsset.Object);
+    if (RelayAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::RelayBeacon, RelayAsset.Object);
+    if (BastionAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Bastion, BastionAsset.Object);
+    if (ResearchAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::ResearchLab, ResearchAsset.Object);
+    if (HangarAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Hangar, HangarAsset.Object);
+    if (WarehouseAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Warehouse, WarehouseAsset.Object);
+    if (TradeAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::TradeExchange, TradeAsset.Object);
+
+    ModelHeight = GetDefaultModelHeight(BuildingType);
     UpdateVisualScale();
 }
 
@@ -52,7 +76,8 @@ void AFrontlineBuilding::ConfigureBuilding(
     const FIntPoint InFootprint,
     const int64 InAlloyCost,
     const int64 InEnergyCost,
-    const float InConstructionSeconds)
+    const float InConstructionSeconds,
+    const float InModelHeight)
 {
     BuildingType = InType;
     bFriendly = bInFriendly;
@@ -62,6 +87,7 @@ void AFrontlineBuilding::ConfigureBuilding(
     AlloyBuildCost = FMath::Max<int64>(0, InAlloyCost);
     EnergyBuildCost = FMath::Max<int64>(0, InEnergyCost);
     ConstructionDuration = FMath::Max(0.1f, InConstructionSeconds);
+    ModelHeight = InModelHeight > 0.0f ? InModelHeight : GetDefaultModelHeight(BuildingType);
 
     UpdateVisualScale();
 }
@@ -181,7 +207,8 @@ void AFrontlineBuilding::RestorePersistentState(
         InFootprint,
         InAlloyCost,
         InEnergyCost,
-        InConstructionDuration);
+        InConstructionDuration,
+        InModelHeight > 0.0f ? InModelHeight : GetDefaultModelHeight(InType));
 
     ConstructionProgress = FMath::Clamp(InConstructionProgress, 0.0f, 1.0f);
     BuildingState = InState;
@@ -210,43 +237,48 @@ void AFrontlineBuilding::UpdateVisualScale()
 {
     switch (BuildingType)
     {
-    case EFrontlineBuildingType::CommandHub:
-        BaseVisualScale = FVector(7.5f, 6.5f, 3.5f);
-        break;
-    case EFrontlineBuildingType::Workshop:
-        BaseVisualScale = FVector(6.0f, 4.8f, 2.8f);
-        break;
-    case EFrontlineBuildingType::Generator:
-        BaseVisualScale = FVector(3.2f, 3.2f, 2.5f);
-        break;
-    case EFrontlineBuildingType::Extractor:
-        BaseVisualScale = FVector(3.8f, 3.8f, 2.1f);
-        break;
-    case EFrontlineBuildingType::RelayBeacon:
-        BaseVisualScale = FVector(2.0f, 2.0f, 4.0f);
-        break;
-    case EFrontlineBuildingType::Bastion:
-        BaseVisualScale = FVector(4.8f, 4.8f, 3.0f);
-        break;
-    case EFrontlineBuildingType::ResearchLab:
-        BaseVisualScale = FVector(5.2f, 5.2f, 3.4f);
-        break;
-    case EFrontlineBuildingType::Hangar:
-        BaseVisualScale = FVector(7.0f, 6.0f, 3.0f);
-        break;
-    case EFrontlineBuildingType::Warehouse:
-        BaseVisualScale = FVector(5.8f, 5.2f, 2.8f);
-        break;
-    case EFrontlineBuildingType::TradeExchange:
-        BaseVisualScale = FVector(4.4f, 4.4f, 2.6f);
-        break;
-    default:
-        BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
-        break;
+    case EFrontlineBuildingType::CommandHub: BaseVisualScale = FVector(7.5f, 6.5f, 3.5f); break;
+    case EFrontlineBuildingType::Workshop: BaseVisualScale = FVector(6.0f, 4.8f, 2.8f); break;
+    case EFrontlineBuildingType::Generator: BaseVisualScale = FVector(3.2f, 3.2f, 2.5f); break;
+    case EFrontlineBuildingType::Extractor: BaseVisualScale = FVector(3.8f, 3.8f, 2.1f); break;
+    case EFrontlineBuildingType::RelayBeacon: BaseVisualScale = FVector(2.0f, 2.0f, 4.0f); break;
+    case EFrontlineBuildingType::Bastion: BaseVisualScale = FVector(4.8f, 4.8f, 3.0f); break;
+    case EFrontlineBuildingType::ResearchLab: BaseVisualScale = FVector(5.2f, 5.2f, 3.4f); break;
+    case EFrontlineBuildingType::Hangar: BaseVisualScale = FVector(7.0f, 6.0f, 3.0f); break;
+    case EFrontlineBuildingType::Warehouse: BaseVisualScale = FVector(5.8f, 5.2f, 2.8f); break;
+    case EFrontlineBuildingType::TradeExchange: BaseVisualScale = FVector(4.4f, 4.4f, 2.6f); break;
+    default: BaseVisualScale = FVector(4.0f, 4.0f, 1.5f); break;
     }
 
-    if (VisualMesh)
+    if (!VisualMesh)
     {
-        VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.05f : BaseVisualScale);
+        return;
     }
+
+    if (const TObjectPtr<UStaticMesh>* Asset = BuildingVisuals.Find(BuildingType);
+        Asset && IsValid(*Asset))
+    {
+        VisualMesh->SetStaticMesh(*Asset);
+        const FVector LocalSize = (*Asset)->GetBoundingBox().GetSize();
+        if (LocalSize.X > KINDA_SMALL_NUMBER &&
+            LocalSize.Y > KINDA_SMALL_NUMBER &&
+            LocalSize.Z > KINDA_SMALL_NUMBER)
+        {
+            const FVector TargetSize(
+                static_cast<float>(FootprintCells.X) * 300.0f * 0.88f,
+                static_cast<float>(FootprintCells.Y) * 300.0f * 0.88f,
+                ModelHeight);
+            BaseVisualScale = TargetSize / LocalSize;
+            VisualMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -ModelHeight * 0.5f));
+            VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.05f : BaseVisualScale);
+            return;
+        }
+    }
+
+    if (BlockoutMesh)
+    {
+        VisualMesh->SetStaticMesh(BlockoutMesh);
+    }
+    VisualMesh->SetRelativeLocation(FVector::ZeroVector);
+    VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.05f : BaseVisualScale);
 }
