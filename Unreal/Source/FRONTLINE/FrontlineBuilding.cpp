@@ -93,6 +93,33 @@ void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
     }
 }
 
+void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, const bool bCanPlace)
+{
+    bIsPlacementPreview = bEnablePreview;
+    if (!VisualMesh)
+    {
+        return;
+    }
+
+    if (bIsPlacementPreview)
+    {
+        VisualMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        VisualMesh->SetGenerateOverlapEvents(false);
+        VisualMesh->SetRenderCustomDepth(true);
+        VisualMesh->SetCustomDepthStencilValue(bCanPlace ? 1 : 2);
+    }
+    else
+    {
+        VisualMesh->SetCollisionEnabled(
+            BuildingState == EFrontlineBuildingState::Complete
+                ? ECollisionEnabled::QueryAndPhysics
+                : ECollisionEnabled::QueryOnly);
+        VisualMesh->SetGenerateOverlapEvents(true);
+        VisualMesh->SetRenderCustomDepth(bSelected);
+        VisualMesh->SetCustomDepthStencilValue(bFriendly ? 1 : 2);
+    }
+}
+
 bool AFrontlineBuilding::IsOperational() const
 {
     return IsValid(Durability) && !Durability->IsDisabled() && BuildingState != EFrontlineBuildingState::Disabled;
