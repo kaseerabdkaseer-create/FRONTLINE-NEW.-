@@ -9,6 +9,11 @@
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
+#include "Components/Image.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/SizeBox.h"
+#include "Engine/Texture2D.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/ScrollBox.h"
@@ -59,6 +64,71 @@ namespace FrontlineProductionUI
             Slot->SetPadding(FMargin(0.0f, 3.0f));
         }
 
+        return Button;
+    }
+
+    UButton* AddImageButton(
+        UWidgetTree* Tree,
+        UVerticalBox* Parent,
+        const FString& AssetName,
+        const FString& Text)
+    {
+        if (!Tree || !Parent)
+        {
+            return nullptr;
+        }
+
+        UButton* Button = Tree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(6.0f));
+
+        UHorizontalBox* Row = Tree->ConstructWidget<UHorizontalBox>();
+        USizeBox* ThumbnailFrame = Tree->ConstructWidget<USizeBox>();
+        ThumbnailFrame->SetWidthOverride(68.0f);
+        ThumbnailFrame->SetHeightOverride(54.0f);
+
+        const FString TexturePath = FString::Printf(
+            TEXT("/Game/FRONTLINE/Previews/T_%s.T_%s"),
+            *AssetName, *AssetName);
+        if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *TexturePath))
+        {
+            UImage* Thumbnail = Tree->ConstructWidget<UImage>();
+            Thumbnail->SetBrushFromTexture(Texture, false);
+            ThumbnailFrame->SetContent(Thumbnail);
+        }
+        else
+        {
+            UBorder* Fallback = Tree->ConstructWidget<UBorder>();
+            Fallback->SetBrushColor(FLinearColor(0.10f, 0.19f, 0.23f, 1.0f));
+            UTextBlock* Glyph = Tree->ConstructWidget<UTextBlock>();
+            Glyph->SetText(FText::FromString(TEXT("3D")));
+            Glyph->SetColorAndOpacity(FSlateColor(FLinearColor(0.45f, 0.86f, 0.89f, 1.0f)));
+            Glyph->SetJustification(ETextJustify::Center);
+            Fallback->SetContent(Glyph);
+            ThumbnailFrame->SetContent(Fallback);
+        }
+
+        if (UHorizontalBoxSlot* IconSlot = Row->AddChildToHorizontalBox(ThumbnailFrame))
+        {
+            IconSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+            IconSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 0.0f));
+        }
+
+        UTextBlock* Label = Tree->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Text));
+        Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
+        Label->SetAutoWrapText(true);
+        if (UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(Label))
+        {
+            TextSlot->SetSize(FSlateChildSize(1.0f));
+            TextSlot->SetVerticalAlignment(VAlign_Center);
+        }
+
+        Button->AddChild(Row);
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
+        {
+            Slot->SetPadding(FMargin(0.0f, 3.0f));
+        }
         return Button;
     }
 
@@ -153,13 +223,13 @@ void UFrontlineProductionWidget::NativeConstruct()
 
     if (bIsHangar)
     {
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Skyguard"), TEXT("SKYGUARD  |  285 AL / 175 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
             if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
         }
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("WRAITH  |  420 AL / 260 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Wraith"), TEXT("WRAITH  |  420 AL / 260 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
@@ -168,29 +238,29 @@ void UFrontlineProductionWidget::NativeConstruct()
     }
     else
     {
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SURVEYOR  |  95 AL / 30 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Surveyor"), TEXT("SURVEYOR  |  95 AL / 30 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSurveyor);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("ENGINEER  |  140 AL / 65 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Engineer"), TEXT("ENGINEER  |  140 AL / 65 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SENTINEL  |  190 AL / 100 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Sentinel"), TEXT("SENTINEL  |  190 AL / 100 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
             if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
         }
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("BULWARK  |  300 AL / 165 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Bulwark"), TEXT("BULWARK  |  300 AL / 165 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
             if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
         }
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("AEGIS  |  225 AL / 145 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Aegis"), TEXT("AEGIS  |  225 AL / 145 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
             if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
         }
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("VANGUARD  |  325 AL / 155 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Vanguard"), TEXT("VANGUARD  |  325 AL / 155 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
