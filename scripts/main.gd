@@ -1718,6 +1718,10 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 			unit_art_scale = 1.18
 		"scout_drone":
 			unit_art_scale = 1.02
+		"viper_heli":
+			unit_art_scale = 1.22
+		"medevac_heli":
+			unit_art_scale = 1.18
 		"ranger":
 			unit_art_scale = 1.08
 		"strider":
@@ -1737,6 +1741,12 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 	elif kind == "scout_drone":
 		node.position.y = 5.7
 		scale_factor = 0.92
+	elif kind == "viper_heli":
+		node.position.y = 6.8
+		scale_factor = 1.28
+	elif kind == "medevac_heli":
+		node.position.y = 6.2
+		scale_factor = 1.24
 	elif kind == "strider":
 		scale_factor = 1.12
 	elif kind == "bulwark":
@@ -1786,7 +1796,7 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 		"team": team,
 		"kind": kind,
 		"is_air": AIR_UNIT_KINDS.has(kind),
-		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else 0.0)),
+		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else (6.8 if kind == "viper_heli" else (6.2 if kind == "medevac_heli" else 0.0)))),
 		"home_hangar_key": resolved_home_hangar_key,
 		"turret_node": turret_node,
 		"speed": float(profile["speed"]),
@@ -1881,6 +1891,40 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		_add_box(detail_root, Vector3(0.24, 0.08, 0.30), dark, Vector3(0.0, -0.20, -0.34))
 		var drone_mark := _add_box(detail_root, Vector3(0.42, 0.06, 0.18), accent, Vector3(0.0, 0.22, -0.12))
 		drone_mark.name = "UnarmedReconMark"
+		node.set_meta("rotors", rotor_parts)
+		return null
+
+	if kind in ["viper_heli", "medevac_heli"]:
+		var rotor_parts: Array[Node3D] = []
+		_add_box(node, Vector3(0.96, 0.78, 2.45), hull, Vector3(0.0, 0.05, 0.0))
+		_add_box(node, Vector3(0.76, 0.44, 1.05), sensor, Vector3(0.0, 0.32, 0.82))
+		_add_box(node, Vector3(0.54, 0.34, 0.60), dark, Vector3(0.0, 0.26, 1.48))
+		_add_box(node, Vector3(0.24, 0.24, 2.65), hull, Vector3(0.0, 0.16, -2.05))
+		_add_box(node, Vector3(0.56, 0.72, 0.18), accent, Vector3(0.0, 0.46, -3.32))
+		_add_box(node, Vector3(1.18, 0.12, 0.34), dark, Vector3(0.0, 0.48, -3.20))
+		for side in [-1.0, 1.0]:
+			_add_box(node, Vector3(0.16, 0.58, 0.18), dark, Vector3(side * 0.77, -0.38, -0.62))
+			_add_box(node, Vector3(0.14, 0.10, 2.90), accent, Vector3(side * 0.90, -0.66, -0.06))
+			_add_box(detail_root, Vector3(0.08, 0.22, 0.62), sensor, Vector3(side * 0.50, 0.28, 1.00))
+			_add_box(detail_root, Vector3(0.14, 0.08, 0.58), dark, Vector3(side * 0.58, -0.18, -1.02))
+		if kind == "medevac_heli":
+			_add_box(detail_root, Vector3(0.84, 0.10, 0.72), sensor, Vector3(0.0, 0.49, -0.60))
+			_add_box(detail_root, Vector3(0.10, 0.08, 0.60), accent, Vector3(-0.02, 0.56, -0.60))
+			_add_box(detail_root, Vector3(0.60, 0.08, 0.12), accent, Vector3(0.0, 0.56, -0.60))
+			for side in [-1.0, 1.0]:
+				_add_box(detail_root, Vector3(0.28, 0.38, 0.48), sensor, Vector3(side * 0.56, -0.02, -0.68))
+		else:
+			_add_box(detail_root, Vector3(0.68, 0.16, 0.48), dark, Vector3(0.0, 0.44, -0.60))
+			_add_box(detail_root, Vector3(0.42, 0.08, 0.16), accent, Vector3(0.0, 0.54, -0.60))
+		var main_rotor := Node3D.new()
+		main_rotor.name = "HelicopterMainRotor"
+		main_rotor.position = Vector3(0.0, 0.98, -0.08)
+		node.add_child(main_rotor)
+		_add_cylinder(main_rotor, 0.18, 0.20, dark, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(4.5, 0.055, 0.24), accent, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(0.24, 0.055, 4.5), dark, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(0.48, 0.12, 0.48), sensor, Vector3(0.0, 0.08, 0.0))
+		rotor_parts.append(main_rotor)
 		node.set_meta("rotors", rotor_parts)
 		return null
 
