@@ -208,11 +208,13 @@ bool UFrontlineCapacitySubsystem::CanQueueUnit(
 
     if (Used + Required > Capacity)
     {
+        FFormatOrderedArguments Arguments;
+        Arguments.Add(FText::AsNumber(Required));
+        Arguments.Add(FText::AsNumber(FMath::Max(0, Capacity - Used)));
+        Arguments.Add(FText::AsNumber(Capacity));
         OutFailureReason = FText::Format(
             NSLOCTEXT("FRONTLINE", "ArmySupplyFull", "Not enough Army Supply. This unit needs {0}; available: {1} of {2}."),
-            FText::AsNumber(Required),
-            FText::AsNumber(FMath::Max(0, Capacity - Used)),
-            FText::AsNumber(Capacity));
+            Arguments);
         return false;
     }
 
@@ -229,10 +231,12 @@ bool UFrontlineCapacitySubsystem::CanBuildBuilding(
     const int32 CurrentCount = GetFriendlyBuildingCount(IgnoredBuilding);
     if (CurrentCount >= MaximumFriendlyBuildings)
     {
+        FFormatOrderedArguments Arguments;
+        Arguments.Add(FText::AsNumber(CurrentCount));
+        Arguments.Add(FText::AsNumber(MaximumFriendlyBuildings));
         OutFailureReason = FText::Format(
             NSLOCTEXT("FRONTLINE", "BuildingLimitReached", "Facility limit reached ({0}/{1}). Dismantle an existing facility first."),
-            FText::AsNumber(CurrentCount),
-            FText::AsNumber(MaximumFriendlyBuildings));
+            Arguments);
         return false;
     }
 
@@ -246,10 +250,12 @@ bool UFrontlineCapacitySubsystem::CanBuildBuilding(
     const int32 TypeCount = GetBuildingTypeCount(Type, IgnoredBuilding);
     if (TypeCount >= TypeLimit)
     {
+        FFormatOrderedArguments Arguments;
+        Arguments.Add(FText::AsNumber(TypeCount));
+        Arguments.Add(FText::AsNumber(TypeLimit));
         OutFailureReason = FText::Format(
             NSLOCTEXT("FRONTLINE", "BuildingTypeLimitReached", "This facility limit is reached ({0}/{1})."),
-            FText::AsNumber(TypeCount),
-            FText::AsNumber(TypeLimit));
+            Arguments);
         return false;
     }
 
