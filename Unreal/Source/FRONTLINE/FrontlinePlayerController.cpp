@@ -2,6 +2,7 @@
 
 #include "FrontlineMarketWidget.h"
 #include "FrontlineBuildWidget.h"
+#include "FrontlineProductionWidget.h"
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
@@ -50,6 +51,7 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
     InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AFrontlinePlayerController::HandleMarketPressed);
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
+    InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AFrontlinePlayerController::HandleProductionPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
     InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickSavePressed);
     InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickLoadPressed);
@@ -213,6 +215,36 @@ void AFrontlinePlayerController::HandleContextReleased()
 
 void AFrontlinePlayerController::HandleCancelPressed()
 {
+    if (bBuildPlacementActive)
+    {
+        CancelBuildingPlacement();
+        return;
+    }
+
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
+    {
+        BuildWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
+    {
+        MarketWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
     if (bMouseSelectHeld || bMouseContextHeld || bTouchSelectionDragging)
     {
         bMouseSelectHeld = false;
