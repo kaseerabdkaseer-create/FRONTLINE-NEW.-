@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineCapacitySubsystem.h"
 #include "FrontlineSurveyorUnit.h"
 
 #include "Engine/GameInstance.h"
@@ -49,6 +50,17 @@ bool UFrontlineProductionSubsystem::TryQueueUnit(
     if (!GetUnitRecipe(Facility->GetBuildingType(), Role, AlloyCost, EnergyCost, DurationSeconds))
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "UnitUnavailableHere", "This facility cannot produce the selected unit.");
+        return false;
+    }
+
+    const UFrontlineCapacitySubsystem* Capacity =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>() : nullptr;
+    if (!Capacity || !Capacity->CanQueueUnit(Role, OutFailureReason))
+    {
+        if (!Capacity)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "CapacityUnavailable", "The army supply service is unavailable.");
+        }
         return false;
     }
 
@@ -136,6 +148,41 @@ bool UFrontlineProductionSubsystem::TryCancelQueueItem(
 
     OutFailureReason = NSLOCTEXT("FRONTLINE", "ProductionQueueItemMissing", "That item is no longer in the queue.");
     return false;
+}
+
+int32 UFrontlineProductionSubsystem::GetReservedUnitCount() const
+{
+    int32 Total = 0;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        const AFrontlineBuilding* Facility = Item.Facility.Get();
+        if (IsValid(Facility) && Facility->IsFriendly())
+        {
+            ++Total;
+        }
+    }
+    return Total;
+}
+
+int32 UFrontlineProductionSubsystem::GetReservedUnitSupply() const
+{
+    const UFrontlineCapacitySubsystem* Capacity =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>() : nullptr;
+    if (!Capacity)
+    {
+        return 0;
+    }
+
+    int32 Total = 0;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        const AFrontlineBuilding* Facility = Item.Facility.Get();
+        if (IsValid(Facility) && Facility->IsFriendly())
+        {
+            Total += Capacity->GetUnitSupplyCost(Item.UnitRole);
+        }
+    }
+    return Total;
 }
 
 int32 UFrontlineProductionSubsystem::GetQueueCount(AFrontlineBuilding* Facility) const
