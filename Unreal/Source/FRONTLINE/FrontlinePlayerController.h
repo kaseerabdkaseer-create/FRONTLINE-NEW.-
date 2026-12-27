@@ -106,6 +106,7 @@ private:
     void HandleCameraVertical(float Value);
     void HandleCameraZoom(float Value);
 
+    bool TryFocusMinimapAtScreenPosition(const FVector2D& ScreenPosition);
     void SelectAtScreenPosition(const FVector2D& ScreenPosition, bool bAddToSelection);
     void SelectUnitsInScreenRectangle(const FVector2D& Start, const FVector2D& End, bool bAddToSelection);
     void HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition);
