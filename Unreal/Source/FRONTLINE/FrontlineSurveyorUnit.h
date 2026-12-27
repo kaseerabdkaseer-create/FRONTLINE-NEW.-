@@ -47,6 +47,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Logistics")
     EFrontlineLogisticsState GetLogisticsState() const { return LogisticsState; }
 
+    void RestoreCargoAlloy(int64 InCargoAlloy);
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> CargoVisual;
