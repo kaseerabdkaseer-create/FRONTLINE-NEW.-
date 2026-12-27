@@ -97,6 +97,21 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     float GetConstructionProgress() const { return ConstructionProgress; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    float GetConstructionDuration() const { return ConstructionDuration; }
+
+    void RestorePersistentState(
+        EFrontlineBuildingType InType,
+        EFrontlineBuildingState InState,
+        bool bInFriendly,
+        FIntPoint InFootprint,
+        int64 InAlloyCost,
+        int64 InEnergyCost,
+        float InConstructionDuration,
+        float InConstructionProgress,
+        bool bInHasRallyPoint,
+        const FVector& InRallyPoint);
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> VisualMesh;
