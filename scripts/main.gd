@@ -155,6 +155,7 @@ var general_rank := 1
 var command_points := 1
 var command_points_cap := 3
 var command_power_cooldown := 0.0
+var ion_cascade_cooldown := 0.0
 var rapid_fabrication_timer := 0.0
 var rewarded_relay_names: Array[String] = []
 var control_groups: Dictionary = {"1": [], "2": [], "3": [], "4": []}
@@ -303,8 +304,15 @@ const UI_GOLD := Color(0.56, 0.385, 0.125, 1.0)
 const UI_BORDER := Color(0.72, 0.555, 0.285, 0.94)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
+const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone"]
+const AIRCRAFT_CAPACITY := 4
+
 const UNIT_RULES := {
 	"surveyor": {"alloy": 95.0, "energy": 30.0, "build": 5.0, "hp": 125.0, "speed": 6.2, "capture": 1.2, "damage": 4.0, "range": 5.2, "cooldown": 1.65, "vision": 16.0, "siege": 0.10, "shield": 0.0 , "upkeep": 0.08},
+	"ranger": {"alloy": 165.0, "energy": 70.0, "build": 8.0, "hp": 210.0, "speed": 5.0, "capture": 0.85, "damage": 13.0, "range": 7.0, "cooldown": 1.3, "vision": 11.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.18},
+	"strider": {"alloy": 235.0, "energy": 110.0, "build": 10.0, "hp": 320.0, "speed": 5.8, "capture": 0.10, "damage": 17.0, "range": 8.5, "cooldown": 1.6, "vision": 17.0, "siege": 0.55, "shield": 0.0, "upkeep": 0.30},
+	"falcon": {"alloy": 380.0, "energy": 240.0, "build": 20.0, "hp": 320.0, "speed": 8.3, "capture": 0.0, "damage": 27.0, "range": 12.0, "cooldown": 1.85, "vision": 19.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.55},
+	"scout_drone": {"alloy": 180.0, "energy": 130.0, "build": 9.0, "hp": 150.0, "speed": 9.0, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 24.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.16},
 	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.12},
 	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0 , "upkeep": 0.28},
 	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0 , "upkeep": 0.58},
@@ -322,7 +330,7 @@ const STRUCTURE_RULES := {
 	"relay": {"hp": 520.0, "vision": 12.0},
 	"bastion": {"hp": 760.0, "vision": 12.0},
 	"research_lab": {"hp": 620.0, "vision": 13.0},
-	"hangar": {"hp": 900.0, "vision": 14.0},
+	"hangar": {"hp": 1100.0, "vision": 16.0},
 	"warehouse": {"hp": 780.0, "vision": 8.0},
 	"trade_exchange": {"hp": 720.0, "vision": 10.0}
 }
@@ -520,6 +528,7 @@ func _process(delta: float) -> void:
 	scan_timer = maxf(0.0, scan_timer - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	command_power_cooldown = maxf(0.0, command_power_cooldown - delta)
+	ion_cascade_cooldown = maxf(0.0, ion_cascade_cooldown - delta)
 	rapid_fabrication_timer = maxf(0.0, rapid_fabrication_timer - delta)
 	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
 	signal_surge_cooldown = maxf(0.0, signal_surge_cooldown - delta)
@@ -1211,6 +1220,9 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 	node.add_child(visual_root)
 
 	var trim_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
+	var hangar_slot_lights: Array[MeshInstance3D] = []
+	var hangar_status_label: Label3D = null
+	var income_beam: Node3D = null
 	var dark := _make_material(Color(0.10, 0.14, 0.16), 0.52, 0.48)
 	var hull := _make_material(Color(0.33, 0.39, 0.39), 0.42, 0.62)
 	var trim := _make_material(trim_color.darkened(0.10), 0.24, 0.42, trim_color * 0.32)
@@ -1277,16 +1289,43 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(-2.0, 1.42, -0.75), 0.50)
 		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(2.0, 1.42, -0.75), 0.50)
 	elif kind == "hangar":
-		_add_box(visual_root, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
-		_add_box(visual_root, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
-		_add_box(visual_root, Vector3(4.95, 0.28, 3.8), dark, Vector3(0.0, 2.62, -0.55))
-		_add_box(visual_root, Vector3(4.0, 2.05, 0.16), trim, Vector3(0.0, 1.20, 1.27))
-		_add_box(visual_root, Vector3(3.3, 1.7, 0.12), glass, Vector3(0.0, 1.18, 1.38))
-		for x in [-2.15, 2.15]:
-			_add_box(visual_root, Vector3(0.22, 2.8, 0.24), trim, Vector3(x, 1.45, 1.22))
-		_add_box(visual_root, Vector3(5.7, 0.12, 1.0), hazard, Vector3(0.0, 0.13, 3.2))
-		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(-2.65, 0.09, 0.0))
-		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(2.65, 0.09, 0.0))
+		_add_box(visual_root, Vector3(7.5, 0.22, 8.2), dark, Vector3(0.0, 0.16, 0.2))
+		_add_box(visual_root, Vector3(5.8, 2.8, 4.5), hull, Vector3(0.0, 1.42, -1.10))
+		_add_box(visual_root, Vector3(6.0, 0.30, 4.8), dark, Vector3(0.0, 2.96, -1.10))
+		_add_box(visual_root, Vector3(5.1, 2.3, 0.16), trim, Vector3(0.0, 1.32, 1.14))
+		_add_box(visual_root, Vector3(4.25, 1.9, 0.12), glass, Vector3(0.0, 1.30, 1.26))
+		for x in [-2.75, 2.75]:
+			_add_box(visual_root, Vector3(0.24, 3.0, 0.28), trim, Vector3(x, 1.55, 1.08))
+		_add_box(visual_root, Vector3(6.8, 0.12, 1.15), hazard, Vector3(0.0, 0.13, 3.18))
+		for slot_index in range(AIRCRAFT_CAPACITY):
+			var slot_x := -2.35 + float(slot_index) * 1.57
+			_add_box(visual_root, Vector3(1.38, 0.055, 2.85), _make_material(Color(0.09, 0.14, 0.16), 0.12, 0.8), Vector3(slot_x, 0.20, 4.85))
+			_add_box(visual_root, Vector3(0.07, 0.035, 2.45), hazard, Vector3(slot_x - 0.48, 0.25, 4.85))
+			_add_box(visual_root, Vector3(0.07, 0.035, 2.45), hazard, Vector3(slot_x + 0.48, 0.25, 4.85))
+			var slot_material := glass.duplicate() as StandardMaterial3D
+			slot_material.albedo_color = Color(0.16, 0.34, 0.39)
+			slot_material.emission_enabled = true
+			slot_material.emission = Color(0.10, 0.46, 0.52)
+			var slot_light := _add_cylinder(visual_root, 0.13, 0.18, slot_material, Vector3(slot_x, 0.34, 3.45))
+			slot_light.name = "AircraftBayLight_%d" % (slot_index + 1)
+			hangar_slot_lights.append(slot_light)
+			var bay_number := Label3D.new()
+			bay_number.text = "BAY  %d" % (slot_index + 1)
+			bay_number.position = Vector3(slot_x, 0.42, 5.85)
+			bay_number.font_size = 18
+			bay_number.pixel_size = 0.010
+			bay_number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			bay_number.modulate = Color(0.82, 0.88, 0.84)
+			visual_root.add_child(bay_number)
+		hangar_status_label = Label3D.new()
+		hangar_status_label.name = "HangarCapacityLabel"
+		hangar_status_label.text = "AIR WING  0 / 4"
+		hangar_status_label.position = Vector3(0.0, 3.85, -3.50)
+		hangar_status_label.font_size = 26
+		hangar_status_label.pixel_size = 0.010
+		hangar_status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		hangar_status_label.modulate = Color(0.82, 0.91, 0.88)
+		visual_root.add_child(hangar_status_label)
 	elif kind == "bastion":
 		_add_cylinder(visual_root, 1.55, 0.50, dark, Vector3(0.0, 0.28, 0.0))
 		_add_cylinder(visual_root, 1.05, 1.55, hull, Vector3(0.0, 1.15, 0.0), 0.85)
@@ -1301,6 +1340,8 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 
 	model_fidelity.call("dress_structure", visual_root, kind, hull, dark, trim, glass, hazard)
 	_dress_structure_signature(visual_root, kind, hull, dark, trim, glass, hazard)
+	if kind in ["extractor", "trade_exchange"]:
+		income_beam = _create_income_beam(visual_root, kind, team)
 	var art_scale := _structure_art_scale(kind)
 	visual_root.scale = Vector3.ONE * art_scale
 
@@ -1314,6 +1355,11 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		"id": int(node.get_instance_id()),
 		"team": team,
 		"kind": kind,
+		"facility_key": "%d_%s_%.2f_%.2f" % [team, kind, at.x, at.z],
+		"aircraft_capacity": AIRCRAFT_CAPACITY if kind == "hangar" else 0,
+		"hangar_slot_lights": hangar_slot_lights,
+		"hangar_status_label": hangar_status_label,
+		"income_beam": income_beam,
 		"queue": [],
 		"production_timer": 0.0,
 		"hp": float(profile["hp"]),
@@ -1335,23 +1381,23 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 func _structure_art_scale(kind: String) -> float:
 	match kind:
 		"command":
-			return 1.34
+			return 1.43
 		"workshop":
-			return 1.30
+			return 1.39
 		"generator":
-			return 1.25
-		"extractor":
-			return 1.30
-		"research_lab":
-			return 1.30
-		"warehouse":
-			return 1.28
-		"hangar":
 			return 1.34
+		"extractor":
+			return 1.39
+		"research_lab":
+			return 1.39
+		"warehouse":
+			return 1.36
+		"hangar":
+			return 1.45
 		"bastion":
-			return 1.30
+			return 1.37
 		"trade_exchange":
-			return 1.30
+			return 1.38
 		_:
 			return 1.40
 
@@ -1430,6 +1476,83 @@ func _dress_structure_signature(parent: Node3D, kind: String, _hull: Material, d
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+func _create_income_beam(parent: Node3D, kind: String, team: int) -> Node3D:
+	var beam_root := Node3D.new()
+	beam_root.name = "IncomeSignal"
+	parent.add_child(beam_root)
+	var beam_tint := Color(1.0, 0.70, 0.22) if team == 1 else Color(1.0, 0.52, 0.20)
+	var beam_material := _make_material(Color(beam_tint.r, beam_tint.g, beam_tint.b, 0.22), 0.05, 0.18, beam_tint * 0.80)
+	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if kind == "extractor":
+		var core := _add_cylinder(beam_root, 0.18, 7.8, beam_material, Vector3(0.0, 5.4, 0.0))
+		core.name = "AlloyIncomeBeam"
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ring_index in range(3):
+			var ring := _add_torus(beam_root, 0.72 - float(ring_index) * 0.10, 0.06, beam_material, Vector3(0.0, 2.0 + float(ring_index) * 1.4, 0.0))
+			ring.name = "IncomePulseRing_%d" % ring_index
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		for side in [-1.0, 1.0]:
+			var core := _add_cylinder(beam_root, 0.11, 5.2, beam_material, Vector3(side * 1.35, 3.5, 0.1))
+			core.name = "CreditFlowBeam_%s" % ("L" if side < 0.0 else "R")
+			core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ring := _add_torus(beam_root, 0.48, 0.055, beam_material, Vector3(side * 1.35, 1.0, 0.1))
+			ring.name = "CreditFlowRing_%s" % ("L" if side < 0.0 else "R")
+	return beam_root
+
+
+func _refresh_economy_visuals() -> void:
+	var pulse_phase := float(Time.get_ticks_msec()) * 0.001
+	for building in structures:
+		var kind := String(building.get("kind", ""))
+		var progress := float(building.get("construction_progress", 1.0))
+		var beam := building.get("income_beam") as Node3D
+		if is_instance_valid(beam):
+			var active := progress >= 0.999
+			if kind == "extractor":
+				var deposit_index := int(building.get("deposit_index", -1))
+				active = active and deposit_index >= 0 and deposit_index < deposit_stock.size() and float(deposit_stock[deposit_index].get("amount", 0.0)) > 0.0
+			elif kind == "trade_exchange":
+				active = active and credits_income_rate > 0.02
+			beam.visible = active
+			if active:
+				beam.rotation.y = sin(pulse_phase * 0.7) * 0.08
+			for child in beam.get_children():
+				if child is MeshInstance3D and String(child.name).begins_with("IncomePulseRing_"):
+					(child as Node3D).rotation.y = pulse_phase * 0.65
+		if kind != "hangar":
+			continue
+		var facility_key := String(building.get("facility_key", ""))
+		var active_aircraft := 0
+		for actor in units:
+			if int(actor.get("team", 0)) == int(building.get("team", 0)) and bool(actor.get("is_air", false)) and String(actor.get("home_hangar_key", "")) == facility_key:
+				active_aircraft += 1
+		var queued_aircraft := (building.get("queue", []) as Array).size()
+		var capacity := int(building.get("aircraft_capacity", AIRCRAFT_CAPACITY))
+		var occupied := mini(capacity, active_aircraft + queued_aircraft)
+		var lights: Array = building.get("hangar_slot_lights", [])
+		for slot_index in range(lights.size()):
+			var light := lights[slot_index] as MeshInstance3D
+			if not is_instance_valid(light):
+				continue
+			var material := light.material_override as StandardMaterial3D
+			if material == null:
+				continue
+			if slot_index < active_aircraft:
+				material.albedo_color = Color(0.28, 0.90, 0.70)
+				material.emission = Color(0.12, 0.72, 0.52)
+			elif slot_index < occupied:
+				material.albedo_color = Color(1.0, 0.70, 0.28)
+				material.emission = Color(0.88, 0.46, 0.12)
+			else:
+				material.albedo_color = Color(0.16, 0.34, 0.39)
+				material.emission = Color(0.10, 0.30, 0.34)
+		var status_label := building.get("hangar_status_label") as Label3D
+		if is_instance_valid(status_label):
+			status_label.text = ("الجناح الجوي  %d / %d" if FrontlineLocale.current_language == "ar" else "AIR WING  %d / %d") % [occupied, capacity]
+
+
 func _create_cover_zones() -> void:
 	cover_zones.clear()
 	var positions: Array[Vector3] = [
@@ -1498,7 +1621,7 @@ func _update_health_display(actor: Dictionary) -> void:
 	root.visible = ratio < 0.995 or float(actor.get("health_show_timer", 0.0)) > 0.0 or bool(actor.get("selected", false))
 
 
-func _create_unit(team: int, kind: String, at: Vector3) -> void:
+func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String = "") -> void:
 	var profile := _unit_rules(kind)
 	var node := Node3D.new()
 	node.name = "%s_%s" % ["Player" if team == 1 else "Rival", kind]
@@ -1519,7 +1642,7 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	var scale_factor := 1.0
 	var turret_node: Node3D = null
 	var cargo_visuals: Node3D = null
-	if ["bulwark", "vanguard", "skyguard", "wraith"].has(kind):
+	if ["bulwark", "vanguard", "skyguard", "strider"].has(kind) or AIR_UNIT_KINDS.has(kind):
 		turret_node = _build_vehicle_visual(visual_root, kind, hull, dark, accent, sensor)
 	else:
 		if kind == "engineer":
@@ -1569,6 +1692,10 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 
 	if model_fidelity != null and ["surveyor", "engineer", "sentinel", "aegis"].has(kind):
 		model_fidelity.call("dress_support_rover", visual_root, kind, hull, dark, accent, sensor)
+	elif kind == "ranger" and model_fidelity != null:
+		for existing_part in visual_root.get_children():
+			existing_part.visible = false
+		model_fidelity.call("dress_infantry_squad", visual_root, hull, dark, accent, sensor)
 
 	if visual_root.has_meta("road_wheels"):
 		node.set_meta("road_wheels", visual_root.get_meta("road_wheels"))
@@ -1577,13 +1704,21 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	var unit_art_scale := 1.14
 	match kind:
 		"bulwark":
-			unit_art_scale = 1.20
+			unit_art_scale = 1.26
 		"vanguard":
-			unit_art_scale = 1.17
+			unit_art_scale = 1.22
 		"skyguard":
-			unit_art_scale = 1.15
+			unit_art_scale = 1.20
 		"wraith":
-			unit_art_scale = 1.10
+			unit_art_scale = 1.15
+		"falcon":
+			unit_art_scale = 1.18
+		"scout_drone":
+			unit_art_scale = 1.02
+		"ranger":
+			unit_art_scale = 1.08
+		"strider":
+			unit_art_scale = 1.12
 		"aegis":
 			unit_art_scale = 1.16
 		"surveyor":
@@ -1593,6 +1728,14 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 	if kind == "wraith":
 		node.position.y = 7.4
 		scale_factor = 1.55
+	elif kind == "falcon":
+		node.position.y = 8.3
+		scale_factor = 1.38
+	elif kind == "scout_drone":
+		node.position.y = 5.7
+		scale_factor = 0.92
+	elif kind == "strider":
+		scale_factor = 1.12
 	elif kind == "bulwark":
 		scale_factor = 1.48
 	elif kind == "vanguard":
@@ -1621,13 +1764,27 @@ func _create_unit(team: int, kind: String, at: Vector3) -> void:
 		unit_max_hp *= 1.15
 	if team == 1 and bool(research_flags["optics"]):
 		unit_vision += 4.0
+	var resolved_home_hangar_key := home_hangar_key
+	if AIR_UNIT_KINDS.has(kind) and resolved_home_hangar_key.is_empty():
+		var nearest_hangar_distance := INF
+		for facility in structures:
+			if int(facility.get("team", 0)) != team or String(facility.get("kind", "")) != "hangar":
+				continue
+			var facility_node := facility.get("node") as Node3D
+			if not is_instance_valid(facility_node):
+				continue
+			var candidate_distance := facility_node.position.distance_to(at)
+			if candidate_distance < nearest_hangar_distance:
+				nearest_hangar_distance = candidate_distance
+				resolved_home_hangar_key = String(facility.get("facility_key", ""))
 	var actor := {
 		"id": int(node.get_instance_id()),
 		"node": node,
 		"team": team,
 		"kind": kind,
-		"is_air": kind == "wraith",
-		"flight_height": 7.4 if kind == "wraith" else 0.0,
+		"is_air": AIR_UNIT_KINDS.has(kind),
+		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else 0.0)),
+		"home_hangar_key": resolved_home_hangar_key,
 		"turret_node": turret_node,
 		"speed": float(profile["speed"]),
 		"capture": float(profile["capture"]),
@@ -1683,6 +1840,47 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 	detail_root.name = "VehicleSurfaceDetails"
 	node.add_child(detail_root)
 
+	if kind == "falcon":
+		_add_box(node, Vector3(0.62, 0.48, 3.55), hull, Vector3(0.0, 0.0, 0.0))
+		_add_box(node, Vector3(5.6, 0.16, 1.25), accent, Vector3(0.0, -0.02, 0.05))
+		_add_box(node, Vector3(1.55, 0.13, 0.72), dark, Vector3(0.0, 0.08, -1.42))
+		_add_box(node, Vector3(1.0, 0.18, 0.66), hull, Vector3(0.0, 0.24, 1.00))
+		_add_box(node, Vector3(0.46, 0.32, 0.78), sensor, Vector3(0.0, 0.30, 0.58))
+		for side in [-1.0, 1.0]:
+			_add_cylinder(node, 0.26, 0.62, dark, Vector3(side * 1.52, -0.10, -0.72), 0.08)
+			_add_box(detail_root, Vector3(0.20, 0.12, 0.86), sensor, Vector3(side * 1.52, 0.10, -0.72))
+			_add_box(detail_root, Vector3(0.16, 0.12, 0.52), accent, Vector3(side * 2.45, 0.03, 0.24))
+		for side in [-1.0, 1.0]:
+			var beacon := _add_box(detail_root, Vector3(0.15, 0.12, 0.18), sensor, Vector3(side * 0.45, 0.31, 1.48))
+			beacon.name = "NavigationBeacon_%s" % ("L" if side < 0.0 else "R")
+		model_fidelity.call("dress_aircraft", detail_root, hull, dark, accent, sensor)
+		return null
+
+	if kind == "scout_drone":
+		var rotor_parts: Array[MeshInstance3D] = []
+		_add_box(node, Vector3(0.78, 0.34, 0.92), hull, Vector3(0.0, 0.0, 0.0))
+		_add_box(node, Vector3(0.36, 0.20, 0.48), sensor, Vector3(0.0, 0.13, 0.30))
+		var camera_lens := MeshInstance3D.new()
+		var camera_lens_mesh := SphereMesh.new()
+		camera_lens_mesh.radius = 0.19
+		camera_lens_mesh.height = 0.38
+		camera_lens.mesh = camera_lens_mesh
+		camera_lens.material_override = accent
+		camera_lens.position = Vector3(0.0, 0.22, 0.68)
+		node.add_child(camera_lens)
+		for rotor_x in [-1.0, 1.0]:
+			for rotor_z in [-1.0, 1.0]:
+				var arm := _add_box(node, Vector3(1.40, 0.10, 0.12), dark, Vector3(rotor_x * 0.62, 0.02, rotor_z * 0.62))
+				arm.rotation.y = rotor_x * rotor_z * 0.45
+				var rotor := _add_cylinder(node, 0.36, 0.08, accent, Vector3(rotor_x * 1.15, 0.18, rotor_z * 1.15))
+				rotor_parts.append(rotor)
+				_add_torus(detail_root, 0.38, 0.045, sensor, Vector3(rotor_x * 1.15, 0.18, rotor_z * 1.15))
+		_add_box(detail_root, Vector3(0.24, 0.08, 0.30), dark, Vector3(0.0, -0.20, -0.34))
+		var drone_mark := _add_box(detail_root, Vector3(0.42, 0.06, 0.18), accent, Vector3(0.0, 0.22, -0.12))
+		drone_mark.name = "UnarmedReconMark"
+		node.set_meta("rotors", rotor_parts)
+		return null
+
 	if kind == "wraith":
 		var rotor_parts: Array[MeshInstance3D] = []
 		_add_box(node, Vector3(0.82, 0.62, 3.6), hull, Vector3(0.0, 0.0, 0.0))
@@ -1715,11 +1913,14 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 
 	# Tracked vehicles use visible independent track belts, road wheels and a traversing turret.
 	var road_wheels: Array[MeshInstance3D] = []
+	var is_light_strider := kind == "strider"
 	for side in [-1.0, 1.0]:
-		var track := _add_box(node, Vector3(0.42, 0.76, 3.15), dark, Vector3(side * 1.05, 0.48, 0.0))
+		var track := _add_box(node, Vector3(0.34 if is_light_strider else 0.42, 0.58 if is_light_strider else 0.76, 2.72 if is_light_strider else 3.15), dark, Vector3(side * (0.92 if is_light_strider else 1.05), 0.42 if is_light_strider else 0.48, 0.0))
 		track.rotation.x = 0.0
-		for wheel_index in range(5):
-			var wheel := _add_cylinder(node, 0.30, 0.18, dark, Vector3(side * 1.29, 0.48, -1.18 + float(wheel_index) * 0.58))
+		var wheel_count := 4 if is_light_strider else 5
+		for wheel_index in range(wheel_count):
+			var wheel_z := -0.90 + float(wheel_index) * 0.60 if is_light_strider else -1.18 + float(wheel_index) * 0.58
+			var wheel := _add_cylinder(node, 0.25 if is_light_strider else 0.30, 0.16 if is_light_strider else 0.18, dark, Vector3(side * (1.12 if is_light_strider else 1.29), 0.42 if is_light_strider else 0.48, wheel_z))
 			wheel.rotation.z = PI / 2.0
 			road_wheels.append(wheel)
 			_add_cylinder(node, 0.12, 0.20, accent, Vector3(side * 1.40, 0.48, -1.18 + float(wheel_index) * 0.58)).rotation.z = PI / 2.0
@@ -1762,8 +1963,8 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		var tow_point := _add_cylinder(detail_root, 0.09, 0.12, edge_material, Vector3(side * 0.90, 0.50, -1.82))
 		tow_point.rotation.x = PI / 2.0
 
-	_add_box(node, Vector3(2.12, 0.72, 3.55), hull, Vector3(0.0, 0.78, 0.0))
-	_add_box(node, Vector3(1.92, 0.18, 1.12), accent, Vector3(0.0, 1.20, -1.10))
+	_add_box(node, Vector3(1.78, 0.60, 2.85) if is_light_strider else Vector3(2.12, 0.72, 3.55), hull, Vector3(0.0, 0.68 if is_light_strider else 0.78, 0.0))
+	_add_box(node, Vector3(1.72, 0.16, 0.92) if is_light_strider else Vector3(1.92, 0.18, 1.12), accent, Vector3(0.0, 1.00 if is_light_strider else 1.20, -0.90 if is_light_strider else -1.10))
 	_add_box(node, Vector3(1.6, 0.22, 0.35), sensor, Vector3(0.0, 1.18, 1.62))
 	var glacis := _add_box(detail_root, Vector3(1.78, 0.22, 0.58), accent, Vector3(0.0, 0.94, 1.56))
 	glacis.rotation.x = -0.28
@@ -1775,10 +1976,14 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 
 	var turret := Node3D.new()
 	turret.name = "WeaponTurret"
-	turret.position = Vector3(0.0, 1.30, -0.10)
+	turret.position = Vector3(0.0, 1.18 if is_light_strider else 1.30, -0.10)
 	node.add_child(turret)
-	_add_cylinder(turret, 0.78, 0.32, dark, Vector3(0.0, 0.05, 0.0))
-	if kind == "skyguard":
+	_add_cylinder(turret, 0.60 if is_light_strider else 0.78, 0.28 if is_light_strider else 0.32, dark, Vector3(0.0, 0.05, 0.0))
+	if kind == "strider":
+		_add_box(turret, Vector3(0.92, 0.38, 1.05), accent, Vector3(0.0, 0.35, 0.0))
+		_add_box(turret, Vector3(0.34, 0.14, 1.35), dark, Vector3(0.0, 0.48, 0.72))
+		_add_cylinder(turret, 0.12, 0.18, sensor, Vector3(0.0, 0.64, -0.46))
+	elif kind == "skyguard":
 		_add_box(turret, Vector3(1.45, 0.52, 1.05), hull, Vector3(0.0, 0.40, 0.0))
 		for side in [-1.0, 1.0]:
 			_add_box(turret, Vector3(0.36, 0.34, 1.65), accent, Vector3(side * 0.62, 0.62, 0.10))
@@ -1839,8 +2044,10 @@ func _award_unit_xp(actor: Dictionary, amount: float) -> void:
 
 
 func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_is_structure: bool = false) -> float:
+	if attacker_kind == "scout_drone":
+		return 0.0
 	if target_is_structure:
-		if attacker_kind == "skyguard":
+		if attacker_kind in ["skyguard", "falcon"]:
 			return 0.0
 		if attacker_kind == "bulwark":
 			return 2.15
@@ -1850,8 +2057,10 @@ func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_
 			return 0.48
 		return 0.55 if attacker_kind == "sentinel" else 0.12
 	if attacker_kind == "skyguard":
-		return 1.85 if target_kind == "wraith" else 0.0
-	if target_kind == "wraith" and attacker_kind != "wraith":
+		return 1.85 if AIR_UNIT_KINDS.has(target_kind) else 0.0
+	if attacker_kind == "falcon":
+		return 1.45 if AIR_UNIT_KINDS.has(target_kind) else 0.0
+	if AIR_UNIT_KINDS.has(target_kind) and attacker_kind != "wraith":
 		return 0.0
 	if attacker_kind == "sentinel" and (target_kind == "surveyor" or target_kind == "engineer"):
 		return 1.28
@@ -1866,8 +2075,8 @@ func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_
 
 func _can_target_unit(attacker: Dictionary, target: Dictionary) -> bool:
 	var attacker_kind := String(attacker.get("kind", ""))
-	var target_is_air := bool(target.get("is_air", String(target.get("kind", "")) == "wraith"))
-	if attacker_kind == "skyguard":
+	var target_is_air := bool(target.get("is_air", AIR_UNIT_KINDS.has(String(target.get("kind", "")))))
+	if attacker_kind in ["skyguard", "falcon"]:
 		return target_is_air
 	if target_is_air:
 		return attacker_kind == "wraith"
@@ -2070,8 +2279,8 @@ func _spawn_projectile(attacker: Dictionary, target: Dictionary, is_structure: b
 		tint = Color(1.0, 0.70, 0.30)
 		radius = 0.22 if attacker_kind == "bulwark" else 0.17
 		speed = 34.0
-	elif attacker_kind == "skyguard" or attacker_kind == "wraith":
-		tint = Color(1.0, 0.43, 0.22) if attacker_kind == "skyguard" else Color(0.35, 0.88, 1.0)
+	elif attacker_kind in ["skyguard", "wraith", "falcon"]:
+		tint = Color(1.0, 0.43, 0.22) if attacker_kind == "skyguard" else (Color(0.40, 0.92, 0.94) if attacker_kind == "falcon" else Color(0.35, 0.88, 1.0))
 		radius = 0.22
 		speed = 23.0 if attacker_kind == "wraith" else 27.0
 	var mesh_node := MeshInstance3D.new()
@@ -3203,6 +3412,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	doctrine_vision_bonus = 0.0
 	doctrine_build_cost_multiplier = 1.0
 	command_power_cooldown = 0.0
+	ion_cascade_cooldown = 0.0
 	rapid_fabrication_timer = 0.0
 	match active_command_profile:
 		"atlas_logistics":
@@ -3573,6 +3783,7 @@ func _build_hud() -> void:
 	_add_action_button(infantry_tab, "action.gather", _begin_gather_target_mode)
 	_add_action_button(infantry_tab, "action.engineer", func(): _queue_unit("engineer"))
 	_add_action_button(infantry_tab, "action.sentinel", func(): _queue_unit("sentinel"))
+	_add_action_button(infantry_tab, "action.ranger", func(): _queue_unit("ranger"))
 
 	var vehicles_tab := _create_command_grid_tab("VEHICLES", 3)
 	_add_action_button(vehicles_tab, "action.surveyor", func(): _queue_unit("surveyor"))
@@ -3580,9 +3791,12 @@ func _build_hud() -> void:
 	_add_action_button(vehicles_tab, "action.aegis", func(): _queue_unit("aegis"))
 	_add_action_button(vehicles_tab, "action.vanguard", func(): _queue_unit("vanguard"))
 	_add_action_button(vehicles_tab, "action.skyguard", func(): _queue_unit("skyguard"))
+	_add_action_button(vehicles_tab, "action.strider", func(): _queue_unit("strider"))
 
 	var air_tab := _create_command_grid_tab("AIR", 3)
 	_add_action_button(air_tab, "action.wraith", func(): _queue_unit("wraith"))
+	_add_action_button(air_tab, "action.falcon", func(): _queue_unit("falcon"))
+	_add_action_button(air_tab, "action.scout_drone", func(): _queue_unit("scout_drone"))
 
 	var command_tab := _create_command_grid_tab("COMMAND", 4)
 	_add_action_button(command_tab, "action.rally", _begin_rally_order)
@@ -3663,6 +3877,7 @@ func _build_hud() -> void:
 	supply_convoy_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "action.command_power", _activate_command_power)
 	general_power_button = general_content.get_child(general_content.get_child_count() - 1) as Button
+	_add_action_button(general_content, "action.ion_cascade", _use_ion_cascade)
 	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
 	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
 	_build_market_board()
@@ -4002,7 +4217,7 @@ func _build_pause_overlay() -> void:
 
 	var help := _make_label("pause.help", 12, LIGHT_TEXT)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.custom_minimum_size = Vector2(420.0, 122.0)
+	help.custom_minimum_size = Vector2(420.0, 152.0)
 	column.add_child(help)
 
 	var save_row := HBoxContainer.new()
@@ -4116,6 +4331,8 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_units.append({
 			"team": int(actor["team"]),
 			"kind": String(actor["kind"]),
+			"home_hangar_key": String(actor.get("home_hangar_key", "")),
+			"ion_slow_timer": float(actor.get("ion_slow_timer", 0.0)),
 			"position": _vec3_to_array(node.position),
 			"goal": _vec3_to_array(actor["goal"]),
 			"hp": float(actor["hp"]),
@@ -4137,10 +4354,12 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_structures.append({
 			"team": int(building["team"]),
 			"kind": String(building["kind"]),
+			"facility_key": String(building.get("facility_key", "")),
 			"position": _vec3_to_array(node.position),
 			"rotation_y": node.rotation.y,
 			"queue": building["queue"].duplicate(),
 			"production_timer": float(building["production_timer"]),
+			"ion_disabled_timer": float(building.get("ion_disabled_timer", 0.0)),
 			"hp": float(building["hp"]),
 			"deposit_index": int(building.get("deposit_index", -1)),
 			"construction_progress": float(building.get("construction_progress", 1.0)),
@@ -4194,6 +4413,7 @@ func _save_game(show_toast: bool = true) -> void:
 		"command_points": command_points,
 		"command_points_cap": command_points_cap,
 		"command_power_cooldown": command_power_cooldown,
+		"ion_cascade_cooldown": ion_cascade_cooldown,
 		"rapid_fabrication_timer": rapid_fabrication_timer,
 		"rewarded_relay_names": rewarded_relay_names.duplicate(),
 		"control_groups": saved_groups,
@@ -4277,7 +4497,9 @@ func _load_game() -> void:
 				created_node.rotation.y = float(entry.get("rotation_y", 0.0))
 			var saved_queue: Variant = entry.get("queue", [])
 			created["queue"] = saved_queue.duplicate() if saved_queue is Array else []
+			created["facility_key"] = String(entry.get("facility_key", created.get("facility_key", "")))
 			created["production_timer"] = float(entry.get("production_timer", 0.0))
+			created["ion_disabled_timer"] = maxf(0.0, float(entry.get("ion_disabled_timer", 0.0)))
 			created["hp"] = clampf(float(entry.get("hp", created["max_hp"])), 0.0, float(created["max_hp"]))
 			created["deposit_index"] = int(entry.get("deposit_index", -1))
 			var saved_construction_progress := clampf(float(entry.get("construction_progress", 1.0)), 0.0, 1.0)
@@ -4296,10 +4518,12 @@ func _load_game() -> void:
 			_create_unit(
 				int(entry.get("team", 1)),
 				String(entry.get("kind", "surveyor")),
-				_vec3_from_array(entry.get("position", []))
+				_vec3_from_array(entry.get("position", [])),
+				String(entry.get("home_hangar_key", ""))
 			)
 			var created_unit: Dictionary = units[units.size() - 1]
 			created_unit["goal"] = _vec3_from_array(entry.get("goal", []))
+			created_unit["ion_slow_timer"] = maxf(0.0, float(entry.get("ion_slow_timer", 0.0)))
 			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
 			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
 			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
@@ -4349,6 +4573,7 @@ func _load_game() -> void:
 	command_points_cap = maxi(3, int(parsed.get("command_points_cap", 2 + general_rank)))
 	command_points = clampi(int(parsed.get("command_points", 1)), 0, command_points_cap)
 	command_power_cooldown = maxf(0.0, float(parsed.get("command_power_cooldown", 0.0)))
+	ion_cascade_cooldown = maxf(0.0, float(parsed.get("ion_cascade_cooldown", 0.0)))
 	rapid_fabrication_timer = maxf(0.0, float(parsed.get("rapid_fabrication_timer", 0.0)))
 	rewarded_relay_names.clear()
 	var saved_relay_rewards: Variant = parsed.get("rewarded_relay_names", [])
@@ -4494,7 +4719,7 @@ func _command_button_caption(title: String) -> String:
 	if building_costs.has(kind):
 		var cost: Array = building_costs[kind]
 		return "%s\n$%d  •  ⚡%d" % [label, int(cost[0]), int(cost[1])]
-	var unit_kinds := ["surveyor", "engineer", "sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"]
+	var unit_kinds := ["surveyor", "engineer", "ranger", "sentinel", "strider", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "falcon", "scout_drone"]
 	if unit_kinds.has(kind):
 		var profile := _unit_rules(kind)
 		return "%s\n$%d  •  ⚡%d" % [label, int(profile.get("alloy", 0)), int(profile.get("energy", 0))]
@@ -4769,8 +4994,10 @@ func _structure_layout_radius(kind: String) -> float:
 			return 5.6
 		"workshop", "research_lab":
 			return 3.5
-		"warehouse", "hangar":
+		"warehouse":
 			return 4.2
+		"hangar":
+			return 6.5
 		"extractor":
 			return 2.6
 		"generator", "relay", "bastion":
@@ -5142,6 +5369,7 @@ func _show_management_page(page_index: int) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_alloy):
 		return
+	_refresh_economy_visuals()
 	var storage_capacity := int(_resource_storage_capacity(1))
 	var net_sign := "+" if energy_income_rate >= 0.0 else "−"
 	var net_rate_text := "%s%.1f/s" % [net_sign, absf(energy_income_rate)]
@@ -5403,10 +5631,20 @@ func _begin_rally_order() -> void:
 	_refresh_hud()
 
 
+func _aircraft_count_for_hangar(hangar_key: String) -> int:
+	if hangar_key.is_empty():
+		return 0
+	var count := 0
+	for actor in units:
+		if bool(actor.get("is_air", false)) and String(actor.get("home_hangar_key", "")) == hangar_key:
+			count += 1
+	return count
+
+
 func _queue_unit(kind: String) -> void:
 	if match_finished:
 		return
-	if ["sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"].has(kind):
+	if ["sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "strider", "falcon", "scout_drone"].has(kind):
 		var research_ready := false
 		for building in structures:
 			if int(building["team"]) == 1 and String(building["kind"]) == "research_lab":
@@ -5421,7 +5659,7 @@ func _queue_unit(kind: String) -> void:
 	if float(resources["alloy"]) < cost_alloy or float(resources["energy"]) < cost_energy:
 		hud_status.text = FrontlineLocale.text_for("status.production_funds")
 		return
-	var production_kind := "hangar" if kind == "wraith" else "workshop"
+	var production_kind := "hangar" if AIR_UNIT_KINDS.has(kind) else "workshop"
 	var workshop: Dictionary = {}
 	# Selecting a factory directs the queue to that factory; otherwise use the least-loaded matching queue.
 	if not selected_structure.is_empty() and int(selected_structure.get("team", 0)) == 1 and String(selected_structure.get("kind", "")) == production_kind:
@@ -5439,8 +5677,14 @@ func _queue_unit(kind: String) -> void:
 				shortest_queue = queue_load
 				workshop = building
 	if workshop.is_empty():
-		hud_status.text = FrontlineLocale.text_for("status.hangar_required") if kind == "wraith" else FrontlineLocale.text_for("status.workshop_required")
+		hud_status.text = FrontlineLocale.text_for("status.hangar_required") if AIR_UNIT_KINDS.has(kind) else FrontlineLocale.text_for("status.workshop_required")
 		return
+	if AIR_UNIT_KINDS.has(kind):
+		var hangar_key := String(workshop.get("facility_key", ""))
+		var parked_or_queued := _aircraft_count_for_hangar(hangar_key) + (workshop.get("queue", []) as Array).size()
+		if parked_or_queued >= int(workshop.get("aircraft_capacity", AIRCRAFT_CAPACITY)):
+			hud_status.text = FrontlineLocale.text_for("status.hangar_full") % int(workshop.get("aircraft_capacity", AIRCRAFT_CAPACITY))
+			return
 	resources["alloy"] = float(resources["alloy"]) - cost_alloy
 	resources["energy"] = float(resources["energy"]) - cost_energy
 	var queue: Array = workshop["queue"]
@@ -5489,7 +5733,8 @@ func _place_structure(at: Vector3) -> void:
 
 	for building in structures:
 		var node: Node3D = building["node"]
-		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 5.2:
+		var minimum_spacing := 7.2 if kind == "hangar" or String(building.get("kind", "")) == "hangar" else 5.2
+		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < minimum_spacing:
 			hud_status.text = FrontlineLocale.text_for("status.construction_occupied")
 			return
 
@@ -5749,6 +5994,11 @@ func _update_construction(delta: float) -> void:
 
 func _update_production(delta: float) -> void:
 	for building in structures:
+		if building.has("ion_disabled_timer"):
+			var ion_timer := maxf(0.0, float(building.get("ion_disabled_timer", 0.0)) - delta)
+			building["ion_disabled_timer"] = ion_timer
+			if ion_timer > 0.0:
+				continue
 		if float(building.get("construction_progress", 1.0)) < 0.999:
 			continue
 		var production_kind := String(building["kind"])
@@ -5765,12 +6015,13 @@ func _update_production(delta: float) -> void:
 		building["production_timer"] = float(building["production_timer"]) - delta * production_rate
 		if float(building["production_timer"]) <= 0.0:
 			var kind := String(queue.pop_front())
-			if (production_kind == "hangar" and kind != "wraith") or (production_kind == "workshop" and kind == "wraith"):
+			if (production_kind == "hangar" and not AIR_UNIT_KINDS.has(kind)) or (production_kind == "workshop" and AIR_UNIT_KINDS.has(kind)):
 				continue
 			var node: Node3D = building["node"]
 			var team := int(building["team"])
 			var spawn := node.position + Vector3(-3.0 if team == 1 else 3.0, 0.0, 0.0)
-			_create_unit(team, kind, spawn)
+			var home_hangar_key := String(building.get("facility_key", "")) if AIR_UNIT_KINDS.has(kind) else ""
+			_create_unit(team, kind, spawn, home_hangar_key)
 			if team == 1:
 				FrontlineAudio.play_production_ready()
 			var new_unit: Dictionary = units[units.size() - 1]
@@ -5804,6 +6055,8 @@ func _update_units(delta: float) -> void:
 		var node := unit.get("node") as Node3D
 		if not is_instance_valid(node):
 			continue
+		var ion_slow_timer := maxf(0.0, float(unit.get("ion_slow_timer", 0.0)) - delta)
+		unit["ion_slow_timer"] = ion_slow_timer
 		var goal: Vector3 = unit.get("goal", node.position)
 		var is_air := bool(unit.get("is_air", false))
 		var waypoint := node.position
@@ -5858,6 +6111,8 @@ func _update_units(delta: float) -> void:
 					if adjusted.length_squared() > 0.001:
 						direction = adjusted.normalized()
 			var speed_boost := 1.16 if int(unit["team"]) == 1 and signal_surge_timer > 0.0 else 1.0
+			if ion_slow_timer > 0.0:
+				speed_boost *= 0.58
 			var step := _calculate_unit_motion_step(unit, distance, delta, speed_boost)
 			node.position += direction * step
 			var road_wheels: Array = node.get_meta("road_wheels", [])
@@ -6237,6 +6492,85 @@ func _award_relay_command_point(site: Dictionary) -> void:
 	_refresh_hud()
 
 
+func _create_ion_cascade_visual(center: Vector3) -> void:
+	var effect := Node3D.new()
+	effect.name = "IonCascadeVisual"
+	effect.position = Vector3(center.x, 0.0, center.z)
+	world_root.add_child(effect)
+	var outer_material := _make_material(Color(0.10, 0.72, 0.88, 0.24), 0.04, 0.22, Color(0.06, 0.52, 0.92))
+	outer_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	outer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var core_material := _make_material(Color(0.46, 0.91, 0.94, 0.30), 0.02, 0.16, Color(0.28, 0.84, 0.96))
+	core_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_add_cylinder(effect, 0.52, 8.6, outer_material, Vector3(0.0, 4.3, 0.0))
+	_add_cylinder(effect, 0.17, 8.9, core_material, Vector3(0.0, 4.45, 0.0))
+	for ring_index in range(3):
+		var radius := 5.0 + float(ring_index) * 5.0
+		var ring := _add_torus(effect, radius, 0.09, outer_material, Vector3(0.0, 0.18 + float(ring_index) * 0.04, 0.0))
+		ring.name = "IonWaveRing_%d" % ring_index
+	var tween := create_tween()
+	tween.tween_property(effect, "rotation:y", TAU, 2.6)
+	tween.tween_callback(Callable(effect, "queue_free"))
+
+
+func _use_ion_cascade() -> void:
+	if match_finished:
+		return
+	if general_rank < 2:
+		hud_status.text = FrontlineLocale.text_for("general.ion_unlock")
+		return
+	if ion_cascade_cooldown > 0.0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_cooldown") % ceili(ion_cascade_cooldown)
+		return
+	if command_points < 1:
+		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
+		return
+	if float(resources.get("energy", 0.0)) < 220.0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_energy")
+		return
+	var rival_command: Dictionary = {}
+	for building in structures:
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "command":
+			rival_command = building
+			break
+	if rival_command.is_empty():
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	var command_node := rival_command.get("node") as Node3D
+	if not is_instance_valid(command_node):
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	var center := command_node.position
+	var affected_facilities := 0
+	var affected_units := 0
+	for building in structures:
+		if int(building.get("team", 0)) != -1 or not ["workshop", "hangar"].has(String(building.get("kind", ""))):
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node) or building_node.position.distance_to(center) > 18.0:
+			continue
+		building["ion_disabled_timer"] = maxf(10.0, float(building.get("ion_disabled_timer", 0.0)))
+		affected_facilities += 1
+	for actor in units:
+		if int(actor.get("team", 0)) != -1:
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node) or Vector2(actor_node.position.x - center.x, actor_node.position.z - center.z).length() > 18.0:
+			continue
+		actor["ion_slow_timer"] = maxf(10.0, float(actor.get("ion_slow_timer", 0.0)))
+		affected_units += 1
+	if affected_facilities == 0 and affected_units == 0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	resources["energy"] = float(resources["energy"]) - 220.0
+	command_points -= 1
+	ion_cascade_cooldown = 120.0
+	_create_ion_cascade_visual(center)
+	hud_status.text = FrontlineLocale.text_for("general.ion_active") % [affected_facilities, affected_units]
+	_refresh_hud()
+
+
 func _activate_command_power() -> void:
 	if match_finished:
 		return
@@ -6467,7 +6801,7 @@ func _update_rival_ai(delta: float) -> void:
 		var rival_sentinels := 0
 		var rival_aegis := 0
 		var player_bastions := 0
-		var player_wraiths := 0
+		var player_air_strikers := 0
 		var rival_skyguards := 0
 		var player_heavy_armor := 0
 		var rival_heavy_armor := 0
@@ -6485,8 +6819,8 @@ func _update_rival_ai(delta: float) -> void:
 				rival_sentinels += 1
 			if actor_kind == "aegis" and actor_team == -1:
 				rival_aegis += 1
-			if actor_kind == "wraith" and actor_team == 1:
-				player_wraiths += 1
+			if actor_team == 1 and actor_kind in ["wraith", "falcon"]:
+				player_air_strikers += 1
 			if actor_kind == "skyguard" and actor_team == -1:
 				rival_skyguards += 1
 			if actor_kind in ["vanguard", "bulwark"] and actor_team == 1:
@@ -6500,7 +6834,7 @@ func _update_rival_ai(delta: float) -> void:
 			if is_instance_valid(building_node) and _team_can_see_position(-1, building_node.position) and String(building.get("kind", "")) == "bastion":
 				player_bastions += 1
 		var kind := "surveyor"
-		if player_wraiths > rival_skyguards and rival_skyguards < 4:
+		if player_air_strikers > rival_skyguards and rival_skyguards < 4:
 			kind = "skyguard"
 		elif player_heavy_armor > rival_heavy_armor + 1:
 			kind = "bulwark"
