@@ -79,7 +79,8 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         if (DistanceToTarget > DesiredRange)
         {
             const FVector Direction = ToTarget.GetSafeNormal2D();
-            const float MoveDistance = FMath::Min(MoveSpeed * DeltaSeconds, DistanceToTarget - DesiredRange);
+            const float VeterancySpeedMultiplier = 1.0f + static_cast<float>(VeterancyRank) * 0.03f;
+            const float MoveDistance = FMath::Min(MoveSpeed * VeterancySpeedMultiplier * DeltaSeconds, DistanceToTarget - DesiredRange);
             const FVector MoveDelta = Direction * FMath::Max(0.0f, MoveDistance);
             SetActorRotation(FMath::RInterpTo(GetActorRotation(), Direction.Rotation(), DeltaSeconds, 3.2f));
             AddActorWorldOffset(MoveDelta, true);
@@ -90,7 +91,11 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         ActionIntervalAccumulator += DeltaSeconds;
         if (bRepairOrderActive)
         {
-            TargetDurability->RestoreIntegrity(RepairRatePerSecond * DeltaSeconds);
+            const float Restored = TargetDurability->RestoreIntegrity(RepairRatePerSecond * DeltaSeconds);
+            if (Restored > 0.0f)
+            {
+                AddExperience(Restored * 0.10f);
+            }
             if (TargetDurability->GetIntegrityFraction() >= 0.999f)
             {
                 StopMovement();
@@ -101,7 +106,12 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         else if (ActionIntervalAccumulator >= ImpactIntervalSeconds)
         {
             ActionIntervalAccumulator = 0.0f;
-            TargetDurability->ApplyImpact(AbstractImpactPower);
+            const float RankImpactMultiplier = 1.0f + static_cast<float>(VeterancyRank) * 0.05f;
+            const float AppliedImpact = TargetDurability->ApplyImpact(AbstractImpactPower * RankImpactMultiplier);
+            if (AppliedImpact > 0.0f)
+            {
+                AddExperience(AppliedImpact);
+            }
         }
         return;
     }
@@ -138,6 +148,34 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         bMoveOrderActive = false;
         CurrentOrder = EFrontlineUnitOrder::Idle;
     }
+}
+
+int32 AFrontlineUnit::CalculateVeterancyRank(const float InExperience)
+{
+    if (InExperience >= 600.0f) return 3;
+    if (InExperience >= 300.0f) return 2;
+    if (InExperience >= 100.0f) return 1;
+    return 0;
+}
+
+void AFrontlineUnit::AddExperience(const float Amount)
+{
+    if (Amount <= 0.0f || !IsOperational())
+    {
+        return;
+    }
+
+    Experience = FMath::Max(0.0f, Experience + Amount);
+    VeterancyRank = CalculateVeterancyRank(Experience);
+}
+
+void AFrontlineUnit::RestoreVeterancy(const float InExperience, const int32 InRank)
+{
+    Experience = FMath::Max(0.0f, InExperience);
+    VeterancyRank = FMath::Clamp(CalculateVeterancyRank(Experience), 0, 3);
+
+    // Saved ranks are never allowed to exceed the rank justified by the XP.
+    VeterancyRank = FMath::Min(VeterancyRank, FMath::Clamp(InRank, 0, 3));
 }
 
 bool AFrontlineUnit::IsOperational() const
