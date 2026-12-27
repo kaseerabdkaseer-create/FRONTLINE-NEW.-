@@ -90,45 +90,87 @@ void UFrontlineBuildWidget::NativeConstruct()
     FrontlineBuildUI::AddLabel(WidgetTree, Layout, TEXT("Choose a facility, then tap the ground to place it."));
     FrontlineBuildUI::AddLabel(WidgetTree, Layout, TEXT("Disabled entries have reached their building limit."));
 
-    auto AddFacility = [this, Capacity, WidgetTree, Layout](
-        const EFrontlineBuildingType Type,
-        const FString& Label,
-        const FOnClicked& Handler)
+    FText FacilityFailure;
+    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("WORKSHOP  |  360 AL / 140 EN"));
+    if (WorkshopButton)
     {
-        UButton* Button = FrontlineBuildUI::AddButton(WidgetTree, Layout, Label);
-        if (!Button)
-        {
-            return;
-        }
+        WorkshopButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Workshop, nullptr, FacilityFailure));
+        WorkshopButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleWorkshop);
+        WorkshopButton->SetToolTipText(FacilityFailure);
+    }
 
-        FText Failure;
-        const bool bAllowed = Capacity && Capacity->CanBuildBuilding(Type, nullptr, Failure);
-        Button->SetIsEnabled(bAllowed);
-        Button->OnClicked.Add(Handler);
-        if (!bAllowed && !Failure.IsEmpty())
-        {
-            Button->SetToolTipText(Failure);
-        }
-    };
+    FacilityFailure = FText::GetEmpty();
+    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("GENERATOR  |  140 AL / 60 EN"));
+    if (GeneratorButton)
+    {
+        GeneratorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Generator, nullptr, FacilityFailure));
+        GeneratorButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleGenerator);
+        GeneratorButton->SetToolTipText(FacilityFailure);
+    }
 
-    AddFacility(EFrontlineBuildingType::Workshop, TEXT("WORKSHOP  |  360 AL / 140 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleWorkshop));
-    AddFacility(EFrontlineBuildingType::Generator, TEXT("GENERATOR  |  140 AL / 60 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleGenerator));
-    AddFacility(EFrontlineBuildingType::Extractor, TEXT("EXTRACTOR  |  180 AL / 80 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleExtractor));
-    AddFacility(EFrontlineBuildingType::RelayBeacon, TEXT("RELAY BEACON  |  220 AL / 100 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleRelay));
-    AddFacility(EFrontlineBuildingType::Bastion, TEXT("BASTION  |  280 AL / 120 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleBastion));
-    AddFacility(EFrontlineBuildingType::ResearchLab, TEXT("RESEARCH LAB  |  330 AL / 150 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleResearch));
-    AddFacility(EFrontlineBuildingType::Hangar, TEXT("HANGAR  |  400 AL / 200 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleHangar));
-    AddFacility(EFrontlineBuildingType::Warehouse, TEXT("WAREHOUSE  |  240 AL / 110 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleWarehouse));
-    AddFacility(EFrontlineBuildingType::TradeExchange, TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"),
-        FOnClicked::CreateUObject(this, &UFrontlineBuildWidget::HandleTradeExchange));
+    FacilityFailure = FText::GetEmpty();
+    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("EXTRACTOR  |  180 AL / 80 EN"));
+    if (ExtractorButton)
+    {
+        ExtractorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Extractor, nullptr, FacilityFailure));
+        ExtractorButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleExtractor);
+        ExtractorButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("RELAY BEACON  |  220 AL / 100 EN"));
+    if (RelayButton)
+    {
+        RelayButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::RelayBeacon, nullptr, FacilityFailure));
+        RelayButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleRelay);
+        RelayButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("BASTION  |  280 AL / 120 EN"));
+    if (BastionButton)
+    {
+        BastionButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Bastion, nullptr, FacilityFailure));
+        BastionButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleBastion);
+        BastionButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("RESEARCH LAB  |  330 AL / 150 EN"));
+    if (ResearchButton)
+    {
+        ResearchButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::ResearchLab, nullptr, FacilityFailure));
+        ResearchButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleResearch);
+        ResearchButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("HANGAR  |  400 AL / 200 EN"));
+    if (HangarButton)
+    {
+        HangarButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Hangar, nullptr, FacilityFailure));
+        HangarButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleHangar);
+        HangarButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("WAREHOUSE  |  240 AL / 110 EN"));
+    if (WarehouseButton)
+    {
+        WarehouseButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Warehouse, nullptr, FacilityFailure));
+        WarehouseButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleWarehouse);
+        WarehouseButton->SetToolTipText(FacilityFailure);
+    }
+
+    FacilityFailure = FText::GetEmpty();
+    UButton* TradeButton = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"));
+    if (TradeButton)
+    {
+        TradeButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::TradeExchange, nullptr, FacilityFailure));
+        TradeButton->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleTradeExchange);
+        TradeButton->SetToolTipText(FacilityFailure);
+    }
+
     if (UButton* Button = FrontlineBuildUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
         Button->OnClicked.AddDynamic(this, &UFrontlineBuildWidget::HandleClose);
 
