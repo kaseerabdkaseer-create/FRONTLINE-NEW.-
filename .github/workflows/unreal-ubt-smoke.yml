@@ -71,6 +71,7 @@ jobs:
           !/Directory.Packages.props
           !/Engine/Source/Programs/Shared/Directory.Build.props
           !/Engine/Source/Programs/Shared/UnrealEngine.csproj.props
+          !/Engine/Source/Programs/Shared/EpicGames.UBA/Library.props
           !/Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets
           !/Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so
           EOF
@@ -81,6 +82,7 @@ jobs:
             Directory.Packages.props \
             Engine/Source/Programs/Shared/Directory.Build.props \
             Engine/Source/Programs/Shared/UnrealEngine.csproj.props \
+            Engine/Source/Programs/Shared/EpicGames.UBA/Library.props \
             Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets \
             Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so; do
             test -s "$FILE"
