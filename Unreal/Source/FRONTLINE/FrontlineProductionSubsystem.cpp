@@ -388,7 +388,6 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
     const bool bArmyOverCapacity = Capacity &&
         Capacity->GetArmySupplyUsed() > Capacity->GetArmySupplyCapacity();
 
-    // Grid supply and General planning modify the time each queued unit needs.
     const float ProductionRateMultiplier = GetCurrentProductionRateMultiplier();
 
     TArray<AFrontlineBuilding*> FacilitiesToProcess;
