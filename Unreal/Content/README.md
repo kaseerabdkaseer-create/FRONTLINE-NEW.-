@@ -14,6 +14,8 @@ The cloud Blender workflow creates 18 original, combined GLB Static Meshes, edit
 4. The importer uses the UE Interchange manager and GLB translator, then creates assets under:
    - `/Game/FRONTLINE/Buildings`
    - `/Game/FRONTLINE/Vehicles`
+   - `/Game/FRONTLINE/Previews` (18 Texture2D preview cards)
+   Meshes are normalized to `SM_...` names and previews to `T_...` so C++ and the Android UMG cards resolve stable paths.
 
 The importer verifies that each GLB becomes exactly one Static Mesh before saving. It is an import recipe and has not yet been executed because a full Unreal Engine 5.9 Editor runner is not currently provisioned in this repository.
 
