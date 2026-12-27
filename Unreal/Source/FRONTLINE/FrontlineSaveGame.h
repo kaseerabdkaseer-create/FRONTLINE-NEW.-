@@ -187,6 +187,15 @@ public:
     TArray<FName> RewardedRelayIds;
 
     UPROPERTY()
+    float FriendlyHoldSeconds = 0.0f;
+
+    UPROPERTY()
+    float RivalHoldSeconds = 0.0f;
+
+    UPROPERTY()
+    uint8 OperationResult = 0;
+
+    UPROPERTY()
     TArray<FFrontlineSavedBuilding> Buildings;
 
     UPROPERTY()
