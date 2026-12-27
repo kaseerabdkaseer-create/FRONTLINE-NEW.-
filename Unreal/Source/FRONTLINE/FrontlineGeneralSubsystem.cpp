@@ -120,7 +120,7 @@ void UFrontlineGeneralSubsystem::RestoreProgression(
 TArray<FName> UFrontlineGeneralSubsystem::GetRewardedRelayIds() const
 {
     TArray<FName> Result = RewardedRelayIds.Array();
-    Result.Sort(FNameLexicalLess());
+    Result.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
     return Result;
 }
 
