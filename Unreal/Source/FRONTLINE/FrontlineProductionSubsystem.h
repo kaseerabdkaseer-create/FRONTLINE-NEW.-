@@ -67,6 +67,9 @@ public:
     virtual void Tick(float DeltaTime) override;
     virtual TStatId GetStatId() const override;
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
+    float GetCurrentProductionRateMultiplier() const;
+
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Production")
     bool TryQueueUnit(AFrontlineBuilding* Facility, EFrontlineUnitRole Role, FText& OutFailureReason);
 
