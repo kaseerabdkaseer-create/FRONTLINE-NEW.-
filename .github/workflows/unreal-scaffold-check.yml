@@ -66,6 +66,8 @@ jobs:
               "FRONTLINE/FrontlineBuilding.cpp",
               "FRONTLINE/FrontlineBuildSubsystem.h",
               "FRONTLINE/FrontlineBuildSubsystem.cpp",
+              "FRONTLINE/FrontlineProductionSubsystem.h",
+              "FRONTLINE/FrontlineProductionSubsystem.cpp",
               "FRONTLINE/FrontlineResourceDeposit.h",
               "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlineSurveyorUnit.h",
@@ -110,10 +112,16 @@ jobs:
           for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap"):
               assert token in build_system, f"Build system contract missing: {token}"
 
+          production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView"):
+              assert token in production, f"Production system contract missing: {token}"
+
           surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
+          assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "StopMovement()" in surveyor
 
           input_config = (root / "Config" / "DefaultInput.ini").read_text(encoding="utf-8")
           for action in ('ActionName="FR_Select"', 'ActionName="FR_Context"', 'AxisName="FR_CameraZoom"'):
@@ -127,6 +135,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy, finite deposits, Surveyor logistics, build placement, input and render contracts: PASS")
+          print("Economy, Surveyor logistics, construction, production queues, input and render contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
