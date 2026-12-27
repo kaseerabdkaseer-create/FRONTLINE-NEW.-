@@ -116,6 +116,49 @@ bool AFrontlineBuilding::SetSelected(const bool bInSelected)
     return bSelected;
 }
 
+void AFrontlineBuilding::RestorePersistentState(
+    const EFrontlineBuildingType InType,
+    const EFrontlineBuildingState InState,
+    const bool bInFriendly,
+    const FIntPoint InFootprint,
+    const int64 InAlloyCost,
+    const int64 InEnergyCost,
+    const float InConstructionDuration,
+    const float InConstructionProgress,
+    const bool bInHasRallyPoint,
+    const FVector& InRallyPoint)
+{
+    ConfigureBuilding(
+        InType,
+        bInFriendly,
+        InFootprint,
+        InAlloyCost,
+        InEnergyCost,
+        InConstructionDuration);
+
+    ConstructionProgress = FMath::Clamp(InConstructionProgress, 0.0f, 1.0f);
+    BuildingState = InState;
+    if (BuildingState == EFrontlineBuildingState::Complete)
+    {
+        ConstructionProgress = 1.0f;
+    }
+    else if (BuildingState == EFrontlineBuildingState::Constructing)
+    {
+        ConstructionProgress = FMath::Min(ConstructionProgress, 0.999f);
+    }
+
+    bHasRallyPoint = bInHasRallyPoint;
+    RallyPoint = bHasRallyPoint ? InRallyPoint : FVector::ZeroVector;
+
+    if (VisualMesh)
+    {
+        VisualMesh->SetCollisionEnabled(
+            BuildingState == EFrontlineBuildingState::Complete
+                ? ECollisionEnabled::QueryAndPhysics
+                : ECollisionEnabled::QueryOnly);
+    }
+}
+
 void AFrontlineBuilding::UpdateVisualScale()
 {
     switch (BuildingType)
