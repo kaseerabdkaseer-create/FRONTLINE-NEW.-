@@ -53,6 +53,34 @@ bool UFrontlineProductionSubsystem::TryQueueUnit(
         return false;
     }
 
+    const bool bRequiresResearch = Role == EFrontlineUnitRole::Sentinel ||
+        Role == EFrontlineUnitRole::Bulwark ||
+        Role == EFrontlineUnitRole::Aegis ||
+        Role == EFrontlineUnitRole::Vanguard ||
+        Role == EFrontlineUnitRole::Skyguard ||
+        Role == EFrontlineUnitRole::Wraith;
+    if (bRequiresResearch)
+    {
+        bool bHasResearchLab = false;
+        for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+        {
+            const AFrontlineBuilding* Building = *It;
+            if (IsValid(Building) && Building->IsFriendly() &&
+                Building->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+                Building->IsOperational() && Building->IsConstructionComplete())
+            {
+                bHasResearchLab = true;
+                break;
+            }
+        }
+
+        if (!bHasResearchLab)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required for advanced units.");
+            return false;
+        }
+    }
+
     const UFrontlineCapacitySubsystem* Capacity =
         GetWorld() ? GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>() : nullptr;
     if (!Capacity || !Capacity->CanQueueUnit(Role, OutFailureReason))
@@ -401,19 +429,19 @@ bool UFrontlineProductionSubsystem::GetUnitRecipe(
         switch (Role)
         {
         case EFrontlineUnitRole::Surveyor:
-            OutAlloyCost = 120; OutEnergyCost = 60; OutDurationSeconds = 10.0f; return true;
+            OutAlloyCost = 95; OutEnergyCost = 30; OutDurationSeconds = 5.0f; return true;
         case EFrontlineUnitRole::Engineer:
-            OutAlloyCost = 150; OutEnergyCost = 75; OutDurationSeconds = 14.0f; return true;
+            OutAlloyCost = 140; OutEnergyCost = 65; OutDurationSeconds = 7.0f; return true;
         case EFrontlineUnitRole::Sentinel:
-            OutAlloyCost = 210; OutEnergyCost = 90; OutDurationSeconds = 18.0f; return true;
+            OutAlloyCost = 190; OutEnergyCost = 100; OutDurationSeconds = 9.0f; return true;
         case EFrontlineUnitRole::Bulwark:
-            OutAlloyCost = 280; OutEnergyCost = 120; OutDurationSeconds = 23.0f; return true;
+            OutAlloyCost = 300; OutEnergyCost = 165; OutDurationSeconds = 13.0f; return true;
         case EFrontlineUnitRole::Aegis:
-            OutAlloyCost = 220; OutEnergyCost = 120; OutDurationSeconds = 19.0f; return true;
+            OutAlloyCost = 225; OutEnergyCost = 145; OutDurationSeconds = 11.0f; return true;
         case EFrontlineUnitRole::Vanguard:
-            OutAlloyCost = 330; OutEnergyCost = 160; OutDurationSeconds = 27.0f; return true;
+            OutAlloyCost = 325; OutEnergyCost = 155; OutDurationSeconds = 16.0f; return true;
         case EFrontlineUnitRole::Skyguard:
-            OutAlloyCost = 300; OutEnergyCost = 150; OutDurationSeconds = 26.0f; return true;
+            OutAlloyCost = 285; OutEnergyCost = 175; OutDurationSeconds = 15.0f; return true;
         default:
             return false;
         }
@@ -423,16 +451,9 @@ bool UFrontlineProductionSubsystem::GetUnitRecipe(
     {
         if (Role == EFrontlineUnitRole::Wraith)
         {
-            OutAlloyCost = 280;
-            OutEnergyCost = 140;
-            OutDurationSeconds = 21.0f;
-            return true;
-        }
-        if (Role == EFrontlineUnitRole::Skyguard)
-        {
-            OutAlloyCost = 300;
-            OutEnergyCost = 150;
-            OutDurationSeconds = 26.0f;
+            OutAlloyCost = 420;
+            OutEnergyCost = 260;
+            OutDurationSeconds = 22.0f;
             return true;
         }
     }
