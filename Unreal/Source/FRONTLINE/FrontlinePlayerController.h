@@ -49,6 +49,9 @@ public:
     FVector2D GetSelectionBoxEnd() const;
     const TArray<AFrontlineUnit*>& GetSelectedUnits() const { return SelectedUnits; }
     const TArray<AFrontlineBuilding*>& GetSelectedBuildings() const { return SelectedBuildings; }
+    bool IsBuildPlacementActive() const { return bBuildPlacementActive; }
+    bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
+    const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
