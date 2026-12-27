@@ -97,7 +97,12 @@ The site remains static HTML, CSS and JavaScript with no front-end framework. Sh
 - [x] Share sheet and clipboard fallback added.
 - [x] Main navigation standardized across landing, operations, forces, support and legal pages.
 - [x] Reduced-motion, focus-visible and responsive CSS retained.
-- [ ] Preview deployment and browser-level checks at phone/tablet/desktop breakpoints.
-- [ ] Final production alias confirmation after the reviewed preview is accepted.
+- [x] All 10 HTML pages checked for missing local file references.
+- [x] JavaScript parser check, CSS brace-balance check and Vercel JSON parse passed.
+- [x] Git-connected Vercel preview reached READY: https://frontline-official-site-mvjzh6rvr-vv13-4b07.vercel.app
+- [x] Godot project validation on the site PR completed successfully.
+- [ ] Browser-level visual checks at phone/tablet/desktop breakpoints; the preview environment is protected by team SSO, so it is not suitable as a friend-facing public URL.
+- [ ] Production alias confirmation: the official production domain still points to the previous main-branch deployment. The Vercel GitHub check reports the team's daily free deployment/API limit (`api-deployments-free-per-day`, more than 100 deployments); the production build was not replaced in this pass.
 - [ ] Physical-phone usability is not part of this website review and is not claimed.
 
+The public production link must not be announced as updated until the existing Vercel deployment limit allows a production deployment. The existing official website domain remains the intended destination; no SSO protection or team billing setting was changed.
