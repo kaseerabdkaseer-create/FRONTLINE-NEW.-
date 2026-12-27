@@ -31,6 +31,33 @@ struct FFrontlineProductionQueueView
     float DurationSeconds = 0.0f;
 };
 
+USTRUCT()
+struct FFrontlineProductionQueueSaveData
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    FVector FacilityLocation = FVector::ZeroVector;
+
+    UPROPERTY()
+    uint8 FacilityType = 0;
+
+    UPROPERTY()
+    uint8 UnitRole = 0;
+
+    UPROPERTY()
+    int64 AlloyCost = 0;
+
+    UPROPERTY()
+    int64 EnergyCost = 0;
+
+    UPROPERTY()
+    float DurationSeconds = 1.0f;
+
+    UPROPERTY()
+    float ProgressSeconds = 0.0f;
+};
+
 UCLASS()
 class FRONTLINE_API UFrontlineProductionSubsystem : public UTickableWorldSubsystem
 {
@@ -51,6 +78,9 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
     TArray<FFrontlineProductionQueueView> GetQueueView(AFrontlineBuilding* Facility) const;
+
+    TArray<FFrontlineProductionQueueSaveData> ExportQueueState() const;
+    void RestoreQueueState(const TArray<FFrontlineProductionQueueSaveData>& SavedItems);
 
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Production", meta = (ClampMin = "1"))
