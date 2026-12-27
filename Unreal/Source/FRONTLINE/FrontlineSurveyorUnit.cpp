@@ -1,0 +1,287 @@
+#include "FrontlineSurveyorUnit.h"
+
+#include "FrontlineBuilding.h"
+#include "FrontlineEconomySubsystem.h"
+#include "FrontlineResourceDeposit.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Engine/GameInstance.h"
+#include "UObject/ConstructorHelpers.h"
+
+AFrontlineSurveyorUnit::AFrontlineSurveyorUnit()
+{
+    SetUnitRole(EFrontlineUnitRole::Surveyor);
+
+    CargoVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("AlloyCargoVisual"));
+    CargoVisual->SetupAttachment(GetRootComponent());
+    CargoVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CargoVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 95.0f));
+    CargoVisual->SetRelativeScale3D(FVector(0.42f, 0.42f, 0.32f));
+    CargoVisual->SetVisibility(false);
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CargoMesh(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+
+    if (CargoMesh.Succeeded())
+    {
+        CargoVisual->SetStaticMesh(CargoMesh.Object);
+    }
+}
+
+bool AFrontlineSurveyorUnit::BeginSupplyRun(AFrontlineResourceDeposit* Deposit)
+{
+    if (!IsFriendly() || !IsValid(Deposit) || Deposit->IsDepleted())
+    {
+        return false;
+    }
+
+    AFrontlineBuilding* Dropoff = nullptr;
+    if (!FindNearestValidDropoff(Dropoff))
+    {
+        return false;
+    }
+
+    AssignedDeposit = Deposit;
+    CurrentDropoff = nullptr;
+    FractionalGatheredAlloy = 0.0f;
+    LogisticsState = EFrontlineLogisticsState::MovingToDeposit;
+    MoveToDeposit();
+    return true;
+}
+
+void AFrontlineSurveyorUnit::CancelSupplyRun()
+{
+    AssignedDeposit.Reset();
+    CurrentDropoff.Reset();
+    LogisticsState = EFrontlineLogisticsState::Idle;
+    FractionalGatheredAlloy = 0.0f;
+    if (CargoAlloy <= 0)
+    {
+        UpdateCargoVisual();
+        return;
+    }
+
+    // Existing cargo is preserved. The unit must still deliver it before it
+    // can be assigned another supply run.
+    MoveToDropoff();
+}
+
+void AFrontlineSurveyorUnit::Tick(const float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    if (DeltaSeconds <= 0.0f || CargoAlloy < 0 && LogisticsState == EFrontlineLogisticsState::Idle)
+    {
+        return;
+    }
+
+    switch (LogisticsState)
+    {
+    case EFrontlineLogisticsState::MovingToDeposit:
+        if (!AssignedDeposit.IsValid() || AssignedDeposit->IsDepleted())
+        {
+            if (CargoAlloy > 0)
+            {
+                MoveToDropoff();
+            }
+            else
+            {
+                LogisticsState = EFrontlineLogisticsState::Idle;
+            }
+        }
+        else if (FVector::Dist2D(GetActorLocation(), AssignedDeposit->GetActorLocation()) <= 210.0f)
+        {
+            LogisticsState = EFrontlineLogisticsState::Gathering;
+        }
+        break;
+
+    case EFrontlineLogisticsState::Gathering:
+        TickGathering(DeltaSeconds);
+        break;
+
+    case EFrontlineLogisticsState::MovingToDropoff:
+    case EFrontlineLogisticsState::WaitingForStorage:
+        TickDropoff(DeltaSeconds);
+        break;
+
+    case EFrontlineLogisticsState::Idle:
+    default:
+        if (CargoAlloy > 0)
+        {
+            MoveToDropoff();
+        }
+        break;
+    }
+}
+
+void AFrontlineSurveyorUnit::TickGathering(const float DeltaSeconds)
+{
+    AFrontlineResourceDeposit* Deposit = AssignedDeposit.Get();
+    if (!IsValid(Deposit) || Deposit->IsDepleted() || CargoAlloy >= CargoCapacity)
+    {
+        MoveToDropoff();
+        return;
+    }
+
+    FractionalGatheredAlloy += GatherRatePerSecond * DeltaSeconds;
+    const int64 WholeRequested = FMath::FloorToInt64(FractionalGatheredAlloy);
+    if (WholeRequested <= 0)
+    {
+        return;
+    }
+
+    const int64 Requested = FMath::Min<int64>(WholeRequested, CargoCapacity - CargoAlloy);
+    const int64 Gathered = Deposit->TakeAlloy(Requested);
+    FractionalGatheredAlloy -= static_cast<float>(WholeRequested);
+    CargoAlloy += Gathered;
+    UpdateCargoVisual();
+
+    if (CargoAlloy >= CargoCapacity || Deposit->IsDepleted())
+    {
+        MoveToDropoff();
+    }
+}
+
+void AFrontlineSurveyorUnit::TickDropoff(const float DeltaSeconds)
+{
+    StateRetryTimer -= DeltaSeconds;
+    if (StateRetryTimer > 0.0f)
+    {
+        return;
+    }
+    StateRetryTimer = 0.75f;
+
+    AFrontlineEconomySubsystem* Economy =
+        GetGameInstance() ? GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+    if (!Economy)
+    {
+        LogisticsState = EFrontlineLogisticsState::WaitingForStorage;
+        return;
+    }
+
+    AFrontlineBuilding* Dropoff = nullptr;
+    if (!FindNearestValidDropoff(Dropoff))
+    {
+        LogisticsState = EFrontlineLogisticsState::WaitingForStorage;
+        CurrentDropoff.Reset();
+        return;
+    }
+
+    CurrentDropoff = Dropoff;
+    if (FVector::Dist2D(GetActorLocation(), Dropoff->GetActorLocation()) > 230.0f)
+    {
+        if (LogisticsState != EFrontlineLogisticsState::MovingToDropoff)
+        {
+            LogisticsState = EFrontlineLogisticsState::MovingToDropoff;
+            IssueMoveOrder(Dropoff->GetActorLocation());
+        }
+        else if (FVector::Dist2D(GetMoveDestination(), Dropoff->GetActorLocation()) > 5.0f)
+        {
+            IssueMoveOrder(Dropoff->GetActorLocation());
+        }
+        return;
+    }
+
+    const int64 Accepted = Economy->AddResource(EFrontlineResource::Alloy, CargoAlloy);
+    CargoAlloy -= Accepted;
+    UpdateCargoVisual();
+
+    if (CargoAlloy > 0)
+    {
+        LogisticsState = EFrontlineLogisticsState::WaitingForStorage;
+        return;
+    }
+
+    if (AssignedDeposit.IsValid() && !AssignedDeposit->IsDepleted())
+    {
+        MoveToDeposit();
+    }
+    else
+    {
+        LogisticsState = EFrontlineLogisticsState::Idle;
+        CurrentDropoff.Reset();
+    }
+}
+
+bool AFrontlineSurveyorUnit::FindNearestValidDropoff(AFrontlineBuilding*& OutBuilding) const
+{
+    OutBuilding = nullptr;
+    const UGameInstance* GameInstance = GetGameInstance();
+    const UFrontlineEconomySubsystem* Economy =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+    if (!Economy || !GetWorld() || Economy->GetAvailableStorage(EFrontlineResource::Alloy) <= 0)
+    {
+        return false;
+    }
+
+    float BestDistanceSquared = TNumericLimits<float>::Max();
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsConstructionComplete())
+        {
+            continue;
+        }
+
+        const EFrontlineBuildingType Type = Building->GetBuildingType();
+        if (Type != EFrontlineBuildingType::CommandHub && Type != EFrontlineBuildingType::Warehouse)
+        {
+            continue;
+        }
+
+        const float DistanceSquared = FVector::DistSquared2D(GetActorLocation(), Building->GetActorLocation());
+        if (DistanceSquared < BestDistanceSquared)
+        {
+            BestDistanceSquared = DistanceSquared;
+            OutBuilding = Building;
+        }
+    }
+
+    return IsValid(OutBuilding);
+}
+
+void AFrontlineSurveyorUnit::MoveToDeposit()
+{
+    if (!AssignedDeposit.IsValid() || AssignedDeposit->IsDepleted())
+    {
+        LogisticsState = CargoAlloy > 0
+            ? EFrontlineLogisticsState::MovingToDropoff
+            : EFrontlineLogisticsState::Idle;
+        return;
+    }
+
+    LogisticsState = EFrontlineLogisticsState::MovingToDeposit;
+    IssueMoveOrder(AssignedDeposit->GetActorLocation());
+}
+
+void AFrontlineSurveyorUnit::MoveToDropoff()
+{
+    AFrontlineBuilding* Dropoff = nullptr;
+    if (!FindNearestValidDropoff(Dropoff))
+    {
+        LogisticsState = EFrontlineLogisticsState::WaitingForStorage;
+        CurrentDropoff.Reset();
+        return;
+    }
+
+    CurrentDropoff = Dropoff;
+    LogisticsState = EFrontlineLogisticsState::MovingToDropoff;
+    IssueMoveOrder(Dropoff->GetActorLocation());
+}
+
+void AFrontlineSurveyorUnit::UpdateCargoVisual()
+{
+    if (CargoVisual)
+    {
+        CargoVisual->SetVisibility(CargoAlloy > 0);
+        const float CargoFraction = CargoCapacity > 0
+            ? static_cast<float>(CargoAlloy) / static_cast<float>(CargoCapacity)
+            : 0.0f;
+        CargoVisual->SetRelativeScale3D(FVector(0.35f, 0.35f, 0.2f + CargoFraction * 0.55f));
+    }
+}
