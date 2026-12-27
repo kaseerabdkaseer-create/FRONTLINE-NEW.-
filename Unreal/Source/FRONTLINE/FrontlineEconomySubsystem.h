@@ -79,6 +79,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Economy")
     bool TrySpendResource(EFrontlineResource Resource, int64 Amount, FText& OutFailureReason);
 
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Economy")
+    bool TrySpendResourceBundle(int64 AlloyCost, int64 EnergyCost, FText& OutFailureReason);
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Market")
     int64 GetMarketStock(EFrontlineResource Resource) const;
 
