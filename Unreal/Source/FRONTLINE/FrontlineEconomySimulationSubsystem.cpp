@@ -109,12 +109,16 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     LastEnergyProduction = GrossEnergyProduction;
     LastEnergyUpkeep = BuildingEnergyUpkeep;
 
-    // Generators produce first; all other facilities draw upkeep afterwards.
+    // Generators produce first; facilities then consume only the energy available.
     Economy->AddResource(EFrontlineResource::Energy, GrossEnergyProduction);
-    if (BuildingEnergyUpkeep > 0)
+    const int64 AvailableEnergy = Economy->GetBalance(EFrontlineResource::Energy);
+    bPowerShortage = AvailableEnergy < BuildingEnergyUpkeep;
+
+    const int64 ActualUpkeepPaid = FMath::Min(AvailableEnergy, BuildingEnergyUpkeep);
+    if (ActualUpkeepPaid > 0)
     {
         FText IgnoredFailure;
-        Economy->TrySpendResource(EFrontlineResource::Energy, BuildingEnergyUpkeep, IgnoredFailure);
+        Economy->TrySpendResource(EFrontlineResource::Energy, ActualUpkeepPaid, IgnoredFailure);
     }
 
     LastAlloyExtracted = 0;
@@ -159,17 +163,6 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         }
     }
 
-    bPowerShortage = Economy->GetBalance(EFrontlineResource::Energy) < BuildingEnergyUpkeep;
-    if (bPowerShortage)
-    {
-        const int64 AvailableEnergy = Economy->GetBalance(EFrontlineResource::Energy);
-        if (AvailableEnergy > 0)
-        {
-            FText IgnoredFailure;
-            Economy->TrySpendResource(EFrontlineResource::Energy, AvailableEnergy, IgnoredFailure);
-        }
-    }
-
     if (!bPowerShortage && Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
     {
         FractionalAlloyIncome += ExtractorAlloyPerSecond * static_cast<float>(ExtractorCount);
@@ -208,7 +201,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
 
         // Carry only the fractional remainder. Unavailable capacity or a depleted
         // reserve never accumulates into a hidden future resource grant.
-        FractionalAlloyIncome -= FMath::FloorToFloat(FractionalAlloyIncome);
+        FractionalAlloyIncome = FMath::Fmod(FractionalAlloyIncome, 1.0f);
     }
     else
     {
