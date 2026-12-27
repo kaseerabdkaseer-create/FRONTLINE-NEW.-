@@ -24,7 +24,13 @@ public:
     int64 GetLastAlloyExtracted() const { return LastAlloyExtracted; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
-    int64 GetLastRelayIncome() const { return LastRelayIncome; }
+    int64 GetLastRelayIncome() const { return LastRelayAlloyIncome + LastRelayEnergyIncome; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    int64 GetLastRelayAlloyIncome() const { return LastRelayAlloyIncome; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    int64 GetLastRelayEnergyIncome() const { return LastRelayEnergyIncome; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
     bool IsPowerShortageActive() const { return bPowerShortage; }
@@ -40,45 +46,57 @@ protected:
     float SimulationIntervalSeconds = 1.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
-    float GeneratorEnergyPerSecond = 16.0f;
+    float BaseAlloyIncomePerSecond = 1.5f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
-    float ExtractorAlloyPerSecond = 8.0f;
+    float BaseEnergyIncomePerSecond = 2.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
-    float FriendlyRelayCreditsPerSecond = 3.0f;
+    float GeneratorEnergyPerSecond = 4.8f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
+    float ExtractorAlloyPerSecond = 5.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
+    float FriendlyRelayAlloyPerSecond = 1.7f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.0"))
+    float FriendlyRelayEnergyPerSecond = 1.2f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
-    int64 BaseAlloyCapacity = 2400;
+    int64 BaseAlloyCapacity = 5000;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
-    int64 BaseEnergyCapacity = 2000;
+    int64 BaseEnergyCapacity = 5000;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
-    int64 WarehouseAlloyCapacityBonus = 1000;
+    int64 WarehouseAlloyCapacityBonus = 1600;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
-    int64 WarehouseEnergyCapacityBonus = 800;
+    int64 WarehouseEnergyCapacityBonus = 1600;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "1.0"))
-    float AutomaticSellIntervalSeconds = 5.0f;
+    float AutomaticSellIntervalSeconds = 80.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
-    int64 AutomaticSellAlloyReserve = 700;
+    int64 AutomaticSellAlloyReserve = 160;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "1"))
     int32 AutomaticSellLotsPerInterval = 1;
 
 private:
     float AccumulatedTime = 0.0f;
+    float FractionalPassiveAlloyIncome = 0.0f;
     float FractionalAlloyIncome = 0.0f;
     float FractionalEnergyIncome = 0.0f;
-    float FractionalRelayCredits = 0.0f;
+    float FractionalEnergyUpkeep = 0.0f;
+    float FractionalRelayAlloyIncome = 0.0f;
 
     int64 LastEnergyProduction = 0;
     int64 LastEnergyUpkeep = 0;
     int64 LastAlloyExtracted = 0;
-    int64 LastRelayIncome = 0;
+    int64 LastRelayAlloyIncome = 0;
+    int64 LastRelayEnergyIncome = 0;
     bool bPowerShortage = false;
     bool bTrainingMode = false;
     float AutomaticSellTimer = 0.0f;
