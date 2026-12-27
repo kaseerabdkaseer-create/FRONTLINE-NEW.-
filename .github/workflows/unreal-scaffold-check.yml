@@ -191,7 +191,8 @@ jobs:
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("RecalculateVisibility", "RevealCircle", "IsWorldLocationVisible", "IsWorldLocationDiscovered", "RestoreDiscoveredCells"):
+          for token in ("RecalculateVisibility", "RevealCircle", "IsWorldLocationVisible", "IsWorldLocationDiscovered", "RestoreDiscoveredCells", "SetActorHiddenInGame"):
+
               assert token in fog, f"Fog-of-war contract missing: {token}"
 
           save = (source / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
