@@ -91,11 +91,20 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Market")
     int64 GetSellPricePerLot(EFrontlineResource Resource) const;
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Market")
+    int64 GetMarketQuote(EFrontlineResource Resource, int32 Quantity, bool bBuying) const;
+
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Market")
     bool TryBuyResource(EFrontlineResource Resource, int32 Lots, FText& OutFailureReason);
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Market")
     bool TrySellResource(EFrontlineResource Resource, int32 Lots, FText& OutFailureReason);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Market")
+    bool TryBuyResourceQuantity(EFrontlineResource Resource, int32 Quantity, FText& OutFailureReason);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Market")
+    bool TrySellResourceQuantity(EFrontlineResource Resource, int32 Quantity, FText& OutFailureReason);
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Market")
     TArray<FFrontlineMarketTransaction> GetRecentTransactions() const
@@ -121,28 +130,28 @@ public:
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
-    int64 Credits = 500;
+    int64 Credits = 1000;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
-    int64 Alloy = 900;
+    int64 Alloy = 620;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
-    int64 Energy = 600;
+    int64 Energy = 360;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
-    int64 AlloyCapacity = 2400;
+    int64 AlloyCapacity = 5000;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
-    int64 EnergyCapacity = 2000;
+    int64 EnergyCapacity = 5000;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Market")
-    int64 MarketAlloyStock = 6000;
+    int64 MarketAlloyStock = 1200;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Market")
-    int64 MarketEnergyStock = 6000;
+    int64 MarketEnergyStock = 1200;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Market", meta = (ClampMin = "0"))
-    int64 CreditsWalletCap = 999999;
+    int64 CreditsWalletCap = 9999999;
 
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Market")
     TArray<FFrontlineMarketTransaction> RecentTransactions;
