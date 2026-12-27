@@ -2,6 +2,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlineEconomySimulationSubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineCapacitySubsystem.h"
 #include "FrontlineSurveyorUnit.h"
@@ -362,6 +363,25 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
     const bool bArmyOverCapacity = Capacity &&
         Capacity->GetArmySupplyUsed() > Capacity->GetArmySupplyCapacity();
 
+    const UFrontlineEconomySimulationSubsystem* EconomySimulation =
+        GetWorld()->GetSubsystem<UFrontlineEconomySimulationSubsystem>();
+    const float PowerEfficiency = EconomySimulation
+        ? EconomySimulation->GetPowerEfficiencyMultiplier()
+        : 1.0f;
+
+    const UFrontlineGeneralSubsystem* General =
+        GetWorld()->GetGameInstance()
+            ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
+            : nullptr;
+    const float GeneralProductionMultiplier = General
+        ? General->GetProductionSpeedMultiplier()
+        : 1.0f;
+
+    const float ProductionRateMultiplier = FMath::Clamp(
+        PowerEfficiency * GeneralProductionMultiplier,
+        0.25f,
+        2.0f);
+
     TArray<AFrontlineBuilding*> FacilitiesToProcess;
     for (const FProductionItem& Item : ProductionQueue)
     {
@@ -403,7 +423,7 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
         FProductionItem& Item = ProductionQueue[FirstQueueIndex];
         Item.ProgressSeconds = FMath::Min(
             Item.DurationSeconds,
-            Item.ProgressSeconds + DeltaTime);
+            Item.ProgressSeconds + DeltaTime * ProductionRateMultiplier);
 
         if (Item.ProgressSeconds >= Item.DurationSeconds &&
             SpawnCompletedUnit(Facility, Item.UnitRole))
