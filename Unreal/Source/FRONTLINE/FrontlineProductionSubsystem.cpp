@@ -21,7 +21,7 @@ bool UFrontlineProductionSubsystem::TryQueueUnit(
 {
     OutFailureReason = FText::GetEmpty();
 
-    if (!IsValid(Facility) || !Facility->IsFriendly() || !Facility->IsConstructionComplete())
+    if (!IsValid(Facility) || !Facility->IsFriendly() || !Facility->IsOperational() || !Facility->IsConstructionComplete())
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "ProductionFacilityUnavailable", "Select a completed friendly production facility.");
         return false;
@@ -294,7 +294,7 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
 
     for (AFrontlineBuilding* Facility : FacilitiesToProcess)
     {
-        if (!IsValid(Facility) || !Facility->IsConstructionComplete())
+        if (!IsValid(Facility) || !Facility->IsOperational() || !Facility->IsConstructionComplete())
         {
             continue;
         }
