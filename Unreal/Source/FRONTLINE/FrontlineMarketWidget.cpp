@@ -13,14 +13,14 @@
 
 namespace FrontlineMarketUI
 {
-    UTextBlock* AddLabel(UVerticalBox* Parent, const FString& Text, const float Padding = 5.0f)
+    UTextBlock* AddLabel(UWidgetTree* Tree, UVerticalBox* Parent, const FString& Text, const float Padding = 5.0f)
     {
-        if (!Parent)
+        if (!Tree || !Parent)
         {
             return nullptr;
         }
 
-        UTextBlock* Label = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UTextBlock>();
+        UTextBlock* Label = Tree->ConstructWidget<UTextBlock>();
         Label->SetText(FText::FromString(Text));
         Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.90f, 0.94f, 0.96f, 1.0f)));
         Label->SetAutoWrapText(true);
@@ -33,15 +33,15 @@ namespace FrontlineMarketUI
         return Label;
     }
 
-    UButton* AddActionButton(UVerticalBox* Parent, const FString& Text, TObjectPtr<UTextBlock>& OutLabel)
+    UButton* AddActionButton(UWidgetTree* Tree, UVerticalBox* Parent, const FString& Text, TObjectPtr<UTextBlock>& OutLabel)
     {
-        if (!Parent)
+        if (!Tree || !Parent)
         {
             return nullptr;
         }
 
-        UButton* Button = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UButton>();
-        OutLabel = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UTextBlock>();
+        UButton* Button = Tree->ConstructWidget<UButton>();
+        OutLabel = Tree->ConstructWidget<UTextBlock>();
         OutLabel->SetText(FText::FromString(Text));
         OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.97f, 0.98f, 1.0f, 1.0f)));
         OutLabel->SetJustification(ETextJustify::Center);
@@ -75,29 +75,29 @@ void UFrontlineMarketWidget::NativeConstruct()
     UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
     Background->SetContent(Layout);
 
-    FrontlineMarketUI::AddLabel(Layout, TEXT("TRADE EXCHANGE  /  LOCAL MARKET"), 3.0f);
-    SummaryText = FrontlineMarketUI::AddLabel(Layout, TEXT("Loading market state..."), 8.0f);
-    FrontlineMarketUI::AddLabel(Layout, TEXT("Each order trades one 100-unit lot."), 4.0f);
+    FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("TRADE EXCHANGE  /  LOCAL MARKET"), 3.0f);
+    SummaryText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Loading market state..."), 8.0f);
+    FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Each order trades one 100-unit lot."), 4.0f);
 
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("BUY ALLOY"), AlloyBuyLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("BUY ALLOY"), AlloyBuyLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyAlloy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("SELL ALLOY"), AlloySellLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("SELL ALLOY"), AlloySellLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellAlloy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("BUY ENERGY"), EnergyBuyLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("BUY ENERGY"), EnergyBuyLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyEnergy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("SELL ENERGY"), EnergySellLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("SELL ENERGY"), EnergySellLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellEnergy);
     }
 
-    StatusText = FrontlineMarketUI::AddLabel(Layout, TEXT("Ready."), 8.0f);
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("CLOSE"), CloseLabel))
+    StatusText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 8.0f);
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("CLOSE"), CloseLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleClose);
     }
