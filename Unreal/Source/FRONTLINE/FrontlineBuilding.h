@@ -69,6 +69,12 @@ public:
     bool IsFriendly() const { return bFriendly; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    bool IsPlacementPreview() const { return bIsPlacementPreview; }
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
+    void SetPlacementPreviewVisual(bool bEnablePreview, bool bCanPlace);
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     bool IsConstructionComplete() const { return BuildingState == EFrontlineBuildingState::Complete; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
@@ -164,6 +170,7 @@ protected:
 
 private:
     bool bSelected = false;
+    bool bIsPlacementPreview = false;
     FVector BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
 
     void UpdateVisualScale();
