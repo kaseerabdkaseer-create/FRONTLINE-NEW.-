@@ -1763,6 +1763,19 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 		unit_max_hp *= 1.15
 	if team == 1 and bool(research_flags["optics"]):
 		unit_vision += 4.0
+	var resolved_home_hangar_key := home_hangar_key
+	if AIR_UNIT_KINDS.has(kind) and resolved_home_hangar_key.is_empty():
+		var nearest_hangar_distance := INF
+		for facility in structures:
+			if int(facility.get("team", 0)) != team or String(facility.get("kind", "")) != "hangar":
+				continue
+			var facility_node := facility.get("node") as Node3D
+			if not is_instance_valid(facility_node):
+				continue
+			var candidate_distance := facility_node.position.distance_to(at)
+			if candidate_distance < nearest_hangar_distance:
+				nearest_hangar_distance = candidate_distance
+				resolved_home_hangar_key = String(facility.get("facility_key", ""))
 	var actor := {
 		"id": int(node.get_instance_id()),
 		"node": node,
@@ -1770,7 +1783,7 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 		"kind": kind,
 		"is_air": AIR_UNIT_KINDS.has(kind),
 		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else 0.0)),
-		"home_hangar_key": home_hangar_key,
+		"home_hangar_key": resolved_home_hangar_key,
 		"turret_node": turret_node,
 		"speed": float(profile["speed"]),
 		"capture": float(profile["capture"]),
@@ -4968,7 +4981,7 @@ func _structure_layout_radius(kind: String) -> float:
 		"warehouse":
 			return 4.2
 		"hangar":
-			return 5.0
+			return 6.5
 		"extractor":
 			return 2.6
 		"generator", "relay", "bastion":
@@ -5704,7 +5717,8 @@ func _place_structure(at: Vector3) -> void:
 
 	for building in structures:
 		var node: Node3D = building["node"]
-		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < 5.2:
+		var minimum_spacing := 7.2 if kind == "hangar" or String(building.get("kind", "")) == "hangar" else 5.2
+		if Vector2(node.position.x - at.x, node.position.z - at.z).length() < minimum_spacing:
 			hud_status.text = FrontlineLocale.text_for("status.construction_occupied")
 			return
 
