@@ -62,7 +62,6 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Capacity")
     int32 GetQueuedFriendlyUnitCount() const;
 
-    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Capacity")
     int32 GetFriendlyBuildingCount(const AFrontlineBuilding* IgnoredBuilding = nullptr) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Capacity")
@@ -71,7 +70,6 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Capacity")
     bool CanQueueUnit(EFrontlineUnitRole Role, FText& OutFailureReason) const;
 
-    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Capacity")
     bool CanBuildBuilding(
         EFrontlineBuildingType Type,
         const AFrontlineBuilding* IgnoredBuilding,
