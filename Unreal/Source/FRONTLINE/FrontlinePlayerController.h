@@ -10,6 +10,13 @@ class AFrontlineRTSCameraPawn;
 class AFrontlineUnit;
 enum class EFrontlineUnitRole : uint8;
 
+enum class EFrontlineFormation : uint8
+{
+    Line,
+    Column,
+    Wedge
+};
+
 struct FFrontlineTouchContact
 {
     FTouchId Id;
