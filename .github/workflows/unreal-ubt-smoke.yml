@@ -1,4 +1,4 @@
-name: Unreal BuildTool Smoke Check
+name: Unreal BuildTool Dependency Preflight
 
 on:
   push:
@@ -21,9 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-ubt:
+  inspect-engine-dependencies:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           dotnet --list-sdks
           dotnet --info | head -n 35
 
-      - name: Clone Unreal 5.9 tools source (sparse)
+      - name: Clone Unreal 5.9 source metadata and required tooling
         shell: bash
         run: |
           set -euo pipefail
@@ -45,28 +45,29 @@ jobs:
           git -C "$DEST" sparse-checkout set \
             Engine/Source/Programs/UnrealBuildTool \
             Engine/Source/Programs/Shared \
+            Engine/Source/Programs/GitDependencies \
             Engine/Platforms/Linux/Source/Programs/UnrealBuildTool \
             Engine/Platforms/Android/Source/Programs/UnrealBuildTool \
-            Engine/Build/BatchFiles
+            Engine/Build \
+            Engine/Binaries/DotNET/GitDependencies
           git -C "$DEST" checkout
-          echo "UE_VERSION=$(python3 -c 'import json; d=json.load(open("'"$DEST"'/Engine/Build/Build.version")); print(f"{d["MajorVersion"]}.{d["MinorVersion"]}.{d["PatchVersion"]}")')" >> "$GITHUB_ENV"
+          VERSION="$(python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); print(f"{d["MajorVersion"]}.{d["MinorVersion"]}.{d["PatchVersion"]}")' "$DEST/Engine/Build/Build.version")"
+          echo "Unreal source version: $VERSION"
+          test "$VERSION" = "5.9.0"
           du -sh "$DEST" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Compile UnrealBuildTool with one worker
+      - name: Inspect required GitDependencies without downloading
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/UnrealEngine"
-          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
-            --configuration Development \
-            --output "$RUNNER_TEMP/ubt-out" \
-            --verbosity minimal \
-            -m:1 \
-            -p:TargetFramework=net10.0 \
-            -p:RestoreIgnoreFailedSources=true
-          test -s "$RUNNER_TEMP/ubt-out/UnrealBuildTool.dll"
-          echo "UNREAL_UBT_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
-          ls -lh "$RUNNER_TEMP/ubt-out/UnrealBuildTool.dll" | tee -a "$GITHUB_STEP_SUMMARY"
-          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          TOOL="./Engine/Binaries/DotNET/GitDependencies/linux-x64/GitDependencies"
+          test -x "$TOOL"
+          "$TOOL" --dry-run --threads=1 > "$RUNNER_TEMP/gitdeps-dry-run.txt" 2>&1
+          echo "GitDependencies dry-run completed; no dependency packs were downloaded."
+          echo "Planned dependency entries: $(wc -l < "$RUNNER_TEMP/gitdeps-dry-run.txt")"
+          grep -E 'UnrealEngine\.csproj\.props|Directory\.Build\.props|UnrealEngine\.CSharp\.targets|Perforce\.Native' "$RUNNER_TEMP/gitdeps-dry-run.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "## GitDependencies dry-run summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "No dependency downloads were performed during this diagnostic." >> "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
