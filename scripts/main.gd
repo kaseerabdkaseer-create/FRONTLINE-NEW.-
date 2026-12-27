@@ -6972,8 +6972,11 @@ func _update_rival_ai(delta: float) -> void:
 				workshop = building
 				break
 		if workshop.is_empty():
+			_rival_try_base_expansion()
 			return
 		if _rival_try_economic_expansion():
+			return
+		if _rival_try_base_expansion():
 			return
 		var player_sentinels := 0
 		var rival_sentinels := 0
@@ -6989,7 +6992,7 @@ func _update_rival_ai(delta: float) -> void:
 				continue
 			var actor_kind := String(actor.get("kind", ""))
 			var actor_team := int(actor.get("team", 0))
-			if actor_team == 1 and not _team_can_see_position(-1, actor_node.position):
+			if actor_team == 1 and not _unit_visible_to_team(actor, -1):
 				continue
 			if actor_kind == "sentinel" and actor_team == 1:
 				player_sentinels += 1
@@ -6997,7 +7000,7 @@ func _update_rival_ai(delta: float) -> void:
 				rival_sentinels += 1
 			if actor_kind == "aegis" and actor_team == -1:
 				rival_aegis += 1
-			if actor_team == 1 and actor_kind in ["wraith", "falcon"]:
+			if actor_team == 1 and actor_kind in ["wraith", "falcon", "viper_heli"]:
 				player_air_strikers += 1
 			if actor_kind == "skyguard" and actor_team == -1:
 				rival_skyguards += 1
@@ -7011,6 +7014,8 @@ func _update_rival_ai(delta: float) -> void:
 			var building_node := building.get("node") as Node3D
 			if is_instance_valid(building_node) and _team_can_see_position(-1, building_node.position) and String(building.get("kind", "")) == "bastion":
 				player_bastions += 1
+		if _rival_try_air_production(player_air_strikers, player_heavy_armor):
+			return
 		var kind := "surveyor"
 		if player_air_strikers > rival_skyguards and rival_skyguards < 4:
 			kind = "skyguard"
@@ -7033,6 +7038,147 @@ func _update_rival_ai(delta: float) -> void:
 			if not objective.is_empty():
 				_assign_rival_objective(new_unit, objective)
 
+
+
+func _rival_try_base_expansion() -> bool:
+	var snapshot := {
+		"bank": enemy_resources,
+		"elapsed": match_elapsed,
+		"workshops": 0,
+		"hangars": 0,
+		"research_labs": 0,
+		"bastions": 0,
+		"warehouses": 0,
+		"player_air": 0
+	}
+	var rival_command_position := Vector3(24.0, 0.0, 0.0)
+	for building in structures:
+		if int(building.get("team", 0)) == -1:
+			var kind := String(building.get("kind", ""))
+			match kind:
+				"workshop":
+				snapshot["workshops"] += 1
+				"hangar":
+					snapshot["hangars"] += 1
+				"research_lab":
+					snapshot["research_labs"] += 1
+				"bastion":
+					snapshot["bastions"] += 1
+				"warehouse":
+					snapshot["warehouses"] += 1
+				"command":
+					var command_node := building.get("node") as Node3D
+					if is_instance_valid(command_node):
+						rival_command_position = command_node.position
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and _unit_visible_to_team(actor, -1) and String(actor.get("kind", "")) in ["wraith", "falcon", "viper_heli"]:
+			snapshot["player_air"] += 1
+	var action := String(rival_tactics.call("choose_base_action", snapshot))
+	var costs := {
+		"workshop": Vector2(210.0, 120.0),
+		"hangar": Vector2(265.0, 170.0),
+		"research_lab": Vector2(210.0, 135.0),
+		"bastion": Vector2(230.0, 150.0),
+		"warehouse": Vector2(190.0, 95.0)
+	}
+	if not costs.has(action):
+		return false
+	var cost: Vector2 = costs[action]
+	var total_cost := cost.x + cost.y
+	if enemy_resources < total_cost:
+		return false
+	var offsets: Array[Vector3] = [
+		Vector3(10.0, 0.0, 9.0), Vector3(10.0, 0.0, -9.0),
+		Vector3(-10.0, 0.0, 9.0), Vector3(-10.0, 0.0, -9.0),
+		Vector3(0.0, 0.0, 15.0), Vector3(0.0, 0.0, -15.0),
+		Vector3(17.0, 0.0, 0.0), Vector3(-17.0, 0.0, 0.0),
+		Vector3(19.0, 0.0, 12.0), Vector3(-19.0, 0.0, -12.0),
+		Vector3(19.0, 0.0, -12.0), Vector3(-19.0, 0.0, 12.0)
+	]
+	for offset in offsets:
+		var candidate := rival_command_position + offset
+		if absf(candidate.x) > MAP_LIMIT - 8.0 or absf(candidate.z) > MAP_LIMIT - 8.0:
+			continue
+		var clear_slot := true
+		var near_network := false
+		for building in structures:
+			var building_node := building.get("node") as Node3D
+			if not is_instance_valid(building_node):
+				continue
+			var distance := Vector2(candidate.x - building_node.position.x, candidate.z - building_node.position.z).length()
+			if int(building.get("team", 0)) == -1 and distance <= 17.0:
+				near_network = true
+			var minimum_spacing := 7.4 if action == "hangar" or String(building.get("kind", "")) == "hangar" else 6.0
+			if distance < minimum_spacing:
+				clear_slot = false
+				break
+		if not clear_slot or not near_network:
+			continue
+		enemy_resources -= total_cost
+		_create_structure(-1, action, candidate)
+		var new_building: Dictionary = structures[structures.size() - 1]
+		var build_duration := 14.0 if action in ["hangar", "research_lab"] else (11.0 if action == "bastion" else 12.0)
+		_begin_structure_construction(new_building, build_duration)
+		_rebuild_navigation()
+		return true
+	return false
+
+
+func _rival_try_air_production(player_air_strikers: int, player_heavy_armor: int) -> bool:
+	var hangar: Dictionary = {}
+	var rival_falcons := 0
+	var rival_vipers := 0
+	var rival_medevacs := 0
+	var rival_drones := 0
+	var injured_rival_units := 0
+	for actor in units:
+		if int(actor.get("team", 0)) != -1:
+			continue
+		var kind := String(actor.get("kind", ""))
+		if kind == "falcon":
+			rival_falcons += 1
+		elif kind == "viper_heli":
+			rival_vipers += 1
+		elif kind == "medevac_heli":
+			rival_medevacs += 1
+		elif kind == "scout_drone":
+			rival_drones += 1
+		if float(actor.get("hp", 0.0)) < float(actor.get("max_hp", 0.0)) * 0.72:
+			injured_rival_units += 1
+	for building in structures:
+		if int(building.get("team", 0)) != -1 or String(building.get("kind", "")) != "hangar":
+			continue
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
+		hangar = building
+		break
+	if hangar.is_empty():
+		return false
+	var hangar_key := String(hangar.get("facility_key", ""))
+	var active_or_queued := _aircraft_count_for_hangar(hangar_key) + (hangar.get("queue", []) as Array).size()
+	if active_or_queued >= int(hangar.get("aircraft_capacity", AIRCRAFT_CAPACITY)):
+		return false
+	var kind := "scout_drone"
+	if player_air_strikers > rival_falcons and rival_falcons < 2:
+		kind = "falcon"
+	elif player_heavy_armor >= 2 and rival_vipers < 2:
+		kind = "viper_heli"
+	elif injured_rival_units >= 2 and rival_medevacs == 0:
+		kind = "medevac_heli"
+	elif rival_drones > 0 and rival_vipers < 1:
+		kind = "viper_heli"
+	var profile := _unit_rules(kind)
+	var total_cost := float(profile["alloy"]) + float(profile["energy"])
+	if enemy_resources < total_cost:
+		return false
+	enemy_resources -= total_cost
+	var queue: Array = hangar.get("queue", [])
+	var was_empty := queue.is_empty()
+	queue.append(kind)
+	hangar["queue"] = queue
+	if was_empty:
+		hangar["production_timer"] = float(profile["build"])
+	return true
 
 
 func _rival_try_economic_expansion() -> bool:
