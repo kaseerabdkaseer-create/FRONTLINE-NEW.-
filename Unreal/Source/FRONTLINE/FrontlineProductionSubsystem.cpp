@@ -498,10 +498,11 @@ bool UFrontlineProductionSubsystem::SpawnCompletedUnit(
         return false;
     }
 
-    const FVector SpawnLocation =
+    FVector SpawnLocation =
         Facility->GetActorLocation() +
-        Facility->GetActorForwardVector() * 520.0f +
-        FVector(0.0f, 0.0f, -90.0f);
+        Facility->GetActorForwardVector() * 520.0f;
+    const float FacilityGroundZ = Facility->GetActorLocation().Z - Facility->GetModelHeight() * 0.5f;
+    SpawnLocation.Z = FacilityGroundZ + 30.0f;
 
     AFrontlineUnit* Unit = nullptr;
     if (Role == EFrontlineUnitRole::Surveyor)
