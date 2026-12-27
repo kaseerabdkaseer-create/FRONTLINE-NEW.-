@@ -142,7 +142,7 @@ jobs:
               assert token in economy_sim or token in (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8"), f"Economy simulation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap"):
+          for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap", "Existing->IsPlacementPreview()"):
               assert token in build_system, f"Build system contract missing: {token}"
 
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
@@ -184,6 +184,7 @@ jobs:
           assert "CaptureDurationSeconds" in relay
 
           surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
+          assert "<= 900.0f" in surveyor and "> 900.0f" in surveyor
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
@@ -195,6 +196,9 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          assert "LastPointerScreenPosition = TouchLocation;" in controller
+          assert "LastPointerScreenPosition = Location;" not in controller
+          assert "UpdateBuildPreviewAtScreenPosition(TouchLocation)" in controller
           for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "TryToggleProductionAtScreenPosition", "HandleProductionPressed", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
@@ -217,7 +221,7 @@ jobs:
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
-          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "BUILD  B", "PRODUCE  P", "GetVeterancyRank", "IsPowerShortageActive"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "BUILD  B", "PRODUCE  P", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
