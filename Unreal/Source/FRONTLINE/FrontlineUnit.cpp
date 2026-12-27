@@ -24,8 +24,27 @@ AFrontlineUnit::AFrontlineUnit()
 
     if (BlockoutMesh.Succeeded())
     {
+        this->BlockoutMesh = BlockoutMesh.Object;
         VisualMesh->SetStaticMesh(BlockoutMesh.Object);
     }
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SurveyorAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Surveyor.SM_Surveyor"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> EngineerAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Engineer.SM_Engineer"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SentinelAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Sentinel.SM_Sentinel"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> BulwarkAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Bulwark.SM_Bulwark"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AegisAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Aegis.SM_Aegis"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> VanguardAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Vanguard.SM_Vanguard"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SkyguardAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Skyguard.SM_Skyguard"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> WraithAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Wraith.SM_Wraith"));
+
+    if (SurveyorAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Surveyor, SurveyorAsset.Object);
+    if (EngineerAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Engineer, EngineerAsset.Object);
+    if (SentinelAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Sentinel, SentinelAsset.Object);
+    if (BulwarkAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Bulwark, BulwarkAsset.Object);
+    if (AegisAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Aegis, AegisAsset.Object);
+    if (VanguardAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Vanguard, VanguardAsset.Object);
+    if (SkyguardAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Skyguard, SkyguardAsset.Object);
+    if (WraithAsset.Succeeded()) UnitVisuals.Add(EFrontlineUnitRole::Wraith, WraithAsset.Object);
 
     VisualMesh->SetRelativeScale3D(BaseVisualScale);
 }
@@ -340,39 +359,61 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 
     switch (UnitRole)
     {
-    case EFrontlineUnitRole::Surveyor:
-        BaseVisualScale = FVector(1.70f, 1.00f, 0.42f);
-        break;
-    case EFrontlineUnitRole::Engineer:
-        BaseVisualScale = FVector(1.55f, 1.15f, 0.58f);
-        break;
-    case EFrontlineUnitRole::Sentinel:
-        BaseVisualScale = FVector(2.00f, 1.40f, 0.60f);
-        break;
-    case EFrontlineUnitRole::Bulwark:
-        BaseVisualScale = FVector(2.70f, 1.80f, 0.68f);
-        break;
-    case EFrontlineUnitRole::Aegis:
-        BaseVisualScale = FVector(2.00f, 1.50f, 0.85f);
-        break;
-    case EFrontlineUnitRole::Vanguard:
-        BaseVisualScale = FVector(2.40f, 1.70f, 0.85f);
-        break;
-    case EFrontlineUnitRole::Skyguard:
-        BaseVisualScale = FVector(2.20f, 1.60f, 0.70f);
-        break;
-    case EFrontlineUnitRole::Wraith:
-        BaseVisualScale = FVector(2.50f, 1.20f, 0.30f);
-        break;
-    default:
-        BaseVisualScale = FVector(2.00f, 1.25f, 0.48f);
-        break;
+    case EFrontlineUnitRole::Surveyor: BaseVisualScale = FVector(1.70f, 1.00f, 0.42f); break;
+    case EFrontlineUnitRole::Engineer: BaseVisualScale = FVector(1.55f, 1.15f, 0.58f); break;
+    case EFrontlineUnitRole::Sentinel: BaseVisualScale = FVector(2.00f, 1.40f, 0.60f); break;
+    case EFrontlineUnitRole::Bulwark: BaseVisualScale = FVector(2.70f, 1.80f, 0.68f); break;
+    case EFrontlineUnitRole::Aegis: BaseVisualScale = FVector(2.00f, 1.50f, 0.85f); break;
+    case EFrontlineUnitRole::Vanguard: BaseVisualScale = FVector(2.40f, 1.70f, 0.85f); break;
+    case EFrontlineUnitRole::Skyguard: BaseVisualScale = FVector(2.20f, 1.60f, 0.70f); break;
+    case EFrontlineUnitRole::Wraith: BaseVisualScale = FVector(2.50f, 1.20f, 0.30f); break;
+    default: BaseVisualScale = FVector(2.00f, 1.25f, 0.48f); break;
     }
 
-    if (VisualMesh)
+    if (!VisualMesh)
     {
-        VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.14f : BaseVisualScale);
+        return;
     }
+
+    if (const TObjectPtr<UStaticMesh>* Asset = UnitVisuals.Find(UnitRole);
+        Asset && IsValid(*Asset))
+    {
+        VisualMesh->SetStaticMesh(*Asset);
+
+        const FVector LocalSize = (*Asset)->GetBoundingBox().GetSize();
+        FVector TargetSize(520.0f, 280.0f, 280.0f);
+        switch (UnitRole)
+        {
+        case EFrontlineUnitRole::Surveyor: TargetSize = FVector(520.0f, 260.0f, 260.0f); break;
+        case EFrontlineUnitRole::Engineer: TargetSize = FVector(480.0f, 270.0f, 300.0f); break;
+        case EFrontlineUnitRole::Sentinel: TargetSize = FVector(630.0f, 310.0f, 320.0f); break;
+        case EFrontlineUnitRole::Bulwark: TargetSize = FVector(660.0f, 380.0f, 360.0f); break;
+        case EFrontlineUnitRole::Aegis: TargetSize = FVector(580.0f, 320.0f, 330.0f); break;
+        case EFrontlineUnitRole::Vanguard: TargetSize = FVector(650.0f, 350.0f, 350.0f); break;
+        case EFrontlineUnitRole::Skyguard: TargetSize = FVector(600.0f, 320.0f, 360.0f); break;
+        case EFrontlineUnitRole::Wraith: TargetSize = FVector(620.0f, 260.0f, 220.0f); break;
+        default: break;
+        }
+
+        if (LocalSize.X > KINDA_SMALL_NUMBER &&
+            LocalSize.Y > KINDA_SMALL_NUMBER &&
+            LocalSize.Z > KINDA_SMALL_NUMBER)
+        {
+            BaseVisualScale = TargetSize / LocalSize;
+            // Unit root stays just above the ground; the combined GLB pivot is at ground level.
+            VisualMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -30.0f));
+        }
+    }
+    else
+    {
+        if (BlockoutMesh)
+        {
+            VisualMesh->SetStaticMesh(BlockoutMesh);
+        }
+        VisualMesh->SetRelativeLocation(FVector::ZeroVector);
+    }
+
+    VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.14f : BaseVisualScale);
 }
 
 void AFrontlineUnit::StopMovement()
