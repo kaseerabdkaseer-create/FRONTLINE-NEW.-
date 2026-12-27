@@ -10,6 +10,8 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
@@ -91,43 +93,92 @@ void UFrontlineProductionWidget::NativeConstruct()
     }
 
     UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.96f));
-    Background->SetPadding(FMargin(16.0f));
+    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.97f));
+    Background->SetPadding(FMargin(13.0f));
     WidgetTree->RootWidget = Background;
 
     UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
     Background->SetContent(Layout);
 
-    FacilityTitle = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("PRODUCTION"), 3.0f);
-    QueueSummary = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Queue empty."), 7.0f);
-    FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("WORKSHOP UNITS"), 6.0f);
+    const AFrontlineBuilding* SelectedFacility = Facility.Get();
+    const bool bIsHangar = IsValid(SelectedFacility) &&
+        SelectedFacility->GetBuildingType() == EFrontlineBuildingType::Hangar;
 
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SURVEYOR  |  120 AL / 60 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSurveyor);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("ENGINEER  |  150 AL / 75 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SENTINEL  |  210 AL / 90 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("BULWARK  |  280 AL / 120 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("AEGIS  |  220 AL / 120 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("VANGUARD  |  330 AL / 160 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SKYGUARD  |  300 AL / 150 EN")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
-    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("WRAITH  |  HANGAR ONLY")))
-        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
+    FacilityTitle = FrontlineProductionUI::AddLabel(
+        WidgetTree,
+        Layout,
+        bIsHangar ? TEXT("HANGAR  /  AIR PRODUCTION") : TEXT("WORKSHOP  /  UNIT PRODUCTION"),
+        3.0f);
 
-    StatusText = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Select a unit to add it to this facility queue."), 7.0f);
+    QueueSummary = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Queue empty."), 6.0f);
+
+    FrontlineProductionUI::AddLabel(
+        WidgetTree,
+        Layout,
+        bIsHangar ? TEXT("AIR UNITS") : TEXT("AVAILABLE UNITS"),
+        5.0f);
+
+    UScrollBox* UnitScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    UnitScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
+    UnitScroll->SetAllowOverscroll(true);
+
+    UVerticalBox* UnitList = WidgetTree->ConstructWidget<UVerticalBox>();
+    UnitScroll->AddChild(UnitList);
+
+    if (bIsHangar)
+    {
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  300 AL / 150 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("WRAITH  |  280 AL / 140 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
+    }
+    else
+    {
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SURVEYOR  |  120 AL / 60 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSurveyor);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("ENGINEER  |  150 AL / 75 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SENTINEL  |  210 AL / 90 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("BULWARK  |  280 AL / 120 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("AEGIS  |  220 AL / 120 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("VANGUARD  |  330 AL / 160 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
+        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  300 AL / 150 EN")))
+            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
+    }
+
+    if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(UnitScroll))
+    {
+        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetPadding(FMargin(0.0f, 2.0f));
+    }
+
+    StatusText = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Select a unit to add it to this facility queue."), 5.0f);
 
     if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("CANCEL NEXT QUEUE ITEM")))
         Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleCancelNext);
     if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
         Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleClose);
 
-    SetDesiredSizeInViewport(FVector2D(360.0f, 600.0f));
-    SetPositionInViewport(FVector2D(18.0f, 76.0f), false);
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->GetViewportSize(ViewportWidth, ViewportHeight);
+    }
+
+    const float SafeWidth = ViewportWidth > 0
+        ? FMath::Clamp(static_cast<float>(ViewportWidth) - 32.0f, 300.0f, 370.0f)
+        : 340.0f;
+    const float SafeHeight = ViewportHeight > 0
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 120.0f, 360.0f, 620.0f)
+        : 520.0f;
+
+    SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
+    SetPositionInViewport(FVector2D(16.0f, 64.0f), false);
     UpdateQueueSummary();
 }
 
