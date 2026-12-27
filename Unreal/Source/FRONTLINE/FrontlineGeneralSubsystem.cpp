@@ -7,7 +7,48 @@
 float UFrontlineGeneralSubsystem::GetProductionSpeedMultiplier() const
 {
     const int32 PromotionCount = FMath::Max(0, GeneralRank - 1);
-    return 1.0f + static_cast<float>(PromotionCount) * 0.10f;
+    const float RankBonus = static_cast<float>(PromotionCount) * 0.10f;
+    const float PlanningBonus = HasUnlockedAbility(EFrontlineGeneralAbility::IndustrialPlanning) ? 0.10f : 0.0f;
+    return 1.0f + RankBonus + PlanningBonus;
+}
+
+float UFrontlineGeneralSubsystem::GetSurveyorEfficiencyMultiplier() const
+{
+    return HasUnlockedAbility(EFrontlineGeneralAbility::LogisticsEfficiency) ? 1.25f : 1.0f;
+}
+
+float UFrontlineGeneralSubsystem::GetRepairEfficiencyMultiplier() const
+{
+    return HasUnlockedAbility(EFrontlineGeneralAbility::FieldService) ? 1.25f : 1.0f;
+}
+
+bool UFrontlineGeneralSubsystem::HasUnlockedAbility(const EFrontlineGeneralAbility Ability) const
+{
+    return UnlockedAbilities.Contains(Ability);
+}
+
+bool UFrontlineGeneralSubsystem::TryUnlockAbility(
+    const EFrontlineGeneralAbility Ability,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (HasUnlockedAbility(Ability))
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "GeneralAbilityAlreadyUnlocked", "This General ability is already unlocked.");
+        return false;
+    }
+
+    if (GeneralSkillPoints <= 0)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "GeneralSkillPointsMissing", "Complete another strategic objective to earn a General Skill Point.");
+        return false;
+    }
+
+    --GeneralSkillPoints;
+    UnlockedAbilities.Add(Ability);
+    ClampProgression();
+    return true;
 }
 
 bool UFrontlineGeneralSubsystem::TryPromote(FText& OutFailureReason)
@@ -72,7 +113,6 @@ bool UFrontlineGeneralSubsystem::TryUseSupplyConvoy(FText& OutFailureReason)
         return false;
     }
 
-    // Consume the point only after both supplies are guaranteed to fit.
     --CommandPoints;
     Economy->AddResource(EFrontlineResource::Alloy, ConvoyAlloy);
     Economy->AddResource(EFrontlineResource::Energy, ConvoyEnergy);
@@ -87,7 +127,13 @@ bool UFrontlineGeneralSubsystem::AwardFirstTimeRelayReward(const FName RelayId)
     }
 
     RewardedRelayIds.Add(RelayId);
+
+    // Objective captures are strategic milestones. They grant progression
+    // without turning the General's skill-point economy into a kill counter.
+    GeneralExperience += 100;
+    GeneralSkillPoints = FMath::Min(GeneralSkillPoints + 1, 99);
     CommandPoints = FMath::Min(CommandPointCapacity, CommandPoints + 1);
+    ClampProgression();
     return true;
 }
 
@@ -99,18 +145,32 @@ bool UFrontlineGeneralSubsystem::HasReceivedRelayReward(const FName RelayId) con
 void UFrontlineGeneralSubsystem::RestoreProgression(
     const int32 InRank,
     const int32 InCommandPoints,
-    const TArray<FName>& InRewardedRelayIds)
+    const TArray<FName>& InRewardedRelayIds,
+    const int32 InGeneralExperience,
+    const int32 InGeneralSkillPoints,
+    const TArray<uint8>& InUnlockedAbilityIds)
 {
     GeneralRank = FMath::Clamp(InRank, 1, 3);
+    GeneralExperience = FMath::Max(0, InGeneralExperience);
+    GeneralSkillPoints = FMath::Clamp(InGeneralSkillPoints, 0, 99);
     CommandPointCapacity = 3 + (GeneralRank - 1);
     CommandPoints = FMath::Clamp(InCommandPoints, 0, CommandPointCapacity);
-    RewardedRelayIds.Reset();
 
+    RewardedRelayIds.Reset();
     for (const FName RelayId : InRewardedRelayIds)
     {
         if (!RelayId.IsNone())
         {
             RewardedRelayIds.Add(RelayId);
+        }
+    }
+
+    UnlockedAbilities.Reset();
+    for (const uint8 AbilityId : InUnlockedAbilityIds)
+    {
+        if (AbilityId <= static_cast<uint8>(EFrontlineGeneralAbility::IndustrialPlanning))
+        {
+            UnlockedAbilities.Add(static_cast<EFrontlineGeneralAbility>(AbilityId));
         }
     }
 
@@ -124,9 +184,23 @@ TArray<FName> UFrontlineGeneralSubsystem::GetRewardedRelayIds() const
     return Result;
 }
 
+TArray<uint8> UFrontlineGeneralSubsystem::GetUnlockedAbilityIds() const
+{
+    TArray<uint8> Result;
+    Result.Reserve(UnlockedAbilities.Num());
+    for (const EFrontlineGeneralAbility Ability : UnlockedAbilities)
+    {
+        Result.Add(static_cast<uint8>(Ability));
+    }
+    Result.Sort();
+    return Result;
+}
+
 void UFrontlineGeneralSubsystem::ClampProgression()
 {
     GeneralRank = FMath::Clamp(GeneralRank, 1, 3);
+    GeneralExperience = FMath::Max(0, GeneralExperience);
+    GeneralSkillPoints = FMath::Clamp(GeneralSkillPoints, 0, 99);
     CommandPointCapacity = 3 + (GeneralRank - 1);
     CommandPoints = FMath::Clamp(CommandPoints, 0, CommandPointCapacity);
 }
