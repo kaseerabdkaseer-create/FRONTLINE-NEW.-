@@ -94,3 +94,8 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The blueprint maps those patterns to original FRONTLINE terminology and Android touch interactions. It explicitly prohibits copying the source game's art, screenshots, names, UI artwork, audio or exact expressive layout.
 - Requested delivery order is now: **A)** complete classic RTS gameplay feature set and image-first Android UI; **B)** original 3D assets, Blender cloud pipeline, animation, lighting, sound and realism; **C)** full Unreal C++ compilation and Android APK/device QA; **D)** additional FRONTLINE world-specific features; **E)** public download website.
 - The blueprint is a design/acceptance specification, not proof that Phase A is complete. The current gameplay branch remains a partial foundation; missing systems and compile/runtime blockers are listed in the document.
+
+- Added a separate General Skill Point system alongside Command Points. First-time Relay objective captures grant 100 General XP and one skill point, once per Relay ID; they do not farm from repeated ticks.
+- Added three support ability unlocks: Logistics Efficiency (+25% Surveyor gather rate), Field Service (+25% Engineer repair rate) and Industrial Planning (+10% production speed). The General touch panel shows XP, available skill points, Command Points, active bonuses and unlock states.
+- Save schema v3 persists General XP, skill points and unlocked abilities. Prior save versions retain safe defaults.
+- The three support skill unlocks are implemented in source and covered by the latest source-contract workflow; runtime/visual confirmation still needs the full Unreal build.
