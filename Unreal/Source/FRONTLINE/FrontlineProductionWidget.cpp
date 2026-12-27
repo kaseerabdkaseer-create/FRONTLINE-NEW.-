@@ -243,25 +243,22 @@ void UFrontlineProductionWidget::UpdateQueueSummary()
 
     const UFrontlineCapacitySubsystem* Capacity =
         World ? World->GetSubsystem<UFrontlineCapacitySubsystem>() : nullptr;
+    const TArray<FFrontlineProductionQueueView> Queue = Production->GetQueueView(SelectedFacility);
+
+    FString Summary;
     if (Capacity)
     {
         const FFrontlineCapacitySnapshot Snapshot = Capacity->GetCapacitySnapshot();
-        QueueSummary->SetText(FText::FromString(FString::Printf(
-            TEXT("ARMY SUPPLY  %d / %d    ACTIVE %d    QUEUED %d"),
+        Summary = FString::Printf(
+            TEXT("SUPPLY  %d / %d    ACTIVE %d    QUEUED %d\nFACILITIES  %d / %d\n"),
             Snapshot.ArmySupplyUsed,
             Snapshot.ArmySupplyCapacity,
             Snapshot.ActiveUnitCount,
-            Snapshot.QueuedUnitCount)));
+            Snapshot.QueuedUnitCount,
+            Snapshot.BuildingCount,
+            Snapshot.BuildingCapacity);
     }
 
-    const TArray<FFrontlineProductionQueueView> Queue = Production->GetQueueView(SelectedFacility);
-    FString Summary = Capacity
-        ? FString::Printf(TEXT("ARMY SUPPLY  %d / %d  |  FACILITIES  %d / %d\n"),
-            Capacity->GetArmySupplyUsed(),
-            Capacity->GetArmySupplyCapacity(),
-            Capacity->GetFriendlyBuildingCount(),
-            UFrontlineCapacitySubsystem::MaximumFriendlyBuildings)
-        : FString();
     for (const FFrontlineProductionQueueView& Item : Queue)
     {
         Summary += FString::Printf(
@@ -272,10 +269,11 @@ void UFrontlineProductionWidget::UpdateQueueSummary()
             Item.DurationSeconds * (1.0f - Item.Progress));
     }
 
-    if (Summary.IsEmpty())
+    if (Queue.IsEmpty())
     {
-        Summary = TEXT("Queue empty.");
+        Summary += TEXT("Queue empty.");
     }
+
     QueueSummary->SetText(FText::FromString(Summary));
 }
 
