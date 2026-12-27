@@ -149,8 +149,9 @@ jobs:
           economy_sim_header = (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8")
           for token in ("BaseAlloyIncomePerSecond = 1.5f", "BaseEnergyIncomePerSecond = 2.0f", "GeneratorEnergyPerSecond = 4.8f", "ExtractorAlloyPerSecond = 5.0f", "FriendlyRelayAlloyPerSecond = 1.7f", "FriendlyRelayEnergyPerSecond = 1.2f", "BaseAlloyCapacity = 5000", "BaseEnergyCapacity = 5000", "WarehouseAlloyCapacityBonus = 1600", "WarehouseEnergyCapacityBonus = 1600", "AutomaticSellIntervalSeconds = 80.0f", "AutomaticSellAlloyReserve = 160"):
               assert token in economy_sim_header, f"Economy tuning contract missing: {token}"
-          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "LastPowerOutputPerSecond", "LastPowerDemandPerSecond", "GetPowerEfficiencyMultiplier", "bPowerShortage", "TrySellResource", "bTrainingMode"):
+          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "LastPowerOutputPerSecond", "LastPowerDemandPerSecond", "bPowerShortage", "TrySellResource", "bTrainingMode"):
               assert token in economy_sim, f"Economy simulation behavior missing: {token}"
+          assert "GetPowerEfficiencyMultiplier" in economy_sim_header
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap", "Existing->IsPlacementPreview()", "CanBuildBuilding"):
