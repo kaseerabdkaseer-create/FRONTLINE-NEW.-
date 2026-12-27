@@ -328,6 +328,10 @@ jobs:
           for dependency in ('"UMG"', '"Slate"', '"SlateCore"'):
               assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
 
-          print("Economy simulation, A* navigation, market/build UI, save controls, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          assert "import_preview" in (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
+              assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
+          print("Economy simulation, A* navigation, image-first build/production UI, Interchange GLB and Texture2D import bridge, local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
