@@ -1,5 +1,6 @@
 #include "FrontlineObjectiveSubsystem.h"
 
+#include "FrontlineGeneralSubsystem.h"
 #include "FrontlineRelayBeacon.h"
 
 #include "EngineUtils.h"
@@ -19,6 +20,10 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     FriendlyRelayCount = 0;
     RivalRelayCount = 0;
 
+    UGameInstance* GameInstance = GetWorld()->GetGameInstance();
+    UFrontlineGeneralSubsystem* General =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
+
     for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
     {
         const AFrontlineRelayBeacon* Relay = *It;
@@ -31,6 +36,10 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
         {
         case EFrontlineRelayOwner::Friendly:
             ++FriendlyRelayCount;
+            if (General)
+            {
+                General->AwardFirstTimeRelayReward(Relay->GetRelayId());
+            }
             break;
         case EFrontlineRelayOwner::Rival:
             ++RivalRelayCount;
