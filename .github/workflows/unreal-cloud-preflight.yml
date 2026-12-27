@@ -55,6 +55,13 @@ jobs:
           else
             echo "ANDROID_HOME is set: no"
           fi
+          echo
+          echo "=== GPU presence ==="
+          if command -v nvidia-smi >/dev/null 2>&1; then
+            nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+          else
+            echo "No NVIDIA GPU exposed to this runner."
+          fi
 
       - name: Verify public Unreal Engine source access
         shell: bash
