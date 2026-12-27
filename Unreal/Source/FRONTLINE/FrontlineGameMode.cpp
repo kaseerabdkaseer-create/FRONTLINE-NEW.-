@@ -45,7 +45,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const FTransform GroundTransform(
             FRotator::ZeroRotator,
             FVector(0.0f, 0.0f, -55.0f),
-            FVector(180.0f, 180.0f, 1.0f));
+            FVector(300.0f, 300.0f, 1.0f));
 
         if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>(
             AStaticMeshActor::StaticClass(), GroundTransform))
@@ -154,16 +154,16 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
 
     AFrontlineUnit* SurveyorBase = SpawnUnit(
-        FVector(-1550.0f, -650.0f, 45.0f),
+        FVector(-1550.0f, -650.0f, -25.0f),
         true,
         EFrontlineUnitRole::Surveyor);
 
-    SpawnUnit(FVector(-1050.0f, -250.0f, 45.0f), true, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(-1850.0f, 350.0f, 45.0f), true, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(FVector(-1050.0f, -250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(-1850.0f, 350.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
 
-    SpawnUnit(FVector(1450.0f, 700.0f, 45.0f), false, EFrontlineUnitRole::Surveyor);
-    SpawnUnit(FVector(1050.0f, 250.0f, 45.0f), false, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(1750.0f, -250.0f, 45.0f), false, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(FVector(1450.0f, 700.0f, -25.0f), false, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(FVector(1050.0f, 250.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(1750.0f, -250.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
 
     if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(SurveyorBase);
         IsValid(Surveyor) && IsValid(AlloyDeposit) && IsValid(FriendlyHub))
