@@ -216,8 +216,8 @@ bool UFrontlineNavigationSubsystem::FindPath(
         return false;
     }
 
-    if (Blocked.Contains(ToIndex(GoalCell.X, GoalCell.Y)) &&
-        !FindNearestWalkable(GoalCell, Blocked, GoalCell))
+    const bool bGoalCellAdjusted = Blocked.Contains(ToIndex(GoalCell.X, GoalCell.Y));
+    if (bGoalCellAdjusted && !FindNearestWalkable(GoalCell, Blocked, GoalCell))
     {
         return false;
     }
@@ -344,8 +344,9 @@ bool UFrontlineNavigationSubsystem::FindPath(
         OutPath.Add(CellToWorld(FromIndex(ReversePath[Index]), StartLocation.Z));
     }
 
-    // Retain the exact requested endpoint when its cell is walkable.
-    if (!Blocked.Contains(ToIndex(GoalCell.X, GoalCell.Y)))
+    // Retain the exact requested endpoint only when the original target cell
+    // was walkable. Deposit/building targets are approached from a safe edge.
+    if (!bGoalCellAdjusted && !Blocked.Contains(ToIndex(GoalCell.X, GoalCell.Y)))
     {
         OutPath.Add(FVector(GoalLocation.X, GoalLocation.Y, StartLocation.Z));
     }
