@@ -225,7 +225,7 @@ bool AFrontlineSurveyorUnit::FindNearestValidDropoff(AFrontlineBuilding*& OutBui
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsConstructionComplete())
+        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsOperational() || !Building->IsConstructionComplete())
         {
             continue;
         }
