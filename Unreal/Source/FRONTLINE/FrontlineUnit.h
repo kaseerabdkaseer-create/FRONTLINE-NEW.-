@@ -5,6 +5,7 @@
 #include "FrontlineUnit.generated.h"
 
 class UStaticMeshComponent;
+class UFrontlineDurabilityComponent;
 
 UENUM(BlueprintType)
 enum class EFrontlineUnitRole : uint8
@@ -61,6 +62,24 @@ public:
     bool IsSelected() const { return bSelected; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    bool IsOperational() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    UFrontlineDurabilityComponent* GetDurability() const { return Durability; }
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void IssueAttackOrder(AActor* Target);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void IssueRepairOrder(AActor* Target);
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    float GetCurrentIntegrity() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
+    float GetMaximumIntegrity() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitRole GetUnitRole() const { return UnitRole; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
@@ -93,9 +112,27 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder CurrentOrder = EFrontlineUnitOrder::Idle;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UFrontlineDurabilityComponent> Durability;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "1.0"))
+    float AbstractImpactPower = 12.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "100.0"))
+    float AbstractEngagementRadius = 850.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "0.1"))
+    float ImpactIntervalSeconds = 1.1f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit", meta = (ClampMin = "1.0"))
+    float RepairRatePerSecond = 16.0f;
+
 private:
     FVector MoveDestination = FVector::ZeroVector;
     FVector BaseVisualScale = FVector(2.0f, 1.25f, 0.48f);
     bool bMoveOrderActive = false;
     bool bSelected = false;
+    TWeakObjectPtr<AActor> CurrentOrderTarget;
+    float ActionIntervalAccumulator = 0.0f;
+    bool bRepairOrderActive = false;
 };
