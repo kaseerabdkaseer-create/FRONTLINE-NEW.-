@@ -67,6 +67,8 @@ jobs:
               "FRONTLINE/FrontlineBuildWidget.h",
               "FRONTLINE/FrontlineBuildWidget.cpp",
               "FRONTLINE/FrontlineFogSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.cpp",
               "FRONTLINE/FrontlineFogSubsystem.cpp",
               "FRONTLINE/FrontlineEconomySubsystem.h",
               "FRONTLINE/FrontlineEconomySubsystem.cpp",
@@ -185,7 +187,7 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
-          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
@@ -193,6 +195,7 @@ jobs:
               assert token in fog, f"Fog-of-war contract missing: {token}"
 
           save = (source / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
+          assert "SaveCurrentGame" in save and "LoadGame" in save
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
@@ -207,6 +210,10 @@ jobs:
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
           for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
+
+          build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("CanPlaceBuilding", "TryPlaceBuilding", "SnapLocationToBuildGrid", "TryMoveBuilding", "TryDismantleBuilding"):
+              assert token in build_system, f"Build subsystem contract missing: {token}"
 
           market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
           for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose"):
@@ -224,6 +231,10 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy simulation, market UI, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          build_rules = (root / "Source" / "FRONTLINE" / "FRONTLINE.Build.cs").read_text(encoding="utf-8")
+          for dependency in ('"UMG"', '"Slate"', '"SlateCore"'):
+              assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
+
+          print("Economy simulation, market/build UI, save controls, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
