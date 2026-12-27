@@ -8,6 +8,8 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Engine/GameInstance.h"
@@ -91,7 +93,47 @@ void UFrontlineMarketWidget::NativeConstruct()
         ScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
     }
 
-    FrontlineMarketUI::AddLabel(WidgetTree, MarketActions, TEXT("Each order trades one 100-unit lot."), 4.0f);
+    UHorizontalBox* QuantityRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* QuantitySlot = MarketActions->AddChildToVerticalBox(QuantityRow))
+    {
+        QuantitySlot->SetPadding(FMargin(0.0f, 4.0f));
+    }
+
+    UButton* DecreaseButton = WidgetTree->ConstructWidget<UButton>();
+    UTextBlock* DecreaseLabel = WidgetTree->ConstructWidget<UTextBlock>();
+    DecreaseLabel->SetText(FText::FromString(TEXT("- 50")));
+    DecreaseLabel->SetJustification(ETextJustify::Center);
+    DecreaseLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+    DecreaseButton->AddChild(DecreaseLabel);
+    DecreaseButton->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleDecreaseQuantity);
+    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(DecreaseButton))
+    {
+        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        Slot->SetPadding(FMargin(2.0f));
+    }
+
+    QuantityLabel = WidgetTree->ConstructWidget<UTextBlock>();
+    QuantityLabel->SetJustification(ETextJustify::Center);
+    QuantityLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.98f, 0.90f, 0.67f)));
+    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(QuantityLabel))
+    {
+        Slot->SetSize(FSlateChildSize(1.0f));
+        Slot->SetPadding(FMargin(4.0f));
+    }
+
+    UButton* IncreaseButton = WidgetTree->ConstructWidget<UButton>();
+    UTextBlock* IncreaseLabel = WidgetTree->ConstructWidget<UTextBlock>();
+    IncreaseLabel->SetText(FText::FromString(TEXT("+ 50")));
+    IncreaseLabel->SetJustification(ETextJustify::Center);
+    IncreaseLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+    IncreaseButton->AddChild(IncreaseLabel);
+    IncreaseButton->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleIncreaseQuantity);
+    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(IncreaseButton))
+    {
+        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        Slot->SetPadding(FMargin(2.0f));
+    }
+
     if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("BUY ALLOY"), AlloyBuyLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyAlloy);
@@ -142,6 +184,11 @@ void UFrontlineMarketWidget::NativeTick(const FGeometry& MyGeometry, const float
 
 void UFrontlineMarketWidget::UpdateMarketSummary()
 {
+    if (QuantityLabel)
+    {
+        QuantityLabel->SetText(FText::FromString(FString::Printf(TEXT("QUANTITY  %d"), TradeQuantity)));
+    }
+
     const UWorld* World = GetWorld();
     const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
     const UFrontlineEconomySubsystem* Economy =
@@ -172,26 +219,30 @@ void UFrontlineMarketWidget::UpdateMarketSummary()
     if (AlloyBuyLabel)
     {
         AlloyBuyLabel->SetText(FText::FromString(FString::Printf(
-            TEXT("BUY ALLOY  +100   /   %lld CR"),
-            Economy->GetBuyPricePerLot(EFrontlineResource::Alloy))));
+            TEXT("BUY ALLOY  +%d   /   %lld CR"),
+            TradeQuantity,
+            Economy->GetMarketQuote(EFrontlineResource::Alloy, TradeQuantity, true))));
     }
     if (AlloySellLabel)
     {
         AlloySellLabel->SetText(FText::FromString(FString::Printf(
-            TEXT("SELL ALLOY  -100   /   %lld CR"),
-            Economy->GetSellPricePerLot(EFrontlineResource::Alloy))));
+            TEXT("SELL ALLOY  -%d   /   %lld CR"),
+            TradeQuantity,
+            Economy->GetMarketQuote(EFrontlineResource::Alloy, TradeQuantity, false))));
     }
     if (EnergyBuyLabel)
     {
         EnergyBuyLabel->SetText(FText::FromString(FString::Printf(
-            TEXT("BUY ENERGY  +100   /   %lld CR"),
-            Economy->GetBuyPricePerLot(EFrontlineResource::Energy))));
+            TEXT("BUY ENERGY  +%d   /   %lld CR"),
+            TradeQuantity,
+            Economy->GetMarketQuote(EFrontlineResource::Energy, TradeQuantity, true))));
     }
     if (EnergySellLabel)
     {
         EnergySellLabel->SetText(FText::FromString(FString::Printf(
-            TEXT("SELL ENERGY  -100   /   %lld CR"),
-            Economy->GetSellPricePerLot(EFrontlineResource::Energy))));
+            TEXT("SELL ENERGY  -%d   /   %lld CR"),
+            TradeQuantity,
+            Economy->GetMarketQuote(EFrontlineResource::Energy, TradeQuantity, false))));
     }
 }
 
@@ -213,8 +264,8 @@ void UFrontlineMarketWidget::ExecuteTrade(const EFrontlineResource Resource, con
 
     FText FailureReason;
     const bool bSuccess = bBuy
-        ? Economy->TryBuyResource(Resource, 1, FailureReason)
-        : Economy->TrySellResource(Resource, 1, FailureReason);
+        ? Economy->TryBuyResourceQuantity(Resource, TradeQuantity, FailureReason)
+        : Economy->TrySellResourceQuantity(Resource, TradeQuantity, FailureReason);
 
     if (StatusText)
     {
@@ -244,6 +295,18 @@ void UFrontlineMarketWidget::HandleBuyEnergy()
 void UFrontlineMarketWidget::HandleSellEnergy()
 {
     ExecuteTrade(EFrontlineResource::Energy, false);
+}
+
+void UFrontlineMarketWidget::HandleDecreaseQuantity()
+{
+    TradeQuantity = FMath::Max(50, TradeQuantity - 50);
+    UpdateMarketSummary();
+}
+
+void UFrontlineMarketWidget::HandleIncreaseQuantity()
+{
+    TradeQuantity = FMath::Min(500, TradeQuantity + 50);
+    UpdateMarketSummary();
 }
 
 void UFrontlineMarketWidget::HandleClose()
