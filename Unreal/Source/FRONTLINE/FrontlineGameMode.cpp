@@ -2,6 +2,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineHUD.h"
+#include "FrontlineObjectiveSubsystem.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineRelayBeacon.h"
@@ -24,6 +25,11 @@ AFrontlineGameMode::AFrontlineGameMode()
 void AFrontlineGameMode::BeginPlay()
 {
     Super::BeginPlay();
+
+    if (UFrontlineObjectiveSubsystem* Objectives = GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    {
+        Objectives->ConfigureOperation(StartingOperation);
+    }
 
     if (bSpawnDevelopmentBlockout)
     {
