@@ -61,6 +61,9 @@ private:
     TArray<AFrontlineBuilding*> SelectedBuildings;
     TArray<TWeakObjectPtr<AFrontlineUnit>> ControlGroups[4];
     EFrontlineFormation CurrentFormation = EFrontlineFormation::Line;
+
+    UPROPERTY()
+    TObjectPtr<UFrontlineMarketWidget> MarketWidget;
     TArray<FFrontlineTouchContact> ActiveTouches;
 
     bool bMouseSelectHeld = false;
@@ -91,6 +94,8 @@ private:
     void HandleContextReleased();
     void HandleCancelPressed();
     void HandleCenterBasePressed();
+    void HandleMarketPressed();
+    bool TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleStopPressed();
     void HandleHoldPressed();
     void HandleGroup1Pressed();
