@@ -4,6 +4,7 @@
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineResourceDeposit.h"
+#include "FrontlineUnit.h"
 
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -45,7 +46,8 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     int32 WarehouseCount = 0;
     int32 ExtractorCount = 0;
     int32 TradeExchangeCount = 0;
-    int64 BuildingEnergyUpkeep = 0;
+    float BuildingEnergyUpkeep = 0.0f;
+    float UnitEnergyUpkeep = 0.0f;
 
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
@@ -58,41 +60,75 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         switch (Building->GetBuildingType())
         {
         case EFrontlineBuildingType::CommandHub:
-            BuildingEnergyUpkeep += 2;
+            BuildingEnergyUpkeep += 0.20f;
             break;
         case EFrontlineBuildingType::Workshop:
-            BuildingEnergyUpkeep += 2;
+            BuildingEnergyUpkeep += 0.70f;
             break;
         case EFrontlineBuildingType::Generator:
             ++GeneratorCount;
-            BuildingEnergyUpkeep += 1;
+            BuildingEnergyUpkeep += 0.12f;
             break;
         case EFrontlineBuildingType::Extractor:
             ++ExtractorCount;
-            BuildingEnergyUpkeep += 2;
+            BuildingEnergyUpkeep += 0.42f;
             break;
         case EFrontlineBuildingType::RelayBeacon:
-            BuildingEnergyUpkeep += 1;
+            BuildingEnergyUpkeep += 0.18f;
             break;
         case EFrontlineBuildingType::Bastion:
-            BuildingEnergyUpkeep += 1;
+            BuildingEnergyUpkeep += 0.65f;
             break;
         case EFrontlineBuildingType::ResearchLab:
-            BuildingEnergyUpkeep += 2;
+            BuildingEnergyUpkeep += 0.72f;
             break;
         case EFrontlineBuildingType::Hangar:
-            BuildingEnergyUpkeep += 3;
+            BuildingEnergyUpkeep += 0.95f;
             break;
         case EFrontlineBuildingType::Warehouse:
             ++WarehouseCount;
-            BuildingEnergyUpkeep += 1;
+            BuildingEnergyUpkeep += 0.28f;
             break;
         case EFrontlineBuildingType::TradeExchange:
             ++TradeExchangeCount;
-            BuildingEnergyUpkeep += 1;
+            BuildingEnergyUpkeep += 0.24f;
             break;
         default:
             break;
+        }
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || !Unit->IsFriendly())
+        {
+            continue;
+        }
+
+        switch (Unit->GetUnitRole())
+        {
+        case EFrontlineUnitRole::Surveyor: UnitEnergyUpkeep += 0.08f; break;
+        case EFrontlineUnitRole::Engineer: UnitEnergyUpkeep += 0.12f; break;
+        case EFrontlineUnitRole::Sentinel: UnitEnergyUpkeep += 0.28f; break;
+        case EFrontlineUnitRole::Bulwark: UnitEnergyUpkeep += 0.58f; break;
+        case EFrontlineUnitRole::Aegis: UnitEnergyUpkeep += 0.32f; break;
+        case EFrontlineUnitRole::Vanguard: UnitEnergyUpkeep += 0.48f; break;
+        case EFrontlineUnitRole::Skyguard: UnitEnergyUpkeep += 0.42f; break;
+        case EFrontlineUnitRole::Wraith: UnitEnergyUpkeep += 0.68f; break;
+        default: break;
+        }
+    }
+
+    int32 FriendlyOwnedRelays = 0;
+    for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineRelayBeacon* Relay = *It;
+        if (IsValid(Relay) &&
+            Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly &&
+            !Relay->IsContested())
+        {
+            ++FriendlyOwnedRelays;
         }
     }
 
@@ -104,19 +140,25 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     Economy->SetStorageCapacity(EFrontlineResource::Alloy, NewAlloyCapacity);
     Economy->SetStorageCapacity(EFrontlineResource::Energy, NewEnergyCapacity);
 
-    FractionalEnergyIncome += GeneratorEnergyPerSecond * static_cast<float>(GeneratorCount);
+    FractionalEnergyIncome += BaseEnergyIncomePerSecond +
+        GeneratorEnergyPerSecond * static_cast<float>(GeneratorCount) +
+        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays);
     const int64 GrossEnergyProduction = static_cast<int64>(FractionalEnergyIncome);
     FractionalEnergyIncome -= static_cast<float>(GrossEnergyProduction);
 
-    LastEnergyProduction = GrossEnergyProduction;
-    LastEnergyUpkeep = BuildingEnergyUpkeep;
+    FractionalEnergyUpkeep += BuildingEnergyUpkeep + UnitEnergyUpkeep;
+    const int64 EnergyUpkeepDue = static_cast<int64>(FMath::FloorToDouble(FractionalEnergyUpkeep));
+    FractionalEnergyUpkeep -= static_cast<float>(EnergyUpkeepDue);
 
-    // Generators produce first; facilities then consume only the energy available.
+    LastEnergyProduction = GrossEnergyProduction;
+    LastEnergyUpkeep = EnergyUpkeepDue;
+
+    // Passive income, Generators and controlled Relays produce before upkeep is paid.
     Economy->AddResource(EFrontlineResource::Energy, GrossEnergyProduction);
     const int64 AvailableEnergy = Economy->GetBalance(EFrontlineResource::Energy);
-    bPowerShortage = AvailableEnergy < BuildingEnergyUpkeep;
+    bPowerShortage = AvailableEnergy < EnergyUpkeepDue;
 
-    const int64 ActualUpkeepPaid = FMath::Min(AvailableEnergy, BuildingEnergyUpkeep);
+    const int64 ActualUpkeepPaid = FMath::Min(AvailableEnergy, EnergyUpkeepDue);
     if (ActualUpkeepPaid > 0)
     {
         FText IgnoredFailure;
@@ -124,6 +166,22 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     }
 
     LastAlloyExtracted = 0;
+
+    FractionalPassiveAlloyIncome += BaseAlloyIncomePerSecond;
+    const int64 PassiveAlloy = static_cast<int64>(FMath::FloorToDouble(FractionalPassiveAlloyIncome));
+    FractionalPassiveAlloyIncome -= static_cast<float>(PassiveAlloy);
+    Economy->AddResource(EFrontlineResource::Alloy, PassiveAlloy);
+
+    FractionalRelayAlloyIncome += FriendlyRelayAlloyPerSecond * static_cast<float>(FriendlyOwnedRelays);
+    LastRelayAlloyIncome = static_cast<int64>(FMath::FloorToDouble(FractionalRelayAlloyIncome));
+    FractionalRelayAlloyIncome -= static_cast<float>(LastRelayAlloyIncome);
+    if (LastRelayAlloyIncome > 0)
+    {
+        Economy->AddResource(EFrontlineResource::Alloy, LastRelayAlloyIncome);
+    }
+
+    LastRelayEnergyIncome = static_cast<int64>(FMath::FloorToDouble(
+        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays)));
 
     // Assign each completed Extractor to its nearest finite deposit. This
     // prevents one Extractor from producing from multiple overlapping fields.
@@ -165,7 +223,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         }
     }
 
-    if (!bPowerShortage && Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
+    if (Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
     {
         FractionalAlloyIncome += ExtractorAlloyPerSecond * static_cast<float>(ExtractorCount);
         const int64 PotentialAlloy = static_cast<int64>(FractionalAlloyIncome);
@@ -210,27 +268,6 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         FractionalAlloyIncome -= FMath::FloorToFloat(FractionalAlloyIncome);
     }
 
-    LastRelayIncome = 0;
-    int32 FriendlyOwnedRelays = 0;
-    for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
-    {
-        const AFrontlineRelayBeacon* Relay = *It;
-        if (IsValid(Relay) &&
-            Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly &&
-            !Relay->IsContested())
-        {
-            ++FriendlyOwnedRelays;
-        }
-    }
-
-    FractionalRelayCredits += FriendlyRelayCreditsPerSecond * static_cast<float>(FriendlyOwnedRelays);
-    LastRelayIncome = static_cast<int64>(FractionalRelayCredits);
-    FractionalRelayCredits -= static_cast<float>(LastRelayIncome);
-
-    if (LastRelayIncome > 0)
-    {
-        Economy->AddResource(EFrontlineResource::Credits, LastRelayIncome);
-    }
 
     LastAutomaticMarketSale = 0;
     if (TradeExchangeCount > 0 && !bTrainingMode)
