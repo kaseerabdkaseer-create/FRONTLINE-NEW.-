@@ -8,6 +8,7 @@
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineSaveGame.h"
 #include "FrontlineSurveyorUnit.h"
@@ -70,6 +71,13 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->MarketAlloyStock = Economy->GetMarketStock(EFrontlineResource::Alloy);
         SaveData->MarketEnergyStock = Economy->GetMarketStock(EFrontlineResource::Energy);
         SaveData->RecentTransactions = Economy->GetRecentTransactions();
+    }
+
+    if (const UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        SaveData->RivalCredits = RivalEconomy->GetRivalCredits();
+        SaveData->RivalAlloy = RivalEconomy->GetRivalAlloy();
+        SaveData->RivalEnergy = RivalEconomy->GetRivalEnergy();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -276,6 +284,14 @@ bool UFrontlineSaveSubsystem::LoadGame(
             SaveData->MarketAlloyStock,
             SaveData->MarketEnergyStock,
             SaveData->RecentTransactions);
+    }
+
+    if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        RivalEconomy->RestoreEconomyState(
+            SaveData->RivalCredits,
+            SaveData->RivalAlloy,
+            SaveData->RivalEnergy);
     }
 
     if (UFrontlineGeneralSubsystem* General =
