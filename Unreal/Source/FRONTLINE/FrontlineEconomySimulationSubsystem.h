@@ -26,6 +26,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
     int64 GetLastRelayIncome() const { return LastRelayIncome; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    bool IsPowerShortageActive() const { return bPowerShortage; }
+
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.1"))
     float SimulationIntervalSeconds = 1.0f;
@@ -61,6 +64,7 @@ private:
     int64 LastEnergyUpkeep = 0;
     int64 LastAlloyExtracted = 0;
     int64 LastRelayIncome = 0;
+    bool bPowerShortage = false;
 
     void SimulateOneSecond();
 };
