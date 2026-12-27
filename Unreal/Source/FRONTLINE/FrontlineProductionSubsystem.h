@@ -77,6 +77,12 @@ public:
     int32 GetQueueCount(AFrontlineBuilding* Facility) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
+    int32 GetReservedUnitCount() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
+    int32 GetReservedUnitSupply() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
     TArray<FFrontlineProductionQueueView> GetQueueView(AFrontlineBuilding* Facility) const;
 
     TArray<FFrontlineProductionQueueSaveData> ExportQueueState() const;
