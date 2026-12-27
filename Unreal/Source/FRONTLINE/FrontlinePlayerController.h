@@ -2,7 +2,21 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "FrontlinePlayerController.generated.h"
+
+class AFrontlineRTSCameraPawn;
+class AFrontlineUnit;
+
+struct FFrontlineTouchContact
+{
+    FTouchId Id;
+    FVector2D StartLocation = FVector2D::ZeroVector;
+    FVector2D CurrentLocation = FVector2D::ZeroVector;
+    double StartedAtSeconds = 0.0;
+    bool bHasMoved = false;
+    bool bIsMarquee = false;
+};
 
 UCLASS()
 class FRONTLINE_API AFrontlinePlayerController : public APlayerController
@@ -11,4 +25,72 @@ class FRONTLINE_API AFrontlinePlayerController : public APlayerController
 
 public:
     AFrontlinePlayerController();
+
+    virtual void PlayerTick(float DeltaSeconds) override;
+    virtual void SetupInputComponent() override;
+    virtual bool InputTouch(
+        const FTouchId TouchId,
+        const ETouchType::Type Type,
+        const FVector2D& TouchLocation,
+        const float Force,
+        const uint64 Timestamp) override;
+
+    bool IsSelectionBoxActive() const;
+    FVector2D GetSelectionBoxStart() const;
+    FVector2D GetSelectionBoxEnd() const;
+    const TArray<AFrontlineUnit*>& GetSelectedUnits() const { return SelectedUnits; }
+
+protected:
+    virtual void BeginPlay() override;
+
+private:
+    UPROPERTY()
+    TObjectPtr<AFrontlineRTSCameraPawn> CachedCameraPawn;
+
+    TArray<AFrontlineUnit*> SelectedUnits;
+    TArray<FFrontlineTouchContact> ActiveTouches;
+
+    bool bMouseSelectHeld = false;
+    bool bMouseSelectionDragging = false;
+    bool bMouseContextHeld = false;
+    bool bMouseContextDragged = false;
+    bool bTouchSelectionDragging = false;
+    bool bPinchGestureActive = false;
+
+    FVector2D MouseSelectStart = FVector2D::ZeroVector;
+    FVector2D MouseSelectCurrent = FVector2D::ZeroVector;
+    FVector2D MouseContextLast = FVector2D::ZeroVector;
+    FVector2D TouchSelectionStart = FVector2D::ZeroVector;
+    FVector2D TouchSelectionCurrent = FVector2D::ZeroVector;
+
+    double LastUnitClickTime = -1.0;
+    TSubclassOf<AFrontlineUnit> LastUnitClickClass;
+
+    float SelectionDragThreshold = 10.0f;
+    float TouchDragThreshold = 14.0f;
+    float LongPressSeconds = 0.28f;
+
+    void HandleSelectPressed();
+    void HandleSelectReleased();
+    void HandleContextPressed();
+    void HandleContextReleased();
+    void HandleCancelPressed();
+    void HandleCenterBasePressed();
+
+    void HandleCameraZoom(float Value);
+
+    void SelectAtScreenPosition(const FVector2D& ScreenPosition, bool bAddToSelection);
+    void SelectUnitsInScreenRectangle(const FVector2D& Start, const FVector2D& End, bool bAddToSelection);
+    void HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition);
+    bool ResolveGroundPoint(const FVector2D& ScreenPosition, FVector& OutWorldPoint) const;
+
+    void ClearSelection();
+    void AddUnitToSelection(AFrontlineUnit* Unit);
+    void SelectSingleUnit(AFrontlineUnit* Unit, bool bAddToSelection);
+    void SelectVisibleUnitsOfRole(EFrontlineUnitRole Role, const TSubclassOf<AFrontlineUnit>& UnitClass);
+    void CenterCameraOnFriendlyHub();
+
+    AFrontlineTouchContact* FindTouchContact(const FTouchId& TouchId);
+    void HandleTouchTap(const FVector2D& ScreenPosition);
+    void HandleTouchEnd(FFrontlineTouchContact& Contact);
 };
