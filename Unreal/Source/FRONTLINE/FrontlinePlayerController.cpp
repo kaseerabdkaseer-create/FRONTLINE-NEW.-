@@ -357,7 +357,7 @@ void AFrontlinePlayerController::BeginBuildingPlacement(const EFrontlineBuilding
     PlacementPreview->ConfigureBuilding(
         Type,
         true,
-        Plan.FootprintCells,
+        Plan.Footprint,
         Plan.AlloyCost,
         Plan.EnergyCost,
         Plan.ConstructionSeconds);
