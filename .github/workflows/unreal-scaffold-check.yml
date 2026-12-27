@@ -68,6 +68,8 @@ jobs:
               "FRONTLINE/FrontlineMarketWidget.cpp",
               "FRONTLINE/FrontlineBuildWidget.h",
               "FRONTLINE/FrontlineBuildWidget.cpp",
+              "FRONTLINE/FrontlineProductionWidget.h",
+              "FRONTLINE/FrontlineProductionWidget.cpp",
               "FRONTLINE/FrontlineFogSubsystem.h",
               "FRONTLINE/FrontlineBuildSubsystem.h",
               "FRONTLINE/FrontlineBuildSubsystem.cpp",
@@ -193,7 +195,7 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
-          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "TryToggleProductionAtScreenPosition", "HandleProductionPressed", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
@@ -215,7 +217,7 @@ jobs:
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
-          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "GetVeterancyRank", "IsPowerShortageActive"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "BUILD  B", "PRODUCE  P", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
@@ -229,6 +231,10 @@ jobs:
           build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
           for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement"):
               assert token in build_widget, f"Build catalogue contract missing: {token}"
+
+          production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
+          for token in ("UScrollBox", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor"):
+              assert token in production_widget, f"Production widget contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
           assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
