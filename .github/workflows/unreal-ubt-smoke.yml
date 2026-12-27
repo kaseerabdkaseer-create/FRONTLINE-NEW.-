@@ -1,0 +1,71 @@
+name: Unreal BuildTool Smoke Check
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - .github/workflows/unreal-ubt-smoke.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/unreal-ubt-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-ubt-smoke
+  cancel-in-progress: true
+
+jobs:
+  build-ubt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Check .NET SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet --list-sdks
+          dotnet --info | head -n 35
+
+      - name: Clone Unreal 5.9 tools source (sparse)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine"
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          git -C "$DEST" sparse-checkout init --cone
+          git -C "$DEST" sparse-checkout set \
+            Engine/Source/Programs/UnrealBuildTool \
+            Engine/Source/Programs/Shared \
+            Engine/Platforms/Linux/Source/Programs/UnrealBuildTool \
+            Engine/Platforms/Android/Source/Programs/UnrealBuildTool \
+            Engine/Build/BatchFiles
+          git -C "$DEST" checkout
+          echo "UE_VERSION=$(python3 -c 'import json; d=json.load(open("'"$DEST"'/Engine/Build/Build.version")); print(f"{d["MajorVersion"]}.{d["MinorVersion"]}.{d["PatchVersion"]}")')" >> "$GITHUB_ENV"
+          du -sh "$DEST" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool with one worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/UnrealEngine"
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output "$RUNNER_TEMP/ubt-out" \
+            --verbosity minimal \
+            -m:1 \
+            -p:RestoreIgnoreFailedSources=true
+          test -s "$RUNNER_TEMP/ubt-out/UnrealBuildTool.dll"
+          echo "UNREAL_UBT_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh "$RUNNER_TEMP/ubt-out/UnrealBuildTool.dll" | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
