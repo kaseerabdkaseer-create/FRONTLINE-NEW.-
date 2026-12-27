@@ -47,7 +47,7 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
             return;
         }
 
-        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target); IsValid(TargetBuilding) && TargetBuilding->IsFriendly() != bFriendly)
+        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target); IsValid(TargetBuilding) && TargetBuilding->IsFriendly() == bFriendly)
         {
             StopMovement();
             CurrentOrderTarget.Reset();
@@ -79,7 +79,8 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         if (DistanceToTarget > DesiredRange)
         {
             const FVector Direction = ToTarget.GetSafeNormal2D();
-            const FVector MoveDelta = Direction * MoveSpeed * DeltaSeconds;
+            const float MoveDistance = FMath::Min(MoveSpeed * DeltaSeconds, DistanceToTarget - DesiredRange);
+            const FVector MoveDelta = Direction * FMath::Max(0.0f, MoveDistance);
             SetActorRotation(FMath::RInterpTo(GetActorRotation(), Direction.Rotation(), DeltaSeconds, 3.2f));
             AddActorWorldOffset(MoveDelta, true);
             return;
@@ -300,6 +301,12 @@ void AFrontlineUnit::RestorePersistentOrder(
         StopMovement();
         CurrentOrder = EFrontlineUnitOrder::ReturnToBase;
         break;
+    case EFrontlineUnitOrder::AttackTarget:
+    case EFrontlineUnitOrder::RepairTarget:
+        // Targets are actor references and are not persisted in the first
+        // save schema. Resume these orders as idle rather than targeting stale actors.
+        StopMovement();
+        break;
     case EFrontlineUnitOrder::Idle:
     default:
         StopMovement();
@@ -310,6 +317,9 @@ void AFrontlineUnit::RestorePersistentOrder(
 void AFrontlineUnit::HoldPosition()
 {
     bMoveOrderActive = false;
+    CurrentOrderTarget.Reset();
+    bRepairOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
     CurrentOrder = EFrontlineUnitOrder::Hold;
 }
 
