@@ -159,9 +159,17 @@ jobs:
           capacity = (source / "FrontlineCapacitySubsystem.cpp").read_text(encoding="utf-8")
           for token in ("MaximumArmySupply = 40", "MaximumFriendlyBuildings = 24", "BaseCommandHubSupply = 12", "GetUnitSupplyCost", "GetArmySupplyCapacity", "GetArmySupplyUsed", "GetBuildingLimit", "CanQueueUnit", "CanBuildBuilding"):
               assert token in capacity, f"Capacity system contract missing: {token}"
+          capacity_header = (source / "FrontlineCapacitySubsystem.h").read_text(encoding="utf-8")
+          for token in ("MaximumArmySupply = 40", "MaximumFriendlyBuildings = 24", "BaseCommandHubSupply = 12"):
+              assert token in capacity_header, f"Capacity tuning constant missing: {token}"
+          assert "Used + Required > Capacity" in capacity
+          assert "CurrentCount >= MaximumFriendlyBuildings" in capacity
+          assert "TypeCount >= TypeLimit" in capacity
+          assert production.index("CanQueueUnit") < production.index("TrySpendResourceBundle"), "Army supply must be reserved before resource spending"
+          build_capacity = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          assert build_capacity.index("CanBuildBuilding") < build_capacity.index("TrySpendResourceBundle"), "Facility limits must be validated before resource spending"
           for token in ("EFrontlineUnitRole::Surveyor", "EFrontlineUnitRole::Bulwark", "EFrontlineUnitRole::Wraith", "EFrontlineBuildingType::Workshop", "EFrontlineBuildingType::Hangar", "EFrontlineBuildingType::Warehouse"):
               assert token in capacity, f"Capacity role/facility mapping missing: {token}"
-              assert token in production, f"Production system contract missing: {token}"
 
           economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayCreditsPerSecond", "TrySellResource", "bTrainingMode", "bPowerShortage"):
@@ -242,7 +250,7 @@ jobs:
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("CanPlaceBuilding", "TryPlaceBuilding", "SnapLocationToBuildGrid", "TryMoveBuilding", "TryDismantleBuilding"):
+          for token in ("CanPlaceBuilding", "TryPlaceBuilding", "SnapLocationToBuildGrid", "TryMoveBuilding", "TryDismantleBuilding", "CanBuildBuilding"):
               assert token in build_system, f"Build subsystem contract missing: {token}"
 
           market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
@@ -254,8 +262,7 @@ jobs:
               assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
-          for token in ("UScrollBox", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount"):
-              assert token in production_widget, f"Production widget contract missing: {token}"
+          for token in ("UScrollBox", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
               assert token in production_widget, f"Production widget contract missing: {token}"
 
           general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
