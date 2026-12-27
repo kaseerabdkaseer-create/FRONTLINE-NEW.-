@@ -66,6 +66,9 @@ jobs:
           test -x "$TOOL"
           cat > .gitdepsignore <<'EOF'
           **
+          !/Directory.Build.props
+          !/Directory.Build.targets
+          !/Directory.Packages.props
           !/Engine/Source/Programs/Shared/Directory.Build.props
           !/Engine/Source/Programs/Shared/UnrealEngine.csproj.props
           !/Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets
@@ -73,6 +76,9 @@ jobs:
           EOF
           "$TOOL" --threads=1
           for FILE in \
+            Directory.Build.props \
+            Directory.Build.targets \
+            Directory.Packages.props \
             Engine/Source/Programs/Shared/Directory.Build.props \
             Engine/Source/Programs/Shared/UnrealEngine.csproj.props \
             Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets \
