@@ -209,9 +209,14 @@ jobs:
               assert token in general, f"General progression contract missing: {token}"
 
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
-          assert "RelaysRequiredToWin" in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
-          assert "RequiredHoldSeconds" in objective and "AwardFirstTimeRelayReward" in objective
-          assert "RivalVictory" in objective and "IsOperational" in objective
+          objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          for token in ("RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "RivalVictory", "FriendlyVictory", "Draw"):
+              assert token in objective_header, f"Mission/result enum missing: {token}"
+          for token in ("RequiredHoldSeconds = 65.0f", "RequiredHoldSeconds = 80.0f", "RequiredHoldSeconds = 55.0f", "RequiredHoldSeconds = 90.0f", "RequiredHoldSeconds = 180.0f", "MissionTimeLimitSeconds = 900.0f", "MissionTimeLimitSeconds = 960.0f", "MissionTimeLimitSeconds = 720.0f", "MissionTimeLimitSeconds = 1080.0f", "MissionTimeLimitSeconds = 2700.0f", "MissionOpeningSeconds = 420.0f", "bCentralRelayOperation = true", "CentralRelayId = TEXT(\"Relay_02\")"):
+              assert token in objective, f"Mission timing/goal contract missing: {token}"
+          for token in ("MissionElapsedSeconds", "ResolveTimeout", "CalculateTimeoutScore", "FriendlyVictory", "RivalVictory", "EFrontlineOperationResult::Draw", "AwardFirstTimeRelayReward", "IsOperational"):
+              assert token in objective, f"Operation outcome contract missing: {token}"
+          assert "ConfigureOperation" in (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
 
           relay = (source / "FrontlineRelayBeacon.cpp").read_text(encoding="utf-8")
           assert "IsContested" in relay or "bContested" in relay
@@ -249,7 +254,9 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 1" in save_data
+          assert "CurrentSaveVersion = 2" in save_data
+          assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
+          assert "RestoreMissionState" in save
           assert "FogDiscoveredCells" in save_data and "FogDiscoveredCells" in save
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
@@ -260,7 +267,7 @@ jobs:
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
           for desktop_hint in ("MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "SAVE  F5", "LOAD  F9", "RMB GROUND"):
               assert desktop_hint not in hud, f"Desktop-only instruction still visible in Android HUD: {desktop_hint}"
-          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
