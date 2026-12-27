@@ -2937,6 +2937,7 @@ func _toggle_mobile_selection_mode() -> void:
 		pending_mobile_group_save = false
 		attack_move_mode = false
 		rally_mode = false
+		gather_target_mode = false
 		hud_status.text = FrontlineLocale.text_for("status.mobile_select_enabled")
 	else:
 		hud_status.text = FrontlineLocale.text_for("status.mobile_camera_enabled")
@@ -2947,6 +2948,9 @@ func _set_mobile_camera_mode() -> void:
 	mobile_selection_mode = false
 	attack_target_mode = false
 	pending_mobile_group_save = false
+	attack_move_mode = false
+	rally_mode = false
+	gather_target_mode = false
 	_refresh_mobile_control_ui()
 	hud_status.text = FrontlineLocale.text_for("status.mobile_camera_enabled")
 
@@ -2960,6 +2964,7 @@ func _arm_attack_target_mode() -> void:
 	pending_mobile_group_save = false
 	attack_move_mode = false
 	rally_mode = false
+	gather_target_mode = false
 	placement_mode = ""
 	_refresh_mobile_control_ui()
 	hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
@@ -3806,7 +3811,7 @@ func _rebuild_hud_command_deck() -> void:
 	mobile_all_button = mobile_control_mode_row.get_child(2) as Button
 	for mode_button in mobile_control_mode_row.get_children():
 		var button := mode_button as Button
-		button.custom_minimum_size = Vector2(0.0, 40.0)
+		button.custom_minimum_size = Vector2(0.0, 44.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 10)
 		button.toggle_mode = button == mobile_select_mode_button or button == mobile_camera_mode_button
@@ -3825,7 +3830,7 @@ func _rebuild_hud_command_deck() -> void:
 	mobile_group_save_button.name = "MobileGroupSaveButton"
 	mobile_group_save_button.text = FrontlineLocale.text_for("mobile.save_group")
 	mobile_group_save_button.set_meta("frontline_translation_key", "mobile.save_group")
-	mobile_group_save_button.custom_minimum_size = Vector2(62.0, 34.0)
+	mobile_group_save_button.custom_minimum_size = Vector2(68.0, 44.0)
 	mobile_group_save_button.toggle_mode = true
 	mobile_group_save_button.add_theme_font_size_override("font_size", 11)
 	mobile_group_save_button.add_theme_color_override("font_color", UI_INK)
@@ -3845,7 +3850,7 @@ func _rebuild_hud_command_deck() -> void:
 		group_button.name = "MobileControlGroup%s" % group_key
 		group_button.text = "%s · 0" % group_key
 		group_button.set_meta("mobile_group_key", group_key)
-		group_button.custom_minimum_size = Vector2(0.0, 40.0)
+		group_button.custom_minimum_size = Vector2(0.0, 44.0)
 		group_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		group_button.add_theme_font_size_override("font_size", 12)
 		group_button.add_theme_color_override("font_color", UI_INK)
