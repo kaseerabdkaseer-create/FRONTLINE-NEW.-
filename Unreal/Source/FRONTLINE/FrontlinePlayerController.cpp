@@ -464,13 +464,11 @@ void AFrontlinePlayerController::HandleProductionPressed()
     }
 
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
-    {
         MarketWidget->RemoveFromParent();
-    }
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
-    {
         BuildWidget->RemoveFromParent();
-    }
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+        GeneralWidget->RemoveFromParent();
 
     ProductionWidget = CreateWidget<UFrontlineProductionWidget>(this, UFrontlineProductionWidget::StaticClass());
     if (!IsValid(ProductionWidget))
@@ -483,7 +481,6 @@ void AFrontlinePlayerController::HandleProductionPressed()
     SetInputMode(FInputModeGameAndUI());
     bShowMouseCursor = true;
 }
-
 bool AFrontlinePlayerController::TryToggleProductionAtScreenPosition(const FVector2D& ScreenPosition)
 {
     if (!CanOpenProductionForSelection())
@@ -528,26 +525,11 @@ void AFrontlinePlayerController::HandleMarketPressed()
     }
 
     if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
-    {
         ProductionWidget->RemoveFromParent();
-    }
     if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
-    {
         GeneralWidget->RemoveFromParent();
-    }
-
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
-    {
         BuildWidget->RemoveFromParent();
-    }
-    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
-    {
-        ProductionWidget->RemoveFromParent();
-    }
-    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
-    {
-        GeneralWidget->RemoveFromParent();
-    }
 
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
     {
@@ -567,7 +549,6 @@ void AFrontlinePlayerController::HandleMarketPressed()
     SetInputMode(FInputModeGameAndUI());
     bShowMouseCursor = true;
 }
-
 void AFrontlinePlayerController::HandleBuildMenuPressed()
 {
     if (bBuildPlacementActive)
@@ -576,18 +557,11 @@ void AFrontlinePlayerController::HandleBuildMenuPressed()
     }
 
     if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
-    {
         ProductionWidget->RemoveFromParent();
-    }
-
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+        GeneralWidget->RemoveFromParent();
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
-    {
         MarketWidget->RemoveFromParent();
-    }
-    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
-    {
-        ProductionWidget->RemoveFromParent();
-    }
 
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
     {
@@ -607,7 +581,6 @@ void AFrontlinePlayerController::HandleBuildMenuPressed()
     SetInputMode(FInputModeGameAndUI());
     bShowMouseCursor = true;
 }
-
 bool AFrontlinePlayerController::TryToggleBuildMenuAtScreenPosition(const FVector2D& ScreenPosition)
 {
     int32 ViewportWidth = 0;
