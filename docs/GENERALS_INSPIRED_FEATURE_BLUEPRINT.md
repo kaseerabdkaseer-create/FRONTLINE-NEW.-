@@ -202,6 +202,11 @@ Required genre-level behaviours:
 
 The current 40-point Army Supply and 24-building ceiling are original FRONTLINE balance choices. Tune them after the full unit/building roster and mission pacing have been playtested.
 
+
+### Rival-side economy foundation
+
+The current Unreal branch includes a rival-only economy subsystem with an independent Credits/Alloy/Energy ledger, passive income, facility-derived income/power demand, and grid-validated facility expansion around its Command Hub. It does not spend the player's resources. Its ledger is persisted in save schema v5. This is a first economic-growth loop only; rival unit-production queues, research choices, difficulty profiles and full strategic planning remain future Phase A work.
+
 ## 8. Map objects and capture
 
 - Three main Relay objectives remain the core FRONTLINE identity.
