@@ -44,6 +44,8 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindAction(TEXT("FR_Cancel"), IE_Pressed, this, &AFrontlinePlayerController::HandleCancelPressed);
     InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
 
+    InputComponent->BindAxis(TEXT("FR_CameraHorizontal"), this, &AFrontlinePlayerController::HandleCameraHorizontal);
+    InputComponent->BindAxis(TEXT("FR_CameraVertical"), this, &AFrontlinePlayerController::HandleCameraVertical);
     InputComponent->BindAxis(TEXT("FR_CameraZoom"), this, &AFrontlinePlayerController::HandleCameraZoom);
 }
 
@@ -58,9 +60,9 @@ void AFrontlinePlayerController::PlayerTick(const float DeltaSeconds)
 
     if (CachedCameraPawn && InputComponent)
     {
-        const float Horizontal = InputComponent->GetAxisValue(TEXT("FR_CameraHorizontal"));
-        const float Vertical = InputComponent->GetAxisValue(TEXT("FR_CameraVertical"));
-        CachedCameraPawn->MoveByInput(FVector2D(Horizontal, Vertical), DeltaSeconds);
+        CachedCameraPawn->MoveByInput(
+            FVector2D(CameraHorizontalInput, CameraVerticalInput),
+            DeltaSeconds);
     }
 
     FVector2D CursorPosition;
@@ -178,6 +180,16 @@ void AFrontlinePlayerController::HandleCancelPressed()
 void AFrontlinePlayerController::HandleCenterBasePressed()
 {
     CenterCameraOnFriendlyHub();
+}
+
+void AFrontlinePlayerController::HandleCameraHorizontal(const float Value)
+{
+    CameraHorizontalInput = Value;
+}
+
+void AFrontlinePlayerController::HandleCameraVertical(const float Value)
+{
+    CameraVerticalInput = Value;
 }
 
 void AFrontlinePlayerController::HandleCameraZoom(const float Value)
@@ -558,7 +570,7 @@ bool AFrontlinePlayerController::InputTouch(
         return true;
     }
 
-    if (Type == ETouchType::Ended || Type == ETouchType::Canceled)
+    if (Type == ETouchType::Ended)
     {
         const bool bWasPinching = bPinchGestureActive || ActiveTouches.Num() >= 2;
         if (!bWasPinching && Type == ETouchType::Ended)
