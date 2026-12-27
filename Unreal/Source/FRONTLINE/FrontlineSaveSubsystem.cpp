@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineSaveGame.h"
@@ -74,6 +75,11 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->GeneralRank = General->GetGeneralRank();
         SaveData->CommandPoints = General->GetCommandPoints();
         SaveData->RewardedRelayIds = General->GetRewardedRelayIds();
+    }
+
+    if (const UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
+    {
+        SaveData->ProductionQueue = Production->ExportQueueState();
     }
 
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
@@ -273,6 +279,11 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.bHasRallyPoint,
                 Record.RallyPoint);
         }
+    }
+
+    if (UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
+    {
+        Production->RestoreQueueState(SaveData->ProductionQueue);
     }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
