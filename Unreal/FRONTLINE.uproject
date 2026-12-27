@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.9",
   "Category": "Games",
-  "Description": "FRONTLINE real-time strategy game prototype",
+  "Description": "FRONTLINE Android-only real-time strategy game",
   "Modules": [
     {
       "Name": "FRONTLINE",
@@ -11,7 +11,6 @@
     }
   ],
   "TargetPlatforms": [
-    "Android",
-    "Windows"
+    "Android"
   ]
 }
