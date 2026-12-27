@@ -64,6 +64,8 @@ class FRONTLINE_API UFrontlineEconomySubsystem : public UGameInstanceSubsystem
 public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
+    void SetStartingResources(int64 InCredits, int64 InAlloy, int64 InEnergy);
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
     int64 GetBalance(EFrontlineResource Resource) const;
 
