@@ -184,7 +184,7 @@ jobs:
               assert token in capacity, f"Capacity role/facility mapping missing: {token}"
 
           economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayCreditsPerSecond", "TrySellResource", "bTrainingMode", "bPowerShortage"):
+          for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayAlloyPerSecond", "FriendlyRelayEnergyPerSecond", "BaseAlloyIncomePerSecond", "BaseEnergyIncomePerSecond", "UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "TrySellResource", "bTrainingMode", "bPowerShortage"):
               assert token in economy_sim or token in (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8"), f"Economy simulation contract missing: {token}"
 
           rival_ai = (source / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
