@@ -204,11 +204,11 @@ void AFrontlineHUD::DrawHUD()
     const FVector2D MarketButtonSize(92.0f * Scale, 32.0f * Scale);
     const FVector2D MarketButtonPosition(ScreenWidth - MarketButtonSize.X - Margin, 92.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, MarketButtonPosition, MarketButtonSize, 1.0f * Scale);
-    FrontlineHUD::DrawLabel(Canvas, MarketButtonPosition + FVector2D(19.0f * Scale, 8.0f * Scale), TEXT("MARKET  M"), 0.74f * Scale, FrontlineHUD::GoldColor);
+    FrontlineHUD::DrawLabel(Canvas, MarketButtonPosition + FVector2D(19.0f * Scale, 8.0f * Scale), TEXT("MARKET"), 0.74f * Scale, FrontlineHUD::GoldColor);
 
     const FVector2D BuildButtonPosition(ScreenWidth - MarketButtonSize.X - Margin, 132.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, BuildButtonPosition, MarketButtonSize, 1.0f * Scale);
-    FrontlineHUD::DrawLabel(Canvas, BuildButtonPosition + FVector2D(22.0f * Scale, 8.0f * Scale), TEXT("BUILD  B"), 0.74f * Scale, FrontlineHUD::GoldColor);
+    FrontlineHUD::DrawLabel(Canvas, BuildButtonPosition + FVector2D(22.0f * Scale, 8.0f * Scale), TEXT("BUILD"), 0.74f * Scale, FrontlineHUD::GoldColor);
 
     if (FrontlineController && FrontlineController->IsProductionAvailableForSelection())
     {
@@ -218,7 +218,7 @@ void AFrontlineHUD::DrawHUD()
         FrontlineHUD::DrawLabel(
             Canvas,
             ProductionButtonPosition + FVector2D(16.0f * Scale, 8.0f * Scale),
-            TEXT("PRODUCE  P"),
+            TEXT("PRODUCE"),
             0.74f * Scale,
             FrontlineHUD::GoldColor);
     }
@@ -229,18 +229,18 @@ void AFrontlineHUD::DrawHUD()
     FrontlineHUD::DrawLabel(
         Canvas,
         GeneralButtonPosition + FVector2D(20.0f * Scale, 8.0f * Scale),
-        TEXT("GENERAL  J"),
+        TEXT("GENERAL"),
         0.74f * Scale,
         FrontlineHUD::GoldColor);
 
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
-    FrontlineHUD::DrawLabel(Canvas, SaveButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("SAVE  F5"), 0.66f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, SaveButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("SAVE"), 0.66f * Scale);
 
     const FVector2D LoadButtonPosition(90.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, LoadButtonPosition, SaveButtonSize, 1.0f * Scale);
-    FrontlineHUD::DrawLabel(Canvas, LoadButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("LOAD  F9"), 0.66f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, LoadButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("LOAD"), 0.66f * Scale);
 
     // Objective status occupies a small, separate chip.
     if (Objectives)
@@ -379,7 +379,7 @@ void AFrontlineHUD::DrawHUD()
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
                     FString::Printf(TEXT("FACILITIES  %d"), BuildingCount), 0.82f * Scale, FrontlineHUD::FriendlyColor);
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
-                    TEXT("RMB GROUND: SET RALLY"), 0.68f * Scale);
+                    TEXT("TAP GROUND: SET RALLY"), 0.68f * Scale);
             }
         }
     }
@@ -387,7 +387,7 @@ void AFrontlineHUD::DrawHUD()
     if (FrontlineController && FrontlineController->IsBuildPlacementActive())
     {
         const FVector2D FeedbackSize(380.0f * Scale, 38.0f * Scale);
-        const FVector2D FeedbackPosition((ScreenWidth - FeedbackSize.X) * 0.5f, ScreenHeight - FeedbackSize.Y - 12.0f * Scale);
+        const FVector2D FeedbackPosition((ScreenWidth - FeedbackSize.X) * 0.5f, ScreenHeight - 100.0f * Scale);
         FrontlineHUD::DrawPanel(Canvas, FeedbackPosition, FeedbackSize, 1.0f * Scale);
         FrontlineHUD::DrawLabel(
             Canvas,
@@ -395,6 +395,22 @@ void AFrontlineHUD::DrawHUD()
             FrontlineController->GetBuildPlacementFeedback(),
             0.70f * Scale,
             FrontlineController->IsBuildPlacementValid() ? FrontlineHUD::FriendlyColor : FrontlineHUD::GoldColor);
+
+        const FVector2D BuildButtonSize(96.0f * Scale, 34.0f * Scale);
+        const float BuildButtonGap = 10.0f * Scale;
+        const float BuildControlsWidth = BuildButtonSize.X * 2.0f + BuildButtonGap;
+        const float BuildControlsStartX = (ScreenWidth - BuildControlsWidth) * 0.5f;
+        const float BuildControlsY = ScreenHeight - 50.0f * Scale;
+        const FVector2D RotateButtonPosition(BuildControlsStartX, BuildControlsY);
+        const FVector2D CancelButtonPosition(BuildControlsStartX + BuildButtonSize.X + BuildButtonGap, BuildControlsY);
+
+        FrontlineHUD::DrawPanel(Canvas, RotateButtonPosition, BuildButtonSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(Canvas, RotateButtonPosition + FVector2D(24.0f * Scale, 10.0f * Scale),
+            TEXT("ROTATE"), 0.74f * Scale, FrontlineHUD::GoldColor);
+
+        FrontlineHUD::DrawPanel(Canvas, CancelButtonPosition, BuildButtonSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(Canvas, CancelButtonPosition + FVector2D(25.0f * Scale, 10.0f * Scale),
+            TEXT("CANCEL"), 0.74f * Scale, FrontlineHUD::GoldColor);
     }
 
     // Minimap blockout. Map coordinates will remain stable as original theatre
