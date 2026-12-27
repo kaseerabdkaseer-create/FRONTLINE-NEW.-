@@ -46,7 +46,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
     for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
     {
         AFrontlineUnit* Unit = *It;
-        if (IsValid(Unit) && !Unit->IsFriendly())
+        if (IsValid(Unit) && Unit->IsOperational() && !Unit->IsFriendly())
         {
             RivalUnits.Add(Unit);
         }
