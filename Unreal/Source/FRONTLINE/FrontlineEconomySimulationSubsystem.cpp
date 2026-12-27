@@ -140,9 +140,13 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     Economy->SetStorageCapacity(EFrontlineResource::Alloy, NewAlloyCapacity);
     Economy->SetStorageCapacity(EFrontlineResource::Energy, NewEnergyCapacity);
 
-    FractionalEnergyIncome += BaseEnergyIncomePerSecond +
+    LastPowerOutputPerSecond = BaseEnergyIncomePerSecond +
         GeneratorEnergyPerSecond * static_cast<float>(GeneratorCount) +
         FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays);
+    LastPowerDemandPerSecond = BuildingEnergyUpkeep + UnitEnergyUpkeep;
+    bPowerShortage = LastPowerOutputPerSecond + KINDA_SMALL_NUMBER < LastPowerDemandPerSecond;
+
+    FractionalEnergyIncome += LastPowerOutputPerSecond;
     const int64 GrossEnergyProduction = static_cast<int64>(FractionalEnergyIncome);
     FractionalEnergyIncome -= static_cast<float>(GrossEnergyProduction);
 
@@ -156,7 +160,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     // Passive income, Generators and controlled Relays produce before upkeep is paid.
     Economy->AddResource(EFrontlineResource::Energy, GrossEnergyProduction);
     const int64 AvailableEnergy = Economy->GetBalance(EFrontlineResource::Energy);
-    bPowerShortage = AvailableEnergy < EnergyUpkeepDue;
+    bPowerShortage = bPowerShortage || AvailableEnergy < EnergyUpkeepDue;
 
     const int64 ActualUpkeepPaid = FMath::Min(AvailableEnergy, EnergyUpkeepDue);
     if (ActualUpkeepPaid > 0)
