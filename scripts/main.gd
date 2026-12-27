@@ -7532,9 +7532,7 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 	if attack_target_mode:
 		hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
 		return
-	if mobile_selection_mode:
-		hud_status.text = FrontlineLocale.text_for("status.mobile_select_enabled")
-		return
+	# SELECT changes drag behaviour only. A single tap on open ground remains a MOVE order.
 	if not selected_units.is_empty() and command_click:
 		_issue_move_order(point)
 	elif not additive:
