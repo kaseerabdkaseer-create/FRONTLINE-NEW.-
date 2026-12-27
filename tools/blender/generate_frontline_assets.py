@@ -416,20 +416,27 @@ def export_asset(name, builder, description, folder):
 
     glb_path = os.path.join(folder, name + ".glb")
     fbx_path = os.path.join(folder, "SM_" + name + ".fbx")
-    bpy.ops.export_scene.fbx(
-        filepath=fbx_path,
-        use_selection=True,
-        object_types={"MESH"},
-        use_mesh_modifiers=True,
-        add_leaf_bones=False,
-        mesh_smooth_type="FACE",
-        use_custom_props=False,
-        apply_unit_scale=True,
-        apply_scale_options="FBX_SCALE_ALL",
-        axis_forward="-Z",
-        axis_up="Y",
-        bake_space_transform=False,
-    )
+    # Blender's FBX exporter RNA changes between major versions. Only
+    # pass options advertised by the installed operator. The scene contains
+    # only this asset's meshes at this point, so exporting all MESH objects
+    # remains deterministic even when use_selection is not exposed.
+    fbx_properties = set(bpy.ops.export_scene.fbx.get_rna_type().properties.keys())
+    fbx_options = {
+        "filepath": fbx_path,
+        "use_selection": True,
+        "object_types": {"MESH"},
+        "use_mesh_modifiers": True,
+        "add_leaf_bones": False,
+        "mesh_smooth_type": "FACE",
+        "use_custom_props": False,
+        "apply_unit_scale": True,
+        "apply_scale_options": "FBX_SCALE_ALL",
+        "axis_forward": "-Z",
+        "axis_up": "Y",
+        "bake_space_transform": False,
+    }
+    supported_fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
+    bpy.ops.export_scene.fbx(**supported_fbx_options)
     bpy.ops.export_scene.gltf(
         filepath=glb_path,
         export_format="GLB",
