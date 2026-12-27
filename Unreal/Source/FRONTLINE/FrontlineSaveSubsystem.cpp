@@ -131,6 +131,8 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.MoveDestination = Unit->GetMoveDestination();
         Record.CurrentIntegrity = Unit->GetCurrentIntegrity();
         Record.MaximumIntegrity = Unit->GetMaximumIntegrity();
+        Record.Experience = Unit->GetExperience();
+        Record.VeterancyRank = Unit->GetVeterancyRank();
         if (Record.CurrentOrder == static_cast<uint8>(EFrontlineUnitOrder::AttackTarget) ||
             Record.CurrentOrder == static_cast<uint8>(EFrontlineUnitOrder::RepairTarget))
         {
@@ -376,6 +378,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
         {
             Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
         }
+        Unit->RestoreVeterancy(Record.Experience, Record.VeterancyRank);
 
         if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
