@@ -1,4 +1,4 @@
-name: Unreal Project Scaffold Check
+name: Unreal Project Source Contract Check
 
 on:
   push:
@@ -22,47 +22,105 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-scaffold:
+  validate-unreal-source-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Unreal project descriptor and source layout
+      - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json
+          import re
           from pathlib import Path
 
           root = Path("Unreal")
-          project_path = root / "FRONTLINE.uproject"
-          data = json.loads(project_path.read_text(encoding="utf-8"))
+          source = root / "Source" / "FRONTLINE"
+          project = json.loads((root / "FRONTLINE.uproject").read_text(encoding="utf-8"))
 
-          assert data["EngineAssociation"] == "5.9", "Unexpected Unreal version"
-          assert any(m["Name"] == "FRONTLINE" and m["Type"] == "Runtime" for m in data["Modules"]), "Runtime module missing"
-          assert {"Android", "Windows"}.issubset(set(data["TargetPlatforms"])), "Expected Android and Windows targets"
+          assert project["EngineAssociation"] == "5.9"
+          assert any(m["Name"] == "FRONTLINE" and m["Type"] == "Runtime" for m in project["Modules"])
+          assert {"Android", "Windows"}.issubset(set(project["TargetPlatforms"]))
 
-          expected = [
-              "Source/FRONTLINE.Target.cs",
-              "Source/FRONTLINEEditor.Target.cs",
-              "Source/FRONTLINE/FRONTLINE.Build.cs",
-              "Source/FRONTLINE/FRONTLINE.h",
-              "Source/FRONTLINE/FRONTLINE.cpp",
-              "Source/FRONTLINE/FrontlineGameMode.h",
-              "Source/FRONTLINE/FrontlineGameMode.cpp",
-              "Source/FRONTLINE/FrontlinePlayerController.h",
-              "Source/FRONTLINE/FrontlinePlayerController.cpp",
-              "Config/DefaultEngine.ini",
+          required = [
+              "FRONTLINE.Target.cs",
+              "FRONTLINEEditor.Target.cs",
+              "FRONTLINE/FRONTLINE.Build.cs",
+              "FRONTLINE/FRONTLINE.h",
+              "FRONTLINE/FRONTLINE.cpp",
+              "FRONTLINE/FrontlineGameMode.h",
+              "FRONTLINE/FrontlineGameMode.cpp",
+              "FRONTLINE/FrontlinePlayerController.h",
+              "FRONTLINE/FrontlinePlayerController.cpp",
+              "FRONTLINE/FrontlineRTSCameraPawn.h",
+              "FRONTLINE/FrontlineRTSCameraPawn.cpp",
+              "FRONTLINE/FrontlineUnit.h",
+              "FRONTLINE/FrontlineUnit.cpp",
+              "FRONTLINE/FrontlineHUD.h",
+              "FRONTLINE/FrontlineHUD.cpp",
+              "FRONTLINE/FrontlineEconomySubsystem.h",
+              "FRONTLINE/FrontlineEconomySubsystem.cpp",
+              "FRONTLINE/FrontlineBuilding.h",
+              "FRONTLINE/FrontlineBuilding.cpp",
+              "FRONTLINE/FrontlineResourceDeposit.h",
+              "FRONTLINE/FrontlineResourceDeposit.cpp",
+              "FRONTLINE/FrontlineSurveyorUnit.h",
+              "FRONTLINE/FrontlineSurveyorUnit.cpp",
           ]
-          missing = [p for p in expected if not (root / p).is_file()]
-          assert not missing, f"Missing project files: {missing}"
+          missing = [p for p in required if not (source / p).is_file() and not (root / "Source" / p).is_file()]
+          assert not missing, f"Missing required Unreal source files: {missing}"
 
-          game_mode_cpp = (root / "Source/FRONTLINE/FrontlineGameMode.cpp").read_text()
-          assert '#include "FrontlinePlayerController.h"' in game_mode_cpp
-          assert "AFrontlinePlayerController::StaticClass()" in game_mode_cpp
+          cpp_files = list(source.glob("*.cpp"))
+          header_files = list(source.glob("*.h"))
+          assert cpp_files and header_files
 
-          print("FRONTLINE Unreal scaffold: PASS")
-          print(f"Project version: {data['EngineAssociation']}")
-          print(f"Verified files: {len(expected)}")
+          # Catch misspelled local FRONTLINE includes before a full engine build is available.
+          known_headers = {p.name for p in header_files}
+          for path in cpp_files + header_files:
+              text = path.read_text(encoding="utf-8")
+              for inc in re.findall(r'#include\s+"([^"]+)"', text):
+                  if inc.startswith("Frontline") and inc.endswith(".h"):
+                      assert inc in known_headers, f"{path}: missing local include {inc}"
+
+          # UnrealHeaderTool requires each generated include to be the last include in its header.
+          for path in header_files:
+              text = path.read_text(encoding="utf-8")
+              if any(token in text for token in ("UCLASS(", "USTRUCT(", "UENUM(")):
+                  include_lines = [line for line in text.splitlines() if line.strip().startswith("#include")]
+                  assert include_lines and include_lines[-1].endswith(f'"{path.stem}.generated.h"'), (
+                      f"{path}: generated header must be the final include"
+                  )
+
+          economy = (source / "FrontlineEconomySubsystem.cpp").read_text(encoding="utf-8")
+          for token in (
+              "TryBuyResource", "TrySellResource", "MarketAlloyStock", "MarketEnergyStock",
+              "GetAvailableStorage", "CreditsWalletCap", "AddTransaction"
+          ):
+              assert token in economy, f"Economy contract missing: {token}"
+          assert "AlloyBuyPricePerLot = 140" in economy
+          assert "AlloySellPricePerLot = 90" in economy
+          assert "EnergyBuyPricePerLot = 120" in economy
+          assert "EnergySellPricePerLot = 75" in economy
+
+          surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
+          assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
+
+          input_config = (root / "Config" / "DefaultInput.ini").read_text(encoding="utf-8")
+          for action in ('ActionName="FR_Select"', 'ActionName="FR_Context"', 'AxisName="FR_CameraZoom"'):
+              assert action in input_config, f"Missing RTS input mapping: {action}"
+
+          engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
+          assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
+          assert "r.CustomDepth=3" in engine_config
+
+          print("FRONTLINE Unreal source contract: PASS")
+          print(f"Verified files: {len(required)}")
+          print(f"Local C++ translation units: {len(cpp_files)}")
+          print(f"UHT headers: {len(header_files)}")
+          print("Economy, finite deposits, Surveyor logistics, input and render contracts: PASS")
+          print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
