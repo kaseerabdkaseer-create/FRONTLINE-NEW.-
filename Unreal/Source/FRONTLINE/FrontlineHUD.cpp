@@ -186,19 +186,26 @@ void AFrontlineHUD::DrawHUD()
     if (const UFrontlineCapacitySubsystem* Capacity = GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>())
     {
         const FFrontlineCapacitySnapshot Snapshot = Capacity->GetCapacitySnapshot();
-        const FVector2D CapacitySize(228.0f * Scale, 28.0f * Scale);
+        const UFrontlineEconomySimulationSubsystem* Power =
+            GetWorld()->GetSubsystem<UFrontlineEconomySimulationSubsystem>();
+        const FVector2D CapacitySize(348.0f * Scale, 28.0f * Scale);
         const FVector2D CapacityPosition((ScreenWidth - CapacitySize.X) * 0.5f, Margin + 47.0f * Scale);
         FrontlineHUD::DrawPanel(Canvas, CapacityPosition, CapacitySize, 1.0f * Scale);
+        const FString PowerLabel = Power
+            ? FString::Printf(TEXT("PWR %.1f/%.1f"), Power->GetPowerOutputPerSecond(), Power->GetPowerDemandPerSecond())
+            : TEXT("PWR --");
+        const FString CapacityLabel = FString::Printf(
+            TEXT("SUP %d/%d   FAC %d/%d"),
+            Snapshot.ArmySupplyUsed,
+            Snapshot.ArmySupplyCapacity,
+            Snapshot.BuildingCount,
+            Snapshot.BuildingCapacity);
         FrontlineHUD::DrawLabel(
             Canvas,
             CapacityPosition + FVector2D(8.0f * Scale, 7.0f * Scale),
-            FString::Printf(TEXT("SUP %d/%d   FAC %d/%d"),
-                Snapshot.ArmySupplyUsed,
-                Snapshot.ArmySupplyCapacity,
-                Snapshot.BuildingCount,
-                Snapshot.BuildingCapacity),
-            0.68f * Scale,
-            FrontlineHUD::GoldColor);
+            PowerLabel + TEXT("   ") + CapacityLabel,
+            0.66f * Scale,
+            Power && Power->IsPowerShortageActive() ? FrontlineHUD::GoldColor : FrontlineHUD::FriendlyColor);
     }
 
     const FVector2D MarketButtonSize(92.0f * Scale, 32.0f * Scale);
