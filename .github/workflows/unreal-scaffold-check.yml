@@ -58,6 +58,8 @@ jobs:
               "FRONTLINE/FrontlineRTSCameraPawn.cpp",
               "FRONTLINE/FrontlineUnit.h",
               "FRONTLINE/FrontlineUnit.cpp",
+              "FRONTLINE/FrontlineDurabilityComponent.h",
+              "FRONTLINE/FrontlineDurabilityComponent.cpp",
               "FRONTLINE/FrontlineHUD.h",
               "FRONTLINE/FrontlineHUD.cpp",
               "FRONTLINE/FrontlineEconomySubsystem.h",
@@ -143,6 +145,14 @@ jobs:
           for token in ("ReplanRivalObjectives", "AssignedUnits", "GetCaptureRadius", "IssueMoveOrder", "HoldPosition"):
               assert token in rival_ai, f"Rival director contract missing: {token}"
 
+          durability = (source / "FrontlineDurabilityComponent.cpp").read_text(encoding="utf-8")
+          for token in ("ApplyImpact", "RestoreIntegrity", "RestoreSavedIntegrity", "DisableOwner"):
+              assert token in durability, f"Integrity system contract missing: {token}"
+
+          unit = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          for token in ("IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational"):
+              assert token in unit, f"Unit engagement contract missing: {token}"
+
           general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryPromote", "TryUseSupplyConvoy", "AwardFirstTimeRelayReward", "GetProductionSpeedMultiplier"):
               assert token in general, f"General progression contract missing: {token}"
@@ -150,6 +160,7 @@ jobs:
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           assert "RelaysRequiredToWin" in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           assert "RequiredHoldSeconds" in objective and "AwardFirstTimeRelayReward" in objective
+          assert "RivalVictory" in objective and "IsOperational" in objective
 
           relay = (source / "FrontlineRelayBeacon.cpp").read_text(encoding="utf-8")
           assert "IsContested" in relay or "bContested" in relay
@@ -175,6 +186,7 @@ jobs:
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
           assert "CurrentSaveVersion = 1" in save_data
+          assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
 
@@ -190,6 +202,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy simulation, rival objective AI, logistics, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          print("Economy simulation, rival objective AI, integrity/repair, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
