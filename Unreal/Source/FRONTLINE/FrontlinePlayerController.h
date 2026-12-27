@@ -143,6 +143,7 @@ private:
     void HandleGeneralPressed();
     bool TryToggleGeneralAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
+    bool TryHandleBuildPlacementActionAtScreenPosition(const FVector2D& ScreenPosition);
     void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleStopPressed();
     void HandleHoldPressed();
