@@ -55,7 +55,8 @@ FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. 
 - Touch/mouse Build catalogue, building placement preview, grid validation, rotation and confirm/cancel controls. The preview is non-operational, excluded from placement collision checks and saving, and can be moved by touch before confirmation.
 - Scrollable Workshop/Hangar production panel, queue progress, cancellation/refund and visible Production HUD action (P shortcut).
 - General command panel for rank promotion and one-point supply convoy (J shortcut), with unavailable actions disabled.
-- HUD information for General rank/Command Points, power shortage, selected unit veterancy/integrity and construction/integrity state.
+- HUD objective panel shows friendly/rival Relay counts and operation victory/defeat result.
+- HUD information for General rank/Command Points, power shortage, selected unit veterancy/integrity and construction/integrity state. Relay counts for both teams and a clear victory/defeat banner are visible when the operation ends.
 - Save validation rejects unsupported schema versions and saves from a different map; temporary placement previews are not saved.
 - Touch cancel cleanup and unified Escape handling for build/market panels.
 
