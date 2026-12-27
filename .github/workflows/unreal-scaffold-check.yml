@@ -68,6 +68,12 @@ jobs:
               "FRONTLINE/FrontlineBuildSubsystem.cpp",
               "FRONTLINE/FrontlineProductionSubsystem.h",
               "FRONTLINE/FrontlineProductionSubsystem.cpp",
+              "FRONTLINE/FrontlineGeneralSubsystem.h",
+              "FRONTLINE/FrontlineGeneralSubsystem.cpp",
+              "FRONTLINE/FrontlineRelayBeacon.h",
+              "FRONTLINE/FrontlineRelayBeacon.cpp",
+              "FRONTLINE/FrontlineObjectiveSubsystem.h",
+              "FRONTLINE/FrontlineObjectiveSubsystem.cpp",
               "FRONTLINE/FrontlineResourceDeposit.h",
               "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlineSurveyorUnit.h",
@@ -116,6 +122,18 @@ jobs:
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView"):
               assert token in production, f"Production system contract missing: {token}"
 
+          general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryPromote", "TryUseSupplyConvoy", "AwardFirstTimeRelayReward", "GetProductionSpeedMultiplier"):
+              assert token in general, f"General progression contract missing: {token}"
+
+          objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
+          assert "RelaysRequiredToWin" in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          assert "RequiredHoldSeconds" in objective and "AwardFirstTimeRelayReward" in objective
+
+          relay = (source / "FrontlineRelayBeacon.cpp").read_text(encoding="utf-8")
+          assert "IsContested" in relay or "bContested" in relay
+          assert "CaptureDurationSeconds" in relay
+
           surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
@@ -135,6 +153,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy, Surveyor logistics, construction, production queues, input and render contracts: PASS")
+          print("Economy, logistics, construction, production, General progression, Relay control, input and render contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
