@@ -26,6 +26,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Logistics")
     int64 GetInitialAlloy() const { return InitialAlloy; }
 
+    void RestoreRemainingAlloy(int64 InRemainingAlloy);
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> DepositMesh;
