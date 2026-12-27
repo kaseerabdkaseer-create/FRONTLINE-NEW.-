@@ -1,0 +1,71 @@
+name: FRONTLINE Blender Asset Pipeline
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-blender-assets
+  cancel-in-progress: true
+
+jobs:
+  generate-original-assets:
+    name: Generate original FRONTLINE GLB kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version | head -n 2
+
+      - name: Generate buildings and vehicle models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontline-assets"
+          blender --background --factory-startup --python tools/blender/generate_frontline_assets.py -- --output "$RUNNER_TEMP/frontline-assets"
+
+      - name: Validate GLB asset package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "asset-manifest.json").read_text())
+          assert len(manifest["assets"]) == 15, f"Expected 15 assets, got {len(manifest['assets'])}"
+          for entry in manifest["assets"]:
+              model = root / entry["file"]
+              preview = root / entry["preview"]
+              assert model.exists() and model.stat().st_size > 1000, f"Missing/empty model: {model}"
+              assert preview.exists() and preview.stat().st_size > 1000, f"Missing/empty preview: {preview}"
+          print(f"Validated {len(manifest['assets'])} original GLB models and PNG previews.")
+          PY
+
+      - name: Upload generated Blender content
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets/
+          if-no-files-found: error
+          retention-days: 30
