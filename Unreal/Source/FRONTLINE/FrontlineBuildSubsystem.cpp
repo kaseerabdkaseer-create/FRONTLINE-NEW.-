@@ -199,7 +199,8 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         Plan.FootprintCells,
         Plan.AlloyCost,
         Plan.EnergyCost,
-        Plan.ConstructionSeconds);
+        Plan.ConstructionSeconds,
+        Plan.ModelHeight);
     Building->BeginConstruction();
     return Building;
 }
@@ -307,63 +308,63 @@ bool UFrontlineBuildSubsystem::FindBuildingPlan(
         OutPlan.AlloyCost = 210;
         OutPlan.EnergyCost = 120;
         OutPlan.ConstructionSeconds = 12.0f;
-        OutPlan.ModelHeight = 280.0f;
+        OutPlan.ModelHeight = 650.0f;
         return true;
     case EFrontlineBuildingType::Generator:
         OutPlan.FootprintCells = FIntPoint(3, 3);
         OutPlan.AlloyCost = 115;
         OutPlan.EnergyCost = 85;
         OutPlan.ConstructionSeconds = 9.0f;
-        OutPlan.ModelHeight = 250.0f;
+        OutPlan.ModelHeight = 500.0f;
         return true;
     case EFrontlineBuildingType::Extractor:
         OutPlan.FootprintCells = FIntPoint(3, 3);
         OutPlan.AlloyCost = 135;
         OutPlan.EnergyCost = 45;
         OutPlan.ConstructionSeconds = 9.0f;
-        OutPlan.ModelHeight = 210.0f;
+        OutPlan.ModelHeight = 520.0f;
         return true;
     case EFrontlineBuildingType::RelayBeacon:
         OutPlan.FootprintCells = FIntPoint(2, 2);
         OutPlan.AlloyCost = 100;
         OutPlan.EnergyCost = 125;
         OutPlan.ConstructionSeconds = 8.0f;
-        OutPlan.ModelHeight = 400.0f;
+        OutPlan.ModelHeight = 900.0f;
         return true;
     case EFrontlineBuildingType::Bastion:
         OutPlan.FootprintCells = FIntPoint(4, 4);
         OutPlan.AlloyCost = 230;
         OutPlan.EnergyCost = 150;
         OutPlan.ConstructionSeconds = 11.0f;
-        OutPlan.ModelHeight = 300.0f;
+        OutPlan.ModelHeight = 500.0f;
         return true;
     case EFrontlineBuildingType::ResearchLab:
         OutPlan.FootprintCells = FIntPoint(5, 5);
         OutPlan.AlloyCost = 210;
         OutPlan.EnergyCost = 135;
         OutPlan.ConstructionSeconds = 15.0f;
-        OutPlan.ModelHeight = 340.0f;
+        OutPlan.ModelHeight = 650.0f;
         return true;
     case EFrontlineBuildingType::Hangar:
         OutPlan.FootprintCells = FIntPoint(6, 5);
         OutPlan.AlloyCost = 265;
         OutPlan.EnergyCost = 170;
         OutPlan.ConstructionSeconds = 15.0f;
-        OutPlan.ModelHeight = 300.0f;
+        OutPlan.ModelHeight = 750.0f;
         return true;
     case EFrontlineBuildingType::Warehouse:
         OutPlan.FootprintCells = FIntPoint(4, 4);
         OutPlan.AlloyCost = 190;
         OutPlan.EnergyCost = 95;
         OutPlan.ConstructionSeconds = 13.0f;
-        OutPlan.ModelHeight = 280.0f;
+        OutPlan.ModelHeight = 520.0f;
         return true;
     case EFrontlineBuildingType::TradeExchange:
         OutPlan.FootprintCells = FIntPoint(4, 4);
         OutPlan.AlloyCost = 260;
         OutPlan.EnergyCost = 110;
         OutPlan.ConstructionSeconds = 14.0f;
-        OutPlan.ModelHeight = 260.0f;
+        OutPlan.ModelHeight = 500.0f;
         return true;
     default:
         return false;
