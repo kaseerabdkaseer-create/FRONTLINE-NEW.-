@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""
+FRONTLINE original asset generator.
+Run with: blender --background --python generate_frontline_assets.py -- --output /tmp/frontline-assets
+Generates original low/mid-poly industrial buildings and fictional ground vehicles
+as GLB files with material colours plus orthographic preview PNGs.
+"""
+import bpy
+import sys
+import os
+import json
+import math
+from mathutils import Vector
+
+def cli_output():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    output = "/tmp/frontline-assets"
+    if "--output" in args:
+        output = args[args.index("--output") + 1]
+    return os.path.abspath(output)
+
+OUT = cli_output()
+BUILDINGS = os.path.join(OUT, "buildings")
+VEHICLES = os.path.join(OUT, "vehicles")
+PREVIEWS = os.path.join(OUT, "previews")
+for folder in (BUILDINGS, VEHICLES, PREVIEWS):
+    os.makedirs(folder, exist_ok=True)
+
+PALETTE = {
+    "concrete": (0.24, 0.29, 0.32, 1),
+    "dark": (0.055, 0.085, 0.105, 1),
+    "steel": (0.18, 0.26, 0.31, 1),
+    "alloy": (0.42, 0.53, 0.57, 1),
+    "sand": (0.52, 0.45, 0.31, 1),
+    "olive": (0.20, 0.29, 0.23, 1),
+    "hazard": (0.92, 0.56, 0.12, 1),
+    "cyan": (0.08, 0.72, 0.78, 1),
+    "blue": (0.07, 0.29, 0.48, 1),
+    "glass": (0.10, 0.33, 0.39, 1),
+    "warm": (0.78, 0.38, 0.13, 1),
+    "white": (0.72, 0.78, 0.77, 1),
+    "rubber": (0.025, 0.035, 0.04, 1),
+    "light": (0.88, 0.85, 0.56, 1),
+}
+
+def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
+    m = bpy.data.materials.get("FL_" + name)
+    if m is None:
+        m = bpy.data.materials.new("FL_" + name)
+    m.diffuse_color = color
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    if p:
+        p.inputs["Base Color"].default_value = color
+        p.inputs["Metallic"].default_value = metallic
+        p.inputs["Roughness"].default_value = roughness
+        if emission > 0:
+            p.inputs["Emission Color"].default_value = color
+            p.inputs["Emission Strength"].default_value = emission
+    return m
+
+MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
+               0.34 if k in ("glass", "cyan", "light") else 0.68,
+               1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.curves, bpy.data.meshes, bpy.data.cameras, bpy.data.lights):
+        # Keep datablocks linked to materials; unused datablocks are purged at file end.
+        pass
+
+def finish_obj(obj, material, bevel=0.0, smooth=False):
+    if material:
+        obj.data.materials.append(MATS[material] if isinstance(material, str) else material)
+    if bevel > 0 and obj.type == "MESH":
+        mod = obj.modifiers.new("Soft industrial edges", "BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        mod.limit_method = "ANGLE"
+    if smooth and obj.type == "MESH":
+        for p in obj.data.polygons:
+            p.use_smooth = True
+    return obj
+
+def box(name, loc, size, material="steel", bevel=0.08, rotation=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.dimensions = size
+    o.rotation_euler[2] = math.radians(rotation)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish_obj(o, material, min(bevel, min(size) * 0.18))
+
+def cyl(name, loc, radius, depth, material="steel", vertices=16, rotation=None, bevel=0.04):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
+    o = bpy.context.object
+    o.name = name
+    if rotation:
+        o.rotation_euler = rotation
+    return finish_obj(o, material, bevel, True)
+
+def cone(name, loc, radius1, radius2, depth, material="steel", vertices=16, rotation=None):
+    bpy.ops.mesh.primitive_cone_add(vertices=vertices, radius1=radius1, radius2=radius2, depth=depth, location=loc)
+    o = bpy.context.object
+    o.name = name
+    if rotation:
+        o.rotation_euler = rotation
+    return finish_obj(o, material, 0.025, True)
+
+def torus(name, loc, major, minor, material="alloy", rotation=None):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=24, minor_segments=8, location=loc)
+    o = bpy.context.object
+    o.name = name
+    if rotation:
+        o.rotation_euler = rotation
+    return finish_obj(o, material, 0.0, True)
+
+def beam(name, a, b, radius, material="alloy", vertices=10):
+    av, bv = Vector(a), Vector(b)
+    direction = bv - av
+    o = cyl(name, (av + bv) * 0.5, radius, direction.length, material, vertices, bevel=0.01)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    return o
+
+def sign_panel(name, loc, width, height, material="hazard"):
+    box(name, loc, (width, 0.12, height), material, bevel=0.02)
+
+def decorate_base(name, x=16, y=12):
+    box(name + "_foundation", (0, 0, 0.35), (x, y, 0.7), "concrete", 0.12)
+    box(name + "_perimeter_trim", (0, 0, 0.76), (x + 0.18, y + 0.18, 0.12), "alloy", 0.02)
+
+def make_command_hub():
+    decorate_base("CommandHub", 18, 14)
+    box("CommandHub_core", (0, 0, 3.9), (11, 8, 6.2), "steel", 0.22)
+    box("CommandHub_roof", (0, 0, 7.15), (11.8, 8.8, 0.35), "dark", 0.08)
+    box("CommandHub_front_glass", (0, -4.08, 4.8), (5.8, 0.12, 2.4), "glass", 0.015)
+    for x in (-4.2, 4.2):
+        box("CommandHub_side_buttress", (x, 0.1, 2.7), (1.0, 7.3, 4.0), "concrete", 0.08)
+        box("CommandHub_signal_strip", (x, -3.72, 4.1), (0.16, 0.08, 1.6), "cyan", 0.01)
+    box("CommandHub_tower", (0, 1.4, 9.2), (3.4, 3.2, 4.2), "olive", 0.12)
+    box("CommandHub_tower_roof", (0, 1.4, 11.35), (4.0, 3.8, 0.25), "hazard", 0.03)
+    for x in (-1.0, 1.0):
+        beam("CommandHub_antenna", (x, 1.4, 11.4), (x, 1.4, 14.8), 0.055, "alloy")
+        torus("CommandHub_antenna_ring", (x, 1.4, 13.8), 0.22, 0.035, "cyan")
+    cyl("CommandHub_rotary_sensor", (0, 1.4, 12.0), 0.6, 0.4, "cyan", 20)
+    box("CommandHub_access_ramp", (0, -6.2, 0.55), (5.0, 2.0, 0.25), "alloy", 0.04)
+    for x in (-6.2, 6.2):
+        box("CommandHub_light_pylon", (x, 4.6, 1.7), (0.35, 0.35, 2.5), "dark", 0.04)
+        cyl("CommandHub_beacon", (x, 4.6, 3.0), 0.16, 0.35, "light", 12)
+
+def make_workshop():
+    decorate_base("Workshop", 22, 16)
+    box("Workshop_hall", (0, 0.3, 4.0), (17, 11, 6.5), "olive", 0.16)
+    box("Workshop_roof", (0, 0.3, 7.4), (18.2, 12.2, 0.45), "dark", 0.07)
+    for x in (-7.2, -3.6, 0, 3.6, 7.2):
+        box("Workshop_roof_rib", (x, 0.3, 7.68), (0.22, 12.1, 0.18), "alloy", 0.025)
+    box("Workshop_service_door", (0, -5.3, 3.1), (7.5, 0.22, 5.2), "dark", 0.04)
+    for x in (-2.8, -1.4, 0, 1.4, 2.8):
+        box("Workshop_door_panel", (x, -5.44, 3.1), (0.08, 0.08, 4.8), "alloy", 0.01)
+    for x in (-6.2, 6.2):
+        box("Workshop_side_window", (x, -5.36, 5.9), (2.1, 0.08, 0.65), "cyan", 0.02)
+    for x in (-7.2, 7.2):
+        box("Workshop_chimney", (x, 3.6, 9.1), (1.1, 1.1, 3.2), "steel", 0.08)
+        cone("Workshop_chimney_cap", (x, 3.6, 10.85), 0.8, 0.4, 0.35, "hazard")
+    for x in (-9.0, 9.0):
+        sign_panel("Workshop_hazard_panel", (x, -7.0, 1.1), 0.6, 1.3, "hazard")
+
+def make_generator():
+    decorate_base("Generator", 18, 14)
+    box("Generator_control_block", (0, 0, 2.0), (7, 6, 3.0), "steel", 0.12)
+    box("Generator_control_roof", (0, 0, 3.65), (7.6, 6.6, 0.3), "dark", 0.04)
+    for x in (-4.7, 4.7):
+        cyl("Generator_turbine_body", (x, 0.7, 3.3), 2.1, 5.0, "alloy", 24, rotation=(math.pi/2, 0, 0))
+        for z in (2.0, 3.0, 4.0):
+            torus("Generator_turbine_rim", (x, -1.85, z), 1.62, 0.09, "cyan", rotation=(math.pi/2, 0, 0))
+        cyl("Generator_turbine_hub", (x, -2.0, 3.0), 0.46, 0.7, "dark", 16, rotation=(math.pi/2, 0, 0))
+        box("Generator_mount", (x, 0.7, 0.85), (3.0, 4.2, 0.5), "dark", 0.05)
+    for x in (-2.0, 2.0):
+        beam("Generator_power_pipe", (x, 3.0, 2.8), (x, 5.8, 5.2), 0.18, "hazard")
+    for x in (-7.0, 7.0):
+        cyl("Generator_insulator", (x, 4.8, 2.0), 0.38, 2.8, "white", 12)
+        beam("Generator_pylon", (x, 4.8, 3.2), (x, 4.8, 6.8), 0.08, "alloy")
+
+def make_extractor():
+    decorate_base("Extractor", 18, 15)
+    box("Extractor_refinery", (0, 2.5, 3.0), (8, 6.5, 4.8), "sand", 0.15)
+    box("Extractor_roof", (0, 2.5, 5.55), (8.5, 7.0, 0.35), "dark", 0.04)
+    for x in (-5.8, 5.8):
+        cyl("Extractor_storage_tank", (x, 1.5, 3.0), 2.0, 5.2, "steel", 24, bevel=0.05)
+        cone("Extractor_tank_top", (x, 1.5, 5.75), 2.0, 0.25, 1.0, "alloy")
+        torus("Extractor_tank_band", (x, 1.5, 3.3), 2.02, 0.08, "hazard")
+    for z in (1.4, 2.2, 3.0):
+        beam("Extractor_front_pipe", (-2.4, -1.1, z), (2.4, -1.1, z), 0.14, "cyan")
+    for x in (-2.3, 2.3):
+        beam("Extractor_vertical_pipe", (x, -1.1, 1.0), (x, -1.1, 5.5), 0.12, "alloy")
+    for x in (-1.1, 1.1):
+        box("Extractor_window", (x, -0.83, 4.3), (0.8, 0.08, 0.6), "glass", 0.01)
+    box("Extractor_conveyor", (0, -5.2, 1.7), (3.2, 5.5, 0.4), "dark", 0.05, rotation=0)
+    for x in (-1.2, 1.2):
+        for y in (-6.8, -5.0, -3.2):
+            cyl("Extractor_conveyor_roller", (x, y, 1.45), 0.23, 0.18, "alloy", 12, rotation=(0, math.pi/2, 0))
+
+def make_relay():
+    decorate_base("Relay", 9, 9)
+    cyl("Relay_lower_column", (0, 0, 3.4), 1.15, 5.8, "steel", 20)
+    for z, r in ((1.2, 1.7), (3.0, 1.4), (5.0, 1.3), (6.2, 1.9)):
+        torus("Relay_signal_ring", (0, 0, z), r, 0.14, "cyan")
+    cyl("Relay_core", (0, 0, 7.4), 1.1, 2.2, "dark", 20)
+    cone("Relay_cap", (0, 0, 8.8), 1.0, 0.2, 1.2, "hazard")
+    for a in range(0, 360, 60):
+        rad = math.radians(a)
+        x, y = math.cos(rad), math.sin(rad)
+        beam("Relay_radial_arm", (x*1.2, y*1.2, 5.5), (x*3.1, y*3.1, 5.5), 0.11, "alloy")
+        cyl("Relay_radial_sensor", (x*3.1, y*3.1, 5.5), 0.28, 0.45, "light", 12)
+
+def make_bastion():
+    decorate_base("Bastion", 15, 15)
+    for a in range(0, 360, 60):
+        rad = math.radians(a)
+        x, y = math.cos(rad)*4.8, math.sin(rad)*4.8
+        box("Bastion_perimeter_wall", (x, y, 1.5), (2.0, 2.0, 2.3), "concrete", 0.08, rotation=a)
+        box("Bastion_wall_light", (x, y, 2.7), (0.45, 0.45, 0.14), "hazard", 0.02)
+    box("Bastion_core", (0, 0, 2.2), (6.5, 6.5, 3.0), "olive", 0.14)
+    box("Bastion_sensor_tower", (0, 0, 5.2), (2.5, 2.5, 3.3), "steel", 0.12)
+    cyl("Bastion_sensor_disc", (0, 0, 7.1), 1.7, 0.35, "cyan", 24)
+    beam("Bastion_sensor_mast", (0, 0, 7.2), (0, 0, 9.2), 0.07, "alloy")
+    for x in (-2.3, 2.3):
+        box("Bastion_service_bay", (x, -3.3, 1.7), (1.6, 0.25, 1.7), "dark", 0.03)
+
+def make_research():
+    decorate_base("ResearchLab", 20, 15)
+    box("ResearchLab_wing_left", (-5.0, 0, 2.5), (6.2, 9.0, 4.3), "steel", 0.12)
+    box("ResearchLab_wing_right", (5.0, 0, 2.5), (6.2, 9.0, 4.3), "olive", 0.12)
+    box("ResearchLab_bridge", (0, 0, 3.9), (5.0, 5.0, 7.0), "glass", 0.12)
+    box("ResearchLab_roof", (0, 0, 7.5), (5.6, 5.6, 0.35), "alloy", 0.05)
+    for x in (-5.0, 5.0):
+        for y in (-4.65, 0.0, 4.65):
+            box("ResearchLab_window", (x, y, 3.2), (4.0, 0.08, 1.2), "cyan", 0.025)
+    cyl("ResearchLab_dome_base", (0, 0, 8.3), 2.0, 0.45, "dark", 24)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.65, location=(0, 0, 9.0))
+    finish_obj(bpy.context.object, "cyan", 0.0, True).name = "ResearchLab_dome"
+    beam("ResearchLab_antenna", (0, 0, 9.0), (0, 0, 13.2), 0.055, "alloy")
+    for z in (10.4, 11.6, 12.6):
+        torus("ResearchLab_signal_ring", (0, 0, z), 0.45, 0.045, "light")
+    box("ResearchLab_entry", (0, -4.62, 1.5), (2.5, 0.15, 2.7), "dark", 0.04)
+
+def make_hangar():
+    decorate_base("Hangar", 25, 19)
+    box("Hangar_main_shell", (0, 0.3, 4.3), (20, 14, 7.2), "olive", 0.16)
+    box("Hangar_roof", (0, 0.3, 8.0), (21.5, 15.2, 0.5), "dark", 0.09)
+    box("Hangar_front_bay", (0, -6.85, 3.5), (12.0, 0.2, 6.0), "steel", 0.03)
+    for x in (-5.5, -4.0, -2.5, -1.0, 0.5, 2.0, 3.5, 5.0):
+        box("Hangar_door_rib", (x, -7.0, 3.5), (0.12, 0.1, 5.8), "alloy", 0.01)
+    for x in (-8.7, 8.7):
+        for y in (-5.8, -2.0, 2.0, 5.8):
+            box("Hangar_roof_support", (x, y, 7.3), (0.25, 0.25, 1.3), "alloy", 0.02)
+    for x in (-6.0, 6.0):
+        box("Hangar_apron_light", (x, -9.0, 1.7), (0.3, 0.3, 2.3), "dark", 0.02)
+        cyl("Hangar_lamp", (x, -9.0, 2.9), 0.22, 0.3, "light", 12)
+
+def make_warehouse():
+    decorate_base("Warehouse", 20, 16)
+    box("Warehouse_body", (0, 0, 3.2), (17, 11, 5.5), "sand", 0.15)
+    box("Warehouse_roof", (0, 0, 6.05), (18, 12, 0.35), "dark", 0.05)
+    for x in (-6.3, -2.1, 2.1, 6.3):
+        box("Warehouse_loading_door", (x, -5.6, 2.6), (2.5, 0.15, 3.8), "dark", 0.03)
+        box("Warehouse_door_highlight", (x, -5.72, 4.5), (2.1, 0.06, 0.18), "hazard", 0.01)
+    for x in (-5.0, 0.0, 5.0):
+        for y in (3.5, 5.1):
+            box("Warehouse_crate", (x, y, 1.2), (2.1, 1.5, 1.6), "olive", 0.06)
+            box("Warehouse_crate_band", (x, y-0.77, 1.2), (1.9, 0.06, 1.3), "alloy", 0.01)
+
+def make_trade():
+    decorate_base("TradeExchange", 18, 14)
+    box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
+    box("TradeExchange_roof", (0, 0, 5.5), (13.0, 9.0, 0.4), "dark", 0.05)
+    box("TradeExchange_display", (0, -4.35, 4.4), (7.0, 0.15, 1.45), "cyan", 0.025)
+    for x in (-5.4, 5.4):
+        box("TradeExchange_tower", (x, 2.5, 5.7), (1.2, 1.2, 6.0), "olive", 0.08)
+        cyl("TradeExchange_signal", (x, 2.5, 8.8), 0.48, 0.5, "light", 16)
+    box("TradeExchange_conveyor", (0, -7.0, 1.5), (8.5, 3.0, 0.45), "dark", 0.05)
+    for x in (-2.8, 0, 2.8):
+        box("TradeExchange_cargo", (x, -7.0, 2.2), (1.5, 1.3, 1.0), "hazard", 0.04)
+
+BUILDING_GENERATORS = [
+    ("CommandHub", make_command_hub, "Large central HQ with cyan signal rings and twin antennas."),
+    ("Workshop", make_workshop, "Industrial manufacturing hall with reinforced roll-up bay."),
+    ("Generator", make_generator, "Twin turbine power station with insulated pipes."),
+    ("Extractor", make_extractor, "Refinery and finite-deposit processing structure."),
+    ("RelayBeacon", make_relay, "Tall communications landmark with radial signal sensors."),
+    ("Bastion", make_bastion, "Perimeter defensive strongpoint with sensor mast."),
+    ("ResearchLab", make_research, "Split-wing research facility with glass signal dome."),
+    ("Hangar", make_hangar, "Large aircraft/service hangar with open bay doors."),
+    ("Warehouse", make_warehouse, "Logistics depot with multiple loading bays and cargo stacks."),
+    ("TradeExchange", make_trade, "Market exchange with illuminated pricing display and cargo conveyor."),
+]
+
+def make_tracks(name, x):
+    for y in (-2.25, -1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75, 2.25):
+        box(name + "_track_link", (x, y, 0.65), (0.32, 0.38, 0.72), "rubber", 0.06)
+    for y in (-1.85, -0.9, 0.0, 0.9, 1.85):
+        cyl(name + "_roadwheel", (x, y, 0.65), 0.28, 0.16, "alloy", 12, rotation=(0, math.pi/2, 0))
+
+def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sensor="cyan", turret=True):
+    box(name + "_lower_hull", (0, 0, 1.15), (width, length, 1.15), "dark", 0.18)
+    box(name + "_armour_hull", (0, 0.1, 1.85), (width*0.88, length*0.82, height), body_mat, 0.22)
+    box(name + "_upper_deck", (0, 0.2, 2.55), (width*0.72, length*0.52, 0.25), "alloy", 0.06)
+    make_tracks(name, -width*0.57)
+    make_tracks(name, width*0.57)
+    for x in (-width*0.39, width*0.39):
+        box(name + "_side_armor", (x, 0, 1.55), (0.25, length*0.68, 0.72), body_mat, 0.08)
+    if turret:
+        cyl(name + "_turret_ring", (0, -0.25, 2.75), 0.95, 0.26, "dark", 20)
+        box(name + "_sensor_turret", (0, -0.25, 3.15), (1.7, 2.0, 0.75), body_mat, 0.16)
+        cyl(name + "_sensor_head", (0, -0.25, 3.65), 0.34, 0.5, sensor, 16)
+    else:
+        box(name + "_mission_module", (0, 0.35, 3.0), (1.7, 2.5, 0.9), "alloy", 0.12)
+        for x in (-0.5, 0.5):
+            beam(name + "_sensor", (x, 0.35, 3.35), (x, 0.35, 4.1), 0.05, sensor)
+    for x in (-width*0.3, width*0.3):
+        box(name + "_front_light", (x, -length*0.46, 1.8), (0.35, 0.12, 0.18), sensor, 0.02)
+    box(name + "_rear_panel", (0, length*0.45, 1.75), (1.1, 0.12, 0.45), "hazard", 0.03)
+
+def make_sentinel():
+    make_vehicle("Sentinel", "olive", 3.1, 6.3, 1.45, "cyan", True)
+    box("Sentinel_rear_engine_cover", (0, 1.6, 2.35), (1.8, 1.3, 0.45), "steel", 0.1)
+
+def make_bulwark():
+    make_vehicle("Bulwark", "sand", 3.8, 6.6, 1.8, "hazard", True)
+    box("Bulwark_front_bumper", (0, -3.35, 1.3), (4.0, 0.35, 0.65), "alloy", 0.08)
+    for x in (-1.6, 1.6):
+        box("Bulwark_side_reactive_panel", (x, 0.0, 2.0), (0.3, 3.8, 1.0), "concrete", 0.08)
+
+def make_aegis():
+    make_vehicle("Aegis", "blue", 3.0, 5.8, 1.5, "cyan", True)
+    for x in (-0.9, 0.9):
+        box("Aegis_radar_array", (x, 0.8, 3.6), (0.35, 0.25, 1.0), "alloy", 0.04)
+        torus("Aegis_radar_loop", (x, 0.8, 4.15), 0.38, 0.04, "cyan")
+
+def make_skyguard():
+    make_vehicle("Skyguard", "steel", 3.2, 6.0, 1.55, "light", True)
+    for x in (-1.15, 1.15):
+        cyl("Skyguard_sensor_pod", (x, 0.1, 3.65), 0.32, 1.0, "hazard", 12)
+    box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
+
+def make_wraith():
+    make_vehicle("Wraith", "dark", 2.6, 6.2, 1.0, "cyan", False)
+    box("Wraith_low_profile_cover", (0, 0.3, 2.85), (2.0, 3.1, 0.45), "dark", 0.16)
+    for x in (-0.7, 0.7):
+        beam("Wraith_optic", (x, -0.7, 3.0), (x, -1.5, 3.0), 0.06, "cyan")
+
+VEHICLE_GENERATORS = [
+    ("Sentinel", make_sentinel, "Medium tracked field vehicle with central sensor turret."),
+    ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
+    ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
+    ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
+    ("Wraith", make_wraith, "Low-profile reconnaissance vehicle with optical sensor bars."),
+]
+
+def setup_preview(name, objects, output_path):
+    scene = bpy.context.scene
+    bpy.ops.object.camera_add(location=(13, -17, 12))
+    camera = bpy.context.object
+    camera.name = "PreviewCamera"
+    target = Vector((0, 0, 3.2))
+    direction = target - camera.location
+    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = 21.0
+    scene.camera = camera
+
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = "BOTH"
+    scene.display.shading.show_specular_highlight = True
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 480
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = output_path
+
+    bpy.ops.object.light_add(type="AREA", location=(3, -6, 13))
+    light = bpy.context.object
+    light.data.energy = 1800
+    light.data.shape = "DISK"
+    light.data.size = 9
+    # Workbench uses studio lighting, but the light also supports fallback rendering.
+    scene.world.color = (0.035, 0.05, 0.07)
+    bpy.ops.render.render(write_still=True)
+
+def export_asset(name, builder, description, folder):
+    clear_scene()
+    before = set(bpy.data.objects)
+    builder()
+    created = [o for o in bpy.data.objects if o not in before]
+    # Remove any stale camera/light from builders; only model geometry is exported.
+    mesh_objects = [o for o in created if o.type == "MESH"]
+    if not mesh_objects:
+        raise RuntimeError("Asset generated no mesh objects: " + name)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in mesh_objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = mesh_objects[0]
+
+    glb_path = os.path.join(folder, name + ".glb")
+    bpy.ops.export_scene.gltf(
+        filepath=glb_path,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_materials="EXPORT",
+        export_yup=True,
+        export_animations=False,
+    )
+    preview_path = os.path.join(PREVIEWS, name + ".png")
+    setup_preview(name, mesh_objects, preview_path)
+
+    # Delete preview camera/light before next asset, then reset all objects.
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    return {
+        "name": name,
+        "type": "building" if folder == BUILDINGS else "vehicle",
+        "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
+        "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
+        "description": description,
+        "mesh_object_count": len(mesh_objects),
+        "format": "glTF Binary",
+        "units": "meters",
+        "origin": "ground-centred",
+    }
+
+manifest = {
+    "project": "FRONTLINE",
+    "generator": "Blender Python procedural pipeline",
+    "asset_style": "original industrial strategy-game kit",
+    "target": "Unreal Engine Android",
+    "assets": [],
+}
+for name, builder, description in BUILDING_GENERATORS:
+    manifest["assets"].append(export_asset(name, builder, description, BUILDINGS))
+for name, builder, description in VEHICLE_GENERATORS:
+    manifest["assets"].append(export_asset(name, builder, description, VEHICLES))
+
+with open(os.path.join(OUT, "asset-manifest.json"), "w", encoding="utf-8") as handle:
+    json.dump(manifest, handle, indent=2, ensure_ascii=False)
+
+print("FRONTLINE_ASSET_PIPELINE=PASS")
+print("Generated assets:", len(manifest["assets"]))
+print("Output:", OUT)
