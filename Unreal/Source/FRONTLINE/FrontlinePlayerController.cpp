@@ -362,6 +362,11 @@ bool AFrontlinePlayerController::CanOpenProductionForSelection() const
 
 void AFrontlinePlayerController::HandleProductionPressed()
 {
+    if (bBuildPlacementActive)
+    {
+        CancelBuildingPlacement();
+    }
+
     if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
     {
         ProductionWidget->RemoveFromParent();
@@ -439,6 +444,11 @@ void AFrontlinePlayerController::HandleMarketPressed()
         CancelBuildingPlacement();
     }
 
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
+    }
+
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
     {
         BuildWidget->RemoveFromParent();
@@ -472,6 +482,11 @@ void AFrontlinePlayerController::HandleBuildMenuPressed()
     if (bBuildPlacementActive)
     {
         CancelBuildingPlacement();
+    }
+
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
     }
 
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
@@ -604,7 +619,8 @@ void AFrontlinePlayerController::CancelBuildingPlacement()
 
     const bool bMarketVisible = IsValid(MarketWidget) && MarketWidget->IsInViewport();
     const bool bBuildCatalogueVisible = IsValid(BuildWidget) && BuildWidget->IsInViewport();
-    if (!bMarketVisible && !bBuildCatalogueVisible)
+    const bool bProductionVisible = IsValid(ProductionWidget) && ProductionWidget->IsInViewport();
+    if (!bMarketVisible && !bBuildCatalogueVisible && !bProductionVisible)
     {
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
