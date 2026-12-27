@@ -1,10 +1,14 @@
 #include "FrontlineGameMode.h"
 
+#include "FrontlineBuilding.h"
 #include "FrontlineHUD.h"
 #include "FrontlinePlayerController.h"
+#include "FrontlineResourceDeposit.h"
 #include "FrontlineRTSCameraPawn.h"
+#include "FrontlineSurveyorUnit.h"
 #include "FrontlineUnit.h"
 
+#include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -34,8 +38,8 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         return;
     }
 
-    // Temporary, engine-native test floor. It is replaced by original theatre
-    // terrain once the map and environment systems are introduced.
+    // Temporary, engine-native test floor; it is replaced by original theatre
+    // terrain after the environment and map-content systems are ready.
     if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
     {
         const FTransform GroundTransform(
@@ -54,26 +58,117 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         }
     }
 
-    const auto SpawnUnit = [World](const FVector& Location, const bool bFriendly, const EFrontlineUnitRole Role)
+    const auto SpawnBuilding = [World](
+        const FVector& Location,
+        const EFrontlineBuildingType Type,
+        const bool bFriendly,
+        const FIntPoint Footprint,
+        const int64 AlloyCost,
+        const int64 EnergyCost) -> AFrontlineBuilding*
     {
-        AFrontlineUnit* Unit = World->SpawnActor<AFrontlineUnit>(
-            AFrontlineUnit::StaticClass(),
+        AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
+            AFrontlineBuilding::StaticClass(),
             Location,
             FRotator::ZeroRotator);
+
+        if (IsValid(Building))
+        {
+            Building->ConfigureBuilding(Type, bFriendly, Footprint, AlloyCost, EnergyCost, 8.0f);
+        }
+        return Building;
+    };
+
+    AFrontlineBuilding* FriendlyHub = SpawnBuilding(
+        FVector(-2700.0f, -300.0f, 120.0f),
+        EFrontlineBuildingType::CommandHub,
+        true,
+        FIntPoint(6, 6),
+        0,
+        0);
+
+    SpawnBuilding(
+        FVector(-3650.0f, 500.0f, 85.0f),
+        EFrontlineBuildingType::Workshop,
+        true,
+        FIntPoint(5, 4),
+        360,
+        140);
+
+    SpawnBuilding(
+        FVector(-2050.0f, -1450.0f, 70.0f),
+        EFrontlineBuildingType::Generator,
+        true,
+        FIntPoint(3, 3),
+        140,
+        60);
+
+    SpawnBuilding(
+        FVector(-3550.0f, -1450.0f, 85.0f),
+        EFrontlineBuildingType::Warehouse,
+        true,
+        FIntPoint(4, 4),
+        240,
+        110);
+
+    // Rival facilities are inert blockout landmarks in this first test slice.
+    SpawnBuilding(
+        FVector(4400.0f, 250.0f, 120.0f),
+        EFrontlineBuildingType::CommandHub,
+        false,
+        FIntPoint(6, 6),
+        0,
+        0);
+
+    AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
+        AFrontlineResourceDeposit::StaticClass(),
+        FVector(-500.0f, -1350.0f, -20.0f),
+        FRotator::ZeroRotator);
+
+    const auto SpawnUnit = [World](
+        const FVector& Location,
+        const bool bFriendly,
+        const EFrontlineUnitRole Role) -> AFrontlineUnit*
+    {
+        AFrontlineUnit* Unit = nullptr;
+        if (bFriendly && Role == EFrontlineUnitRole::Surveyor)
+        {
+            Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
+                AFrontlineSurveyorUnit::StaticClass(),
+                Location,
+                FRotator::ZeroRotator);
+        }
+        else
+        {
+            Unit = World->SpawnActor<AFrontlineUnit>(
+                AFrontlineUnit::StaticClass(),
+                Location,
+                FRotator::ZeroRotator);
+        }
 
         if (IsValid(Unit))
         {
             Unit->SetFriendly(bFriendly);
             Unit->SetUnitRole(Role);
         }
+        return Unit;
     };
 
-    // Small neutral blockout roster for testing selection, camera and movement.
-    SpawnUnit(FVector(-1450.0f, -700.0f, 45.0f), true, EFrontlineUnitRole::Surveyor);
+    AFrontlineUnit* SurveyorBase = SpawnUnit(
+        FVector(-1550.0f, -650.0f, 45.0f),
+        true,
+        EFrontlineUnitRole::Surveyor);
+
     SpawnUnit(FVector(-1050.0f, -250.0f, 45.0f), true, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(-1750.0f, 250.0f, 45.0f), true, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(FVector(-1850.0f, 350.0f, 45.0f), true, EFrontlineUnitRole::Sentinel);
 
     SpawnUnit(FVector(1450.0f, 700.0f, 45.0f), false, EFrontlineUnitRole::Surveyor);
     SpawnUnit(FVector(1050.0f, 250.0f, 45.0f), false, EFrontlineUnitRole::Engineer);
     SpawnUnit(FVector(1750.0f, -250.0f, 45.0f), false, EFrontlineUnitRole::Sentinel);
+
+    if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(SurveyorBase);
+        IsValid(Surveyor) && IsValid(AlloyDeposit) && IsValid(FriendlyHub))
+    {
+        // The surveyor starts one bounded supply route in the development map.
+        Surveyor->BeginSupplyRun(AlloyDeposit);
+    }
 }
