@@ -1,5 +1,6 @@
 #include "FrontlinePlayerController.h"
 
+#include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineUnit.h"
 
@@ -395,21 +396,42 @@ void AFrontlinePlayerController::SelectVisibleUnitsOfRole(
 
 void AFrontlinePlayerController::CenterCameraOnFriendlyHub()
 {
-    // The true Command Hub actor is added with the building system.
-    // The blockout test centers on the friendly force until that actor exists.
+    if (!CachedCameraPawn)
+    {
+        CachedCameraPawn = Cast<AFrontlineRTSCameraPawn>(GetPawn());
+    }
+
+    if (!CachedCameraPawn || !GetWorld())
+    {
+        return;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) &&
+            Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::CommandHub)
+        {
+            CachedCameraPawn->CenterOnWorldLocation(Building->GetActorLocation());
+            return;
+        }
+    }
+
+    // Keep a useful fallback while the development map is missing its hub.
     FVector Average = FVector::ZeroVector;
     int32 Count = 0;
-
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
-        if (AFrontlineUnit* Unit = *It; IsValid(Unit) && Unit->IsFriendly())
+        AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && Unit->IsFriendly())
         {
             Average += Unit->GetActorLocation();
             ++Count;
         }
     }
 
-    if (CachedCameraPawn && Count > 0)
+    if (Count > 0)
     {
         CachedCameraPawn->CenterOnWorldLocation(Average / static_cast<float>(Count));
     }
