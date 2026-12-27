@@ -49,6 +49,9 @@ public:
     void StopMovement();
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void HoldPosition();
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
     void SetSelected(bool bSelected);
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
