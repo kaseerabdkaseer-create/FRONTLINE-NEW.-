@@ -354,6 +354,41 @@ float UFrontlineProductionSubsystem::GetCurrentProductionRateMultiplier() const
         return 1.0f;
     }
 
+    const UFrontlineEconomySimulationSubsystem* EconomySimulation =
+        World->GetSubsystem<UFrontlineEconomySimulationSubsystem>();
+    const float PowerEfficiency = EconomySimulation
+        ? EconomySimulation->GetPowerEfficiencyMultiplier()
+        : 1.0f;
+
+    const UFrontlineGeneralSubsystem* General =
+        World->GetGameInstance()
+            ? World->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
+            : nullptr;
+    const float GeneralMultiplier = General
+        ? General->GetProductionSpeedMultiplier()
+        : 1.0f;
+
+    return FMath::Clamp(PowerEfficiency * GeneralMultiplier, 0.25f, 2.0f);
+}
+
+void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
+{
+    if (DeltaTime <= 0.0f || ProductionQueue.IsEmpty() || !GetWorld())
+    {
+        return;
+    }
+
+    ProductionQueue.RemoveAll([](const FProductionItem& Item)
+    {
+        return !Item.Facility.IsValid();
+    });
+
+    const UFrontlineCapacitySubsystem* Capacity =
+        GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>();
+    const bool bArmyOverCapacity = Capacity &&
+        Capacity->GetArmySupplyUsed() > Capacity->GetArmySupplyCapacity();
+
+    // Grid supply and General planning modify the time each queued unit needs.
     const float ProductionRateMultiplier = GetCurrentProductionRateMultiplier();
 
     TArray<AFrontlineBuilding*> FacilitiesToProcess;
@@ -367,14 +402,14 @@ float UFrontlineProductionSubsystem::GetCurrentProductionRateMultiplier() const
 
     for (AFrontlineBuilding* Facility : FacilitiesToProcess)
     {
-        // If a capacity provider was lost, keep already reserved units in
-        // their queues until the player's available supply can support them.
         if (bArmyOverCapacity)
         {
             continue;
         }
 
-        if (!IsValid(Facility) || !Facility->IsOperational() || !Facility->IsConstructionComplete())
+        if (!IsValid(Facility) ||
+            !Facility->IsOperational() ||
+            !Facility->IsConstructionComplete())
         {
             continue;
         }
