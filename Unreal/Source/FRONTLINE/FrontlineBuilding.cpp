@@ -1,5 +1,6 @@
 #include "FrontlineBuilding.h"
 
+#include "FrontlineDurabilityComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -10,6 +11,7 @@ AFrontlineBuilding::AFrontlineBuilding()
     VisualMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BuildingBlockoutMesh"));
     SetRootComponent(VisualMesh);
     VisualMesh->SetCollisionProfileName(TEXT("BlockAll"));
+    Durability = CreateDefaultSubobject<UFrontlineDurabilityComponent>(TEXT("Durability"));
     VisualMesh->SetCanEverAffectNavigation(true);
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> BlockoutMesh(
@@ -89,6 +91,21 @@ void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
                 ? ECollisionEnabled::QueryAndPhysics
                 : ECollisionEnabled::QueryOnly);
     }
+}
+
+bool AFrontlineBuilding::IsOperational() const
+{
+    return IsValid(Durability) && !Durability->IsDisabled() && BuildingState != EFrontlineBuildingState::Disabled;
+}
+
+float AFrontlineBuilding::GetCurrentIntegrity() const
+{
+    return Durability ? Durability->GetCurrentIntegrity() : 0.0f;
+}
+
+float AFrontlineBuilding::GetMaximumIntegrity() const
+{
+    return Durability ? Durability->GetMaximumIntegrity() : 0.0f;
 }
 
 void AFrontlineBuilding::SetRallyPoint(const FVector& WorldLocation)
