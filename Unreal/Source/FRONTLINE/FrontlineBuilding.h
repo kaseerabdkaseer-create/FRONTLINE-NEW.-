@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "FrontlineBuilding.generated.h"
 
+class UStaticMesh;
 class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
 
@@ -48,7 +49,8 @@ public:
         FIntPoint InFootprint,
         int64 InAlloyCost,
         int64 InEnergyCost,
-        float InConstructionSeconds);
+        float InConstructionSeconds,
+        float InModelHeight = 0.0f);
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void BeginConstruction();
@@ -64,6 +66,11 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     EFrontlineBuildingState GetBuildingState() const { return BuildingState; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    float GetModelHeight() const { return ModelHeight; }
+
+    static float GetDefaultModelHeight(EFrontlineBuildingType Type);
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     bool IsFriendly() const { return bFriendly; }
@@ -129,7 +136,8 @@ public:
         float InConstructionDuration,
         float InConstructionProgress,
         bool bInHasRallyPoint,
-        const FVector& InRallyPoint);
+        const FVector& InRallyPoint,
+        float InModelHeight = 0.0f);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -161,6 +169,15 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Building")
     float ConstructionProgress = 1.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Building")
+    float ModelHeight = 280.0f;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> BlockoutMesh;
+
+    UPROPERTY()
+    TMap<EFrontlineBuildingType, TObjectPtr<UStaticMesh>> BuildingVisuals;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Production", meta = (AllowPrivateAccess = "true"))
     FVector RallyPoint = FVector::ZeroVector;
