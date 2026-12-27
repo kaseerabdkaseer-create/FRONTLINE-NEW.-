@@ -157,7 +157,7 @@ jobs:
               assert token in production_header, f"Production reservation API missing: {token}"
 
           capacity = (source / "FrontlineCapacitySubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("MaximumArmySupply = 40", "MaximumFriendlyBuildings = 24", "BaseCommandHubSupply = 12", "GetUnitSupplyCost", "GetArmySupplyCapacity", "GetArmySupplyUsed", "GetBuildingLimit", "CanQueueUnit", "CanBuildBuilding"):
+          for token in ("GetUnitSupplyCost", "GetArmySupplyCapacity", "GetArmySupplyUsed", "GetBuildingLimit", "CanQueueUnit", "CanBuildBuilding"):
               assert token in capacity, f"Capacity system contract missing: {token}"
           capacity_header = (source / "FrontlineCapacitySubsystem.h").read_text(encoding="utf-8")
           for token in ("MaximumArmySupply = 40", "MaximumFriendlyBuildings = 24", "BaseCommandHubSupply = 12"):
@@ -224,7 +224,7 @@ jobs:
           assert "LastPointerScreenPosition = TouchLocation;" in controller
           assert "LastPointerScreenPosition = Location;" not in controller
           assert "UpdateBuildPreviewAtScreenPosition(TouchLocation)" in controller
-          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "TryToggleProductionAtScreenPosition", "HandleProductionPressed", "TryToggleGeneralAtScreenPosition", "HandleGeneralPressed", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "TryToggleProductionAtScreenPosition", "HandleProductionPressed", "TryToggleGeneralAtScreenPosition", "HandleGeneralPressed", "BeginBuildingPlacement", "TryHandleBuildPlacementActionAtScreenPosition", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
@@ -246,7 +246,9 @@ jobs:
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
-          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
+          for desktop_hint in ("MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "SAVE  F5", "LOAD  F9", "RMB GROUND"):
+              assert desktop_hint not in hud, f"Desktop-only instruction still visible in Android HUD: {desktop_hint}"
+          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
@@ -254,19 +256,19 @@ jobs:
               assert token in build_system, f"Build subsystem contract missing: {token}"
 
           market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
-          for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose"):
+          for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose", "UScrollBox", "ViewportHeight"):
               assert token in market, f"Market widget contract missing: {token}"
 
           build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
-          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement", "CanBuildBuilding", "SetIsEnabled", "FACILITIES"):
+          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement", "CanBuildBuilding", "SetIsEnabled", "FACILITIES", "UScrollBox", "ViewportHeight"):
               assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
-          for token in ("UScrollBox", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
+          for token in ("UScrollBox", "ViewportHeight", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
               assert token in production_widget, f"Production widget contract missing: {token}"
 
           general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
-          for token in ("TryPromote", "TryUseSupplyConvoy", "PROMOTE GENERAL", "CALL SUPPLY CONVOY", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK"):
+          for token in ("TryPromote", "TryUseSupplyConvoy", "PROMOTE GENERAL", "CALL SUPPLY CONVOY", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK", "ViewportHeight"):
               assert token in general_widget, f"General widget contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
