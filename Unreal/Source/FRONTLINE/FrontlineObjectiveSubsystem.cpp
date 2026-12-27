@@ -1,5 +1,6 @@
 #include "FrontlineObjectiveSubsystem.h"
 
+#include "FrontlineBuilding.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineRelayBeacon.h"
 
@@ -19,6 +20,42 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
 
     FriendlyRelayCount = 0;
     RivalRelayCount = 0;
+
+    bool bFoundFriendlyHub = false;
+    bool bFoundRivalHub = false;
+    bool bFriendlyHubOperational = false;
+    bool bRivalHubOperational = false;
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) || Building->GetBuildingType() != EFrontlineBuildingType::CommandHub)
+        {
+            continue;
+        }
+
+        if (Building->IsFriendly())
+        {
+            bFoundFriendlyHub = true;
+            bFriendlyHubOperational = bFriendlyHubOperational || Building->IsOperational();
+        }
+        else
+        {
+            bFoundRivalHub = true;
+            bRivalHubOperational = bRivalHubOperational || Building->IsOperational();
+        }
+    }
+
+    if (bFoundFriendlyHub && !bFriendlyHubOperational)
+    {
+        OperationResult = EFrontlineOperationResult::RivalVictory;
+        return;
+    }
+    if (bFoundRivalHub && !bRivalHubOperational)
+    {
+        OperationResult = EFrontlineOperationResult::FriendlyVictory;
+        return;
+    }
 
     UGameInstance* GameInstance = GetWorld()->GetGameInstance();
     UFrontlineGeneralSubsystem* General =
