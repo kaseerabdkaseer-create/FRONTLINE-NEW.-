@@ -1,0 +1,249 @@
+#include "FrontlineProductionWidget.h"
+
+#include "FrontlineBuilding.h"
+#include "FrontlineProductionSubsystem.h"
+#include "FrontlineUnit.h"
+
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+namespace FrontlineProductionUI
+{
+    UTextBlock* AddLabel(UWidgetTree* Tree, UVerticalBox* Parent, const FString& Text, const float Padding = 4.0f)
+    {
+        if (!Tree || !Parent)
+        {
+            return nullptr;
+        }
+
+        UTextBlock* Label = Tree->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Text));
+        Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.90f, 0.94f, 0.96f, 1.0f)));
+        Label->SetAutoWrapText(true);
+
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Label))
+        {
+            Slot->SetPadding(FMargin(0.0f, Padding));
+        }
+
+        return Label;
+    }
+
+    UButton* AddButton(UWidgetTree* Tree, UVerticalBox* Parent, const FString& Text)
+    {
+        if (!Tree || !Parent)
+        {
+            return nullptr;
+        }
+
+        UButton* Button = Tree->ConstructWidget<UButton>();
+        UTextBlock* Label = Tree->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Text));
+        Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
+        Label->SetJustification(ETextJustify::Center);
+        Button->AddChild(Label);
+        Button->SetIsFocusable(true);
+
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
+        {
+            Slot->SetPadding(FMargin(0.0f, 3.0f));
+        }
+
+        return Button;
+    }
+
+    FString RoleName(const EFrontlineUnitRole Role)
+    {
+        switch (Role)
+        {
+        case EFrontlineUnitRole::Surveyor: return TEXT("SURVEYOR");
+        case EFrontlineUnitRole::Engineer: return TEXT("ENGINEER");
+        case EFrontlineUnitRole::Sentinel: return TEXT("SENTINEL");
+        case EFrontlineUnitRole::Bulwark: return TEXT("BULWARK");
+        case EFrontlineUnitRole::Aegis: return TEXT("AEGIS");
+        case EFrontlineUnitRole::Vanguard: return TEXT("VANGUARD");
+        case EFrontlineUnitRole::Skyguard: return TEXT("SKYGUARD");
+        case EFrontlineUnitRole::Wraith: return TEXT("WRAITH");
+        default: return TEXT("UNIT");
+        }
+    }
+}
+
+void UFrontlineProductionWidget::SetFacility(AFrontlineBuilding* InFacility)
+{
+    Facility = InFacility;
+    UpdateQueueSummary();
+}
+
+void UFrontlineProductionWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+
+    if (!WidgetTree)
+    {
+        return;
+    }
+
+    UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
+    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.96f));
+    Background->SetPadding(FMargin(16.0f));
+    WidgetTree->RootWidget = Background;
+
+    UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
+    Background->SetContent(Layout);
+
+    FacilityTitle = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("PRODUCTION"), 3.0f);
+    QueueSummary = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Queue empty."), 7.0f);
+    FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("WORKSHOP UNITS"), 6.0f);
+
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SURVEYOR  |  120 AL / 60 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSurveyor);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("ENGINEER  |  150 AL / 75 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SENTINEL  |  210 AL / 90 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("BULWARK  |  280 AL / 120 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("AEGIS  |  220 AL / 120 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("VANGUARD  |  330 AL / 160 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("SKYGUARD  |  300 AL / 150 EN")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("WRAITH  |  HANGAR ONLY")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
+
+    StatusText = FrontlineProductionUI::AddLabel(WidgetTree, Layout, TEXT("Select a unit to add it to this facility queue."), 7.0f);
+
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("CANCEL NEXT QUEUE ITEM")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleCancelNext);
+    if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
+        Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleClose);
+
+    SetDesiredSizeInViewport(FVector2D(360.0f, 600.0f));
+    SetPositionInViewport(FVector2D(18.0f, 76.0f), false);
+    UpdateQueueSummary();
+}
+
+void UFrontlineProductionWidget::NativeTick(const FGeometry& MyGeometry, const float InDeltaTime)
+{
+    Super::NativeTick(MyGeometry, InDeltaTime);
+    UpdateQueueSummary();
+}
+
+void UFrontlineProductionWidget::QueueRole(const EFrontlineUnitRole Role)
+{
+    AFrontlineBuilding* SelectedFacility = Facility.Get();
+    UWorld* World = GetWorld();
+    UFrontlineProductionSubsystem* Production =
+        World ? World->GetSubsystem<UFrontlineProductionSubsystem>() : nullptr;
+
+    if (!IsValid(SelectedFacility) || !Production)
+    {
+        if (StatusText)
+        {
+            StatusText->SetText(FText::FromString(TEXT("Select a valid production facility.")));
+        }
+        return;
+    }
+
+    FText FailureReason;
+    const bool bQueued = Production->TryQueueUnit(SelectedFacility, Role, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bQueued
+            ? FText::FromString(FrontlineProductionUI::RoleName(Role) + TEXT(" added to queue."))
+            : FailureReason);
+    }
+
+    UpdateQueueSummary();
+}
+
+void UFrontlineProductionWidget::UpdateQueueSummary()
+{
+    AFrontlineBuilding* SelectedFacility = Facility.Get();
+    UWorld* World = GetWorld();
+    UFrontlineProductionSubsystem* Production =
+        World ? World->GetSubsystem<UFrontlineProductionSubsystem>() : nullptr;
+
+    if (!QueueSummary || !Production || !IsValid(SelectedFacility))
+    {
+        if (QueueSummary)
+        {
+            QueueSummary->SetText(FText::FromString(TEXT("No production facility selected.")));
+        }
+        return;
+    }
+
+    if (FacilityTitle)
+    {
+        const FString TypeLabel = SelectedFacility->GetBuildingType() == EFrontlineBuildingType::Hangar
+            ? TEXT("HANGAR PRODUCTION")
+            : TEXT("WORKSHOP PRODUCTION");
+        FacilityTitle->SetText(FText::FromString(TypeLabel));
+    }
+
+    const TArray<FFrontlineProductionQueueView> Queue = Production->GetQueueView(SelectedFacility);
+    FString Summary;
+    for (const FFrontlineProductionQueueView& Item : Queue)
+    {
+        Summary += FString::Printf(
+            TEXT("%d. %s  %d%%  %.0fs\n"),
+            Item.QueueIndex + 1,
+            *FrontlineProductionUI::RoleName(Item.UnitRole),
+            FMath::RoundToInt(Item.Progress * 100.0f),
+            Item.DurationSeconds * (1.0f - Item.Progress));
+    }
+
+    if (Summary.IsEmpty())
+    {
+        Summary = TEXT("Queue empty.");
+    }
+    QueueSummary->SetText(FText::FromString(Summary));
+}
+
+void UFrontlineProductionWidget::HandleSurveyor() { QueueRole(EFrontlineUnitRole::Surveyor); }
+void UFrontlineProductionWidget::HandleEngineer() { QueueRole(EFrontlineUnitRole::Engineer); }
+void UFrontlineProductionWidget::HandleSentinel() { QueueRole(EFrontlineUnitRole::Sentinel); }
+void UFrontlineProductionWidget::HandleBulwark() { QueueRole(EFrontlineUnitRole::Bulwark); }
+void UFrontlineProductionWidget::HandleAegis() { QueueRole(EFrontlineUnitRole::Aegis); }
+void UFrontlineProductionWidget::HandleVanguard() { QueueRole(EFrontlineUnitRole::Vanguard); }
+void UFrontlineProductionWidget::HandleSkyguard() { QueueRole(EFrontlineUnitRole::Skyguard); }
+void UFrontlineProductionWidget::HandleWraith() { QueueRole(EFrontlineUnitRole::Wraith); }
+
+void UFrontlineProductionWidget::HandleCancelNext()
+{
+    AFrontlineBuilding* SelectedFacility = Facility.Get();
+    UWorld* World = GetWorld();
+    UFrontlineProductionSubsystem* Production =
+        World ? World->GetSubsystem<UFrontlineProductionSubsystem>() : nullptr;
+
+    if (!IsValid(SelectedFacility) || !Production)
+    {
+        return;
+    }
+
+    FText FailureReason;
+    const bool bCancelled = Production->TryCancelQueueItem(SelectedFacility, 0, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bCancelled ? FText::FromString(TEXT("Next queue item cancelled.")) : FailureReason);
+    }
+    UpdateQueueSummary();
+}
+
+void UFrontlineProductionWidget::HandleClose()
+{
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->SetInputMode(FInputModeGameOnly());
+        Player->bShowMouseCursor = false;
+    }
+    RemoveFromParent();
+}
