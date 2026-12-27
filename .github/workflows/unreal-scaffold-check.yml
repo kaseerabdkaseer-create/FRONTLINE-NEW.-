@@ -96,6 +96,8 @@ jobs:
               "FRONTLINE/FrontlineObjectiveSubsystem.cpp",
               "FRONTLINE/FrontlineRivalDirectorSubsystem.h",
               "FRONTLINE/FrontlineRivalDirectorSubsystem.cpp",
+              "FRONTLINE/FrontlineRivalEconomySubsystem.h",
+              "FRONTLINE/FrontlineRivalEconomySubsystem.cpp",
               "FRONTLINE/FrontlineEconomySimulationSubsystem.h",
               "FRONTLINE/FrontlineEconomySimulationSubsystem.cpp",
               "FRONTLINE/FrontlineSaveGame.h",
@@ -157,6 +159,12 @@ jobs:
           for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap", "Existing->IsPlacementPreview()", "CanBuildBuilding"):
               assert token in build_system, f"Build system contract missing: {token}"
 
+          rival_economy = (source / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
+          rival_economy_header = (source / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
+          for token in ("Credits = 1800", "Alloy = 720", "Energy = 520", "GetRivalCredits", "GetRivalAlloy", "GetRivalEnergy"):
+              assert token in rival_economy_header, f"Rival economy ledger missing: {token}"
+          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "CanBuildBuilding", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput"):
+              assert token in rival_economy, f"Rival economy simulation missing: {token}"
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
               assert token in production, f"Production system contract missing: {token}"
