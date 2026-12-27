@@ -186,6 +186,90 @@ TArray<FFrontlineProductionQueueView> UFrontlineProductionSubsystem::GetQueueVie
     return Result;
 }
 
+TArray<FFrontlineProductionQueueSaveData> UFrontlineProductionSubsystem::ExportQueueState() const
+{
+    TArray<FFrontlineProductionQueueSaveData> Result;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        const AFrontlineBuilding* Facility = Item.Facility.Get();
+        if (!IsValid(Facility))
+        {
+            continue;
+        }
+
+        FFrontlineProductionQueueSaveData& Record = Result.AddDefaulted_GetRef();
+        Record.FacilityLocation = Facility->GetActorLocation();
+        Record.FacilityType = static_cast<uint8>(Facility->GetBuildingType());
+        Record.UnitRole = static_cast<uint8>(Item.UnitRole);
+        Record.AlloyCost = Item.AlloyCost;
+        Record.EnergyCost = Item.EnergyCost;
+        Record.DurationSeconds = Item.DurationSeconds;
+        Record.ProgressSeconds = Item.ProgressSeconds;
+    }
+    return Result;
+}
+
+void UFrontlineProductionSubsystem::RestoreQueueState(
+    const TArray<FFrontlineProductionQueueSaveData>& SavedItems)
+{
+    ProductionQueue.Reset();
+
+    if (!GetWorld())
+    {
+        return;
+    }
+
+    TMap<TWeakObjectPtr<AFrontlineBuilding>, int32> QueueCounts;
+    for (const FFrontlineProductionQueueSaveData& Record : SavedItems)
+    {
+        const EFrontlineBuildingType FacilityType = static_cast<EFrontlineBuildingType>(
+            FMath::Min<uint8>(Record.FacilityType, static_cast<uint8>(EFrontlineBuildingType::TradeExchange)));
+
+        AFrontlineBuilding* MatchingFacility = nullptr;
+        float BestDistanceSquared = FMath::Square(25.0f);
+
+        for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+        {
+            AFrontlineBuilding* Candidate = *It;
+            if (!IsValid(Candidate) || Candidate->GetBuildingType() != FacilityType)
+            {
+                continue;
+            }
+
+            const float DistanceSquared = FVector::DistSquared(
+                Candidate->GetActorLocation(),
+                Record.FacilityLocation);
+            if (DistanceSquared <= BestDistanceSquared)
+            {
+                MatchingFacility = Candidate;
+                BestDistanceSquared = DistanceSquared;
+            }
+        }
+
+        if (!IsValid(MatchingFacility))
+        {
+            continue;
+        }
+
+        int32& QueueCount = QueueCounts.FindOrAdd(MatchingFacility);
+        if (QueueCount >= MaximumQueueItemsPerFacility)
+        {
+            continue;
+        }
+
+        FProductionItem Item;
+        Item.Facility = MatchingFacility;
+        Item.UnitRole = static_cast<EFrontlineUnitRole>(
+            FMath::Min<uint8>(Record.UnitRole, static_cast<uint8>(EFrontlineUnitRole::Wraith)));
+        Item.AlloyCost = FMath::Max<int64>(0, Record.AlloyCost);
+        Item.EnergyCost = FMath::Max<int64>(0, Record.EnergyCost);
+        Item.DurationSeconds = FMath::Max(0.5f, Record.DurationSeconds);
+        Item.ProgressSeconds = FMath::Clamp(Record.ProgressSeconds, 0.0f, Item.DurationSeconds);
+        ProductionQueue.Add(Item);
+        ++QueueCount;
+    }
+}
+
 void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
 {
     if (DeltaTime <= 0.0f || ProductionQueue.IsEmpty() || !GetWorld())
