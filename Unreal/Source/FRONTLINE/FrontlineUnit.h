@@ -110,6 +110,12 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> VisualMesh;
 
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> BlockoutMesh;
+
+    UPROPERTY()
+    TMap<EFrontlineUnitRole, TObjectPtr<UStaticMesh>> UnitVisuals;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Unit")
     EFrontlineUnitRole UnitRole = EFrontlineUnitRole::Surveyor;
 
