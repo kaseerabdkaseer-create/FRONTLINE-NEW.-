@@ -104,6 +104,16 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     }
 }
 
+void UFrontlineObjectiveSubsystem::RestoreObjectiveProgress(
+    const float InFriendlyHoldSeconds,
+    const float InRivalHoldSeconds,
+    const EFrontlineOperationResult InResult)
+{
+    FriendlyHoldSeconds = FMath::Clamp(InFriendlyHoldSeconds, 0.0f, RequiredHoldSeconds);
+    RivalHoldSeconds = FMath::Clamp(InRivalHoldSeconds, 0.0f, RequiredHoldSeconds);
+    OperationResult = InResult;
+}
+
 float UFrontlineObjectiveSubsystem::GetFriendlyHoldProgress() const
 {
     return RequiredHoldSeconds > 0.0f
