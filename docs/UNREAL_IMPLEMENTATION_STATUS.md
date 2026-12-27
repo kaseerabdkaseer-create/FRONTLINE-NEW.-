@@ -44,3 +44,17 @@ FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. 
 - All work is isolated on `unreal-cloud-migration` and draft PR #18. Do not merge it into `main` until the Unreal project compiles and a playable build is verified.
 - No paid cloud service is enabled. GitHub-hosted CI is being used for limited diagnostics.
 - The workflow still needs a complete, licensed Unreal build environment before it can create a real game build and Android package.
+
+
+## Systems added after the initial status entry
+
+- Three unit veterancy ranks, experience gain through abstract engagement/repair, limited movement/impact bonuses and local persistence.
+- Grid-based Fog of War (56×56), live vision from friendly units/buildings/owned Relays, persistent exploration, minimap filtering and screen overlay.
+- Click/tap minimap camera focus.
+- Touch/mouse Market widget with single-lot Alloy/Energy buys and sells backed by the authoritative economy; visible market stock, capacity, price and failure reason.
+- Touch/mouse Build catalogue, building placement preview, grid validation, rotation and confirm/cancel controls. The preview is non-operational and excluded from simulation/saving.
+- HUD information for General rank/Command Points, power shortage, selected unit veterancy/integrity and construction/integrity state.
+- Save validation rejects unsupported schema versions and saves from a different map; temporary placement previews are not saved.
+- Touch cancel cleanup and unified Escape handling for build/market panels.
+
+The new market/build UI and placement-preview changes have source-contract checks configured, but the most recent additions still require a fresh successful static-check run. No Unreal C++ game-module compile, runtime launch or APK has been confirmed.
