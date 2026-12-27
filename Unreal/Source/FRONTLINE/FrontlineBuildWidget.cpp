@@ -8,6 +8,11 @@
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
+#include "Components/Image.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/SizeBox.h"
+#include "Engine/Texture2D.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/ScrollBox.h"
@@ -58,6 +63,72 @@ namespace FrontlineBuildUI
 
         return Button;
     }
+    UButton* AddImageButton(
+        UWidgetTree* Tree,
+        UVerticalBox* Parent,
+        const FString& AssetName,
+        const FString& Text)
+    {
+        if (!Tree || !Parent)
+        {
+            return nullptr;
+        }
+
+        UButton* Button = Tree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(6.0f));
+
+        UHorizontalBox* Row = Tree->ConstructWidget<UHorizontalBox>();
+        USizeBox* ThumbnailFrame = Tree->ConstructWidget<USizeBox>();
+        ThumbnailFrame->SetWidthOverride(68.0f);
+        ThumbnailFrame->SetHeightOverride(54.0f);
+
+        const FString TexturePath = FString::Printf(
+            TEXT("/Game/FRONTLINE/Previews/T_%s.T_%s"),
+            *AssetName, *AssetName);
+        if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *TexturePath))
+        {
+            UImage* Thumbnail = Tree->ConstructWidget<UImage>();
+            Thumbnail->SetBrushFromTexture(Texture, false);
+            ThumbnailFrame->SetContent(Thumbnail);
+        }
+        else
+        {
+            UBorder* Fallback = Tree->ConstructWidget<UBorder>();
+            Fallback->SetBrushColor(FLinearColor(0.10f, 0.19f, 0.23f, 1.0f));
+            UTextBlock* Glyph = Tree->ConstructWidget<UTextBlock>();
+            Glyph->SetText(FText::FromString(TEXT("3D")));
+            Glyph->SetColorAndOpacity(FSlateColor(FLinearColor(0.45f, 0.86f, 0.89f, 1.0f)));
+            Glyph->SetJustification(ETextJustify::Center);
+            Fallback->SetContent(Glyph);
+            ThumbnailFrame->SetContent(Fallback);
+        }
+
+        if (UHorizontalBoxSlot* IconSlot = Row->AddChildToHorizontalBox(ThumbnailFrame))
+        {
+            IconSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+            IconSlot->SetPadding(FMargin(0.0f, 0.0f, 8.0f, 0.0f));
+        }
+
+        UTextBlock* Label = Tree->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Text));
+        Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
+        Label->SetAutoWrapText(true);
+        if (UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(Label))
+        {
+            TextSlot->SetSize(FSlateChildSize(1.0f));
+            TextSlot->SetVerticalAlignment(VAlign_Center);
+        }
+
+        Button->AddChild(Row);
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
+        {
+            Slot->SetPadding(FMargin(0.0f, 3.0f));
+        }
+        return Button;
+    }
+
+
 }
 
 void UFrontlineBuildWidget::NativeConstruct()
@@ -104,7 +175,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FText FacilityFailure;
-    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WORKSHOP  |  210 AL / 120 EN"));
+    UButton* WorkshopButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Workshop"), TEXT("WORKSHOP  |  210 AL / 120 EN"));
     if (WorkshopButton)
     {
         WorkshopButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Workshop, nullptr, FacilityFailure));
@@ -113,7 +184,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("GENERATOR  |  115 AL / 85 EN"));
+    UButton* GeneratorButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Generator"), TEXT("GENERATOR  |  115 AL / 85 EN"));
     if (GeneratorButton)
     {
         GeneratorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Generator, nullptr, FacilityFailure));
@@ -122,7 +193,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("EXTRACTOR  |  135 AL / 45 EN"));
+    UButton* ExtractorButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Extractor"), TEXT("EXTRACTOR  |  135 AL / 45 EN"));
     if (ExtractorButton)
     {
         ExtractorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Extractor, nullptr, FacilityFailure));
@@ -131,7 +202,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RELAY BEACON  |  100 AL / 125 EN"));
+    UButton* RelayButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("RelayBeacon"), TEXT("RELAY BEACON  |  100 AL / 125 EN"));
     if (RelayButton)
     {
         RelayButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::RelayBeacon, nullptr, FacilityFailure));
@@ -140,7 +211,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("BASTION  |  230 AL / 150 EN"));
+    UButton* BastionButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Bastion"), TEXT("BASTION  |  230 AL / 150 EN"));
     if (BastionButton)
     {
         BastionButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Bastion, nullptr, FacilityFailure));
@@ -149,7 +220,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RESEARCH LAB  |  210 AL / 135 EN"));
+    UButton* ResearchButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("ResearchLab"), TEXT("RESEARCH LAB  |  210 AL / 135 EN"));
     if (ResearchButton)
     {
         ResearchButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::ResearchLab, nullptr, FacilityFailure));
@@ -158,7 +229,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("HANGAR  |  265 AL / 170 EN"));
+    UButton* HangarButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Hangar"), TEXT("HANGAR  |  265 AL / 170 EN"));
     if (HangarButton)
     {
         HangarButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Hangar, nullptr, FacilityFailure));
@@ -167,7 +238,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WAREHOUSE  |  190 AL / 95 EN"));
+    UButton* WarehouseButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("Warehouse"), TEXT("WAREHOUSE  |  190 AL / 95 EN"));
     if (WarehouseButton)
     {
         WarehouseButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Warehouse, nullptr, FacilityFailure));
@@ -176,7 +247,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* TradeButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"));
+    UButton* TradeButton = FrontlineBuildUI::AddImageButton(WidgetTree, FacilityList, TEXT("TradeExchange"), TEXT("TRADE EXCHANGE  |  260 AL / 110 EN"));
     if (TradeButton)
     {
         TradeButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::TradeExchange, nullptr, FacilityFailure));
