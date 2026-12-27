@@ -87,6 +87,17 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Veterancy")
+    float GetExperience() const { return Experience; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Veterancy")
+    int32 GetVeterancyRank() const { return VeterancyRank; }
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Veterancy")
+    void AddExperience(float Amount);
+
+    void RestoreVeterancy(float InExperience, int32 InRank);
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     FVector GetMoveDestination() const { return MoveDestination; }
 
@@ -137,4 +148,12 @@ private:
     TWeakObjectPtr<AActor> CurrentOrderTarget;
     float ActionIntervalAccumulator = 0.0f;
     bool bRepairOrderActive = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
+    float Experience = 0.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
+    int32 VeterancyRank = 0;
+
+    static int32 CalculateVeterancyRank(float InExperience);
 };
