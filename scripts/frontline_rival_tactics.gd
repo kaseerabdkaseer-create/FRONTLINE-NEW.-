@@ -4,10 +4,14 @@ extends RefCounted
 # keeps orders stable so the rival reads as an opponent rather than a waypoint spinner.
 
 func role_for_unit(kind: String, capture_value: float, siege_value: float) -> String:
-	if kind == "aegis":
+	if kind in ["aegis", "medevac_heli"]:
 		return "support"
-	if kind == "skyguard":
+	if kind in ["skyguard", "falcon"]:
 		return "air_defense"
+	if kind == "viper_heli":
+		return "assault"
+	if kind == "scout_drone":
+		return "recon"
 	if capture_value >= 0.75:
 		return "capture"
 	if siege_value >= 0.90:
@@ -38,6 +42,34 @@ func should_hold_guard(context: Dictionary, distance_to_site: float, is_guard_ca
 		and int(context.get("player_presence", 0)) == 0
 		and distance_to_site <= 6.6
 	)
+
+
+func choose_base_action(snapshot: Dictionary) -> String:
+	var bank := float(snapshot.get("bank", 0.0))
+	var elapsed := float(snapshot.get("elapsed", 0.0))
+	var workshops := int(snapshot.get("workshops", 0))
+	var hangars := int(snapshot.get("hangars", 0))
+	var research_labs := int(snapshot.get("research_labs", 0))
+	var bastions := int(snapshot.get("bastions", 0))
+	var warehouses := int(snapshot.get("warehouses", 0))
+	var player_air := int(snapshot.get("player_air", 0))
+	if workshops == 0 and bank >= 400.0:
+		return "workshop"
+	if player_air > 0 and hangars == 0 and bank >= 600.0:
+		return "hangar"
+	if research_labs == 0 and elapsed >= 75.0 and bank >= 600.0:
+		return "research_lab"
+	if hangars == 0 and elapsed >= 120.0 and bank >= 720.0:
+		return "hangar"
+	if bastions < 2 and elapsed >= 60.0 and bank >= 500.0:
+		return "bastion"
+	if warehouses == 0 and elapsed >= 90.0 and bank >= 450.0:
+		return "warehouse"
+	if workshops < 2 and elapsed >= 180.0 and bank >= 650.0:
+		return "workshop"
+	if bastions < 3 and elapsed >= 210.0 and bank >= 760.0:
+		return "bastion"
+	return "none"
 
 
 func choose_economy_action(snapshot: Dictionary) -> String:
