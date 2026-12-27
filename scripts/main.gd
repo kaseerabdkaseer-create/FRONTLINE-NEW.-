@@ -4325,6 +4325,7 @@ func _save_game(show_toast: bool = true) -> void:
 			"team": int(actor["team"]),
 			"kind": String(actor["kind"]),
 			"home_hangar_key": String(actor.get("home_hangar_key", "")),
+			"ion_slow_timer": float(actor.get("ion_slow_timer", 0.0)),
 			"position": _vec3_to_array(node.position),
 			"goal": _vec3_to_array(actor["goal"]),
 			"hp": float(actor["hp"]),
@@ -4351,6 +4352,7 @@ func _save_game(show_toast: bool = true) -> void:
 			"rotation_y": node.rotation.y,
 			"queue": building["queue"].duplicate(),
 			"production_timer": float(building["production_timer"]),
+			"ion_disabled_timer": float(building.get("ion_disabled_timer", 0.0)),
 			"hp": float(building["hp"]),
 			"deposit_index": int(building.get("deposit_index", -1)),
 			"construction_progress": float(building.get("construction_progress", 1.0)),
@@ -4490,6 +4492,7 @@ func _load_game() -> void:
 			created["queue"] = saved_queue.duplicate() if saved_queue is Array else []
 			created["facility_key"] = String(entry.get("facility_key", created.get("facility_key", "")))
 			created["production_timer"] = float(entry.get("production_timer", 0.0))
+			created["ion_disabled_timer"] = maxf(0.0, float(entry.get("ion_disabled_timer", 0.0)))
 			created["hp"] = clampf(float(entry.get("hp", created["max_hp"])), 0.0, float(created["max_hp"]))
 			created["deposit_index"] = int(entry.get("deposit_index", -1))
 			var saved_construction_progress := clampf(float(entry.get("construction_progress", 1.0)), 0.0, 1.0)
@@ -4513,6 +4516,7 @@ func _load_game() -> void:
 			)
 			var created_unit: Dictionary = units[units.size() - 1]
 			created_unit["goal"] = _vec3_from_array(entry.get("goal", []))
+			created_unit["ion_slow_timer"] = maxf(0.0, float(entry.get("ion_slow_timer", 0.0)))
 			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
 			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
 			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
