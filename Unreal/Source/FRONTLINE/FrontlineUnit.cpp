@@ -124,6 +124,12 @@ void AFrontlineUnit::StopMovement()
     CurrentOrder = EFrontlineUnitOrder::Idle;
 }
 
+void AFrontlineUnit::HoldPosition()
+{
+    bMoveOrderActive = false;
+    CurrentOrder = EFrontlineUnitOrder::Hold;
+}
+
 void AFrontlineUnit::SetSelected(const bool bInSelected)
 {
     bSelected = bInSelected;
