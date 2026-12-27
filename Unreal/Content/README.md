@@ -1,0 +1,29 @@
+# FRONTLINE Blender → Unreal content bridge
+
+The cloud Blender workflow creates 17 original, combined GLB Static Meshes and PNG previews:
+
+- 10 facilities: CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
+- 7 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Skyguard, Wraith.
+
+## Import path
+
+1. Download the GitHub Actions artifact named `frontline-original-blender-assets`.
+2. Unzip it to a folder visible to the Unreal Editor runner.
+3. Run `Unreal/BuildScripts/import_frontline_glb_assets.py` from the Unreal Editor Python environment, passing `--asset-root <folder>`.
+4. The importer uses the UE Interchange manager and GLB translator, then creates assets under:
+   - `/Game/FRONTLINE/Buildings`
+   - `/Game/FRONTLINE/Vehicles`
+
+The importer verifies that each GLB becomes exactly one Static Mesh before saving. It is an import recipe and has not yet been executed because a full Unreal Engine 5.9 Editor runner is not currently provisioned in this repository.
+
+## Why GLB
+
+Unreal Engine 5.9's Interchange Framework supports GLB/glTF imports, and Epic documents its Python Interchange Manager flow. The installed Blender 5.0.1 runner has an FBX exporter error inside the add-on, so the pipeline uses GLB directly rather than depending on that exporter.
+
+Official references:
+- [Importing Assets Using Interchange — UE 5.9](https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine)
+- [glTF File Format Support — UE 5.9](https://dev.epicgames.com/documentation/unreal-engine/gltf-file-format-support-in-unreal-engine?application_version=5.9)
+
+## Visual status
+
+The models are original, stylized industrial blockout-to-mid-poly assets. They are not yet final high-detail production art. The next asset pass adds refined surface panels, more detailed material/texture work, LODs, collision, lighting turntables and mobile budgets. All GLBs must pass import validation and in-engine camera review before they are described as final.
