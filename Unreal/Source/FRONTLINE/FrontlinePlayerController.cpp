@@ -1,6 +1,601 @@
 #include "FrontlinePlayerController.h"
 
+#include "FrontlineRTSCameraPawn.h"
+#include "FrontlineUnit.h"
+
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/PlatformTime.h"
+#include "InputCoreTypes.h"
+
 AFrontlinePlayerController::AFrontlinePlayerController()
 {
-    bShowMouseCursor = false;
+    bShowMouseCursor = true;
+    bEnableClickEvents = true;
+    bEnableMouseOverEvents = false;
+    bEnableTouchEvents = true;
+    bEnableTouchOverEvents = false;
+    PrimaryActorTick.bCanEverTick = true;
+}
+
+void AFrontlinePlayerController::BeginPlay()
+{
+    Super::BeginPlay();
+    CachedCameraPawn = Cast<AFrontlineRTSCameraPawn>(GetPawn());
+
+    FInputModeGameAndUI InputMode;
+    InputMode.SetHideCursorDuringCapture(false);
+    SetInputMode(InputMode);
+}
+
+void AFrontlinePlayerController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+
+    if (!InputComponent)
+    {
+        return;
+    }
+
+    InputComponent->BindAction(TEXT("FR_Select"), IE_Pressed, this, &AFrontlinePlayerController::HandleSelectPressed);
+    InputComponent->BindAction(TEXT("FR_Select"), IE_Released, this, &AFrontlinePlayerController::HandleSelectReleased);
+    InputComponent->BindAction(TEXT("FR_Context"), IE_Pressed, this, &AFrontlinePlayerController::HandleContextPressed);
+    InputComponent->BindAction(TEXT("FR_Context"), IE_Released, this, &AFrontlinePlayerController::HandleContextReleased);
+    InputComponent->BindAction(TEXT("FR_Cancel"), IE_Pressed, this, &AFrontlinePlayerController::HandleCancelPressed);
+    InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
+
+    InputComponent->BindAxis(TEXT("FR_CameraZoom"), this, &AFrontlinePlayerController::HandleCameraZoom);
+}
+
+void AFrontlinePlayerController::PlayerTick(const float DeltaSeconds)
+{
+    Super::PlayerTick(DeltaSeconds);
+
+    if (!CachedCameraPawn)
+    {
+        CachedCameraPawn = Cast<AFrontlineRTSCameraPawn>(GetPawn());
+    }
+
+    if (CachedCameraPawn && InputComponent)
+    {
+        const float Horizontal = InputComponent->GetAxisValue(TEXT("FR_CameraHorizontal"));
+        const float Vertical = InputComponent->GetAxisValue(TEXT("FR_CameraVertical"));
+        CachedCameraPawn->MoveByInput(FVector2D(Horizontal, Vertical), DeltaSeconds);
+    }
+
+    FVector2D CursorPosition;
+    if (bMouseSelectHeld && GetMousePosition(CursorPosition.X, CursorPosition.Y))
+    {
+        MouseSelectCurrent = CursorPosition;
+        bMouseSelectionDragging = FVector2D::Distance(MouseSelectStart, MouseSelectCurrent) >= SelectionDragThreshold;
+    }
+
+    if (bMouseContextHeld && GetMousePosition(CursorPosition.X, CursorPosition.Y))
+    {
+        const FVector2D Delta = CursorPosition - MouseContextLast;
+        if (Delta.SizeSquared() > 0.25f)
+        {
+            if (FVector2D::Distance(MouseSelectStart, CursorPosition) >= SelectionDragThreshold)
+            {
+                bMouseContextDragged = true;
+            }
+
+            if (bMouseContextDragged && CachedCameraPawn)
+            {
+                CachedCameraPawn->PanByScreenDelta(Delta);
+            }
+            MouseContextLast = CursorPosition;
+        }
+    }
+}
+
+void AFrontlinePlayerController::HandleSelectPressed()
+{
+    if (!GetMousePosition(MouseSelectStart.X, MouseSelectStart.Y))
+    {
+        return;
+    }
+
+    MouseSelectCurrent = MouseSelectStart;
+    bMouseSelectHeld = true;
+    bMouseSelectionDragging = false;
+}
+
+void AFrontlinePlayerController::HandleSelectReleased()
+{
+    if (!bMouseSelectHeld)
+    {
+        return;
+    }
+
+    FVector2D ReleasePosition = MouseSelectCurrent;
+    GetMousePosition(ReleasePosition.X, ReleasePosition.Y);
+
+    const bool bWasDragging = FVector2D::Distance(MouseSelectStart, ReleasePosition) >= SelectionDragThreshold;
+    bMouseSelectHeld = false;
+    bMouseSelectionDragging = false;
+
+    if (bWasDragging)
+    {
+        const bool bAdd = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
+        SelectUnitsInScreenRectangle(MouseSelectStart, ReleasePosition, bAdd);
+        return;
+    }
+
+    const bool bAdd = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
+    SelectAtScreenPosition(ReleasePosition, bAdd);
+}
+
+void AFrontlinePlayerController::HandleContextPressed()
+{
+    if (!GetMousePosition(MouseContextLast.X, MouseContextLast.Y))
+    {
+        return;
+    }
+
+    MouseSelectStart = MouseContextLast;
+    bMouseContextHeld = true;
+    bMouseContextDragged = false;
+}
+
+void AFrontlinePlayerController::HandleContextReleased()
+{
+    if (!bMouseContextHeld)
+    {
+        return;
+    }
+
+    FVector2D ReleasePosition = MouseContextLast;
+    GetMousePosition(ReleasePosition.X, ReleasePosition.Y);
+
+    const bool bWasDragged = bMouseContextDragged ||
+        FVector2D::Distance(MouseSelectStart, ReleasePosition) >= SelectionDragThreshold;
+
+    bMouseContextHeld = false;
+    bMouseContextDragged = false;
+
+    if (!bWasDragged)
+    {
+        HandleWorldCommandAtScreenPosition(ReleasePosition);
+    }
+}
+
+void AFrontlinePlayerController::HandleCancelPressed()
+{
+    if (bMouseSelectHeld || bMouseContextHeld || bTouchSelectionDragging)
+    {
+        bMouseSelectHeld = false;
+        bMouseSelectionDragging = false;
+        bMouseContextHeld = false;
+        bMouseContextDragged = false;
+        bTouchSelectionDragging = false;
+        return;
+    }
+
+    ClearSelection();
+}
+
+void AFrontlinePlayerController::HandleCenterBasePressed()
+{
+    CenterCameraOnFriendlyHub();
+}
+
+void AFrontlinePlayerController::HandleCameraZoom(const float Value)
+{
+    if (CachedCameraPawn && !FMath::IsNearlyZero(Value))
+    {
+        CachedCameraPawn->ZoomBy(Value);
+    }
+}
+
+void AFrontlinePlayerController::SelectAtScreenPosition(const FVector2D& ScreenPosition, const bool bAddToSelection)
+{
+    FHitResult Hit;
+    if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
+    {
+        if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()))
+        {
+            if (Unit->IsFriendly())
+            {
+                const double Now = FPlatformTime::Seconds();
+                const bool bDoubleClickSameClass = LastUnitClickClass == Unit->GetClass() &&
+                    (Now - LastUnitClickTime) <= 0.34;
+
+                if (bDoubleClickSameClass)
+                {
+                    SelectVisibleUnitsOfRole(Unit->GetUnitRole(), Unit->GetClass());
+                }
+                else
+                {
+                    SelectSingleUnit(Unit, bAddToSelection);
+                }
+
+                LastUnitClickTime = Now;
+                LastUnitClickClass = Unit->GetClass();
+                return;
+            }
+        }
+    }
+
+    if (!bAddToSelection)
+    {
+        ClearSelection();
+    }
+}
+
+void AFrontlinePlayerController::SelectUnitsInScreenRectangle(
+    const FVector2D& Start,
+    const FVector2D& End,
+    const bool bAddToSelection)
+{
+    if (!bAddToSelection)
+    {
+        ClearSelection();
+    }
+
+    const float MinX = FMath::Min(Start.X, End.X);
+    const float MaxX = FMath::Max(Start.X, End.X);
+    const float MinY = FMath::Min(Start.Y, End.Y);
+    const float MaxY = FMath::Max(Start.Y, End.Y);
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || !Unit->IsFriendly())
+        {
+            continue;
+        }
+
+        FVector2D UnitScreenPosition;
+        if (ProjectWorldLocationToScreen(Unit->GetActorLocation(), UnitScreenPosition, true) &&
+            UnitScreenPosition.X >= MinX && UnitScreenPosition.X <= MaxX &&
+            UnitScreenPosition.Y >= MinY && UnitScreenPosition.Y <= MaxY)
+        {
+            AddUnitToSelection(Unit);
+        }
+    }
+}
+
+void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (SelectedUnits.IsEmpty())
+    {
+        return;
+    }
+
+    FHitResult Hit;
+    FVector Destination = FVector::ZeroVector;
+
+    if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
+    {
+        if (const AFrontlineUnit* HitUnit = Cast<AFrontlineUnit>(Hit.GetActor()))
+        {
+            // Engagement and repair are deliberately separate command types.
+            // A click on a rival is never silently converted into a ground move.
+            if (!HitUnit->IsFriendly())
+            {
+                return;
+            }
+        }
+
+        Destination = Hit.ImpactPoint;
+    }
+    else if (!ResolveGroundPoint(ScreenPosition, Destination))
+    {
+        return;
+    }
+
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit))
+        {
+            Unit->IssueMoveOrder(Destination);
+        }
+    }
+}
+
+bool AFrontlinePlayerController::ResolveGroundPoint(
+    const FVector2D& ScreenPosition,
+    FVector& OutWorldPoint) const
+{
+    FVector WorldOrigin;
+    FVector WorldDirection;
+    if (!DeprojectScreenPositionToWorld(ScreenPosition.X, ScreenPosition.Y, WorldOrigin, WorldDirection))
+    {
+        return false;
+    }
+
+    if (FMath::IsNearlyZero(WorldDirection.Z))
+    {
+        return false;
+    }
+
+    const float Distance = -WorldOrigin.Z / WorldDirection.Z;
+    if (Distance < 0.0f)
+    {
+        return false;
+    }
+
+    OutWorldPoint = WorldOrigin + WorldDirection * Distance;
+    OutWorldPoint.Z = 0.0f;
+    return true;
+}
+
+void AFrontlinePlayerController::ClearSelection()
+{
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit))
+        {
+            Unit->SetSelected(false);
+        }
+    }
+    SelectedUnits.Reset();
+}
+
+void AFrontlinePlayerController::AddUnitToSelection(AFrontlineUnit* Unit)
+{
+    if (!IsValid(Unit) || !Unit->IsFriendly() || SelectedUnits.Contains(Unit))
+    {
+        return;
+    }
+
+    SelectedUnits.Add(Unit);
+    Unit->SetSelected(true);
+}
+
+void AFrontlinePlayerController::SelectSingleUnit(AFrontlineUnit* Unit, const bool bAddToSelection)
+{
+    if (!bAddToSelection)
+    {
+        ClearSelection();
+    }
+    AddUnitToSelection(Unit);
+}
+
+void AFrontlinePlayerController::SelectVisibleUnitsOfRole(
+    const EFrontlineUnitRole Role,
+    const TSubclassOf<AFrontlineUnit>& UnitClass)
+{
+    ClearSelection();
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || !Unit->IsFriendly() || Unit->GetUnitRole() != Role || Unit->GetClass() != UnitClass)
+        {
+            continue;
+        }
+
+        FVector2D ScreenPosition;
+        if (ProjectWorldLocationToScreen(Unit->GetActorLocation(), ScreenPosition, true) &&
+            ScreenPosition.X >= 0.0f && ScreenPosition.X <= ViewportWidth &&
+            ScreenPosition.Y >= 0.0f && ScreenPosition.Y <= ViewportHeight)
+        {
+            AddUnitToSelection(Unit);
+        }
+    }
+}
+
+void AFrontlinePlayerController::CenterCameraOnFriendlyHub()
+{
+    // The true Command Hub actor is added with the building system.
+    // The blockout test centers on the friendly force until that actor exists.
+    FVector Average = FVector::ZeroVector;
+    int32 Count = 0;
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        if (AFrontlineUnit* Unit = *It; IsValid(Unit) && Unit->IsFriendly())
+        {
+            Average += Unit->GetActorLocation();
+            ++Count;
+        }
+    }
+
+    if (CachedCameraPawn && Count > 0)
+    {
+        CachedCameraPawn->CenterOnWorldLocation(Average / static_cast<float>(Count));
+    }
+}
+
+AFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouchId& TouchId)
+{
+    for (FFrontlineTouchContact& Contact : ActiveTouches)
+    {
+        if (Contact.Id == TouchId)
+        {
+            return &Contact;
+        }
+    }
+    return nullptr;
+}
+
+void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
+{
+    FHitResult Hit;
+    if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
+    {
+        if (AFrontlineUnit* Unit = Cast<AFrontlineUnit>(Hit.GetActor()); Unit && Unit->IsFriendly())
+        {
+            SelectAtScreenPosition(ScreenPosition, false);
+            return;
+        }
+
+        if (!SelectedUnits.IsEmpty())
+        {
+            HandleWorldCommandAtScreenPosition(ScreenPosition);
+            return;
+        }
+    }
+    else if (!SelectedUnits.IsEmpty())
+    {
+        HandleWorldCommandAtScreenPosition(ScreenPosition);
+        return;
+    }
+
+    SelectAtScreenPosition(ScreenPosition, false);
+}
+
+void AFrontlinePlayerController::HandleTouchEnd(FFrontlineTouchContact& Contact)
+{
+    if (Contact.bIsMarquee)
+    {
+        SelectUnitsInScreenRectangle(Contact.StartLocation, Contact.CurrentLocation, false);
+        return;
+    }
+
+    if (!Contact.bHasMoved)
+    {
+        HandleTouchTap(Contact.CurrentLocation);
+    }
+}
+
+bool AFrontlinePlayerController::InputTouch(
+    const FTouchId TouchId,
+    const ETouchType::Type Type,
+    const FVector2D& TouchLocation,
+    const float Force,
+    const uint64 Timestamp)
+{
+    if (Type == ETouchType::Began)
+    {
+        FFrontlineTouchContact NewContact;
+        NewContact.Id = TouchId;
+        NewContact.StartLocation = TouchLocation;
+        NewContact.CurrentLocation = TouchLocation;
+        NewContact.StartedAtSeconds = FPlatformTime::Seconds();
+        ActiveTouches.Add(NewContact);
+
+        if (ActiveTouches.Num() >= 2)
+        {
+            bPinchGestureActive = true;
+            bTouchSelectionDragging = false;
+        }
+        return true;
+    }
+
+    FFrontlineTouchContact* Contact = FindTouchContact(TouchId);
+    if (!Contact)
+    {
+        return false;
+    }
+
+    if (Type == ETouchType::Moved)
+    {
+        if (ActiveTouches.Num() >= 2)
+        {
+            FVector2D OldCenter = FVector2D::ZeroVector;
+            FVector2D NewCenter = FVector2D::ZeroVector;
+            int32 Count = 0;
+
+            for (FFrontlineTouchContact& Other : ActiveTouches)
+            {
+                const FVector2D OldPosition = Other.CurrentLocation;
+                const FVector2D NewPosition = (&Other == Contact) ? TouchLocation : Other.CurrentLocation;
+                OldCenter += OldPosition;
+                NewCenter += NewPosition;
+                ++Count;
+            }
+
+            if (Count >= 2)
+            {
+                OldCenter /= static_cast<float>(Count);
+                NewCenter /= static_cast<float>(Count);
+
+                const FVector2D OldA = ActiveTouches[0].CurrentLocation;
+                const FVector2D OldB = ActiveTouches[1].CurrentLocation;
+                const FVector2D NewA = (ActiveTouches[0].Id == TouchId) ? TouchLocation : ActiveTouches[0].CurrentLocation;
+                const FVector2D NewB = (ActiveTouches[1].Id == TouchId) ? TouchLocation : ActiveTouches[1].CurrentLocation;
+
+                const float OldDistance = FVector2D::Distance(OldA, OldB);
+                const float NewDistance = FVector2D::Distance(NewA, NewB);
+
+                if (CachedCameraPawn)
+                {
+                    CachedCameraPawn->PanByScreenDelta(NewCenter - OldCenter);
+                    CachedCameraPawn->ZoomBy((NewDistance - OldDistance) * 0.035f);
+                }
+            }
+
+            Contact->CurrentLocation = TouchLocation;
+            Contact->bHasMoved = true;
+            bPinchGestureActive = true;
+            return true;
+        }
+
+        const FVector2D Delta = TouchLocation - Contact->CurrentLocation;
+        Contact->CurrentLocation = TouchLocation;
+
+        const float TotalMovement = FVector2D::Distance(Contact->StartLocation, TouchLocation);
+        const double HeldFor = FPlatformTime::Seconds() - Contact->StartedAtSeconds;
+
+        if (TotalMovement >= TouchDragThreshold)
+        {
+            Contact->bHasMoved = true;
+
+            if (HeldFor >= LongPressSeconds)
+            {
+                Contact->bIsMarquee = true;
+                bTouchSelectionDragging = true;
+                TouchSelectionStart = Contact->StartLocation;
+                TouchSelectionCurrent = TouchLocation;
+            }
+            else if (CachedCameraPawn)
+            {
+                CachedCameraPawn->PanByScreenDelta(Delta);
+            }
+        }
+
+        if (Contact->bIsMarquee)
+        {
+            TouchSelectionCurrent = TouchLocation;
+        }
+        return true;
+    }
+
+    if (Type == ETouchType::Ended || Type == ETouchType::Canceled)
+    {
+        const bool bWasPinching = bPinchGestureActive || ActiveTouches.Num() >= 2;
+        if (!bWasPinching && Type == ETouchType::Ended)
+        {
+            HandleTouchEnd(*Contact);
+        }
+
+        ActiveTouches.RemoveAll([&](const FFrontlineTouchContact& Item)
+        {
+            return Item.Id == TouchId;
+        });
+
+        if (ActiveTouches.Num() < 2)
+        {
+            bPinchGestureActive = false;
+        }
+        if (ActiveTouches.IsEmpty())
+        {
+            bTouchSelectionDragging = false;
+        }
+        return true;
+    }
+
+    return true;
+}
+
+bool AFrontlinePlayerController::IsSelectionBoxActive() const
+{
+    return bMouseSelectionDragging || bTouchSelectionDragging;
+}
+
+FVector2D AFrontlinePlayerController::GetSelectionBoxStart() const
+{
+    return bTouchSelectionDragging ? TouchSelectionStart : MouseSelectStart;
+}
+
+FVector2D AFrontlinePlayerController::GetSelectionBoxEnd() const
+{
+    return bTouchSelectionDragging ? TouchSelectionCurrent : MouseSelectCurrent;
 }
