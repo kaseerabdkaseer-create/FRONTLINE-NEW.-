@@ -1,5 +1,7 @@
 #include "FrontlineUnit.h"
 
+#include "FrontlineBuilding.h"
+#include "FrontlineDurabilityComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -10,6 +12,8 @@ AFrontlineUnit::AFrontlineUnit()
     VisualMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("UnitBlockoutMesh"));
     SetRootComponent(VisualMesh);
     VisualMesh->SetCollisionProfileName(TEXT("BlockAll"));
+
+    Durability = CreateDefaultSubobject<UFrontlineDurabilityComponent>(TEXT("Durability"));
     VisualMesh->SetGenerateOverlapEvents(false);
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> BlockoutMesh(
@@ -27,7 +31,81 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (!bMoveOrderActive || DeltaSeconds <= 0.0f)
+    if (DeltaSeconds <= 0.0f || !IsOperational())
+    {
+        return;
+    }
+
+    if (CurrentOrderTarget.IsValid() && (CurrentOrder == EFrontlineUnitOrder::AttackTarget || CurrentOrder == EFrontlineUnitOrder::RepairTarget))
+    {
+        AActor* Target = CurrentOrderTarget.Get();
+        if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target); IsValid(TargetUnit) && TargetUnit->IsFriendly() == bFriendly)
+        {
+            StopMovement();
+            CurrentOrderTarget.Reset();
+            bRepairOrderActive = false;
+            return;
+        }
+
+        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target); IsValid(TargetBuilding) && TargetBuilding->IsFriendly() != bFriendly)
+        {
+            StopMovement();
+            CurrentOrderTarget.Reset();
+            return;
+        }
+
+        UFrontlineDurabilityComponent* TargetDurability = nullptr;
+        if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
+        {
+            TargetDurability = TargetUnit->GetDurability();
+        }
+        else if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
+        {
+            TargetDurability = TargetBuilding->GetDurability();
+        }
+
+        if (!IsValid(Target) || !IsValid(TargetDurability) || TargetDurability->IsDisabled())
+        {
+            StopMovement();
+            CurrentOrderTarget.Reset();
+            bRepairOrderActive = false;
+            return;
+        }
+
+        const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
+        const float DistanceToTarget = ToTarget.Size2D();
+        const float DesiredRange = bRepairOrderActive ? 240.0f : AbstractEngagementRadius;
+
+        if (DistanceToTarget > DesiredRange)
+        {
+            const FVector Direction = ToTarget.GetSafeNormal2D();
+            const FVector MoveDelta = Direction * MoveSpeed * DeltaSeconds;
+            SetActorRotation(FMath::RInterpTo(GetActorRotation(), Direction.Rotation(), DeltaSeconds, 3.2f));
+            AddActorWorldOffset(MoveDelta, true);
+            return;
+        }
+
+        bMoveOrderActive = false;
+        ActionIntervalAccumulator += DeltaSeconds;
+        if (bRepairOrderActive)
+        {
+            TargetDurability->RestoreIntegrity(RepairRatePerSecond * DeltaSeconds);
+            if (TargetDurability->GetIntegrityFraction() >= 0.999f)
+            {
+                StopMovement();
+                CurrentOrderTarget.Reset();
+                bRepairOrderActive = false;
+            }
+        }
+        else if (ActionIntervalAccumulator >= ImpactIntervalSeconds)
+        {
+            ActionIntervalAccumulator = 0.0f;
+            TargetDurability->ApplyImpact(AbstractImpactPower);
+        }
+        return;
+    }
+
+    if (!bMoveOrderActive)
     {
         return;
     }
@@ -61,11 +139,90 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
     }
 }
 
+bool AFrontlineUnit::IsOperational() const
+{
+    return IsValid(Durability) && !Durability->IsDisabled();
+}
+
+float AFrontlineUnit::GetCurrentIntegrity() const
+{
+    return Durability ? Durability->GetCurrentIntegrity() : 0.0f;
+}
+
+float AFrontlineUnit::GetMaximumIntegrity() const
+{
+    return Durability ? Durability->GetMaximumIntegrity() : 0.0f;
+}
+
 void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
 {
+    CurrentOrderTarget.Reset();
+    bRepairOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
     MoveDestination = FVector(Destination.X, Destination.Y, GetActorLocation().Z);
     bMoveOrderActive = true;
     CurrentOrder = EFrontlineUnitOrder::Move;
+}
+
+void AFrontlineUnit::IssueAttackOrder(AActor* Target)
+{
+    if (!IsValid(Target) || !IsOperational())
+    {
+        return;
+    }
+
+    bool bOpposingTeam = false;
+    if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
+    {
+        bOpposingTeam = TargetUnit->IsFriendly() != bFriendly;
+    }
+    else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
+    {
+        bOpposingTeam = TargetBuilding->IsFriendly() != bFriendly;
+    }
+
+    if (!bOpposingTeam)
+    {
+        return;
+    }
+
+    CurrentOrderTarget = Target;
+    bRepairOrderActive = false;
+    bMoveOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
+    CurrentOrder = EFrontlineUnitOrder::AttackTarget;
+}
+
+void AFrontlineUnit::IssueRepairOrder(AActor* Target)
+{
+    if (!IsValid(Target) || !IsOperational() || UnitRole != EFrontlineUnitRole::Engineer)
+    {
+        return;
+    }
+
+    bool bFriendlyTarget = false;
+    UFrontlineDurabilityComponent* TargetDurability = nullptr;
+    if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
+    {
+        bFriendlyTarget = TargetBuilding->IsFriendly() == bFriendly;
+        TargetDurability = TargetBuilding->GetDurability();
+    }
+    else if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
+    {
+        bFriendlyTarget = TargetUnit->IsFriendly() == bFriendly;
+        TargetDurability = TargetUnit->GetDurability();
+    }
+
+    if (!bFriendlyTarget || !IsValid(TargetDurability) || TargetDurability->IsDisabled())
+    {
+        return;
+    }
+
+    CurrentOrderTarget = Target;
+    bRepairOrderActive = true;
+    bMoveOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
+    CurrentOrder = EFrontlineUnitOrder::RepairTarget;
 }
 
 void AFrontlineUnit::SetFriendly(const bool bInFriendly)
@@ -121,6 +278,9 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 void AFrontlineUnit::StopMovement()
 {
     bMoveOrderActive = false;
+    CurrentOrderTarget.Reset();
+    bRepairOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
     CurrentOrder = EFrontlineUnitOrder::Idle;
 }
 
