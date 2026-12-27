@@ -44,6 +44,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     int32 GeneratorCount = 0;
     int32 WarehouseCount = 0;
     int32 ExtractorCount = 0;
+    int32 TradeExchangeCount = 0;
     int64 BuildingEnergyUpkeep = 0;
 
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
@@ -87,6 +88,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
             BuildingEnergyUpkeep += 1;
             break;
         case EFrontlineBuildingType::TradeExchange:
+            ++TradeExchangeCount;
             BuildingEnergyUpkeep += 1;
             break;
         default:
@@ -228,5 +230,29 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     if (LastRelayIncome > 0)
     {
         Economy->AddResource(EFrontlineResource::Credits, LastRelayIncome);
+    }
+
+    LastAutomaticMarketSale = 0;
+    if (TradeExchangeCount > 0 && !bTrainingMode)
+    {
+        AutomaticSellTimer += FMath::Max(0.1f, SimulationIntervalSeconds);
+        if (AutomaticSellTimer >= FMath::Max(1.0f, AutomaticSellIntervalSeconds))
+        {
+            AutomaticSellTimer = 0.0f;
+            const int64 SurplusAlloy = Economy->GetBalance(EFrontlineResource::Alloy) - AutomaticSellAlloyReserve;
+            constexpr int64 TradeLotSize = 100;
+            const int32 AffordableLots = SurplusAlloy > 0
+                ? static_cast<int32>(FMath::Min<int64>(SurplusAlloy / TradeLotSize, AutomaticSellLotsPerInterval))
+                : 0;
+
+            if (AffordableLots > 0)
+            {
+                FText IgnoredFailure;
+                if (Economy->TrySellResource(EFrontlineResource::Alloy, AffordableLots, IgnoredFailure))
+                {
+                    LastAutomaticMarketSale = static_cast<int64>(AffordableLots) * TradeLotSize;
+                }
+            }
+        }
     }
 }
