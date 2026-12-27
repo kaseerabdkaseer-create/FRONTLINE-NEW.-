@@ -142,7 +142,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 1;
+    static constexpr int32 CurrentSaveVersion = 2;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -154,25 +154,25 @@ public:
     FString MapName;
 
     UPROPERTY()
-    int64 Credits = 500;
+    int64 Credits = 1000;
 
     UPROPERTY()
-    int64 Alloy = 900;
+    int64 Alloy = 620;
 
     UPROPERTY()
-    int64 Energy = 600;
+    int64 Energy = 360;
 
     UPROPERTY()
-    int64 AlloyCapacity = 2400;
+    int64 AlloyCapacity = 5000;
 
     UPROPERTY()
-    int64 EnergyCapacity = 2000;
+    int64 EnergyCapacity = 5000;
 
     UPROPERTY()
-    int64 MarketAlloyStock = 6000;
+    int64 MarketAlloyStock = 1200;
 
     UPROPERTY()
-    int64 MarketEnergyStock = 6000;
+    int64 MarketEnergyStock = 1200;
 
     UPROPERTY()
     TArray<FFrontlineMarketTransaction> RecentTransactions;
@@ -185,6 +185,12 @@ public:
 
     UPROPERTY()
     TArray<FName> RewardedRelayIds;
+
+    UPROPERTY()
+    uint8 OperationId = 0;
+
+    UPROPERTY()
+    float MissionElapsedSeconds = 0.0f;
 
     UPROPERTY()
     float FriendlyHoldSeconds = 0.0f;
