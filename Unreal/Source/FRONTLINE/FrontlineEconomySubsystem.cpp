@@ -169,8 +169,8 @@ int64 UFrontlineEconomySubsystem::GetMarketQuote(
 
     const double RawQuote = UnitPrice * SupplyFactor * static_cast<double>(Quantity);
     return bBuying
-        ? static_cast<int64>(FMath::CeilToDouble(RawQuote))
-        : FMath::Max<int64>(0, static_cast<int64>(FMath::FloorToDouble(RawQuote)));
+        ? static_cast<int64>(FMath::CeilToInt(static_cast<float>(RawQuote)))
+        : FMath::Max<int64>(0, static_cast<int64>(FMath::FloorToInt(static_cast<float>(RawQuote))));
 }
 
 int64 UFrontlineEconomySubsystem::GetBuyPricePerLot(const EFrontlineResource Resource) const
@@ -372,11 +372,11 @@ void UFrontlineEconomySubsystem::SetMarketStock(
 {
     if (Resource == EFrontlineResource::Alloy)
     {
-        MarketAlloyStock = FMath::Max<int64>(0, NewStock);
+        MarketAlloyStock = FMath::Clamp<int64>(NewStock, 0, FrontlineEconomy::MaximumMarketStock);
     }
     else if (Resource == EFrontlineResource::Energy)
     {
-        MarketEnergyStock = FMath::Max<int64>(0, NewStock);
+        MarketEnergyStock = FMath::Clamp<int64>(NewStock, 0, FrontlineEconomy::MaximumMarketStock);
     }
 }
 
