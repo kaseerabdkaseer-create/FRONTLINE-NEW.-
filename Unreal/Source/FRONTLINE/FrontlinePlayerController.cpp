@@ -135,6 +135,11 @@ void AFrontlinePlayerController::HandleSelectReleased()
         return;
     }
 
+    if (TryFocusMinimapAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+
     const bool bAdd = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
     SelectAtScreenPosition(ReleasePosition, bAdd);
 }
@@ -284,6 +289,60 @@ void AFrontlinePlayerController::HandleCameraZoom(const float Value)
     {
         CachedCameraPawn->ZoomBy(Value);
     }
+}
+
+bool AFrontlinePlayerController::TryFocusMinimapAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!CachedCameraPawn)
+    {
+        CachedCameraPawn = Cast<AFrontlineRTSCameraPawn>(GetPawn());
+    }
+
+    if (!CachedCameraPawn)
+    {
+        return false;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float ScreenH = static_cast<float>(ViewportHeight);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D MapSize(154.0f * Scale, 154.0f * Scale);
+    const FVector2D MapPosition(ScreenW - MapSize.X - Margin, ScreenH - MapSize.Y - Margin);
+
+    const FVector2D InnerPosition = MapPosition + FVector2D(5.0f * Scale, 5.0f * Scale);
+    const FVector2D InnerSize = MapSize - FVector2D(10.0f * Scale, 10.0f * Scale);
+
+    const bool bInside =
+        ScreenPosition.X >= InnerPosition.X &&
+        ScreenPosition.X <= InnerPosition.X + InnerSize.X &&
+        ScreenPosition.Y >= InnerPosition.Y &&
+        ScreenPosition.Y <= InnerPosition.Y + InnerSize.Y;
+
+    if (!bInside)
+    {
+        return false;
+    }
+
+    const float NormalizedX = (ScreenPosition.X - InnerPosition.X) / InnerSize.X;
+    const float NormalizedY = (ScreenPosition.Y - InnerPosition.Y) / InnerSize.Y;
+
+    constexpr float MapHalfExtent = 28000.0f;
+    const FVector FocusLocation(
+        (NormalizedX * 2.0f - 1.0f) * MapHalfExtent,
+        ((1.0f - NormalizedY) * 2.0f - 1.0f) * MapHalfExtent,
+        0.0f);
+
+    CachedCameraPawn->CenterOnWorldLocation(FocusLocation);
+    return true;
 }
 
 void AFrontlinePlayerController::SelectAtScreenPosition(const FVector2D& ScreenPosition, const bool bAddToSelection)
@@ -643,6 +702,11 @@ AFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouc
 
 void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
 {
+    if (TryFocusMinimapAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+
     FHitResult Hit;
     if (GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit))
     {
