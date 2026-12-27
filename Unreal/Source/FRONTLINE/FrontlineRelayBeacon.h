@@ -45,6 +45,7 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Objectives")
     void ResetRelay();
+    void RestoreOwner(EFrontlineRelayOwner InOwner);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
