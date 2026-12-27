@@ -665,7 +665,7 @@ void AFrontlinePlayerController::BeginBuildingPlacement(const EFrontlineBuilding
 
     bBuildPlacementActive = true;
     bBuildPlacementValid = false;
-    BuildPlacementFeedback = TEXT("MOVE TO A VALID LOCATION  /  LMB PLACE  /  R ROTATE  /  RMB CANCEL");
+    BuildPlacementFeedback = TEXT("DRAG TO POSITION  /  TAP GROUND TO PLACE");
     SetInputMode(FInputModeGameOnly());
     bShowMouseCursor = true;
 }
@@ -764,11 +764,66 @@ void AFrontlinePlayerController::UpdateBuildPreviewAtScreenPosition(const FVecto
         : Failure.ToString();
 }
 
+bool AFrontlinePlayerController::TryHandleBuildPlacementActionAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!bBuildPlacementActive)
+    {
+        return false;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float ScreenH = static_cast<float>(ViewportHeight);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const FVector2D ButtonSize(96.0f * Scale, 34.0f * Scale);
+    const float Gap = 10.0f * Scale;
+    const float TotalWidth = ButtonSize.X * 2.0f + Gap;
+    const float StartX = (ScreenW - TotalWidth) * 0.5f;
+    const float ButtonY = ScreenH - 50.0f * Scale;
+
+    const FVector2D RotatePosition(StartX, ButtonY);
+    const FVector2D CancelPosition(StartX + ButtonSize.X + Gap, ButtonY);
+
+    const auto IsInside = [&ScreenPosition, &ButtonSize](const FVector2D& Position)
+    {
+        return ScreenPosition.X >= Position.X &&
+            ScreenPosition.X <= Position.X + ButtonSize.X &&
+            ScreenPosition.Y >= Position.Y &&
+            ScreenPosition.Y <= Position.Y + ButtonSize.Y;
+    };
+
+    if (IsInside(RotatePosition))
+    {
+        HandleRotateBuildingPressed();
+        return true;
+    }
+
+    if (IsInside(CancelPosition))
+    {
+        CancelBuildingPlacement();
+        return true;
+    }
+
+    return false;
+}
+
 bool AFrontlinePlayerController::TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition)
 {
     if (!bBuildPlacementActive)
     {
         return false;
+    }
+
+    if (TryHandleBuildPlacementActionAtScreenPosition(ScreenPosition))
+    {
+        return true;
     }
 
     UpdateBuildPreviewAtScreenPosition(ScreenPosition);
