@@ -63,7 +63,7 @@ jobs:
           print(f"Validated {len(manifest['assets'])} original GLB models and PNG previews.")
           PY
 
-      - name: Upload generated Blender content
+      - name: Upload generated Blender GLB content
         uses: actions/upload-artifact@v4
         with:
           name: frontline-original-blender-assets
