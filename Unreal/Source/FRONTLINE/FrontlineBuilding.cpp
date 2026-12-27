@@ -122,7 +122,10 @@ void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, co
 
 bool AFrontlineBuilding::IsOperational() const
 {
-    return IsValid(Durability) && !Durability->IsDisabled() && BuildingState != EFrontlineBuildingState::Disabled;
+    return !bIsPlacementPreview &&
+        IsValid(Durability) &&
+        !Durability->IsDisabled() &&
+        BuildingState != EFrontlineBuildingState::Disabled;
 }
 
 float AFrontlineBuilding::GetCurrentIntegrity() const
