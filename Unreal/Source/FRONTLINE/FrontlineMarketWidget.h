@@ -36,6 +36,9 @@ private:
     TObjectPtr<UTextBlock> EnergySellLabel;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> CloseLabel;
+
+    UPROPERTY()
     TObjectPtr<UTextBlock> StatusText;
 
     UFUNCTION()
