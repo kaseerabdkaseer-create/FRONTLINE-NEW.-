@@ -81,13 +81,15 @@ void UFrontlineGeneralWidget::NativeConstruct()
     FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Promotions improve production speed and increase Command Point capacity."), 7.0f);
     FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("First-time Relay captures award Command Points."), 5.0f);
 
-    if (UButton* Button = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("PROMOTE GENERAL")))
+    PromoteButton = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("PROMOTE GENERAL"));
+    if (PromoteButton)
     {
-        Button->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandlePromote);
+        PromoteButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandlePromote);
     }
-    if (UButton* Button = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("CALL SUPPLY CONVOY  |  1 CP")))
+    SupplyConvoyButton = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("CALL SUPPLY CONVOY  |  1 CP"));
+    if (SupplyConvoyButton)
     {
-        Button->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
+        SupplyConvoyButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
     }
 
     StatusText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 9.0f);
@@ -142,7 +144,8 @@ void UFrontlineGeneralWidget::UpdateSummary()
     const int64 EnergyPromotionCost = General->GetGeneralRank() == 1 ? 160 : 260;
 
     SummaryText->SetText(FText::FromString(FString::Printf(
-        TEXT("RANK  %d / 3\nCOMMAND POINTS  %d / %d\nPRODUCTION SPEED  +%d%%\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %lld AL / %lld EN"),
+        TEXT("RANK  %d / 3\nCOMMAND POINTS  %d / %d\nPRODUCTION SPEED  +%d%%\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %s"),
+
         General->GetGeneralRank(),
         General->GetCommandPoints(),
         General->GetCommandPointCapacity(),
@@ -150,8 +153,18 @@ void UFrontlineGeneralWidget::UpdateSummary()
         Economy->GetBalance(EFrontlineResource::Credits),
         Economy->GetBalance(EFrontlineResource::Alloy),
         Economy->GetBalance(EFrontlineResource::Energy),
-        General->GetGeneralRank() >= 3 ? 0 : AlloyPromotionCost,
-        General->GetGeneralRank() >= 3 ? 0 : EnergyPromotionCost)));
+        General->GetGeneralRank() >= 3
+            ? TEXT("MAX RANK")
+            : *FString::Printf(TEXT("%lld AL / %lld EN"), AlloyPromotionCost, EnergyPromotionCost))));
+
+    if (PromoteButton)
+    {
+        PromoteButton->SetIsEnabled(General->GetGeneralRank() < 3);
+    }
+    if (SupplyConvoyButton)
+    {
+        SupplyConvoyButton->SetIsEnabled(General->GetCommandPoints() > 0);
+    }
 }
 
 void UFrontlineGeneralWidget::HandlePromote()
