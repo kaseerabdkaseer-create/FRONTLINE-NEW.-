@@ -113,7 +113,7 @@ private:
     float RivalResourcesForScore = 420.0f;
     EFrontlineOperationResult OperationResult = EFrontlineOperationResult::Ongoing;
 
-    void ApplyOperationRules(EFrontlineOperationId InOperation);
+    void ApplyOperationRules(EFrontlineOperationId InOperation, bool bResetEconomy);
     float CalculateTimeoutScore(bool bFriendlyTeam) const;
     void ResolveTimeout();
 };
