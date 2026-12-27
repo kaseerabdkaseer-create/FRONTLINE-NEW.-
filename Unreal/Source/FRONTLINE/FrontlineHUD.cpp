@@ -227,20 +227,35 @@ void AFrontlineHUD::DrawHUD()
     if (Objectives)
     {
         const FVector2D ObjectivePanelPosition(Margin, Margin);
-        const FVector2D ObjectivePanelSize(140.0f * Scale, 43.0f * Scale);
+        const FVector2D ObjectivePanelSize(162.0f * Scale, 48.0f * Scale);
         FrontlineHUD::DrawPanel(Canvas, ObjectivePanelPosition, ObjectivePanelSize, 1.0f * Scale);
 
         const FString RelayText = FString::Printf(
-            TEXT("RELAY  %d / %d"),
+            TEXT("RELAYS  F %d  /  R %d"),
             Objectives->GetFriendlyRelayCount(),
-            3);
-        FrontlineHUD::DrawLabel(Canvas, ObjectivePanelPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RelayText, 0.78f * Scale);
+            Objectives->GetRivalRelayCount());
+        FrontlineHUD::DrawLabel(Canvas, ObjectivePanelPosition + FVector2D(9.0f * Scale, 6.0f * Scale), RelayText, 0.72f * Scale);
         FrontlineHUD::DrawLabel(
             Canvas,
-            ObjectivePanelPosition + FVector2D(10.0f * Scale, 24.0f * Scale),
+            ObjectivePanelPosition + FVector2D(9.0f * Scale, 27.0f * Scale),
             FString::Printf(TEXT("HOLD  %d%%"), FMath::RoundToInt(Objectives->GetFriendlyHoldProgress() * 100.0f)),
-            0.72f * Scale,
+            0.70f * Scale,
             FrontlineHUD::GoldColor);
+
+        const EFrontlineOperationResult Result = Objectives->GetOperationResult();
+        if (Result != EFrontlineOperationResult::Ongoing)
+        {
+            const bool bFriendlyWon = Result == EFrontlineOperationResult::FriendlyVictory;
+            const FVector2D ResultSize(310.0f * Scale, 42.0f * Scale);
+            const FVector2D ResultPosition((ScreenWidth - ResultSize.X) * 0.5f, 58.0f * Scale);
+            FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.4f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(18.0f * Scale, 11.0f * Scale),
+                bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT"),
+                0.84f * Scale,
+                bFriendlyWon ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor);
+        }
     }
 
     // Compact General and power status chips.
