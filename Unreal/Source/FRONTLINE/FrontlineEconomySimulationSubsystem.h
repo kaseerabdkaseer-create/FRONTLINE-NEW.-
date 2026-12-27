@@ -29,6 +29,12 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
     bool IsPowerShortageActive() const { return bPowerShortage; }
 
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Economy")
+    void SetTrainingMode(bool bInTrainingMode) { bTrainingMode = bInTrainingMode; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    int64 GetLastAutomaticMarketSale() const { return LastAutomaticMarketSale; }
+
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0.1"))
     float SimulationIntervalSeconds = 1.0f;
@@ -54,6 +60,15 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
     int64 WarehouseEnergyCapacityBonus = 800;
 
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "1.0"))
+    float AutomaticSellIntervalSeconds = 5.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "0"))
+    int64 AutomaticSellAlloyReserve = 700;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Economy", meta = (ClampMin = "1"))
+    int32 AutomaticSellLotsPerInterval = 1;
+
 private:
     float AccumulatedTime = 0.0f;
     float FractionalAlloyIncome = 0.0f;
@@ -65,6 +80,9 @@ private:
     int64 LastAlloyExtracted = 0;
     int64 LastRelayIncome = 0;
     bool bPowerShortage = false;
+    bool bTrainingMode = false;
+    float AutomaticSellTimer = 0.0f;
+    int64 LastAutomaticMarketSale = 0;
 
     void SimulateOneSecond();
 };
