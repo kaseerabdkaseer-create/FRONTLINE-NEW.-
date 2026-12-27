@@ -60,7 +60,7 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Existing = *It;
-        if (!IsValid(Existing) || Existing == IgnoredBuilding)
+        if (!IsValid(Existing) || !Existing->IsOperational() || Existing == IgnoredBuilding)
         {
             continue;
         }
@@ -199,7 +199,7 @@ bool UFrontlineBuildSubsystem::TryMoveBuilding(
 {
     OutFailureReason = FText::GetEmpty();
 
-    if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsConstructionComplete())
+    if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsOperational() || !Building->IsConstructionComplete())
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingNotMovable", "Only completed friendly facilities can be moved.");
         return false;
