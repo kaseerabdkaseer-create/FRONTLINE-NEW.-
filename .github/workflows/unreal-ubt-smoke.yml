@@ -90,9 +90,17 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/UnrealEngine"
           printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > global.json
-          export UE_USE_SYSTEM_DOTNET=1
           export DOTNET_CLI_TELEMETRY_OPTOUT=1
-          ./Engine/Build/BatchFiles/BuildUBT.sh minimal
+          dotnet --version
+          dotnet msbuild Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj -getProperty:TargetFramework
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
           test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
           dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll -help
           echo "UNREAL_UBT_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
