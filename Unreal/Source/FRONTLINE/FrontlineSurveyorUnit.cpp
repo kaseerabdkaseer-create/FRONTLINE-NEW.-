@@ -2,6 +2,8 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlineGeneralSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "FrontlineResourceDeposit.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -127,7 +129,12 @@ void AFrontlineSurveyorUnit::TickGathering(const float DeltaSeconds)
         return;
     }
 
-    FractionalGatheredAlloy += GatherRatePerSecond * DeltaSeconds;
+    const UFrontlineGeneralSubsystem* General =
+        GetWorld() && GetWorld()->GetGameInstance()
+            ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
+            : nullptr;
+    const float LogisticsMultiplier = General ? General->GetSurveyorEfficiencyMultiplier() : 1.0f;
+    FractionalGatheredAlloy += GatherRatePerSecond * LogisticsMultiplier * DeltaSeconds;
     const int64 WholeRequested = static_cast<int64>(FractionalGatheredAlloy);
     if (WholeRequested <= 0)
     {
