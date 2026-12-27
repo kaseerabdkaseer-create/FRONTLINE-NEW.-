@@ -124,6 +124,29 @@ void AFrontlineUnit::StopMovement()
     CurrentOrder = EFrontlineUnitOrder::Idle;
 }
 
+void AFrontlineUnit::RestorePersistentOrder(
+    const EFrontlineUnitOrder InOrder,
+    const FVector& InDestination)
+{
+    switch (InOrder)
+    {
+    case EFrontlineUnitOrder::Move:
+        IssueMoveOrder(InDestination);
+        break;
+    case EFrontlineUnitOrder::Hold:
+        HoldPosition();
+        break;
+    case EFrontlineUnitOrder::ReturnToBase:
+        StopMovement();
+        CurrentOrder = EFrontlineUnitOrder::ReturnToBase;
+        break;
+    case EFrontlineUnitOrder::Idle:
+    default:
+        StopMovement();
+        break;
+    }
+}
+
 void AFrontlineUnit::HoldPosition()
 {
     bMoveOrderActive = false;
