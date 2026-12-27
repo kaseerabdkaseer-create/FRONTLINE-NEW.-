@@ -145,6 +145,9 @@ private:
     FVector BaseVisualScale = FVector(2.0f, 1.25f, 0.48f);
     bool bMoveOrderActive = false;
     bool bSelected = false;
+    TArray<FVector> MovePathPoints;
+    int32 MovePathIndex = 0;
+    float PathRetryAccumulator = 0.0f;
     TWeakObjectPtr<AActor> CurrentOrderTarget;
     float ActionIntervalAccumulator = 0.0f;
     bool bRepairOrderActive = false;
