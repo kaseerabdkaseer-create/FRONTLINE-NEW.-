@@ -52,6 +52,7 @@ public:
     bool IsBuildPlacementActive() const { return bBuildPlacementActive; }
     bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
     const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
+    const FString& GetOperationStatusMessage() const { return OperationStatusMessage; }
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
@@ -82,6 +83,8 @@ private:
     float ActiveBuildYaw = 0.0f;
     bool bBuildPlacementValid = false;
     FString BuildPlacementFeedback;
+    FString OperationStatusMessage;
+    float OperationStatusSeconds = 0.0f;
     FVector2D LastPointerScreenPosition = FVector2D::ZeroVector;
     TArray<FFrontlineTouchContact> ActiveTouches;
 
@@ -116,6 +119,10 @@ private:
     void HandleMarketPressed();
     void HandleBuildMenuPressed();
     void HandleRotateBuildingPressed();
+    void HandleQuickSavePressed();
+    void HandleQuickLoadPressed();
+    bool TryQuickSaveAtScreenPosition(const FVector2D& ScreenPosition);
+    bool TryQuickLoadAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryToggleBuildMenuAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
