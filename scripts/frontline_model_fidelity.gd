@@ -27,19 +27,25 @@ func dress_tracked_vehicle(parent: Node3D, kind: String, hull: Material, dark: M
 	var rings: Array[Vector3] = []
 	var hubs: Array[Vector3] = []
 	var bolts: Array[Vector3] = []
+	var is_strider := kind == "strider"
+	var wheel_count := 4 if is_strider else 5
 	for side in [-1.0, 1.0]:
-		for wheel_index in range(5):
-			var z := -1.18 + float(wheel_index) * 0.58
-			rings.append(Vector3(side * 1.405, 0.48, z))
-			hubs.append(Vector3(side * 1.435, 0.48, z))
+		for wheel_index in range(wheel_count):
+			var z := (-0.90 + float(wheel_index) * 0.60) if is_strider else (-1.18 + float(wheel_index) * 0.58)
+			var wheel_x := 1.235 if is_strider else 1.405
+			var wheel_y := 0.42 if is_strider else 0.48
+			rings.append(Vector3(side * wheel_x, wheel_y, z))
+			hubs.append(Vector3(side * (wheel_x + 0.03), wheel_y, z))
 			for bolt in range(4):
 				var angle := TAU * float(bolt) / 4.0
-				bolts.append(Vector3(side * 1.47, 0.48 + cos(angle) * 0.205, z + sin(angle) * 0.205))
+				var bolt_x := wheel_x + (0.065 if is_strider else 0.065)
+				bolts.append(Vector3(side * (bolt_x + 0.03), wheel_y + cos(angle) * (0.16 if is_strider else 0.205), z + sin(angle) * (0.16 if is_strider else 0.205)))
 	var track_pin_heads: Array[Vector3] = []
 	for side in [-1.0, 1.0]:
-		for pin_index in range(14):
-			var pin_z := -1.52 + float(pin_index) * 0.235
-			track_pin_heads.append(Vector3(side * 1.455, 0.48, pin_z))
+		var pin_count := 12 if is_strider else 14
+		for pin_index in range(pin_count):
+			var pin_z := (-1.24 + float(pin_index) * 0.225) if is_strider else (-1.52 + float(pin_index) * 0.235)
+			track_pin_heads.append(Vector3(side * (1.245 if is_strider else 1.455), 0.42 if is_strider else 0.48, pin_z))
 	_add_sphere_batch(root, "TrackLinkPinHeads", track_pin_heads, Vector3(0.035, 0.035, 0.035), warm)
 	_add_torus_batch(root, "WheelRim_Rings", rings, 0.265, 0.035, sensor)
 	_add_sphere_batch(root, "WheelHub_Caps", hubs, Vector3(0.10, 0.16, 0.16), plate)
@@ -51,6 +57,10 @@ func dress_tracked_vehicle(parent: Node3D, kind: String, hull: Material, dark: M
 	elif kind == "skyguard":
 		_box(root, Vector3(0.86, 0.10, 0.46), plate, Vector3(0.0, 1.16, -0.94), "Skyguard_RadarBase")
 		_cylinder(root, 0.12, 0.36, sensor, Vector3(0.0, 1.39, -0.94), Vector3.ZERO, "Skyguard_SensorMast")
+	elif kind == "strider":
+		_box(root, Vector3(0.54, 0.08, 0.48), plate, Vector3(0.0, 1.10, -0.72), "Strider_ReconDeck")
+		_box(root, Vector3(0.14, 0.32, 0.14), edge, Vector3(0.0, 1.29, -0.72), "Strider_SensorMast")
+		_sphere(root, 0.16, sensor, Vector3(0.0, 1.48, -0.72), Vector3(1.0, 0.6, 1.0), "Strider_ReconOptic")
 	else:
 		_box(root, Vector3(0.78, 0.09, 0.46), plate, Vector3(0.0, 1.18, -0.94), "Vanguard_DeckServicePanel")
 
@@ -75,6 +85,9 @@ func dress_tracked_turret(turret: Node3D, kind: String, hull: Material, dark: Ma
 		_box(root, Vector3(0.92, 0.075, 0.18), sensor, Vector3(0.0, 0.88, -0.62), "Skyguard_SensorBar")
 		for i in range(3):
 			_box(root, Vector3(0.07, 0.22, 0.42), edge, Vector3(-0.35 + float(i) * 0.35, 0.68, 0.28), "Skyguard_DeckFin_%d" % i)
+	elif kind == "strider":
+		_box(root, Vector3(0.46, 0.07, 0.28), plate, Vector3(0.0, 0.88, -0.48), "Strider_LowProfileMantle")
+		_box(root, Vector3(0.18, 0.09, 0.36), sensor, Vector3(0.0, 0.94, -0.16), "Strider_OpticMark")
 	elif kind == "bulwark":
 		_box(root, Vector3(1.10, 0.10, 0.54), plate, Vector3(0.0, 0.84, -0.68), "Bulwark_UpperMantle")
 		for side in [-1.0, 1.0]:
