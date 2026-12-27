@@ -9,6 +9,8 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
+#include "FrontlineGeneralSubsystem.h"
+#include "FrontlineEconomySimulationSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineRTSCameraPawn.h"
@@ -200,21 +202,110 @@ void AFrontlineHUD::DrawHUD()
             FrontlineHUD::GoldColor);
     }
 
-    // Context strip: keep it short and tied to current selection.
+    // Compact General and power status chips.
+    if (const UFrontlineGeneralSubsystem* General = GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr)
+    {
+        const FVector2D GeneralSize(145.0f * Scale, 34.0f * Scale);
+        const FVector2D GeneralPosition(ScreenWidth - GeneralSize.X - Margin, Margin);
+        FrontlineHUD::DrawPanel(Canvas, GeneralPosition, GeneralSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            GeneralPosition + FVector2D(9.0f * Scale, 10.0f * Scale),
+            FString::Printf(TEXT("GEN %d   CP %d/%d"), General->GetGeneralRank(), General->GetCommandPoints(), General->GetCommandPointCapacity()),
+            0.72f * Scale,
+            FrontlineHUD::GoldColor);
+    }
+
+    if (const UFrontlineEconomySimulationSubsystem* EconomySimulation = GetWorld()->GetSubsystem<UFrontlineEconomySimulationSubsystem>();
+        EconomySimulation && EconomySimulation->IsPowerShortageActive())
+    {
+        const FVector2D WarningSize(115.0f * Scale, 30.0f * Scale);
+        const FVector2D WarningPosition(ScreenWidth - WarningSize.X - Margin, 54.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, WarningPosition, WarningSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(Canvas, WarningPosition + FVector2D(9.0f * Scale, 8.0f * Scale), TEXT("POWER LOW"), 0.76f * Scale, FrontlineHUD::GoldColor);
+    }
+
+    // Context strip: selection count plus a short health/veterancy summary.
     if (FrontlineController)
     {
-        const int32 UnitCount = FrontlineController->GetSelectedUnits().Num();
-        const int32 BuildingCount = FrontlineController->GetSelectedBuildings().Num();
+        const TArray<AFrontlineUnit*>& SelectedUnits = FrontlineController->GetSelectedUnits();
+        const TArray<AFrontlineBuilding*>& SelectedBuildings = FrontlineController->GetSelectedBuildings();
+        const int32 UnitCount = SelectedUnits.Num();
+        const int32 BuildingCount = SelectedBuildings.Num();
+
         if (UnitCount > 0 || BuildingCount > 0)
         {
-            const FVector2D SelectionSize(220.0f * Scale, 42.0f * Scale);
+            const FVector2D SelectionSize(242.0f * Scale, 58.0f * Scale);
             const FVector2D SelectionPosition(Margin, ScreenHeight - SelectionSize.Y - Margin);
             FrontlineHUD::DrawPanel(Canvas, SelectionPosition, SelectionSize, 1.0f * Scale);
 
-            const FString SelectionText = UnitCount > 0
-                ? FString::Printf(TEXT("UNITS  %d"), UnitCount)
-                : FString::Printf(TEXT("FACILITIES  %d"), BuildingCount);
-            FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(12.0f * Scale, 12.0f * Scale), SelectionText, 0.9f * Scale, FrontlineHUD::FriendlyColor);
+            if (UnitCount == 1 && IsValid(SelectedUnits[0]))
+            {
+                const AFrontlineUnit* Unit = SelectedUnits[0];
+                FString RoleLabel = TEXT("UNIT");
+                switch (Unit->GetUnitRole())
+                {
+                case EFrontlineUnitRole::Surveyor: RoleLabel = TEXT("SURVEYOR"); break;
+                case EFrontlineUnitRole::Engineer: RoleLabel = TEXT("ENGINEER"); break;
+                case EFrontlineUnitRole::Sentinel: RoleLabel = TEXT("SENTINEL"); break;
+                case EFrontlineUnitRole::Bulwark: RoleLabel = TEXT("BULWARK"); break;
+                case EFrontlineUnitRole::Aegis: RoleLabel = TEXT("AEGIS"); break;
+                case EFrontlineUnitRole::Vanguard: RoleLabel = TEXT("VANGUARD"); break;
+                case EFrontlineUnitRole::Skyguard: RoleLabel = TEXT("SKYGUARD"); break;
+                case EFrontlineUnitRole::Wraith: RoleLabel = TEXT("WRAITH"); break;
+                default: break;
+                }
+
+                const int32 IntegrityPercent = Unit->GetMaximumIntegrity() > 0.0f
+                    ? FMath::RoundToInt(100.0f * Unit->GetCurrentIntegrity() / Unit->GetMaximumIntegrity())
+                    : 0;
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RoleLabel, 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                FrontlineHUD::DrawLabel(
+                    Canvas,
+                    SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                    FString::Printf(TEXT("VET %d   XP %.0f   INT %d%%"), Unit->GetVeterancyRank(), Unit->GetExperience(), IntegrityPercent),
+                    0.68f * Scale);
+            }
+            else if (UnitCount > 1)
+            {
+                float IntegrityTotal = 0.0f;
+                int32 IntegrityCount = 0;
+                for (const AFrontlineUnit* Unit : SelectedUnits)
+                {
+                    if (IsValid(Unit) && Unit->GetMaximumIntegrity() > 0.0f)
+                    {
+                        IntegrityTotal += Unit->GetCurrentIntegrity() / Unit->GetMaximumIntegrity();
+                        ++IntegrityCount;
+                    }
+                }
+                const int32 AverageIntegrity = IntegrityCount > 0
+                    ? FMath::RoundToInt(100.0f * IntegrityTotal / static_cast<float>(IntegrityCount))
+                    : 0;
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
+                    FString::Printf(TEXT("UNITS  %d"), UnitCount), 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                    FString::Printf(TEXT("AVG INTEGRITY  %d%%"), AverageIntegrity), 0.72f * Scale);
+            }
+            else if (BuildingCount == 1 && IsValid(SelectedBuildings[0]))
+            {
+                const AFrontlineBuilding* Building = SelectedBuildings[0];
+                const int32 IntegrityPercent = Building->GetMaximumIntegrity() > 0.0f
+                    ? FMath::RoundToInt(100.0f * Building->GetCurrentIntegrity() / Building->GetMaximumIntegrity())
+                    : 0;
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
+                    TEXT("FACILITY"), 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                    FString::Printf(TEXT("BUILD %d%%   INT %d%%"),
+                        FMath::RoundToInt(Building->GetConstructionProgress() * 100.0f), IntegrityPercent),
+                    0.70f * Scale);
+            }
+            else
+            {
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
+                    FString::Printf(TEXT("FACILITIES  %d"), BuildingCount), 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                    TEXT("RMB GROUND: SET RALLY"), 0.68f * Scale);
+            }
         }
     }
 
