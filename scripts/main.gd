@@ -5249,6 +5249,12 @@ func _refresh_hud() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.rally_mode")
 	elif match_finished:
 		hud_status.text = FrontlineLocale.text_for("status.match_complete")
+	elif attack_target_mode:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+	elif pending_mobile_group_save:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_choose") % selected_units.size()
+	elif mobile_selection_mode:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_select_enabled")
 	elif not selected_structure.is_empty():
 		hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(String(selected_structure.get("kind", "")))
 	elif selected_units.size() > 0:
