@@ -448,10 +448,20 @@ def export_asset(name, builder, description, folder):
     mesh_objects = [o for o in created if o.type == "MESH"]
     if not mesh_objects:
         raise RuntimeError("Asset generated no mesh objects: " + name)
+    # Collapse the kit into one Static Mesh asset while keeping material slots.
+    # All parts use a ground-centred world origin, making the result easy to place.
     bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.scene.cursor.location = (0.0, 0.0, 0.0)
     for obj in mesh_objects:
         obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.context.view_layer.objects.active = mesh_objects[0]
+    bpy.ops.object.join()
+    combined_mesh = bpy.context.object
+    combined_mesh.name = "SM_" + name
+    mesh_objects = [combined_mesh]
+    combined_mesh.select_set(True)
 
     glb_path = os.path.join(folder, name + ".glb")
     bpy.ops.export_scene.gltf(
