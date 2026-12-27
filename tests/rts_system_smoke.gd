@@ -623,9 +623,16 @@ func _run_tests() -> void:
 	game.call("_clear_selection")
 	game.call("_refresh_hud")
 	_expect(not command_tabs.visible and not quick_grid.visible, "Clearing selection must return the command deck to its clean empty state.")
+	var idle_deck := game.find_child("CommandDeck", true, false) as PanelContainer
+	var idle_selection_panel := game.find_child("SelectionReadoutPanel", true, false) as Control
+	var idle_context_copy := game.find_child("CommandContextCopy", true, false) as Control
+	_expect(idle_deck != null and idle_deck.offset_bottom - idle_deck.offset_top <= 70.0, "The idle command deck must collapse into a slim shortcut strip.")
+	_expect(idle_selection_panel != null and not idle_selection_panel.visible, "The empty selection panel must disappear when nothing is selected.")
+	_expect(idle_context_copy != null and not idle_context_copy.visible, "Long context instructions must not occupy the battlefield while idle.")
 	var context_surveyor: Dictionary = game.call("_find_training_actor", "surveyor")
 	game.call("_select_unit", context_surveyor)
 	_expect(command_tabs.visible and command_tabs.current_tab == 1, "Selecting a Surveyor must open its contextual supply page.")
+	_expect(idle_selection_panel != null and idle_selection_panel.visible, "Selecting a unit must reveal its compact status panel.")
 	var visible_surveyor_actions := 0
 	var surveyor_page := command_tabs.get_child(1) as ScrollContainer
 	for node in surveyor_page.find_children("*", "Button", true, false):
