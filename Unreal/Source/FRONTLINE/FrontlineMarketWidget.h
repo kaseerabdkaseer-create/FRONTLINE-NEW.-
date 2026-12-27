@@ -39,7 +39,12 @@ private:
     TObjectPtr<UTextBlock> CloseLabel;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> QuantityLabel;
+
+    UPROPERTY()
     TObjectPtr<UTextBlock> StatusText;
+
+    int32 TradeQuantity = 100;
 
     UFUNCTION()
     void HandleBuyAlloy();
@@ -52,6 +57,12 @@ private:
 
     UFUNCTION()
     void HandleSellEnergy();
+
+    UFUNCTION()
+    void HandleDecreaseQuantity();
+
+    UFUNCTION()
+    void HandleIncreaseQuantity();
 
     UFUNCTION()
     void HandleClose();
