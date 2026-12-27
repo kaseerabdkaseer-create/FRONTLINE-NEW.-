@@ -400,8 +400,8 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
             LocalSize.Z > KINDA_SMALL_NUMBER)
         {
             BaseVisualScale = TargetSize / LocalSize;
-            // Unit root stays just above the ground; the combined GLB pivot is at ground level.
-            VisualMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -30.0f));
+            // GLB unit pivots are at ground level; the actor root is placed on the battlefield plane.
+            VisualMesh->SetRelativeLocation(FVector::ZeroVector);
         }
     }
     else
@@ -410,7 +410,22 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
         {
             VisualMesh->SetStaticMesh(BlockoutMesh);
         }
-        VisualMesh->SetRelativeLocation(FVector::ZeroVector);
+        FVector FallbackTargetSize(520.0f, 280.0f, 280.0f);
+        switch (UnitRole)
+        {
+        case EFrontlineUnitRole::Surveyor: FallbackTargetSize = FVector(520.0f, 260.0f, 260.0f); break;
+        case EFrontlineUnitRole::Engineer: FallbackTargetSize = FVector(480.0f, 270.0f, 300.0f); break;
+        case EFrontlineUnitRole::Sentinel: FallbackTargetSize = FVector(630.0f, 310.0f, 320.0f); break;
+        case EFrontlineUnitRole::Bulwark: FallbackTargetSize = FVector(660.0f, 380.0f, 360.0f); break;
+        case EFrontlineUnitRole::Aegis: FallbackTargetSize = FVector(580.0f, 320.0f, 330.0f); break;
+        case EFrontlineUnitRole::Vanguard: FallbackTargetSize = FVector(650.0f, 350.0f, 350.0f); break;
+        case EFrontlineUnitRole::Skyguard: FallbackTargetSize = FVector(600.0f, 320.0f, 360.0f); break;
+        case EFrontlineUnitRole::Wraith: FallbackTargetSize = FVector(620.0f, 260.0f, 220.0f); break;
+        default: break;
+        }
+        BaseVisualScale = FallbackTargetSize / 100.0f;
+        // The blockout cube is center-pivoted, so lift half its height above the ground-level root.
+        VisualMesh->SetRelativeLocation(FVector(0.0f, 0.0f, FallbackTargetSize.Z * 0.5f));
     }
 
     VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.14f : BaseVisualScale);
