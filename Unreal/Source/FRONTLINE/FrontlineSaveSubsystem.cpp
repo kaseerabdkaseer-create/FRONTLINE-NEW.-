@@ -5,6 +5,7 @@
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineResourceDeposit.h"
@@ -87,6 +88,13 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     if (const UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
         SaveData->FogDiscoveredCells = Fog->ExportDiscoveredCells();
+    }
+
+    if (const UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    {
+        SaveData->FriendlyHoldSeconds = Objectives->GetFriendlyHoldSeconds();
+        SaveData->RivalHoldSeconds = Objectives->GetRivalHoldSeconds();
+        SaveData->OperationResult = static_cast<uint8>(Objectives->GetOperationResult());
     }
 
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
@@ -311,6 +319,16 @@ bool UFrontlineSaveSubsystem::LoadGame(
     if (UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
         Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells);
+    }
+
+    if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    {
+        const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
+            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::RivalVictory)));
+        Objectives->RestoreObjectiveProgress(
+            SaveData->FriendlyHoldSeconds,
+            SaveData->RivalHoldSeconds,
+            Result);
     }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
