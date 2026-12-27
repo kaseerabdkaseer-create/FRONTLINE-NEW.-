@@ -1,0 +1,60 @@
+name: Unreal Cloud Preflight
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - .github/workflows/unreal-cloud-preflight.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-cloud-preflight
+  cancel-in-progress: true
+
+jobs:
+  inspect-runner:
+    name: Inspect free cloud runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== OS ==="
+          grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release || true
+          echo
+          echo "=== CPU ==="
+          nproc
+          lscpu | grep -E '^(Model name|CPU\(s\)|Architecture):' || true
+          echo
+          echo "=== RAM ==="
+          free -h
+          echo
+          echo "=== DISK ==="
+          df -h /
+          echo
+          echo "=== Toolchain ==="
+          git --version
+          python3 --version
+          if command -v clang++ >/dev/null 2>&1; then clang++ --version | head -n 1; else echo "clang++: not installed"; fi
+          echo
+          echo "=== Android SDK presence ==="
+          if [ -n "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME is set: yes"
+            test -d "$ANDROID_HOME" && echo "Android SDK directory exists: yes" || echo "Android SDK directory exists: no"
+          else
+            echo "ANDROID_HOME is set: no"
+          fi
+
+      - name: Verify public Unreal Engine source access
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking public Unreal Engine repository metadata only (no engine download)."
+          git ls-remote --exit-code --heads https://github.com/UnrealEngine/UnrealEngine.git release
+          echo "UNREAL_SOURCE_ACCESS=success"
