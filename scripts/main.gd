@@ -290,8 +290,8 @@ const TUTORIAL_STEP_BODY_KEYS := [
 	"tutorial.step.complete.body"
 ]
 
-const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
-const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
+const PLAYER_COLOR := Color(0.10, 0.40, 0.96)
+const RIVAL_COLOR := Color(0.92, 0.16, 0.19)
 const NEUTRAL_COLOR := Color(0.72, 0.75, 0.70)
 const DARK_PANEL := Color(0.145, 0.245, 0.225, 0.98)
 const LIGHT_TEXT := Color(0.97, 0.95, 0.88)
@@ -304,7 +304,7 @@ const UI_GOLD := Color(0.56, 0.385, 0.125, 1.0)
 const UI_BORDER := Color(0.72, 0.555, 0.285, 0.94)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
-const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone"]
+const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone", "viper_heli", "medevac_heli"]
 const AIRCRAFT_CAPACITY := 4
 
 const UNIT_RULES := {
@@ -313,6 +313,8 @@ const UNIT_RULES := {
 	"strider": {"alloy": 235.0, "energy": 110.0, "build": 10.0, "hp": 320.0, "speed": 5.8, "capture": 0.10, "damage": 17.0, "range": 8.5, "cooldown": 1.6, "vision": 17.0, "siege": 0.55, "shield": 0.0, "upkeep": 0.30},
 	"falcon": {"alloy": 380.0, "energy": 240.0, "build": 20.0, "hp": 320.0, "speed": 8.3, "capture": 0.0, "damage": 27.0, "range": 12.0, "cooldown": 1.85, "vision": 19.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.55},
 	"scout_drone": {"alloy": 180.0, "energy": 130.0, "build": 9.0, "hp": 150.0, "speed": 9.0, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 24.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.16},
+	"viper_heli": {"alloy": 310.0, "energy": 210.0, "build": 18.0, "hp": 310.0, "speed": 7.0, "capture": 0.0, "damage": 21.0, "range": 8.8, "cooldown": 1.7, "vision": 15.0, "siege": 0.10, "shield": 0.0, "upkeep": 0.58},
+	"medevac_heli": {"alloy": 260.0, "energy": 180.0, "build": 16.0, "hp": 280.0, "speed": 7.8, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 20.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.48},
 	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.12},
 	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0 , "upkeep": 0.28},
 	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0 , "upkeep": 0.58},
@@ -1176,6 +1178,7 @@ func _create_initial_bases() -> void:
 	_create_structure(-1, "workshop", Vector3(20.0, 0.0, -4.3))
 	_create_structure(-1, "generator", Vector3(21.0, 0.0, 4.3))
 	_create_structure(-1, "hangar", Vector3(18.0, 0.0, -10.0))
+	_create_structure(1, "hangar", Vector3(-18.0, 0.0, 10.0))
 	_create_structure(1, "bastion", Vector3(-15.2, 0.0, -2.8))
 	_create_structure(-1, "bastion", Vector3(15.2, 0.0, 2.8))
 	_create_structure(1, "extractor", Vector3(-17.0, 0.0, -11.0))
@@ -1715,6 +1718,10 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 			unit_art_scale = 1.18
 		"scout_drone":
 			unit_art_scale = 1.02
+		"viper_heli":
+			unit_art_scale = 1.22
+		"medevac_heli":
+			unit_art_scale = 1.18
 		"ranger":
 			unit_art_scale = 1.08
 		"strider":
@@ -1734,6 +1741,12 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 	elif kind == "scout_drone":
 		node.position.y = 5.7
 		scale_factor = 0.92
+	elif kind == "viper_heli":
+		node.position.y = 6.8
+		scale_factor = 1.28
+	elif kind == "medevac_heli":
+		node.position.y = 6.2
+		scale_factor = 1.24
 	elif kind == "strider":
 		scale_factor = 1.12
 	elif kind == "bulwark":
@@ -1782,8 +1795,10 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 		"node": node,
 		"team": team,
 		"kind": kind,
+		"concealed": false,
+		"support_target_id": 0,
 		"is_air": AIR_UNIT_KINDS.has(kind),
-		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else 0.0)),
+		"flight_height": 7.4 if kind == "wraith" else (8.3 if kind == "falcon" else (5.7 if kind == "scout_drone" else (6.8 if kind == "viper_heli" else (6.2 if kind == "medevac_heli" else 0.0)))),
 		"home_hangar_key": resolved_home_hangar_key,
 		"turret_node": turret_node,
 		"speed": float(profile["speed"]),
@@ -1878,6 +1893,40 @@ func _build_vehicle_visual(node: Node3D, kind: String, hull: Material, dark: Mat
 		_add_box(detail_root, Vector3(0.24, 0.08, 0.30), dark, Vector3(0.0, -0.20, -0.34))
 		var drone_mark := _add_box(detail_root, Vector3(0.42, 0.06, 0.18), accent, Vector3(0.0, 0.22, -0.12))
 		drone_mark.name = "UnarmedReconMark"
+		node.set_meta("rotors", rotor_parts)
+		return null
+
+	if kind in ["viper_heli", "medevac_heli"]:
+		var rotor_parts: Array[Node3D] = []
+		_add_box(node, Vector3(0.96, 0.78, 2.45), hull, Vector3(0.0, 0.05, 0.0))
+		_add_box(node, Vector3(0.76, 0.44, 1.05), sensor, Vector3(0.0, 0.32, 0.82))
+		_add_box(node, Vector3(0.54, 0.34, 0.60), dark, Vector3(0.0, 0.26, 1.48))
+		_add_box(node, Vector3(0.24, 0.24, 2.65), hull, Vector3(0.0, 0.16, -2.05))
+		_add_box(node, Vector3(0.56, 0.72, 0.18), accent, Vector3(0.0, 0.46, -3.32))
+		_add_box(node, Vector3(1.18, 0.12, 0.34), dark, Vector3(0.0, 0.48, -3.20))
+		for side in [-1.0, 1.0]:
+			_add_box(node, Vector3(0.16, 0.58, 0.18), dark, Vector3(side * 0.77, -0.38, -0.62))
+			_add_box(node, Vector3(0.14, 0.10, 2.90), accent, Vector3(side * 0.90, -0.66, -0.06))
+			_add_box(detail_root, Vector3(0.08, 0.22, 0.62), sensor, Vector3(side * 0.50, 0.28, 1.00))
+			_add_box(detail_root, Vector3(0.14, 0.08, 0.58), dark, Vector3(side * 0.58, -0.18, -1.02))
+		if kind == "medevac_heli":
+			_add_box(detail_root, Vector3(0.84, 0.10, 0.72), sensor, Vector3(0.0, 0.49, -0.60))
+			_add_box(detail_root, Vector3(0.10, 0.08, 0.60), accent, Vector3(-0.02, 0.56, -0.60))
+			_add_box(detail_root, Vector3(0.60, 0.08, 0.12), accent, Vector3(0.0, 0.56, -0.60))
+			for side in [-1.0, 1.0]:
+				_add_box(detail_root, Vector3(0.28, 0.38, 0.48), sensor, Vector3(side * 0.56, -0.02, -0.68))
+		else:
+			_add_box(detail_root, Vector3(0.68, 0.16, 0.48), dark, Vector3(0.0, 0.44, -0.60))
+			_add_box(detail_root, Vector3(0.42, 0.08, 0.16), accent, Vector3(0.0, 0.54, -0.60))
+		var main_rotor := Node3D.new()
+		main_rotor.name = "HelicopterMainRotor"
+		main_rotor.position = Vector3(0.0, 0.98, -0.08)
+		node.add_child(main_rotor)
+		_add_cylinder(main_rotor, 0.18, 0.20, dark, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(4.5, 0.055, 0.24), accent, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(0.24, 0.055, 4.5), dark, Vector3.ZERO)
+		_add_box(main_rotor, Vector3(0.48, 0.12, 0.48), sensor, Vector3(0.0, 0.08, 0.0))
+		rotor_parts.append(main_rotor)
 		node.set_meta("rotors", rotor_parts)
 		return null
 
@@ -2044,7 +2093,9 @@ func _award_unit_xp(actor: Dictionary, amount: float) -> void:
 
 
 func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_is_structure: bool = false) -> float:
-	if attacker_kind == "scout_drone":
+	if attacker_kind in ["scout_drone", "medevac_heli"]:
+		return 0.0
+	if attacker_kind == "viper_heli" and target_is_structure:
 		return 0.0
 	if target_is_structure:
 		if attacker_kind in ["skyguard", "falcon"]:
@@ -2062,6 +2113,8 @@ func _unit_damage_multiplier(attacker_kind: String, target_kind: String, target_
 		return 1.45 if AIR_UNIT_KINDS.has(target_kind) else 0.0
 	if AIR_UNIT_KINDS.has(target_kind) and attacker_kind != "wraith":
 		return 0.0
+	if attacker_kind == "viper_heli" and target_kind in ["bulwark", "vanguard", "strider"]:
+		return 1.22
 	if attacker_kind == "sentinel" and (target_kind == "surveyor" or target_kind == "engineer"):
 		return 1.28
 	if attacker_kind == "sentinel" and target_kind == "bulwark":
@@ -2078,6 +2131,10 @@ func _can_target_unit(attacker: Dictionary, target: Dictionary) -> bool:
 	var target_is_air := bool(target.get("is_air", AIR_UNIT_KINDS.has(String(target.get("kind", "")))))
 	if attacker_kind in ["skyguard", "falcon"]:
 		return target_is_air
+	if attacker_kind == "medevac_heli":
+		return false
+	if attacker_kind == "viper_heli":
+		return not target_is_air
 	if target_is_air:
 		return attacker_kind == "wraith"
 	return true
@@ -2121,6 +2178,44 @@ func _find_structure_by_id(structure_id: int) -> Dictionary:
 	return {}
 
 
+func _unit_visible_to_team(actor: Dictionary, viewer_team: int) -> bool:
+	var actor_team := int(actor.get("team", 0))
+	if actor_team == viewer_team:
+		return true
+	var actor_node := actor.get("node") as Node3D
+	if not is_instance_valid(actor_node):
+		return false
+	if not bool(actor.get("concealed", false)):
+		return _team_can_see_position(viewer_team, actor_node.position)
+	if viewer_team == 1 and scan_timer > 0.0:
+		return true
+	for detector in units:
+		if int(detector.get("team", 0)) != viewer_team:
+			continue
+		var detector_node := detector.get("node") as Node3D
+		if not is_instance_valid(detector_node):
+			continue
+		var detector_kind := String(detector.get("kind", ""))
+		var unit_detection_radius := 6.0
+		if detector_kind == "scout_drone":
+			unit_detection_radius = 13.0
+		elif detector_kind in ["surveyor", "falcon", "medevac_heli"]:
+			unit_detection_radius = 9.0
+		var distance := Vector2(detector_node.position.x - actor_node.position.x, detector_node.position.z - actor_node.position.z).length()
+		if distance <= unit_detection_radius:
+			return true
+	for building in structures:
+		if int(building.get("team", 0)) != viewer_team:
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node):
+			continue
+		var building_detection_radius := 5.0 if String(building.get("kind", "")) == "bastion" else 3.5
+		if Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length() <= building_detection_radius:
+			return true
+	return false
+
+
 func _nearest_enemy_unit(actor: Dictionary, max_distance: float) -> Dictionary:
 	var actor_node := actor.get("node") as Node3D
 	if not is_instance_valid(actor_node):
@@ -2135,7 +2230,7 @@ func _nearest_enemy_unit(actor: Dictionary, max_distance: float) -> Dictionary:
 		var candidate_node := candidate.get("node") as Node3D
 		if not is_instance_valid(candidate_node):
 			continue
-		if not _team_can_see_position(int(actor["team"]), candidate_node.position):
+		if not _unit_visible_to_team(candidate, int(actor["team"])):
 			continue
 		var distance := Vector2(candidate_node.position.x - actor_node.position.x, candidate_node.position.z - actor_node.position.z).length()
 		if distance < best_distance:
@@ -2524,6 +2619,43 @@ func _update_support_actions(delta: float) -> void:
 				else:
 					enemy_resources = maxf(0.0, enemy_resources - 1.1 * delta)
 				_update_health_display(building)
+
+	for medic in units:
+		if String(medic.get("kind", "")) != "medevac_heli":
+			continue
+		var medic_node := medic.get("node") as Node3D
+		if not is_instance_valid(medic_node):
+			continue
+		var best_patient: Dictionary = {}
+		var best_distance := 15.0
+		for ally in units:
+			if ally == medic or int(ally.get("team", 0)) != int(medic.get("team", 0)):
+				continue
+			var ally_node := ally.get("node") as Node3D
+			if not is_instance_valid(ally_node):
+				continue
+			var missing_health := float(ally.get("max_hp", 0.0)) - float(ally.get("hp", 0.0))
+			if missing_health < 2.0:
+				continue
+			var distance := Vector2(ally_node.position.x - medic_node.position.x, ally_node.position.z - medic_node.position.z).length()
+			if distance < best_distance:
+				best_distance = distance
+				best_patient = ally
+		if best_patient.is_empty():
+			medic["support_target_id"] = 0
+			continue
+		var patient_node := best_patient.get("node") as Node3D
+		if not is_instance_valid(patient_node):
+			continue
+		medic["support_target_id"] = int(best_patient.get("id", 0))
+		if best_distance > 2.8:
+			medic["goal"] = patient_node.position + Vector3(2.1, 0.0, 0.0)
+			medic["order_mode"] = "support"
+		else:
+			medic["goal"] = medic_node.position
+			best_patient["hp"] = minf(float(best_patient.get("max_hp", 0.0)), float(best_patient.get("hp", 0.0)) + 15.0 * delta)
+			best_patient["health_show_timer"] = 1.0
+			_update_health_display(best_patient)
 
 
 func _player_can_see_position(point: Vector3) -> bool:
@@ -3007,12 +3139,12 @@ func _update_fog_of_war() -> void:
 			for z in range(FOG_GRID_COUNT):
 				var index := x * FOG_GRID_COUNT + z
 				var center := Vector3(-MAP_LIMIT + (float(x) + 0.5) * FOG_CELL_SIZE, 0.0, -MAP_LIMIT + (float(z) + 0.5) * FOG_CELL_SIZE)
-				var alpha := 0.72
+				var alpha := 0.16
 				if _player_can_see_position(center):
 					fog_explored_tiles[index] = true
 					alpha = 0.0
 				elif fog_explored_tiles[index]:
-					alpha = 0.25
+					alpha = 0.045
 				fog_mask_image.set_pixel(x, z, Color(alpha, 0.0, 0.0, 1.0))
 		fog_mask_texture.update(fog_mask_image)
 	for actor in units:
@@ -3020,7 +3152,7 @@ func _update_fog_of_war() -> void:
 			continue
 		var node := actor["node"] as Node3D
 		if is_instance_valid(node):
-			node.visible = _player_can_see_position(node.position)
+			node.visible = _unit_visible_to_team(actor, 1)
 	for building in structures:
 		if int(building["team"]) == 1:
 			continue
@@ -3030,7 +3162,7 @@ func _update_fog_of_war() -> void:
 	for site in sites:
 		var site_node := site.get("node") as Node3D
 		if is_instance_valid(site_node):
-			site_node.visible = int(site.get("owner", 0)) == 1 or _has_been_explored(site_node.position)
+			site_node.visible = true
 	for deposit in deposit_stock:
 		var deposit_node := deposit.get("node") as Node3D
 		if is_instance_valid(deposit_node):
@@ -3121,6 +3253,41 @@ func _issue_hold_order() -> void:
 		actor["order_mode"] = "hold"
 		actor["goal"] = actor["node"].position
 	hud_status.text = FrontlineLocale.text_for("status.hold_set")
+	_refresh_hud()
+
+
+func _toggle_conceal_order() -> void:
+	var rangers: Array[Dictionary] = []
+	for actor in selected_units:
+		if String(actor.get("kind", "")) == "ranger" and int(actor.get("team", 0)) == 1:
+			rangers.append(actor)
+	if rangers.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.conceal_select")
+		return
+	var turn_on := false
+	for actor in rangers:
+		if not bool(actor.get("concealed", false)):
+			turn_on = true
+			break
+	for actor in rangers:
+		var node := actor.get("node") as Node3D
+		if not is_instance_valid(node):
+			continue
+		actor["concealed"] = turn_on
+		actor["target_unit_id"] = 0
+		actor["target_structure_id"] = 0
+		actor["repair_target_id"] = 0
+		actor["gather_state"] = "idle"
+		actor["gather_deposit_index"] = -1
+		actor["attack_move_enabled"] = false
+		actor["hold_position"] = turn_on
+		actor["order_mode"] = "conceal" if turn_on else "hold"
+		actor["goal"] = node.position
+	if turn_on:
+		hud_status.text = FrontlineLocale.text_for("status.concealed_on") % rangers.size()
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.concealed_off") % rangers.size()
+	_update_fog_of_war()
 	_refresh_hud()
 
 
@@ -3295,6 +3462,7 @@ func _issue_attack_order(target: Dictionary) -> void:
 		actor["target_unit_id"] = int(target_node.get_instance_id())
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["concealed"] = false
 		actor["gather_state"] = "idle"
 		actor["gather_deposit_index"] = -1
 		actor["hold_position"] = false
@@ -3323,6 +3491,7 @@ func _issue_structure_attack(target: Dictionary) -> void:
 		actor["target_unit_id"] = 0
 		actor["target_structure_id"] = int(target_node.get_instance_id())
 		actor["repair_target_id"] = 0
+		actor["concealed"] = false
 		actor["hold_position"] = false
 		actor["attack_move_enabled"] = false
 		actor["order_mode"] = "attack"
@@ -3337,6 +3506,10 @@ func _issue_structure_attack(target: Dictionary) -> void:
 
 
 func _issue_repair_order(target: Dictionary) -> void:
+	if String(target.get("kind", "")) == "command":
+		hud_status.text = FrontlineLocale.text_for("status.command_core_no_repair")
+		_refresh_hud()
+		return
 	var target_node := target.get("node") as Node3D
 	if not is_instance_valid(target_node):
 		return
@@ -3797,12 +3970,15 @@ func _build_hud() -> void:
 	_add_action_button(air_tab, "action.wraith", func(): _queue_unit("wraith"))
 	_add_action_button(air_tab, "action.falcon", func(): _queue_unit("falcon"))
 	_add_action_button(air_tab, "action.scout_drone", func(): _queue_unit("scout_drone"))
+	_add_action_button(air_tab, "action.viper_heli", func(): _queue_unit("viper_heli"))
+	_add_action_button(air_tab, "action.medevac_heli", func(): _queue_unit("medevac_heli"))
 
 	var command_tab := _create_command_grid_tab("COMMAND", 4)
 	_add_action_button(command_tab, "action.rally", _begin_rally_order)
 	_add_action_button(command_tab, "action.formation", _cycle_formation)
 	formation_button = command_tab.get_child(1) as Button
 	_add_action_button(command_tab, "action.hold", _issue_hold_order)
+	_add_action_button(command_tab, "action.conceal", _toggle_conceal_order)
 	_add_action_button(command_tab, "action.stop", _issue_stop_order)
 	_add_action_button(command_tab, "group.save1", func(): _assign_control_group("1"))
 	_add_action_button(command_tab, "group.load1", func(): _recall_control_group("1"))
@@ -4333,6 +4509,7 @@ func _save_game(show_toast: bool = true) -> void:
 			"kind": String(actor["kind"]),
 			"home_hangar_key": String(actor.get("home_hangar_key", "")),
 			"ion_slow_timer": float(actor.get("ion_slow_timer", 0.0)),
+			"concealed": bool(actor.get("concealed", false)),
 			"position": _vec3_to_array(node.position),
 			"goal": _vec3_to_array(actor["goal"]),
 			"hp": float(actor["hp"]),
@@ -4387,7 +4564,7 @@ func _save_game(show_toast: bool = true) -> void:
 		saved_groups[group_key] = indices
 
 	var save_data := {
-		"version": 12,
+		"version": 13,
 		"map_id": selected_map_id,
 		"fog_explored": fog_explored_tiles.duplicate(),
 		"resources": resources.duplicate(),
@@ -4447,7 +4624,7 @@ func _load_game() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.save_invalid")
 		return
 	var version := int(parsed.get("version", 0))
-	if version < 1 or version > 12:
+	if version < 1 or version > 13:
 		hud_status.text = FrontlineLocale.text_for("status.save_unsupported")
 		return
 	var saved_map_id := String(parsed.get("map_id", selected_map_id))
@@ -4524,6 +4701,7 @@ func _load_game() -> void:
 			var created_unit: Dictionary = units[units.size() - 1]
 			created_unit["goal"] = _vec3_from_array(entry.get("goal", []))
 			created_unit["ion_slow_timer"] = maxf(0.0, float(entry.get("ion_slow_timer", 0.0)))
+			created_unit["concealed"] = bool(entry.get("concealed", false))
 			created_unit["hp"] = clampf(float(entry.get("hp", created_unit["max_hp"])), 0.0, float(created_unit["max_hp"]))
 			created_unit["xp"] = maxf(0.0, float(entry.get("xp", 0.0)))
 			created_unit["rank"] = clampi(int(entry.get("rank", 0)), 0, 3)
@@ -5591,8 +5769,6 @@ func _update_minimap() -> void:
 		structure_points.append({"x": node.position.x, "z": node.position.z, "team": int(building["team"])})
 	for site in sites:
 		var node: Node3D = site["node"]
-		if not _has_been_explored(node.position):
-			continue
 		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
 	for deposit in deposit_stock:
 		var node := deposit.get("node") as Node3D
@@ -5644,7 +5820,7 @@ func _aircraft_count_for_hangar(hangar_key: String) -> int:
 func _queue_unit(kind: String) -> void:
 	if match_finished:
 		return
-	if ["sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "strider", "falcon", "scout_drone"].has(kind):
+	if ["sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "strider", "falcon", "scout_drone", "viper_heli", "medevac_heli"].has(kind):
 		var research_ready := false
 		for building in structures:
 			if int(building["team"]) == 1 and String(building["kind"]) == "research_lab":
@@ -6095,6 +6271,8 @@ func _update_units(delta: float) -> void:
 				waypoint = path[path_index]
 		var offset := Vector3(waypoint.x - node.position.x, 0.0, waypoint.z - node.position.z)
 		var distance := offset.length()
+		if bool(unit.get("concealed", false)) and distance > 0.35:
+			unit["concealed"] = false
 		if distance > 0.24:
 			var direction := offset.normalized()
 			if not is_air:
@@ -6794,8 +6972,11 @@ func _update_rival_ai(delta: float) -> void:
 				workshop = building
 				break
 		if workshop.is_empty():
+			_rival_try_base_expansion()
 			return
 		if _rival_try_economic_expansion():
+			return
+		if _rival_try_base_expansion():
 			return
 		var player_sentinels := 0
 		var rival_sentinels := 0
@@ -6811,7 +6992,7 @@ func _update_rival_ai(delta: float) -> void:
 				continue
 			var actor_kind := String(actor.get("kind", ""))
 			var actor_team := int(actor.get("team", 0))
-			if actor_team == 1 and not _team_can_see_position(-1, actor_node.position):
+			if actor_team == 1 and not _unit_visible_to_team(actor, -1):
 				continue
 			if actor_kind == "sentinel" and actor_team == 1:
 				player_sentinels += 1
@@ -6819,7 +7000,7 @@ func _update_rival_ai(delta: float) -> void:
 				rival_sentinels += 1
 			if actor_kind == "aegis" and actor_team == -1:
 				rival_aegis += 1
-			if actor_team == 1 and actor_kind in ["wraith", "falcon"]:
+			if actor_team == 1 and actor_kind in ["wraith", "falcon", "viper_heli"]:
 				player_air_strikers += 1
 			if actor_kind == "skyguard" and actor_team == -1:
 				rival_skyguards += 1
@@ -6833,6 +7014,8 @@ func _update_rival_ai(delta: float) -> void:
 			var building_node := building.get("node") as Node3D
 			if is_instance_valid(building_node) and _team_can_see_position(-1, building_node.position) and String(building.get("kind", "")) == "bastion":
 				player_bastions += 1
+		if _rival_try_air_production(player_air_strikers, player_heavy_armor):
+			return
 		var kind := "surveyor"
 		if player_air_strikers > rival_skyguards and rival_skyguards < 4:
 			kind = "skyguard"
@@ -6855,6 +7038,147 @@ func _update_rival_ai(delta: float) -> void:
 			if not objective.is_empty():
 				_assign_rival_objective(new_unit, objective)
 
+
+
+func _rival_try_base_expansion() -> bool:
+	var snapshot := {
+		"bank": enemy_resources,
+		"elapsed": match_elapsed,
+		"workshops": 0,
+		"hangars": 0,
+		"research_labs": 0,
+		"bastions": 0,
+		"warehouses": 0,
+		"player_air": 0
+	}
+	var rival_command_position := Vector3(24.0, 0.0, 0.0)
+	for building in structures:
+		if int(building.get("team", 0)) == -1:
+			var kind := String(building.get("kind", ""))
+			match kind:
+				"workshop":
+					snapshot["workshops"] += 1
+				"hangar":
+					snapshot["hangars"] += 1
+				"research_lab":
+					snapshot["research_labs"] += 1
+				"bastion":
+					snapshot["bastions"] += 1
+				"warehouse":
+					snapshot["warehouses"] += 1
+				"command":
+					var command_node := building.get("node") as Node3D
+					if is_instance_valid(command_node):
+						rival_command_position = command_node.position
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and _unit_visible_to_team(actor, -1) and String(actor.get("kind", "")) in ["wraith", "falcon", "viper_heli"]:
+			snapshot["player_air"] += 1
+	var action := String(rival_tactics.call("choose_base_action", snapshot))
+	var costs := {
+		"workshop": Vector2(210.0, 120.0),
+		"hangar": Vector2(265.0, 170.0),
+		"research_lab": Vector2(210.0, 135.0),
+		"bastion": Vector2(230.0, 150.0),
+		"warehouse": Vector2(190.0, 95.0)
+	}
+	if not costs.has(action):
+		return false
+	var cost: Vector2 = costs[action]
+	var total_cost := cost.x + cost.y
+	if enemy_resources < total_cost:
+		return false
+	var offsets: Array[Vector3] = [
+		Vector3(10.0, 0.0, 9.0), Vector3(10.0, 0.0, -9.0),
+		Vector3(-10.0, 0.0, 9.0), Vector3(-10.0, 0.0, -9.0),
+		Vector3(0.0, 0.0, 15.0), Vector3(0.0, 0.0, -15.0),
+		Vector3(17.0, 0.0, 0.0), Vector3(-17.0, 0.0, 0.0),
+		Vector3(19.0, 0.0, 12.0), Vector3(-19.0, 0.0, -12.0),
+		Vector3(19.0, 0.0, -12.0), Vector3(-19.0, 0.0, 12.0)
+	]
+	for offset in offsets:
+		var candidate := rival_command_position + offset
+		if absf(candidate.x) > MAP_LIMIT - 8.0 or absf(candidate.z) > MAP_LIMIT - 8.0:
+			continue
+		var clear_slot := true
+		var near_network := false
+		for building in structures:
+			var building_node := building.get("node") as Node3D
+			if not is_instance_valid(building_node):
+				continue
+			var distance := Vector2(candidate.x - building_node.position.x, candidate.z - building_node.position.z).length()
+			if int(building.get("team", 0)) == -1 and distance <= 17.0:
+				near_network = true
+			var minimum_spacing := 7.4 if action == "hangar" or String(building.get("kind", "")) == "hangar" else 6.0
+			if distance < minimum_spacing:
+				clear_slot = false
+				break
+		if not clear_slot or not near_network:
+			continue
+		enemy_resources -= total_cost
+		_create_structure(-1, action, candidate)
+		var new_building: Dictionary = structures[structures.size() - 1]
+		var build_duration := 14.0 if action in ["hangar", "research_lab"] else (11.0 if action == "bastion" else 12.0)
+		_begin_structure_construction(new_building, build_duration)
+		_rebuild_navigation()
+		return true
+	return false
+
+
+func _rival_try_air_production(player_air_strikers: int, player_heavy_armor: int) -> bool:
+	var hangar: Dictionary = {}
+	var rival_falcons := 0
+	var rival_vipers := 0
+	var rival_medevacs := 0
+	var rival_drones := 0
+	var injured_rival_units := 0
+	for actor in units:
+		if int(actor.get("team", 0)) != -1:
+			continue
+		var kind := String(actor.get("kind", ""))
+		if kind == "falcon":
+			rival_falcons += 1
+		elif kind == "viper_heli":
+			rival_vipers += 1
+		elif kind == "medevac_heli":
+			rival_medevacs += 1
+		elif kind == "scout_drone":
+			rival_drones += 1
+		if float(actor.get("hp", 0.0)) < float(actor.get("max_hp", 0.0)) * 0.72:
+			injured_rival_units += 1
+	for building in structures:
+		if int(building.get("team", 0)) != -1 or String(building.get("kind", "")) != "hangar":
+			continue
+		if float(building.get("construction_progress", 1.0)) < 0.999:
+			continue
+		hangar = building
+		break
+	if hangar.is_empty():
+		return false
+	var hangar_key := String(hangar.get("facility_key", ""))
+	var active_or_queued := _aircraft_count_for_hangar(hangar_key) + (hangar.get("queue", []) as Array).size()
+	if active_or_queued >= int(hangar.get("aircraft_capacity", AIRCRAFT_CAPACITY)):
+		return false
+	var kind := "scout_drone"
+	if player_air_strikers > rival_falcons and rival_falcons < 2:
+		kind = "falcon"
+	elif player_heavy_armor >= 2 and rival_vipers < 2:
+		kind = "viper_heli"
+	elif injured_rival_units >= 2 and rival_medevacs == 0:
+		kind = "medevac_heli"
+	elif rival_drones > 0 and rival_vipers < 1:
+		kind = "viper_heli"
+	var profile := _unit_rules(kind)
+	var total_cost := float(profile["alloy"]) + float(profile["energy"])
+	if enemy_resources < total_cost:
+		return false
+	enemy_resources -= total_cost
+	var queue: Array = hangar.get("queue", [])
+	var was_empty := queue.is_empty()
+	queue.append(kind)
+	hangar["queue"] = queue
+	if was_empty:
+		hangar["production_timer"] = float(profile["build"])
+	return true
 
 
 func _rival_try_economic_expansion() -> bool:
@@ -7643,6 +7967,7 @@ func _issue_move_order(point: Vector3) -> void:
 		actor["target_unit_id"] = 0
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["concealed"] = false
 		actor["gather_state"] = "idle"
 		actor["gather_deposit_index"] = -1
 		actor["hold_position"] = false

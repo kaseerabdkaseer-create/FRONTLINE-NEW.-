@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 
 uniform sampler2D fog_mask : filter_linear, repeat_disable;
-uniform vec3 fog_tint : source_color = vec3(0.18, 0.22, 0.20);
+uniform vec3 fog_tint : source_color = vec3(0.34, 0.37, 0.32);
 
 void fragment() {
 	// Hardware bilinear filtering softens the exploration mask without a costly multi-tap blur.
