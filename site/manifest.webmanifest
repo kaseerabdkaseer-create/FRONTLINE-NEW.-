@@ -1,15 +1,15 @@
 {
   "name": "FRONTLINE — Tactical Networks",
   "short_name": "FRONTLINE",
-  "description": "Original 3D real-time strategy game.",
+  "description": "لعبة استراتيجية آنية ثلاثية الأبعاد. نسخة Android التجريبية متاحة.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f7f4",
-  "theme_color": "#f4f7f4",
+  "background_color": "#071014",
+  "theme_color": "#071014",
   "icons": [
-    {"src": "./assets/frontline-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+    { "src": "./assets/frontline-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
