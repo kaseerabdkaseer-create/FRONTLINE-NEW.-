@@ -50,7 +50,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsConstructionComplete())
+        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsOperational() || !Building->IsConstructionComplete())
         {
             continue;
         }
