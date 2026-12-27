@@ -57,8 +57,10 @@ jobs:
           assert len(manifest["assets"]) == 15, f"Expected 15 assets, got {len(manifest['assets'])}"
           for entry in manifest["assets"]:
               model = root / entry["file"]
+              fbx = root / entry["fbx"]
               preview = root / entry["preview"]
               assert model.exists() and model.stat().st_size > 1000, f"Missing/empty model: {model}"
+              assert fbx.exists() and fbx.stat().st_size > 1000, f"Missing/empty FBX: {fbx}"
               assert preview.exists() and preview.stat().st_size > 1000, f"Missing/empty preview: {preview}"
           print(f"Validated {len(manifest['assets'])} original GLB models and PNG previews.")
           PY
