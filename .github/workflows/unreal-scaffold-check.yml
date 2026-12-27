@@ -136,21 +136,33 @@ jobs:
               "GetAvailableStorage", "CreditsWalletCap", "AddTransaction"
           ):
               assert token in economy, f"Economy contract missing: {token}"
-          assert "AlloyBuyPricePerLot = 140" in economy
-          assert "AlloySellPricePerLot = 90" in economy
-          assert "EnergyBuyPricePerLot = 120" in economy
-          assert "EnergySellPricePerLot = 75" in economy
+          for token in ("AlloyBuyPricePerUnit = 1.25", "AlloySellPricePerUnit = 0.82", "EnergyBuyPricePerUnit = 1.05", "EnergySellPricePerUnit = 0.70", "MaximumMarketStock = 5000"):
+              assert token in economy, f"Market pricing/storage contract missing: {token}"
+          economy_header = (source / "FrontlineEconomySubsystem.h").read_text(encoding="utf-8")
+          for token in ("Credits = 1000", "Alloy = 620", "Energy = 360", "AlloyCapacity = 5000", "EnergyCapacity = 5000", "MarketAlloyStock = 1200", "MarketEnergyStock = 1200", "CreditsWalletCap = 9999999"):
+              assert token in economy_header, f"Starting economy contract missing: {token}"
 
           economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayCreditsPerSecond", "TrySellResource", "bTrainingMode", "bPowerShortage"):
-              assert token in economy_sim or token in (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8"), f"Economy simulation contract missing: {token}"
+          economy_sim_header = (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8")
+          for token in ("BaseAlloyIncomePerSecond = 1.5f", "BaseEnergyIncomePerSecond = 2.0f", "GeneratorEnergyPerSecond = 4.8f", "ExtractorAlloyPerSecond = 5.0f", "FriendlyRelayAlloyPerSecond = 1.7f", "FriendlyRelayEnergyPerSecond = 1.2f", "BaseAlloyCapacity = 5000", "BaseEnergyCapacity = 5000", "WarehouseAlloyCapacityBonus = 1600", "WarehouseEnergyCapacityBonus = 1600", "AutomaticSellIntervalSeconds = 80.0f", "AutomaticSellAlloyReserve = 160"):
+              assert token in economy_sim_header, f"Economy tuning contract missing: {token}"
+          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "TrySellResource", "bTrainingMode", "bPowerShortage"):
+              assert token in economy_sim, f"Economy simulation behavior missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap", "Existing->IsPlacementPreview()", "CanBuildBuilding"):
               assert token in build_system, f"Build system contract missing: {token}"
 
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity"):
+          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired"):
+              assert token in production, f"Production system contract missing: {token}"
+          for token in ("OutAlloyCost = 95", "OutEnergyCost = 30", "OutDurationSeconds = 5.0f",
+                        "OutAlloyCost = 140", "OutEnergyCost = 65", "OutDurationSeconds = 7.0f",
+                        "OutAlloyCost = 190", "OutEnergyCost = 100", "OutAlloyCost = 300",
+                        "OutEnergyCost = 165", "OutAlloyCost = 225", "OutEnergyCost = 145",
+                        "OutAlloyCost = 325", "OutEnergyCost = 155", "OutAlloyCost = 285",
+                        "OutEnergyCost = 175", "OutAlloyCost = 420", "OutEnergyCost = 260"):
+              assert token in production, f"Godot unit recipe was not retained: {token}"
               assert token in production, f"Production system contract missing: {token}"
           production_header = (source / "FrontlineProductionSubsystem.h").read_text(encoding="utf-8")
           for token in ("GetReservedUnitCount", "GetReservedUnitSupply"):
@@ -254,9 +266,16 @@ jobs:
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("CanPlaceBuilding", "TryPlaceBuilding", "SnapLocationToBuildGrid", "TryMoveBuilding", "TryDismantleBuilding", "CanBuildBuilding"):
               assert token in build_system, f"Build subsystem contract missing: {token}"
+          for token in ("OutPlan.AlloyCost = 210", "OutPlan.EnergyCost = 120", "OutPlan.ConstructionSeconds = 12.0f",
+                        "OutPlan.AlloyCost = 115", "OutPlan.EnergyCost = 85", "OutPlan.ConstructionSeconds = 9.0f",
+                        "OutPlan.AlloyCost = 135", "OutPlan.EnergyCost = 45", "OutPlan.AlloyCost = 100",
+                        "OutPlan.EnergyCost = 125", "OutPlan.AlloyCost = 230", "OutPlan.EnergyCost = 150",
+                        "OutPlan.AlloyCost = 210", "OutPlan.EnergyCost = 135", "OutPlan.AlloyCost = 265",
+                        "OutPlan.EnergyCost = 170", "OutPlan.AlloyCost = 190", "OutPlan.EnergyCost = 95"):
+              assert token in build_system, f"Godot building costs were not retained: {token}"
 
           market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
-          for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose", "UScrollBox", "ViewportHeight"):
+          for token in ("TryBuyResourceQuantity", "TrySellResourceQuantity", "GetMarketQuote", "TradeQuantity", "HandleIncreaseQuantity", "HandleDecreaseQuantity", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose", "UScrollBox", "ViewportHeight"):
               assert token in market, f"Market widget contract missing: {token}"
 
           build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
