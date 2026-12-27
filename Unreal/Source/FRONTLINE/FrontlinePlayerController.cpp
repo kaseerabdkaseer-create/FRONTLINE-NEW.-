@@ -381,7 +381,9 @@ void AFrontlinePlayerController::CancelBuildingPlacement()
     PlacementPreview = nullptr;
     BuildPlacementFeedback.Reset();
 
-    if (!IsValid(MarketWidget) && !IsValid(BuildWidget))
+    const bool bMarketVisible = IsValid(MarketWidget) && MarketWidget->IsInViewport();
+    const bool bBuildCatalogueVisible = IsValid(BuildWidget) && BuildWidget->IsInViewport();
+    if (!bMarketVisible && !bBuildCatalogueVisible)
     {
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
