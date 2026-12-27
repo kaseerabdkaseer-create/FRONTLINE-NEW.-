@@ -46,6 +46,9 @@ public:
     void IssueMoveOrder(const FVector& Destination);
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    void StopMovement();
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
     void SetSelected(bool bSelected);
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
