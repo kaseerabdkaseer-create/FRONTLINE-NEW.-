@@ -204,6 +204,16 @@ void AFrontlineHUD::DrawHUD()
             FrontlineHUD::GoldColor);
     }
 
+    const FVector2D GeneralButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D GeneralButtonPosition(ScreenWidth - GeneralButtonSize.X - Margin, 212.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, GeneralButtonPosition, GeneralButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(
+        Canvas,
+        GeneralButtonPosition + FVector2D(20.0f * Scale, 8.0f * Scale),
+        TEXT("GENERAL  J"),
+        0.74f * Scale,
+        FrontlineHUD::GoldColor);
+
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
