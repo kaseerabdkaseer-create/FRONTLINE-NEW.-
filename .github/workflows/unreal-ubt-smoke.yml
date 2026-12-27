@@ -64,8 +64,15 @@ jobs:
           cd "$RUNNER_TEMP/UnrealEngine"
           TOOL="./Engine/Binaries/DotNET/GitDependencies/linux-x64/GitDependencies"
           test -x "$TOOL"
+          cat > .gitdepsignore <<'EOF'
+          **
+          !/Engine/Source/Programs/Shared/Directory.Build.props
+          !/Engine/Source/Programs/Shared/UnrealEngine.csproj.props
+          !/Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets
+          !/Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so
+          EOF
           "$TOOL" --dry-run --threads=1 > "$RUNNER_TEMP/gitdeps-dry-run.txt" 2>&1
-          echo "GitDependencies dry-run completed; no dependency packs were downloaded."
+          echo "GitDependencies targeted dry-run completed; no dependency packs were downloaded."
           echo "Planned dependency entries: $(wc -l < "$RUNNER_TEMP/gitdeps-dry-run.txt")"
           grep -E 'UnrealEngine\.csproj\.props|Directory\.Build\.props|UnrealEngine\.CSharp\.targets|Perforce\.Native' "$RUNNER_TEMP/gitdeps-dry-run.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           echo "## GitDependencies dry-run summary" >> "$GITHUB_STEP_SUMMARY"
