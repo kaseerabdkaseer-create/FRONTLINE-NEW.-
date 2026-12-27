@@ -11,6 +11,7 @@ class AFrontlineUnit;
 class UFrontlineMarketWidget;
 class UFrontlineBuildWidget;
 class UFrontlineProductionWidget;
+class UFrontlineGeneralWidget;
 enum class EFrontlineBuildingType : uint8;
 enum class EFrontlineUnitRole : uint8;
 
@@ -84,6 +85,9 @@ private:
     TObjectPtr<UFrontlineProductionWidget> ProductionWidget;
 
     UPROPERTY()
+    TObjectPtr<UFrontlineGeneralWidget> GeneralWidget;
+
+    UPROPERTY()
     TObjectPtr<AFrontlineBuilding> PlacementPreview;
 
     bool bBuildPlacementActive = false;
@@ -136,6 +140,8 @@ private:
     bool TryToggleProductionAtScreenPosition(const FVector2D& ScreenPosition);
     bool CanOpenProductionForSelection() const;
     void HandleProductionPressed();
+    void HandleGeneralPressed();
+    bool TryToggleGeneralAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
     void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleStopPressed();
