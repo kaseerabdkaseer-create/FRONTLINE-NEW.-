@@ -2,6 +2,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineDurabilityComponent.h"
+#include "FrontlineNavigationSubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -121,33 +122,63 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         return;
     }
 
-    FVector ToDestination = MoveDestination - GetActorLocation();
-    ToDestination.Z = 0.0f;
-
-    const float DistanceRemaining = ToDestination.Size();
-    if (DistanceRemaining <= ArrivalRadius)
+    if (!MovePathPoints.IsValidIndex(MovePathIndex))
     {
-        bMoveOrderActive = false;
-        CurrentOrder = EFrontlineUnitOrder::Idle;
+        StopMovement();
         return;
     }
 
-    const FVector Direction = ToDestination.GetSafeNormal();
-    const float StepDistance = FMath::Min(MoveSpeed * DeltaSeconds, DistanceRemaining);
-    const FRotator DesiredRotation = Direction.Rotation();
-
-    SetActorRotation(FMath::RInterpTo(GetActorRotation(), DesiredRotation, DeltaSeconds, 3.2f));
-
-    FHitResult Hit;
-    AddActorWorldOffset(Direction * StepDistance, true, &Hit);
-
-    if (Hit.IsValidBlockingHit())
+    FVector ToWaypoint = MovePathPoints[MovePathIndex] - GetActorLocation();
+    const float DistanceToWaypoint = ToWaypoint.Size2D();
+    if (DistanceToWaypoint <= 90.0f)
     {
-        // This blockout slice stops safely at an obstruction. The dedicated
-        // navigation subsystem will replace this with obstacle-aware routing.
-        bMoveOrderActive = false;
-        CurrentOrder = EFrontlineUnitOrder::Idle;
+        ++MovePathIndex;
+        if (!MovePathPoints.IsValidIndex(MovePathIndex))
+        {
+            StopMovement();
+            return;
+        }
+        ToWaypoint = MovePathPoints[MovePathIndex] - GetActorLocation();
     }
+
+    const float VeterancySpeedMultiplier = 1.0f + static_cast<float>(VeterancyRank) * 0.03f;
+    const FVector Direction = ToWaypoint.GetSafeNormal2D();
+    const float MoveDistance = FMath::Min(
+        ToWaypoint.Size2D(),
+        MoveSpeed * VeterancySpeedMultiplier * DeltaSeconds);
+    const FVector MoveDelta = Direction * FMath::Max(0.0f, MoveDistance);
+
+    SetActorRotation(FMath::RInterpTo(GetActorRotation(), Direction.Rotation(), DeltaSeconds, 3.2f));
+
+    FHitResult MovementHit;
+    AddActorWorldOffset(MoveDelta, true, &MovementHit);
+
+    if (MovementHit.IsValidBlockingHit())
+    {
+        PathRetryAccumulator += DeltaSeconds;
+        if (PathRetryAccumulator >= 0.65f)
+        {
+            PathRetryAccumulator = 0.0f;
+            if (UFrontlineNavigationSubsystem* Navigation = GetWorld()->GetSubsystem<UFrontlineNavigationSubsystem>())
+            {
+                TArray<FVector> NewPath;
+                if (Navigation->FindPath(GetActorLocation(), MoveDestination, NewPath, this))
+                {
+                    MovePathPoints = MoveTemp(NewPath);
+                    MovePathIndex = 0;
+                }
+                else
+                {
+                    StopMovement();
+                }
+            }
+        }
+    }
+    else
+    {
+        PathRetryAccumulator = 0.0f;
+    }
+
 }
 
 int32 AFrontlineUnit::CalculateVeterancyRank(const float InExperience)
@@ -198,7 +229,30 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
-    MoveDestination = FVector(Destination.X, Destination.Y, GetActorLocation().Z);
+    PathRetryAccumulator = 0.0f;
+
+    const FVector RequestedDestination(Destination.X, Destination.Y, GetActorLocation().Z);
+    if (UFrontlineNavigationSubsystem* Navigation = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineNavigationSubsystem>() : nullptr)
+    {
+        TArray<FVector> NewPath;
+        if (!Navigation->FindPath(GetActorLocation(), RequestedDestination, NewPath, this) || NewPath.IsEmpty())
+        {
+            StopMovement();
+            return;
+        }
+
+        MovePathPoints = MoveTemp(NewPath);
+        MovePathIndex = 0;
+        MoveDestination = MovePathPoints.Last();
+    }
+    else
+    {
+        MovePathPoints.Reset();
+        MovePathIndex = 0;
+        MoveDestination = RequestedDestination;
+        MovePathPoints.Add(MoveDestination);
+    }
+
     bMoveOrderActive = true;
     CurrentOrder = EFrontlineUnitOrder::Move;
 }
@@ -317,6 +371,9 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 void AFrontlineUnit::StopMovement()
 {
     bMoveOrderActive = false;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
@@ -355,6 +412,9 @@ void AFrontlineUnit::RestorePersistentOrder(
 void AFrontlineUnit::HoldPosition()
 {
     bMoveOrderActive = false;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
