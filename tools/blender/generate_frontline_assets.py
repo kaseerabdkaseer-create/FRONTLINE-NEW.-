@@ -330,6 +330,43 @@ def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sens
         box(name + "_front_light", (x, -length*0.46, 1.8), (0.35, 0.12, 0.18), sensor, 0.02)
     box(name + "_rear_panel", (0, length*0.45, 1.75), (1.1, 0.12, 0.45), "hazard", 0.03)
 
+def make_surveyor():
+    # Logistics hauler: cargo bed, visible load racks and utility cab.
+    box("Surveyor_chassis", (0, 0, 1.0), (2.8, 6.5, 0.65), "dark", 0.12)
+    box("Surveyor_cargo_bed", (0, 0.95, 1.75), (2.75, 3.7, 1.05), "olive", 0.12)
+    box("Surveyor_cargo_load", (0, 1.0, 2.45), (2.25, 2.6, 0.55), "sand", 0.08)
+    box("Surveyor_front_cab", (0, -2.35, 2.0), (2.55, 1.75, 1.9), "steel", 0.16)
+    box("Surveyor_windscreen", (0, -3.25, 2.35), (1.7, 0.08, 0.8), "cyan", 0.025)
+    box("Surveyor_roof", (0, -2.35, 3.0), (2.7, 1.8, 0.18), "alloy", 0.04)
+    for x in (-1.35, 1.35):
+        for y in (-2.15, -0.75, 1.25, 2.25):
+            cyl("Surveyor_roadwheel", (x, y, 0.85), 0.55, 0.25, "rubber", 16, rotation=(0, math.pi/2, 0))
+            cyl("Surveyor_hub", (x*1.02, y, 0.85), 0.22, 0.28, "alloy", 12, rotation=(0, math.pi/2, 0))
+    beam("Surveyor_crane_post", (1.0, 1.85, 2.7), (1.0, 1.85, 4.1), 0.12, "hazard")
+    beam("Surveyor_crane_arm", (1.0, 1.85, 4.1), (1.0, 0.2, 4.1), 0.10, "alloy")
+    beam("Surveyor_crane_hook", (1.0, 0.2, 4.1), (1.0, 0.2, 3.5), 0.055, "hazard")
+    for x in (-0.8, 0.8):
+        box("Surveyor_cargo_marker", (x, 2.8, 2.0), (0.18, 0.18, 0.8), "hazard", 0.025)
+
+def make_engineer():
+    # Service carrier: maintenance cabin, tool racks and compact lifting boom.
+    box("Engineer_chassis", (0, 0, 0.95), (3.0, 6.3, 0.65), "dark", 0.12)
+    box("Engineer_service_body", (0, 0.65, 1.9), (2.9, 3.0, 1.8), "olive", 0.14)
+    box("Engineer_cab", (0, -2.0, 2.0), (2.7, 1.8, 1.9), "steel", 0.16)
+    box("Engineer_windscreen", (0, -2.95, 2.35), (1.8, 0.08, 0.72), "cyan", 0.02)
+    box("Engineer_roof", (0, -2.0, 3.0), (2.8, 1.9, 0.2), "alloy", 0.04)
+    for x in (-1.5, 1.5):
+        for y in (-2.0, -0.4, 1.4, 2.25):
+            cyl("Engineer_roadwheel", (x, y, 0.85), 0.52, 0.24, "rubber", 16, rotation=(0, math.pi/2, 0))
+            cyl("Engineer_hub", (x*1.02, y, 0.85), 0.2, 0.27, "alloy", 12, rotation=(0, math.pi/2, 0))
+    for x in (-0.95, 0.95):
+        box("Engineer_tool_rack", (x, 0.6, 3.0), (0.28, 1.9, 0.45), "hazard", 0.035)
+    beam("Engineer_lift_base", (-0.8, 1.45, 2.8), (-0.8, 1.45, 4.0), 0.14, "alloy")
+    beam("Engineer_lift_arm", (-0.8, 1.45, 4.0), (-0.8, 0.1, 4.5), 0.11, "hazard")
+    beam("Engineer_lift_cable", (-0.8, 0.1, 4.5), (-0.8, 0.1, 3.8), 0.04, "dark")
+    for x in (-0.8, 0.8):
+        cyl("Engineer_roof_beacon", (x, -2.0, 3.25), 0.15, 0.2, "light", 12)
+
 def make_sentinel():
     make_vehicle("Sentinel", "olive", 3.1, 6.3, 1.45, "cyan", True)
     box("Sentinel_rear_engine_cover", (0, 1.6, 2.35), (1.8, 1.3, 0.45), "steel", 0.1)
@@ -359,6 +396,8 @@ def make_wraith():
         beam("Wraith_optic", (x, -0.7, 3.0), (x, -1.5, 3.0), 0.06, "cyan")
 
 VEHICLE_GENERATORS = [
+    ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
+    ("Engineer", make_engineer, "Field service carrier with maintenance racks and utility lift."),
     ("Sentinel", make_sentinel, "Medium tracked field vehicle with central sensor turret."),
     ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
     ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
