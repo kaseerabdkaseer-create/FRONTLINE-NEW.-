@@ -142,8 +142,12 @@ jobs:
           assert "StopMovement()" in surveyor
 
           input_config = (root / "Config" / "DefaultInput.ini").read_text(encoding="utf-8")
-          for action in ('ActionName="FR_Select"', 'ActionName="FR_Context"', 'AxisName="FR_CameraZoom"'):
+          for action in ('ActionName="FR_Select"', 'ActionName="FR_Context"', 'ActionName="FR_Stop"', 'ActionName="FR_Hold"', 'AxisName="FR_CameraZoom"'):
               assert action in input_config, f"Missing RTS input mapping: {action}"
+
+          controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "HoldPosition", "StopMovement"):
+              assert token in controller, f"RTS control contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
           assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
