@@ -770,8 +770,27 @@ func _run_tests() -> void:
 	var anti_air_details := anti_air_probe.get_node_or_null("VehicleSurfaceDetails") as Node3D
 	_expect(anti_air_details != null and anti_air_details.get_child_count() >= 17, "The specialist vehicle must have its own radar profile.")
 	anti_air_probe.free()
+	var falcon_probe := Node3D.new()
+	game.call("_build_vehicle_visual", falcon_probe, "falcon", visual_material, visual_material, visual_material, visual_material)
+	_expect(falcon_probe.get_node_or_null("VehicleSurfaceDetails/SurfaceFidelity_Airframe") is Node3D, "The Falcon must have its own fixed-wing model detail pass.")
+	falcon_probe.free()
+	var drone_probe := Node3D.new()
+	game.call("_build_vehicle_visual", drone_probe, "scout_drone", visual_material, visual_material, visual_material, visual_material)
+	var drone_rotors: Array = drone_probe.get_meta("rotors", [])
+	_expect(drone_rotors.size() == 4 and drone_probe.get_node_or_null("VehicleSurfaceDetails/UnarmedReconMark") is MeshInstance3D, "The Scout Drone must be a four-rotor unarmed recon model.")
+	drone_probe.free()
+	var strider_probe := Node3D.new()
+	game.call("_build_vehicle_visual", strider_probe, "strider", visual_material, visual_material, visual_material, visual_material)
+	var strider_wheels: Array = strider_probe.get_meta("road_wheels", [])
+	_expect(strider_wheels.size() == 8 and strider_probe.get_node_or_null("WeaponTurret") is Node3D, "The Strider must use a distinct light tracked scout profile.")
+	strider_probe.free()
 
 	var fidelity_probe: RefCounted = load("res://scripts/frontline_model_fidelity.gd").new() as RefCounted
+	var infantry_probe := Node3D.new()
+	fidelity_probe.call("dress_infantry_squad", infantry_probe, visual_material, visual_material, visual_material, visual_material)
+	var infantry_detail := infantry_probe.get_node_or_null("SurfaceFidelity_InfantrySquad") as Node3D
+	_expect(infantry_detail != null and infantry_detail.get_child_count() == 3, "The Ranger model must show a readable three-operative fictional squad.")
+	infantry_probe.free()
 	var support_probe := Node3D.new()
 	fidelity_probe.call("dress_support_rover", support_probe, "surveyor", visual_material, visual_material, visual_material, visual_material)
 	_expect(support_probe.get_node_or_null("SurfaceFidelity_SupportRover") is Node3D, "Support rovers must have a dedicated high-detail exterior kit.")
@@ -782,7 +801,7 @@ func _run_tests() -> void:
 	support_probe.free()
 	building_probe.free()
 
-	var roles := ["surveyor", "engineer", "sentinel", "bulwark", "aegis", "vanguard", "skyguard", "wraith"]
+	var roles := ["surveyor", "engineer", "ranger", "sentinel", "strider", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "falcon", "scout_drone"]
 	for role in roles:
 		var profile: Dictionary = game.call("_unit_rules", role)
 		_expect(not profile.is_empty(), "Every original unit role must have a balance profile.")
@@ -866,6 +885,15 @@ func _run_tests() -> void:
 	_expect(is_instance_valid(player_skyguard.get("turret_node")), "Skyguard must have a visible anti-air launcher turret.")
 	game.call("_create_unit", -1, "wraith", Vector3(1.0, 0.0, -6.0))
 	var rival_wraith: Dictionary = units[units.size() - 1]
+	game.call("_create_unit", 1, "falcon", Vector3(-2.0, 0.0, -8.0))
+	var player_falcon: Dictionary = units[units.size() - 1]
+	game.call("_create_unit", 1, "scout_drone", Vector3(-4.0, 0.0, -8.0))
+	var player_scout_drone: Dictionary = units[units.size() - 1]
+	_expect(bool(player_falcon.get("is_air", false)) and float(player_falcon["node"].position.y) > 7.0, "Falcon must be a flying interceptor.")
+	_expect(bool(player_scout_drone.get("is_air", false)) and float(player_scout_drone["vision"]) >= 24.0 and float(player_scout_drone["damage"]) == 0.0, "Scout Drone must provide wide vision without a weapon role.")
+	_expect(game.call("_can_target_unit", player_skyguard, player_falcon), "Skyguard must be able to intercept Falcon aircraft.")
+	_expect(float(game.call("_unit_damage_multiplier", "falcon", "wraith")) > 0.0, "Falcon must engage hostile aircraft.")
+	_expect(float(game.call("_unit_damage_multiplier", "scout_drone", "wraith")) == 0.0, "Scout Drone must not deal combat damage.")
 	_expect(bool(rival_wraith["is_air"]) and float(rival_wraith["node"].position.y) > 6.0, "Wraith aircraft must stay airborne.")
 	_expect(not game.call("_can_target_unit", player_sentinel, rival_wraith), "Ground squads must not directly engage Wraith aircraft.")
 	_expect(game.call("_can_target_unit", player_skyguard, rival_wraith), "Skyguard must be able to engage Wraith aircraft.")
@@ -891,6 +919,27 @@ func _run_tests() -> void:
 			produced_wraith_found = true
 			_expect(float(actor["node"].position.y) > 6.0, "Produced aircraft must spawn at flight altitude.")
 	_expect(produced_wraith_found, "A Hangar must complete and deploy its aircraft queue.")
+	_expect(int(player_hangar.get("aircraft_capacity", 0)) == 4, "Every Hangar must have four aircraft slots.")
+	_expect((player_hangar.get("hangar_slot_lights", []) as Array).size() == 4, "All four hangar bays must have visible occupancy indicators.")
+	var home_hangar_key := String(player_hangar.get("facility_key", ""))
+	var produced_aircraft_found := false
+	for actor in units:
+		if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "wraith" and String(actor.get("home_hangar_key", "")) == home_hangar_key:
+			produced_aircraft_found = true
+	_expect(produced_aircraft_found, "Aircraft must retain the identity of their producing Hangar.")
+	resources["alloy"] = 3000.0
+	resources["energy"] = 3000.0
+	game.call("_queue_unit", "falcon")
+	game.call("_queue_unit", "scout_drone")
+	game.call("_queue_unit", "wraith")
+	_expect((player_hangar["queue"] as Array).size() == 3, "A Hangar can queue three more aircraft while one aircraft is deployed.")
+	var alloy_before_full_order := float(resources["alloy"])
+	game.call("_queue_unit", "falcon")
+	_expect((player_hangar["queue"] as Array).size() == 3, "A Hangar must reject a fifth active-or-queued aircraft.")
+	_expect(is_equal_approx(float(resources["alloy"]), alloy_before_full_order), "A rejected fifth aircraft order must not spend resources.")
+	game.call("_refresh_economy_visuals")
+	var capacity_label := player_hangar.get("hangar_status_label") as Label3D
+	_expect(is_instance_valid(capacity_label) and capacity_label.text.contains("4 / 4"), "Hangar status must display full four-of-four capacity.")
 
 	game.call("_select_unit", player_sentinel)
 	game.call("_issue_attack_move_order")
