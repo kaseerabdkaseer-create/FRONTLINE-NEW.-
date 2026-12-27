@@ -1,0 +1,46 @@
+# FRONTLINE — Unreal implementation status
+
+Updated: 27 December 2026
+
+## Project direction
+
+FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. The Godot project on `main` is preserved as an archive/reference only. No GDScript implementation is being carried into Unreal; gameplay systems are being rewritten in C++ under `Unreal/`, with a new original identity and temporary engine-native blockout visuals.
+
+## Implemented source foundations
+
+- Unreal project descriptor, C++ runtime module, game/editor targets, game mode, player controller, camera pawn and HUD.
+- Mouse and touch input: single selection, drag marquee, shift-add, one-finger camera pan, two-finger pan/zoom, mouse-wheel zoom, camera focus on the Command Hub.
+- Four control groups, stop/hold commands, Line/Column/Wedge movement formations, context commands for abstract attack/repair, and per-building rally points.
+- Unit roles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith. Three veterancy ranks with experience earned through abstract engagement/repair and saved locally.
+- Authoritative Credits/Alloy/Energy economy, capacity limits, market inventory, atomic buy/sell transactions and a bounded recent transaction ledger.
+- Finite Alloy deposits, a Surveyor cargo/delivery loop, Generator energy production, Extractor output, building upkeep, Warehouse capacity, Relay income and optional automatic surplus Alloy sale at a Trade Exchange.
+- Grid placement validation, footprints, building costs/construction, move/rotate, dismantling and partial salvage.
+- Per-facility production queues, queue cancellation/refund, progress, rally points and General-rank production bonuses.
+- General ranks, Command Points, one-time first-capture Relay rewards and a capacity-checked Supply Convoy.
+- Relay ownership/contested state, two-of-three hold objective, Command Hub disabled victory condition and a first rival objective director.
+- Abstract integrity for buildings/units, Engineer repair and abstract target-engagement commands. These are game-only integrity mechanics, not real-world weapon detail.
+- Grid-based Fog of War with current vision and persistent discovered cells, minimap filtering and clickable minimap camera focus.
+- Versioned local SaveGame schema (v1): economy and market ledger, General progression/rewards, buildings and construction/rally state, unit orders and integrity, Surveyor cargo, finite deposits, Relay ownership, production queues and discovered fog cells.
+
+## Verification that has actually succeeded
+
+- GitHub Actions runner inspection: Linux hosted runner, approximately 4 CPU cores, 15 GiB RAM and 86 GiB free disk at the time checked.
+- The runner exposed Android SDK/NDK/CMake packages.
+- Unreal 5.9 source metadata and the narrow set of .NET BuildTool prerequisites were accessed successfully.
+- UnrealBuildTool C# assembly compilation succeeded once on the hosted runner. A later CLI help invocation hit a runtime formatting error; the check was changed to report assembly compilation separately from CLI startup.
+- An automated source-contract workflow checks the project descriptor, expected source files, local includes, generated-header order and contracts for input, economy, logistics, construction, production, General progression, Relays, integrity, Fog of War, HUD and local saving.
+
+## Not yet verified or delivered
+
+- The Unreal C++ game module has **not yet been compiled against a complete Unreal Engine installation**.
+- The Unreal Editor/game has **not yet been launched** in a runtime environment.
+- There is **no playable build and no Android APK yet**.
+- The blockout actors still use basic engine meshes; final original 3D assets, lighting, animation, sound and polished menus are not finished.
+- UMG production/market/build menus, tutorial, career/results screens, Arabic/English localization, pathfinding/obstacle avoidance, multiplayer, extended campaign content and save migration beyond v1 remain future work.
+- Save/load code has not been runtime-tested. Attack/repair target actor references intentionally restore as idle; production queue progress and other persistent fields are represented in the v1 schema but still need in-engine verification.
+
+## Safety and scope of the cloud workflow
+
+- All work is isolated on `unreal-cloud-migration` and draft PR #18. Do not merge it into `main` until the Unreal project compiles and a playable build is verified.
+- No paid cloud service is enabled. GitHub-hosted CI is being used for limited diagnostics.
+- The workflow still needs a complete, licensed Unreal build environment before it can create a real game build and Android package.
