@@ -317,3 +317,17 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 ---
 
 **الحالة الحالية:** إعداد Unreal مضبوط الآن على Android فقط. أنظمة اللعب الموجودة في الفرع هي أساس إعادة البناء، وليست بعد لعبة مكتملة. لم يتم بعد تأكيد ترجمة مشروع Unreal الكامل أو إنشاء APK قابل للتثبيت. هذه الخطة هي مرجع التنفيذ والقبول إلى أن يصبح APK جاهزاً.
+
+## 3. New implementation blueprint and phase order
+
+The detailed feature inventory, FRONTLINE equivalents, visual requirements and acceptance gates are in [GENERALS_INSPIRED_FEATURE_BLUEPRINT.md](GENERALS_INSPIRED_FEATURE_BLUEPRINT.md).
+
+Execution order requested for the project:
+1. Complete the Generals-inspired RTS feature set and touch-first image-based Android interface.
+2. Build original models, buildings, vehicles, animation, lighting, audio and realism, using Blender in the cloud content pipeline.
+3. Compile the complete Unreal project and produce/test the Android APK on a real device.
+4. Add FRONTLINE-only world and gameplay features after the first stable APK.
+5. Build the public APK download website last.
+
+The feature blueprint is the scope definition; a passing source check does not mark its phase complete.
+
