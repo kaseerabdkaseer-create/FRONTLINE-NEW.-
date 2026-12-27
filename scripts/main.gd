@@ -1692,11 +1692,10 @@ func _create_unit(team: int, kind: String, at: Vector3, home_hangar_key: String 
 
 	if model_fidelity != null and ["surveyor", "engineer", "sentinel", "aegis"].has(kind):
 		model_fidelity.call("dress_support_rover", visual_root, kind, hull, dark, accent, sensor)
-	elif kind == "ranger":
+	elif kind == "ranger" and model_fidelity != null:
 		for existing_part in visual_root.get_children():
 			existing_part.visible = false
-		if model_fidelity != null:
-			model_fidelity.call("dress_infantry_squad", visual_root, hull, dark, accent, sensor)
+		model_fidelity.call("dress_infantry_squad", visual_root, hull, dark, accent, sensor)
 
 	if visual_root.has_meta("road_wheels"):
 		node.set_meta("road_wheels", visual_root.get_meta("road_wheels"))
