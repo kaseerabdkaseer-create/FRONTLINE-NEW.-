@@ -2990,6 +2990,8 @@ func _on_mobile_group_slot(group_key: String) -> void:
 	if pending_mobile_group_save:
 		pending_mobile_group_save = false
 		_assign_control_group(group_key)
+	elif _mobile_control_group_live_count(group_key) == 0:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_slot_empty") % group_key
 	else:
 		_recall_control_group(group_key)
 	_refresh_mobile_control_ui()
