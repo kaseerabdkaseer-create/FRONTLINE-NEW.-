@@ -1,87 +1,103 @@
-# FRONTLINE Website — Design and Quality Review
+# FRONTLINE Official Website — Final Launch Pass
 
-Updated: 26 December 2026  
-Site root: `site/`  
-Source repository: `kaseerabdkaseer-create/FRONTLINE-NEW.-`
+**Date:** 27 December 2026  
+**Source:** `site/` in `kaseerabdkaseer-create/FRONTLINE-NEW.-`  
+**Design branch:** `website/final-launch-site-1-0`  
+**Public game build represented by the site:** FRONTLINE 1.29.0
 
-## Current site structure
+## Purpose
 
-- `index.html`: primary game landing page.
-- `operations.html`: interactive operation briefs and five field theatres.
-- `forces.html`: all eight unit roles and command formations.
-- `release.html`: platform information, version note and official release links.
-- `404.html`: branded not-found page.
-- `styles.css`: shared typography, spacing, navigation, surfaces, responsive rules and motion.
-- `app.js`: bilingual state, mobile navigation, scroll progress, reveal-on-scroll and accessible operation tabs.
+This site is the public introduction and download point for FRONTLINE. The primary user journey is:
 
-The website is a static HTML/CSS/JavaScript experience. It does not need a framework, analytics, a cookie banner, a remote font service or third-party JavaScript.
+1. Understand what FRONTLINE is.
+2. See its strategic systems, theatres and force roles.
+3. Check what is actually available on each platform.
+4. Download the latest published Android preview from the official GitHub Release.
+
+The site must not imply that an unpublished PC installer, cloud account system, online multiplayer or physical-device validation exists.
 
 ## Design direction
 
-The visual language is an original field-command editorial system: deep graphite and mineral-green surfaces, restrained mint telemetry, warm amber status accents, map-grid geometry, compact operational labels and photography used as atmosphere. The design avoids generic gradient-heavy SaaS layouts and repeated floating-card grids.
+The visual identity is an original industrial field-command editorial system: deep graphite and mineral-green surfaces, restrained mint telemetry, warm amber status accents, map-grid geometry, compact operational labels and original FRONTLINE concept art.
 
-The shared design system keeps typography, contrast, controls, navigation, spacing and interaction states consistent across pages. Arabic is the default RTL language; the language control switches to English LTR and remembers the selection locally. Layouts are responsive for narrow phones, tablets and desktop widths.
+The new homepage is composed as:
+- a high-contrast proposition and primary Android CTA;
+- an original vector battlefield concept visual, explicitly labelled as concept art and not a gameplay screenshot;
+- compact project proof points;
+- three strategic pillars (economy, infrastructure and field command);
+- a five-theatre atlas;
+- an eight-role force directory;
+- a current-release call to action;
+- a transparent platform and service-status section.
 
-## Reference research and applied patterns
+The download page has one clear install action, verified file metadata, a release link and a concise installation/security note. The release page summarizes only changes present in the published 1.29.0 build. Existing operations, forces, help and legal pages remain available and use a consistent main navigation.
 
-This pass used curated examples and primary product references rather than copying a site template or claiming to audit hundreds of live sites:
+## Skills and design guidance reviewed
 
-- Lapa Ninja's game-site gallery (19 selected game landing pages) for varied hero composition and storytelling approaches: https://www.lapa.ninja/category/games/
-- Lapa Ninja's broader landing-page archive for layout and hierarchy comparison: https://www.lapa.ninja/
-- StarCraft II official website for a clear gameplay proposition, distinct feature sections and direct player actions: https://starcraft2.com/
-- Age of Empires IV official website for organizing civilizations, campaigns, gameplay and platform information: https://www.ageofempires.com/games/age-of-empires-iv/
-- WCAG 2.2 contrast and focus guidance: https://www.w3.org/TR/WCAG22/
-- MDN reduced-motion preference guidance: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
+Project-local skills reviewed:
+- `.agents/skills/frontline-web-design/SKILL.md`: original identity, deliberate hierarchy, responsive layouts, real RTL/LTR behavior, accurate release messaging and no generic template look.
+- `.agents/skills/frontline-mobile-ui-ux/SKILL.md`: touch-first navigation, comfortable hit areas, clear feedback, scroll and layout behavior, Arabic RTL and English LTR.
+- `.agents/skills/frontline-game-quality/SKILL.md`: separate code/CI success from browser visual QA and physical-device validation; report evidence honestly.
 
-The earlier project review recorded 59 relevant skill files across project-local FRONTLINE/Godot guidance, Anthropic skill collections and Vercel guidance. This implementation specifically applies the project-owned `.agents/skills/frontline-web-design/SKILL.md` and `.agents/skills/frontline-mobile-ui-ux/SKILL.md` principles: original identity, legible mobile-first layout, real RTL/LTR behavior, useful touch targets, visible focus, and honest release messaging.
+The name **Holmark / Hallmark** did not match a skill file or installed skill entry in the project catalog inspected for this pass. No requirements are attributed to it.
 
-## Photography and artwork
+## External references reviewed
 
-- The hero uses atmospheric industrial photography from Unsplash, credited to Adunais Pérez. It is explicitly labelled as reference photography, not a game screenshot.
-- The original `frontline-hero.svg` remains available as project concept artwork, not as evidence of in-game fidelity.
-- The other photographic panels are also atmospheric references and must not be captioned as actual gameplay.
-- Image source: https://unsplash.com/photos/a-factory-with-smoke-coming-out-of-it-sK8keDxBEhM
-- Unsplash license: https://unsplash.com/license
+These sites were reviewed for high-level patterns, not as templates to copy:
+- [The Battle of Polytopia](https://polytopia.io/) — a short proposition, visible play/download action and compact game identity.
+- [Age of Empires](https://www.ageofempires.com/) — organizing a larger franchise through readable game, community and news navigation.
+- [Company of Heroes](https://www.companyofheroes.com/) — franchise atmosphere, artwork and direct platform/store actions.
+- [Lapa Ninja game-site gallery](https://www.lapa.ninja/category/games/) — varied composition and storytelling approaches across game landing pages.
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/) — contrast, keyboard focus and accessible interaction guidance.
+- [MDN reduced-motion preference](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion) — honor users who request reduced motion.
 
-## Motion and accessibility
+The implementation does not reuse their protected logos, copy, screenshots or layouts. The site uses FRONTLINE's own icon and vector concept art.
 
-- Reveal transitions, restrained photo drift, scan highlight and map pulses are decorative only.
-- `prefers-reduced-motion: reduce` disables the non-essential motion.
-- Keyboard focus styles, skip navigation, semantic navigation landmarks, a mobile menu with expanded state and keyboard-operable operation tabs are included.
-- The bilingual control updates page language and direction together; Arabic/English copy is kept in the same component positions.
+## Current verified download information
 
-## Release truth and version handling
+The site points to the published GitHub Release:
+- Version: **1.29.0**
+- Release tag: `frontline-1.29.0`
+- File: `FRONTLINE-1.29.0-debug.apk`
+- Exact file size: **37,874,444 bytes** (approximately **36.1 MiB**)
+- Platform: Android, ARM64, landscape
+- Package: `com.aaage.frontline`
+- Version code: `41`
+- Direct APK: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/download/frontline-1.29.0/FRONTLINE-1.29.0-debug.apk
+- Release notes: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.29.0
 
-- The website displays **1.17.0**, as supplied by the project owner for this update.
-- The current `main` branch confirms `config/version="1.17.0"` in `project.godot`, `version/name="1.17.0"`, `version/code=28` and `build/FRONTLINE-1.17.0-debug.apk` in `export_presets.cfg` and the Android workflow. The earlier 1.16.0 values came from inspecting historical commit `6170727` (the 1.16.0 release commit) rather than the 1.17.0 release commit `7058760` and current `main`.
-- Android is the project's primary handoff target, ARM64 and landscape orientation.
-- Desktop mouse/keyboard controls exist in the game project, but the inspected README did not document a published desktop installer.
-- GitHub Actions run `51936417929` for the 1.17.0 release completed successfully: import, RTS tests, release configuration, scene smoke test, Android APK export, artifact upload and GitHub Release publication all passed. The job log confirms `frontline-1.17.0` and `FRONTLINE-1.17.0-debug.apk`.
-- The APK artifact is 36,556,208 bytes (about 36.5 MB); the CI log records SHA-256 `08f51a2198e281d974e9587b2f83f61d9e55b8531fb4a6bfaf4481fd52c3c37e` for the APK itself. It is debug-signed for direct testing/sharing, not Play Store-signed.
-- The README describes local profile/save behavior and does not describe an online account server, cloud sync or multiplayer service.
-- Physical-device performance, touch feel, thermal behavior and final screenshot fidelity are not claimed as tested by this website update.
+The package is debug-signed for direct testing and sharing. It is not Play Store-signed. Windows/PC controls exist in the source project, but no public Windows installer was found in the repository's published releases at the time of this review. The current build is single-player, uses local profiles and saves, and does not provide online accounts, cloud sync or multiplayer services.
 
-## Deployment
+Version 1.30.0 is a development candidate, not a published APK; it is intentionally not shown as a downloadable release.
 
-Deploy the `site/` directory as the static root of a separate Vercel project linked to `kaseerabdkaseer-create/FRONTLINE-NEW.-`. The previously existing `frontline-game-site` Vercel project was linked to the separate `Aaage` repository; do not silently repoint or overwrite that project as part of this update.
+## SEO, sharing and accessibility
 
-## Final QA checklist
+- Arabic is the default page language and RTL direction; the language control switches the site to English LTR and remembers the preference locally.
+- Homepage and download page include canonical, Open Graph and Twitter metadata.
+- Homepage includes VideoGame structured data for the current Android offering.
+- Sitemap and robots directives remain in the static site root.
+- A native share action uses `navigator.share` where available and falls back to copying the current page URL.
+- Keyboard focus styling, skip navigation and responsive navigation are retained.
+- Existing reveal motion honors `prefers-reduced-motion`; the new launch pages also define reduced-motion overrides.
+- No analytics, cookie banner, remote font service or third-party JavaScript dependency was added.
 
-- [x] Arabic RTL default and English LTR toggle.
-- [x] Shared header, footer, typography and color system across pages.
-- [x] Responsive page layouts and compact mobile navigation.
-- [x] Focus-visible states and skip link.
-- [x] Reduced-motion support.
-- [x] Operation tabs work by mouse, touch and keyboard.
-- [x] Search-engine crawling is allowed by `robots.txt`.
-- [x] Release page identifies FRONTLINE 1.17.0 and links to the verified published GitHub release.
-- [x] CI evidence confirms successful APK export, archive validation and GitHub Release upload.
-- [ ] Browser screenshot review at phone, tablet and desktop breakpoints.
-- [x] Vercel production build completed with READY status for the final website commit (`c2f8b469`).
-- [x] Production alias assigned: `https://frontline-official-site.vercel.app/`.
-- [ ] Browser-level visual review on phone, tablet and desktop remains to be done from a networked browser; direct HTTP checks from the build environment were blocked by DNS/network restrictions.
+## Technical layout
 
+The site remains static HTML, CSS and JavaScript with no front-end framework. Shared styling stays in `site/styles.css`; the interactive language, navigation, scroll, tabs, FAQ and share logic stays in `site/app.js`. The current Vercel project uses the FRONTLINE repository and the static site configuration in `site/vercel.json`.
 
-## Version correction (26 December 2026)
+## Final QA status
 
-An earlier review sentence incorrectly described `main` as 1.16.0 because the inspection used historical commit `617072766862260d97d79bfad5b4c35abef5e037`. The actual 1.17.0 release commit is `7058760658f493f0e8be8b35d87c8dc142ef602c`; current `main` has the 1.17.0 application and Android export settings. The Android workflow run is `51936417929` and its Android job `160576884620` completed successfully, including the Publish Android handoff release step. Public release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.17.0
+- [x] Verified the public 1.29.0 release asset and exact file size.
+- [x] Replaced stale 1.17.0 copy and links on homepage/download/release/support.
+- [x] Homepage redesigned around FRONTLINE's own identity and core systems.
+- [x] Download action links directly to the verified 1.29.0 APK.
+- [x] Desktop/PC availability is clearly marked as not publicly downloadable.
+- [x] Original concept artwork is not misrepresented as gameplay.
+- [x] Arabic RTL and English LTR content supported.
+- [x] Share sheet and clipboard fallback added.
+- [x] Main navigation standardized across landing, operations, forces, support and legal pages.
+- [x] Reduced-motion, focus-visible and responsive CSS retained.
+- [ ] Preview deployment and browser-level checks at phone/tablet/desktop breakpoints.
+- [ ] Final production alias confirmation after the reviewed preview is accepted.
+- [ ] Physical-phone usability is not part of this website review and is not claimed.
+
