@@ -74,6 +74,9 @@ jobs:
               "FRONTLINE/FrontlineRelayBeacon.cpp",
               "FRONTLINE/FrontlineObjectiveSubsystem.h",
               "FRONTLINE/FrontlineObjectiveSubsystem.cpp",
+              "FRONTLINE/FrontlineSaveGame.h",
+              "FRONTLINE/FrontlineSaveSubsystem.h",
+              "FRONTLINE/FrontlineSaveSubsystem.cpp",
               "FRONTLINE/FrontlineResourceDeposit.h",
               "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlineSurveyorUnit.h",
@@ -149,6 +152,14 @@ jobs:
           for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
+          save = (source / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
+          save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
+          for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
+              assert token in save, f"Save subsystem contract missing: {token}"
+          assert "CurrentSaveVersion = 1" in save_data
+          for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
+              assert record in save_data, f"Save record missing: {record}"
+
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
           for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition"):
               assert token in hud, f"HUD presentation contract missing: {token}"
@@ -161,6 +172,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy, logistics, construction, production, General progression, Relay control, HUD and input contracts: PASS")
+          print("Economy, logistics, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
