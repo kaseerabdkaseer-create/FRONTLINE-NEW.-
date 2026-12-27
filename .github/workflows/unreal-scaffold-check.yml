@@ -58,6 +58,8 @@ jobs:
               "FRONTLINE/FrontlineRTSCameraPawn.cpp",
               "FRONTLINE/FrontlineUnit.h",
               "FRONTLINE/FrontlineUnit.cpp",
+              "FRONTLINE/FrontlineNavigationSubsystem.h",
+              "FRONTLINE/FrontlineNavigationSubsystem.cpp",
               "FRONTLINE/FrontlineDurabilityComponent.h",
               "FRONTLINE/FrontlineDurabilityComponent.cpp",
               "FRONTLINE/FrontlineHUD.h",
@@ -157,8 +159,12 @@ jobs:
           for token in ("ApplyImpact", "RestoreIntegrity", "RestoreSavedIntegrity", "DisableOwner"):
               assert token in durability, f"Integrity system contract missing: {token}"
 
+          navigation = (source / "FrontlineNavigationSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("FindPath", "BuildBlockedCells", "FindNearestWalkable", "Heuristic", "Blocked.Contains"):
+              assert token in navigation, f"A* navigation contract missing: {token}"
+
           unit = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
-          for token in ("IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational", "CalculateVeterancyRank", "AddExperience", "RestoreVeterancy"):
+          for token in ("FindPath", "MovePathPoints", "PathRetryAccumulator", "IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational", "CalculateVeterancyRank", "AddExperience", "RestoreVeterancy"):
               assert token in unit, f"Unit engagement/veterancy contract missing: {token}"
           assert "InExperience >= 600.0f" in unit and "InExperience >= 300.0f" in unit and "InExperience >= 100.0f" in unit
 
@@ -236,6 +242,6 @@ jobs:
           for dependency in ('"UMG"', '"Slate"', '"SlateCore"'):
               assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
 
-          print("Economy simulation, market/build UI, save controls, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          print("Economy simulation, A* navigation, market/build UI, save controls, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
