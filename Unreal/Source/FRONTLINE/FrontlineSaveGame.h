@@ -142,7 +142,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 2;
+    static constexpr int32 CurrentSaveVersion = 3;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -182,6 +182,15 @@ public:
 
     UPROPERTY()
     int32 CommandPoints = 3;
+
+    UPROPERTY()
+    int32 GeneralExperience = 0;
+
+    UPROPERTY()
+    int32 GeneralSkillPoints = 1;
+
+    UPROPERTY()
+    TArray<uint8> UnlockedGeneralAbilities;
 
     UPROPERTY()
     TArray<FName> RewardedRelayIds;
