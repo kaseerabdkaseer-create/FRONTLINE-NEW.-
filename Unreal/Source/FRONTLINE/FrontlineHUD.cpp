@@ -191,6 +191,15 @@ void AFrontlineHUD::DrawHUD()
     FrontlineHUD::DrawPanel(Canvas, BuildButtonPosition, MarketButtonSize, 1.0f * Scale);
     FrontlineHUD::DrawLabel(Canvas, BuildButtonPosition + FVector2D(22.0f * Scale, 8.0f * Scale), TEXT("BUILD  B"), 0.74f * Scale, FrontlineHUD::GoldColor);
 
+    const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
+    const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, SaveButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("SAVE  F5"), 0.66f * Scale);
+
+    const FVector2D LoadButtonPosition(90.0f * Scale, 62.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, LoadButtonPosition, SaveButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, LoadButtonPosition + FVector2D(15.0f * Scale, 6.0f * Scale), TEXT("LOAD  F9"), 0.66f * Scale);
+
     // Objective status occupies a small, separate chip.
     if (Objectives)
     {
@@ -446,6 +455,15 @@ void AFrontlineHUD::DrawHUD()
         CameraFrame.LineThickness = 1.2f * Scale;
         CameraFrame.SetColor(FLinearColor(0.92f, 0.96f, 0.98f, 0.9f));
         Canvas->DrawItem(CameraFrame);
+    }
+
+    if (FrontlineController && !FrontlineController->GetOperationStatusMessage().IsEmpty())
+    {
+        const FVector2D StatusSize(280.0f * Scale, 34.0f * Scale);
+        const FVector2D StatusPosition((ScreenWidth - StatusSize.X) * 0.5f, 54.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, StatusPosition, StatusSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(Canvas, StatusPosition + FVector2D(10.0f * Scale, 9.0f * Scale),
+            FrontlineController->GetOperationStatusMessage(), 0.70f * Scale, FrontlineHUD::GoldColor);
     }
 
     // Selection marquee always renders above the world/minimap.
