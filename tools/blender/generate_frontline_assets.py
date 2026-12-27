@@ -383,6 +383,16 @@ def make_aegis():
         box("Aegis_radar_array", (x, 0.8, 3.6), (0.35, 0.25, 1.0), "alloy", 0.04)
         torus("Aegis_radar_loop", (x, 0.8, 4.15), 0.38, 0.04, "cyan")
 
+def make_vanguard():
+    # A field command/support carrier with a raised sensor mast and relay array.
+    make_vehicle("Vanguard", "blue", 3.5, 6.4, 1.7, "cyan", False)
+    box("Vanguard_command_module", (0, 0.25, 3.0), (2.35, 2.1, 0.9), "steel", 0.14)
+    box("Vanguard_roof_panel", (0, 0.25, 3.5), (1.9, 1.8, 0.16), "alloy", 0.04)
+    beam("Vanguard_signal_mast", (0, 0.7, 3.5), (0, 0.7, 5.2), 0.055, "cyan")
+    for x in (-0.75, 0.75):
+        torus("Vanguard_relay_loop", (x, 0.25, 3.85), 0.42, 0.04, "light")
+    box("Vanguard_rear_service_panel", (0, 2.8, 2.35), (1.8, 0.18, 0.9), "hazard", 0.03)
+
 def make_skyguard():
     make_vehicle("Skyguard", "steel", 3.2, 6.0, 1.55, "light", True)
     for x in (-1.15, 1.15):
@@ -399,6 +409,7 @@ VEHICLE_GENERATORS = [
     ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
     ("Engineer", make_engineer, "Field service carrier with maintenance racks and utility lift."),
     ("Sentinel", make_sentinel, "Medium tracked field vehicle with central sensor turret."),
+    ("Vanguard", make_vanguard, "Field command carrier with raised communications mast and support sensors."),
     ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
     ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
     ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
@@ -434,7 +445,8 @@ def setup_preview(name, objects, output_path):
         background.inputs["Color"].default_value = (0.025, 0.038, 0.052, 1.0)
         background.inputs["Strength"].default_value = 0.7
 
-    # Preview-only floor: added after the GLB was exported.
+    # A neutral preview floor is added after GLB export, so it is not included
+    # in the production mesh sent to Unreal.
     bpy.ops.mesh.primitive_plane_add(size=90.0, location=(0.0, 0.0, -0.18))
     preview_floor = bpy.context.object
     preview_floor.name = "PreviewGround"
