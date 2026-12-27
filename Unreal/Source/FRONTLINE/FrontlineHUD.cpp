@@ -8,6 +8,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlineFogSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineRTSCameraPawn.h"
@@ -156,6 +157,75 @@ void AFrontlineHUD::DrawHUD()
     const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
     FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
 
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+
+    // Screen-space fog overlay is drawn before the HUD so UI remains readable.
+    if (Fog)
+    {
+        if (const AFrontlineRTSCameraPawn* FogCamera = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
+        {
+            const FVector CameraLocation = FogCamera->GetActorLocation();
+            const float FogHalfWidth = FogCamera->GetCurrentZoomWidth() * 0.5f;
+            const float FogHalfHeight = FogHalfWidth * (ScreenHeight / FMath::Max(1.0f, ScreenWidth));
+            const float CellSize = Fog->GetGridCellSize();
+            const float FogMapHalfExtent = Fog->GetMapHalfExtent();
+
+            const int32 MinCellX = FMath::Max(0, FMath::FloorToInt((CameraLocation.X - FogHalfWidth + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellX = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.X + FogHalfWidth + FogMapHalfExtent) / CellSize) + 1);
+            const int32 MinCellY = FMath::Max(0, FMath::FloorToInt((CameraLocation.Y - FogHalfHeight + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellY = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.Y + FogHalfHeight + FogMapHalfExtent) / CellSize) + 1);
+
+            for (int32 CellY = MinCellY; CellY <= MaxCellY; ++CellY)
+            {
+                for (int32 CellX = MinCellX; CellX <= MaxCellX; ++CellX)
+                {
+                    const uint8 CellState = Fog->GetCellState(CellX, CellY);
+                    if (CellState >= 2)
+                    {
+                        continue;
+                    }
+
+                    const float WorldMinX = -FogMapHalfExtent + static_cast<float>(CellX) * CellSize;
+                    const float WorldMinY = -FogMapHalfExtent + static_cast<float>(CellY) * CellSize;
+                    const float WorldMaxX = WorldMinX + CellSize;
+                    const float WorldMaxY = WorldMinY + CellSize;
+
+                    FVector2D CornerA, CornerB, CornerC, CornerD;
+                    const bool bProjected =
+                        PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMinX, WorldMinY, 0.0f), CornerA, true) &&
+                        PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMinX, WorldMaxY, 0.0f), CornerB, true) &&
+                        PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMaxX, WorldMinY, 0.0f), CornerC, true) &&
+                        PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMaxX, WorldMaxY, 0.0f), CornerD, true);
+
+                    if (!bProjected)
+                    {
+                        continue;
+                    }
+
+                    const float MinX = FMath::Min(FMath::Min(CornerA.X, CornerB.X), FMath::Min(CornerC.X, CornerD.X));
+                    const float MaxX = FMath::Max(FMath::Max(CornerA.X, CornerB.X), FMath::Max(CornerC.X, CornerD.X));
+                    const float MinY = FMath::Min(FMath::Min(CornerA.Y, CornerB.Y), FMath::Min(CornerC.Y, CornerD.Y));
+                    const float MaxY = FMath::Max(FMath::Max(CornerA.Y, CornerB.Y), FMath::Max(CornerC.Y, CornerD.Y));
+
+                    const FVector2D Position(MinX, MinY);
+                    const FVector2D Size(MaxX - MinX + 1.0f, MaxY - MinY + 1.0f);
+                    if (Size.X <= 0.0f || Size.Y <= 0.0f)
+                    {
+                        continue;
+                    }
+
+                    const FLinearColor FogColor = CellState == 1
+                        ? FLinearColor(0.018f, 0.028f, 0.039f, 0.58f)
+                        : FLinearColor(0.008f, 0.014f, 0.020f, 0.86f);
+
+                    FCanvasTileItem FogTile(Position, Size, FogColor);
+                    FogTile.BlendMode = SE_BLEND_Translucent;
+                    Canvas->DrawItem(FogTile);
+                }
+            }
+        }
+    }
+
     const FVector2D InnerPosition = MiniMapPosition + FVector2D(5.0f * Scale, 5.0f * Scale);
     const FVector2D InnerSize = MiniMapSize - FVector2D(10.0f * Scale, 10.0f * Scale);
 
@@ -163,6 +233,10 @@ void AFrontlineHUD::DrawHUD()
     {
         if (const AFrontlineResourceDeposit* Deposit = *It)
         {
+            if (Fog && !Fog->IsWorldLocationDiscovered(Deposit->GetActorLocation()))
+            {
+                continue;
+            }
             const FVector2D DotPosition = FrontlineHUD::ToMiniMap(Deposit->GetActorLocation(), InnerPosition, InnerSize, MapHalfExtent);
             FrontlineHUD::DrawDot(Canvas, DotPosition, 4.5f * Scale, FrontlineHUD::GoldColor);
         }
@@ -171,7 +245,11 @@ void AFrontlineHUD::DrawHUD()
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building))
+        if (!IsValid(Building) || !Building->IsOperational())
+        {
+            continue;
+        }
+        if (Fog && !Building->IsFriendly() && !Fog->IsWorldLocationDiscovered(Building->GetActorLocation()))
         {
             continue;
         }
@@ -187,7 +265,7 @@ void AFrontlineHUD::DrawHUD()
     for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
     {
         const AFrontlineRelayBeacon* Relay = *It;
-        if (!IsValid(Relay))
+        if (!IsValid(Relay) || (Fog && !Fog->IsWorldLocationDiscovered(Relay->GetActorLocation())))
         {
             continue;
         }
@@ -213,7 +291,11 @@ void AFrontlineHUD::DrawHUD()
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit))
+        if (!IsValid(Unit) || !Unit->IsOperational())
+        {
+            continue;
+        }
+        if (Fog && !Unit->IsFriendly() && !Fog->IsWorldLocationVisible(Unit->GetActorLocation()))
         {
             continue;
         }
