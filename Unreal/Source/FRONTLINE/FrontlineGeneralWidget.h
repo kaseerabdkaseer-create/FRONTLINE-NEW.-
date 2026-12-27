@@ -30,11 +30,38 @@ private:
     UPROPERTY()
     TObjectPtr<UButton> SupplyConvoyButton;
 
+    UPROPERTY()
+    TObjectPtr<UButton> LogisticsAbilityButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> FieldServiceAbilityButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> IndustrialAbilityButton;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> LogisticsAbilityLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> FieldServiceAbilityLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> IndustrialAbilityLabel;
+
     UFUNCTION()
     void HandlePromote();
 
     UFUNCTION()
     void HandleSupplyConvoy();
+
+    UFUNCTION()
+    void HandleUnlockLogistics();
+
+    UFUNCTION()
+    void HandleUnlockFieldService();
+
+    UFUNCTION()
+    void HandleUnlockIndustrialPlanning();
 
     UFUNCTION()
     void HandleClose();
