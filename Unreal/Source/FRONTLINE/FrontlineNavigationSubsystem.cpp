@@ -59,7 +59,8 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || Building == IgnoredActor)
+        if (!IsValid(Building) || Building == IgnoredActor ||
+            Building->IsPlacementPreview() || !Building->IsOperational())
         {
             continue;
         }
@@ -210,14 +211,16 @@ bool UFrontlineNavigationSubsystem::FindPath(
     TSet<int32> Blocked;
     BuildBlockedCells(IgnoredActor, Blocked);
 
+    const FIntPoint RequestedStartCell = StartCell;
     if (Blocked.Contains(ToIndex(StartCell.X, StartCell.Y)) &&
-        !FindNearestWalkable(StartCell, Blocked, StartCell))
+        !FindNearestWalkable(RequestedStartCell, Blocked, StartCell))
     {
         return false;
     }
 
+    const FIntPoint RequestedGoalCell = GoalCell;
     const bool bGoalCellAdjusted = Blocked.Contains(ToIndex(GoalCell.X, GoalCell.Y));
-    if (bGoalCellAdjusted && !FindNearestWalkable(GoalCell, Blocked, GoalCell))
+    if (bGoalCellAdjusted && !FindNearestWalkable(RequestedGoalCell, Blocked, GoalCell))
     {
         return false;
     }
