@@ -2196,13 +2196,13 @@ func _unit_visible_to_team(actor: Dictionary, viewer_team: int) -> bool:
 		if not is_instance_valid(detector_node):
 			continue
 		var detector_kind := String(detector.get("kind", ""))
-		var detection_radius := 6.0
+		var unit_detection_radius := 6.0
 		if detector_kind == "scout_drone":
-			detection_radius = 13.0
+			unit_detection_radius = 13.0
 		elif detector_kind in ["surveyor", "falcon", "medevac_heli"]:
-			detection_radius = 9.0
+			unit_detection_radius = 9.0
 		var distance := Vector2(detector_node.position.x - actor_node.position.x, detector_node.position.z - actor_node.position.z).length()
-		if distance <= detection_radius:
+		if distance <= unit_detection_radius:
 			return true
 	for building in structures:
 		if int(building.get("team", 0)) != viewer_team:
@@ -2210,8 +2210,8 @@ func _unit_visible_to_team(actor: Dictionary, viewer_team: int) -> bool:
 		var building_node := building.get("node") as Node3D
 		if not is_instance_valid(building_node):
 			continue
-		var detection_radius := 5.0 if String(building.get("kind", "")) == "bastion" else 3.5
-		if Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length() <= detection_radius:
+		var building_detection_radius := 5.0 if String(building.get("kind", "")) == "bastion" else 3.5
+		if Vector2(building_node.position.x - actor_node.position.x, building_node.position.z - actor_node.position.z).length() <= building_detection_radius:
 			return true
 	return false
 
@@ -3162,7 +3162,7 @@ func _update_fog_of_war() -> void:
 	for site in sites:
 		var site_node := site.get("node") as Node3D
 		if is_instance_valid(site_node):
-			site_node.visible = int(site.get("owner", 0)) == 1 or _has_been_explored(site_node.position)
+			site_node.visible = true
 	for deposit in deposit_stock:
 		var deposit_node := deposit.get("node") as Node3D
 		if is_instance_valid(deposit_node):
@@ -3462,6 +3462,7 @@ func _issue_attack_order(target: Dictionary) -> void:
 		actor["target_unit_id"] = int(target_node.get_instance_id())
 		actor["target_structure_id"] = 0
 		actor["repair_target_id"] = 0
+		actor["concealed"] = false
 		actor["gather_state"] = "idle"
 		actor["gather_deposit_index"] = -1
 		actor["hold_position"] = false
@@ -3490,6 +3491,7 @@ func _issue_structure_attack(target: Dictionary) -> void:
 		actor["target_unit_id"] = 0
 		actor["target_structure_id"] = int(target_node.get_instance_id())
 		actor["repair_target_id"] = 0
+		actor["concealed"] = false
 		actor["hold_position"] = false
 		actor["attack_move_enabled"] = false
 		actor["order_mode"] = "attack"
@@ -5767,8 +5769,6 @@ func _update_minimap() -> void:
 		structure_points.append({"x": node.position.x, "z": node.position.z, "team": int(building["team"])})
 	for site in sites:
 		var node: Node3D = site["node"]
-		if not _has_been_explored(node.position):
-			continue
 		site_points.append({"x": node.position.x, "z": node.position.z, "owner": int(site["owner"])})
 	for deposit in deposit_stock:
 		var node := deposit.get("node") as Node3D
