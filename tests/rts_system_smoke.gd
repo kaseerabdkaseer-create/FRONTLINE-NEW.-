@@ -787,11 +787,13 @@ func _run_tests() -> void:
 	falcon_probe.free()
 	var viper_probe := Node3D.new()
 	game.call("_build_vehicle_visual", viper_probe, "viper_heli", visual_material, visual_material, visual_material, visual_material)
-	_expect(viper_probe.get_node_or_null("HelicopterMainRotor") is Node3D and (viper_probe.get_meta("rotors", []) as Array).size() == 1, "Viper must have a unique helicopter body and spinning main rotor.")
+	var viper_rotors: Array = viper_probe.get_meta("rotors", [])
+	_expect(viper_probe.get_node_or_null("HelicopterMainRotor") is Node3D and viper_rotors.size() == 1, "Viper must have a unique helicopter body and spinning main rotor.")
 	viper_probe.free()
 	var medevac_probe := Node3D.new()
 	game.call("_build_vehicle_visual", medevac_probe, "medevac_heli", visual_material, visual_material, visual_material, visual_material)
-	_expect(medevac_probe.get_node_or_null("HelicopterMainRotor") is Node3D and (medevac_probe.get_meta("rotors", []) as Array).size() == 1, "Medevac must have a distinct helicopter support model.")
+	var medevac_rotors: Array = medevac_probe.get_meta("rotors", [])
+	_expect(medevac_probe.get_node_or_null("HelicopterMainRotor") is Node3D and medevac_rotors.size() == 1, "Medevac must have a distinct helicopter support model.")
 	medevac_probe.free()
 	var drone_probe := Node3D.new()
 	game.call("_build_vehicle_visual", drone_probe, "scout_drone", visual_material, visual_material, visual_material, visual_material)
@@ -919,12 +921,22 @@ func _run_tests() -> void:
 	_expect(game.call("_can_target_unit", player_skyguard, player_falcon), "Skyguard must be able to intercept Falcon aircraft.")
 	_expect(float(game.call("_unit_damage_multiplier", "falcon", "wraith")) > 0.0, "Falcon must engage hostile aircraft.")
 	_expect(float(game.call("_unit_damage_multiplier", "scout_drone", "wraith")) == 0.0, "Scout Drone must not deal combat damage.")
+	_expect(float(game.call("_unit_damage_multiplier", "viper_heli", "bulwark")) > 1.0 and float(game.call("_unit_damage_multiplier", "viper_heli", "command", true)) == 0.0, "Viper must focus on armoured ground units and avoid direct structure damage.")
 	_expect(float(game.call("_unit_damage_multiplier", "medevac_heli", "sentinel")) == 0.0 and not game.call("_can_target_unit", player_medevac_heli, player_sentinel), "Medevac must remain a non-combat support helicopter.")
 	_expect(game.call("_can_target_unit", player_viper_heli, player_sentinel) and not game.call("_can_target_unit", player_viper_heli, player_falcon), "Viper must specialize against ground forces instead of aircraft.")
 	_expect(bool(rival_wraith["is_air"]) and float(rival_wraith["node"].position.y) > 6.0, "Wraith aircraft must stay airborne.")
 	_expect(not game.call("_can_target_unit", player_sentinel, rival_wraith), "Ground squads must not directly engage Wraith aircraft.")
 	_expect(game.call("_can_target_unit", player_skyguard, rival_wraith), "Skyguard must be able to engage Wraith aircraft.")
 	_expect(not game.call("_can_target_unit", player_skyguard, player_sentinel), "Skyguard must not waste its air-defense role on ground targets.")
+	var patient_position := Vector3(-238.0, 0.0, 238.0)
+	game.call("_create_unit", 1, "ranger", patient_position)
+	var wounded_ranger: Dictionary = units[units.size() - 1]
+	wounded_ranger["hp"] = 80.0
+	game.call("_create_unit", 1, "medevac_heli", patient_position + Vector3(1.0, 0.0, 0.0))
+	var field_medevac: Dictionary = units[units.size() - 1]
+	var patient_hp_before := float(wounded_ranger["hp"])
+	game.call("_update_support_actions", 1.0)
+	_expect(float(wounded_ranger["hp"]) > patient_hp_before and float(wounded_ranger["hp"]) <= float(wounded_ranger["max_hp"]), "Medevac must restore health to a nearby injured friendly unit.")
 	var air_hp := float(rival_wraith["hp"])
 	game.call("_select_unit", player_skyguard)
 	game.call("_issue_attack_order", rival_wraith)
@@ -993,6 +1005,23 @@ func _run_tests() -> void:
 	var command_core_hp_before := float(player_command_core.get("hp", 0.0))
 	game.call("_issue_repair_order", player_command_core)
 	_expect(int(player_engineer.get("repair_target_id", 0)) == 0 and is_equal_approx(float(player_command_core.get("hp", 0.0)), command_core_hp_before), "The Command Core must never accept Engineer repair orders.")
+	var conceal_position := Vector3(-245.0, 0.0, -245.0)
+	game.call("_create_unit", 1, "ranger", conceal_position)
+	var concealed_ranger: Dictionary = units[units.size() - 1]
+	game.call("_create_unit", -1, "sentinel", conceal_position + Vector3(8.0, 0.0, 0.0))
+	var conceal_detector: Dictionary = units[units.size() - 1]
+	_expect(not game.call("_unit_visible_to_team", concealed_ranger, -1), "A hidden Ranger must remain unknown outside the opposing detection radius.")
+	(conceal_detector.get("node") as Node3D).position = conceal_position + Vector3(5.0, 0.0, 0.0)
+	_expect(bool(game.call("_unit_visible_to_team", concealed_ranger, -1)), "Nearby enemy scouts must reveal a concealed Ranger.")
+	(conceal_detector.get("node") as Node3D).position = conceal_position + Vector3(8.0, 0.0, 0.0)
+	game.call("_select_unit", concealed_ranger)
+	game.call("_toggle_conceal_order")
+	_expect(bool(concealed_ranger.get("concealed", false)) and not bool(game.call("_unit_visible_to_team", concealed_ranger, -1)), "The Ranger conceal command must hide a stationary squad from distant enemies.")
+	game.call("_issue_move_order", conceal_position + Vector3(8.0, 0.0, 8.0))
+	_expect(not bool(concealed_ranger.get("concealed", true)), "A Ranger must leave concealment when it receives a movement order.")
+	game.call("_select_unit", concealed_ranger)
+	game.call("_toggle_conceal_order")
+	_expect(bool(concealed_ranger.get("concealed", false)), "A stationary Ranger must be able to return to concealment before saving.")
 
 	var command_points_before_relay := int(game.get("command_points"))
 	game.call("_award_relay_command_point", site)
@@ -1089,6 +1118,12 @@ func _run_tests() -> void:
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
 	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 13, "The new build must write save schema version thirteen.")
+	var restored_concealed_ranger := false
+	for restored_actor in game.get("units"):
+		if int(restored_actor.get("team", 0)) == 1 and String(restored_actor.get("kind", "")) == "ranger" and bool(restored_actor.get("concealed", false)):
+			restored_concealed_ranger = true
+			break
+	_expect(restored_concealed_ranger, "Loading a save must restore the Ranger concealment state.")
 	var concealed_ranger_persisted := false
 	for saved_actor in saved_payload.get("units", []):
 		if int(saved_actor.get("team", 0)) == 1 and String(saved_actor.get("kind", "")) == "ranger" and bool(saved_actor.get("concealed", false)):
@@ -1473,6 +1508,26 @@ func _run_tests() -> void:
 	_expect(int(career_after.get("matches", 0)) == int(career_before.get("matches", 0)) + 1, "Completing a match must add exactly one local career record.")
 	_expect(bool(game.get("match_finished")) and bool(game.get("end_panel").visible), "Finishing a match should open the results card.")
 	_expect((game.get("end_panel") as Control).get_child_count() == 1, "The results card should be created once.")
+	# Destroying the player's Command Core must end the operation without a repair or replacement.
+	game.set("match_finished", false)
+	var core_to_destroy: Dictionary = {}
+	for building in game.get("structures"):
+		if int(building.get("team", 0)) == 1 and String(building.get("kind", "")) == "command":
+			core_to_destroy = building
+			break
+	_expect(not core_to_destroy.is_empty(), "A player Command Core must still exist before the destruction rule test.")
+	if not core_to_destroy.is_empty():
+		var destroyed_core_node := core_to_destroy.get("node") as Node3D
+		game.get("structures").erase(core_to_destroy)
+		if is_instance_valid(destroyed_core_node):
+			destroyed_core_node.queue_free()
+		game.call("_update_match_state", 0.1)
+		var remaining_player_cores := 0
+		for building in game.get("structures"):
+			if int(building.get("team", 0)) == 1 and String(building.get("kind", "")) == "command":
+				remaining_player_cores += 1
+		_expect(bool(game.get("match_finished")) and (game.get("end_panel") as Control).visible, "Destroying the player's Command Core must end the match as a loss.")
+		_expect(remaining_player_cores == 0, "A destroyed Command Core must not be automatically rebuilt.")
 	game.queue_free()
 	await process_frame
 	print("FRONTLINE RTS SYSTEM TESTS: %d passed, %d failed" % [_passed, _failed])
