@@ -93,7 +93,7 @@ void AFrontlineSurveyorUnit::Tick(const float DeltaSeconds)
                 LogisticsState = EFrontlineLogisticsState::Idle;
             }
         }
-        else if (FVector::Dist2D(GetActorLocation(), AssignedDeposit->GetActorLocation()) <= 900.0f)
+        else if (FVector::Dist2D(GetActorLocation(), AssignedDeposit->GetActorLocation()) <= 2500.0f)
         {
             LogisticsState = EFrontlineLogisticsState::Gathering;
         }
@@ -173,7 +173,11 @@ void AFrontlineSurveyorUnit::TickDropoff(const float DeltaSeconds)
     }
 
     CurrentDropoff = Dropoff;
-    if (FVector::Dist2D(GetActorLocation(), Dropoff->GetActorLocation()) > 900.0f)
+    const FIntPoint DropoffFootprint = Dropoff->GetFootprintCells();
+    const float DropoffInteractionRadius =
+        FMath::Max(1800.0f, static_cast<float>(FMath::Max(DropoffFootprint.X, DropoffFootprint.Y)) * 500.0f + 1000.0f);
+
+    if (FVector::Dist2D(GetActorLocation(), Dropoff->GetActorLocation()) > DropoffInteractionRadius)
     {
         if (LogisticsState != EFrontlineLogisticsState::MovingToDropoff)
         {
