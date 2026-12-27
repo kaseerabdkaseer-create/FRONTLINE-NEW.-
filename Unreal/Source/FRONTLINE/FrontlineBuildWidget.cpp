@@ -104,7 +104,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FText FacilityFailure;
-    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WORKSHOP  |  360 AL / 140 EN"));
+    UButton* WorkshopButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WORKSHOP  |  210 AL / 120 EN"));
     if (WorkshopButton)
     {
         WorkshopButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Workshop, nullptr, FacilityFailure));
@@ -113,7 +113,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("GENERATOR  |  140 AL / 60 EN"));
+    UButton* GeneratorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("GENERATOR  |  115 AL / 85 EN"));
     if (GeneratorButton)
     {
         GeneratorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Generator, nullptr, FacilityFailure));
@@ -122,7 +122,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("EXTRACTOR  |  180 AL / 80 EN"));
+    UButton* ExtractorButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("EXTRACTOR  |  135 AL / 45 EN"));
     if (ExtractorButton)
     {
         ExtractorButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Extractor, nullptr, FacilityFailure));
@@ -131,7 +131,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RELAY BEACON  |  220 AL / 100 EN"));
+    UButton* RelayButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RELAY BEACON  |  100 AL / 125 EN"));
     if (RelayButton)
     {
         RelayButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::RelayBeacon, nullptr, FacilityFailure));
@@ -140,7 +140,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("BASTION  |  280 AL / 120 EN"));
+    UButton* BastionButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("BASTION  |  230 AL / 150 EN"));
     if (BastionButton)
     {
         BastionButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Bastion, nullptr, FacilityFailure));
@@ -149,7 +149,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RESEARCH LAB  |  330 AL / 150 EN"));
+    UButton* ResearchButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("RESEARCH LAB  |  210 AL / 135 EN"));
     if (ResearchButton)
     {
         ResearchButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::ResearchLab, nullptr, FacilityFailure));
@@ -158,7 +158,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("HANGAR  |  400 AL / 200 EN"));
+    UButton* HangarButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("HANGAR  |  265 AL / 170 EN"));
     if (HangarButton)
     {
         HangarButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Hangar, nullptr, FacilityFailure));
@@ -167,7 +167,7 @@ void UFrontlineBuildWidget::NativeConstruct()
     }
 
     FacilityFailure = FText::GetEmpty();
-    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WAREHOUSE  |  240 AL / 110 EN"));
+    UButton* WarehouseButton = FrontlineBuildUI::AddButton(WidgetTree, FacilityList, TEXT("WAREHOUSE  |  190 AL / 95 EN"));
     if (WarehouseButton)
     {
         WarehouseButton->SetIsEnabled(Capacity && Capacity->CanBuildBuilding(EFrontlineBuildingType::Warehouse, nullptr, FacilityFailure));
