@@ -315,7 +315,8 @@ void UFrontlineProductionWidget::UpdateQueueSummary()
             Item.QueueIndex + 1,
             *FrontlineProductionUI::RoleName(Item.UnitRole),
             FMath::RoundToInt(Item.Progress * 100.0f),
-            Item.DurationSeconds * (1.0f - Item.Progress));
+            Item.DurationSeconds * (1.0f - Item.Progress) /
+                FMath::Max(0.25f, Production->GetCurrentProductionRateMultiplier()));
     }
 
     if (Queue.IsEmpty())
