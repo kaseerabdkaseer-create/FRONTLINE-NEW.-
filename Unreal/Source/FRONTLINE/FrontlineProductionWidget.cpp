@@ -14,6 +14,7 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 
 namespace FrontlineProductionUI
@@ -105,6 +106,22 @@ void UFrontlineProductionWidget::NativeConstruct()
     const bool bIsHangar = IsValid(SelectedFacility) &&
         SelectedFacility->GetBuildingType() == EFrontlineBuildingType::Hangar;
 
+    bool bHasResearchLab = false;
+    if (UWorld* World = GetWorld())
+    {
+        for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+        {
+            const AFrontlineBuilding* Building = *It;
+            if (IsValid(Building) && Building->IsFriendly() &&
+                Building->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+                Building->IsOperational() && Building->IsConstructionComplete())
+            {
+                bHasResearchLab = true;
+                break;
+            }
+        }
+    }
+
     FacilityTitle = FrontlineProductionUI::AddLabel(
         WidgetTree,
         Layout,
@@ -118,6 +135,14 @@ void UFrontlineProductionWidget::NativeConstruct()
         Layout,
         bIsHangar ? TEXT("AIR UNITS") : TEXT("AVAILABLE UNITS"),
         5.0f);
+    if (!bHasResearchLab)
+    {
+        FrontlineProductionUI::AddLabel(
+            WidgetTree,
+            Layout,
+            TEXT("ADVANCED UNITS REQUIRE A COMPLETED RESEARCH LAB"),
+            4.0f);
+    }
 
     UScrollBox* UnitScroll = WidgetTree->ConstructWidget<UScrollBox>();
     UnitScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
@@ -129,9 +154,17 @@ void UFrontlineProductionWidget::NativeConstruct()
     if (bIsHangar)
     {
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("WRAITH  |  420 AL / 260 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleWraith);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
     }
     else
     {
@@ -140,13 +173,29 @@ void UFrontlineProductionWidget::NativeConstruct()
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("ENGINEER  |  140 AL / 65 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleEngineer);
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SENTINEL  |  190 AL / 100 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSentinel);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("BULWARK  |  300 AL / 165 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleBulwark);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("AEGIS  |  225 AL / 145 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleAegis);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("VANGUARD  |  325 AL / 155 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
         if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
     }
