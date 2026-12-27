@@ -12,6 +12,13 @@ import json
 import math
 from mathutils import Vector
 
+# Blender 4+/5 distributes import/export add-ons separately on some builds.
+for addon_name in ("io_scene_gltf2", "io_scene_fbx"):
+    try:
+        bpy.ops.preferences.addon_enable(module=addon_name)
+    except Exception:
+        pass
+
 def cli_output():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     output = "/tmp/frontline-assets"
@@ -408,6 +415,21 @@ def export_asset(name, builder, description, folder):
     bpy.context.view_layer.objects.active = mesh_objects[0]
 
     glb_path = os.path.join(folder, name + ".glb")
+    fbx_path = os.path.join(folder, "SM_" + name + ".fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=fbx_path,
+        use_selection=True,
+        object_types={"MESH"},
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        mesh_smooth_type="FACE",
+        use_custom_props=False,
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_ALL",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_space_transform=False,
+    )
     bpy.ops.export_scene.gltf(
         filepath=glb_path,
         export_format="GLB",
@@ -427,6 +449,7 @@ def export_asset(name, builder, description, folder):
         "name": name,
         "type": "building" if folder == BUILDINGS else "vehicle",
         "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
+        "fbx": os.path.relpath(fbx_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
         "mesh_object_count": len(mesh_objects),
