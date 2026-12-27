@@ -35,6 +35,25 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
     bool IsPowerShortageActive() const { return bPowerShortage; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    float GetPowerOutputPerSecond() const { return LastPowerOutputPerSecond; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    float GetPowerDemandPerSecond() const { return LastPowerDemandPerSecond; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    float GetPowerSurplusPerSecond() const { return LastPowerOutputPerSecond - LastPowerDemandPerSecond; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Economy")
+    float GetPowerEfficiencyMultiplier() const
+    {
+        if (!bPowerShortage || LastPowerDemandPerSecond <= 0.0f)
+        {
+            return 1.0f;
+        }
+        return FMath::Clamp(LastPowerOutputPerSecond / LastPowerDemandPerSecond, 0.40f, 0.85f);
+    }
+
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Economy")
     void SetTrainingMode(bool bInTrainingMode) { bTrainingMode = bInTrainingMode; }
 
@@ -97,6 +116,8 @@ private:
     int64 LastAlloyExtracted = 0;
     int64 LastRelayAlloyIncome = 0;
     int64 LastRelayEnergyIncome = 0;
+    float LastPowerOutputPerSecond = 0.0f;
+    float LastPowerDemandPerSecond = 0.0f;
     bool bPowerShortage = false;
     bool bTrainingMode = false;
     float AutomaticSellTimer = 0.0f;
