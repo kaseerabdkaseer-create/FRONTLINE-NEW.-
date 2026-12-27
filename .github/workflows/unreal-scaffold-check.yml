@@ -198,6 +198,9 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          assert '#include "FrontlineProductionWidget.h"' in controller
+          assert '#include "FrontlineGeneralWidget.h"' in controller
+          assert "BindKey(EKeys::P" in controller and "BindKey(EKeys::J" in controller
           assert "LastPointerScreenPosition = TouchLocation;" in controller
           assert "LastPointerScreenPosition = Location;" not in controller
           assert "UpdateBuildPreviewAtScreenPosition(TouchLocation)" in controller
@@ -243,7 +246,7 @@ jobs:
               assert token in production_widget, f"Production widget contract missing: {token}"
 
           general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
-          for token in ("TryPromote", "TryUseSupplyConvoy", "PROMOTE GENERAL", "CALL SUPPLY CONVOY", "GetProductionSpeedMultiplier"):
+          for token in ("TryPromote", "TryUseSupplyConvoy", "PROMOTE GENERAL", "CALL SUPPLY CONVOY", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK"):
               assert token in general_widget, f"General widget contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
