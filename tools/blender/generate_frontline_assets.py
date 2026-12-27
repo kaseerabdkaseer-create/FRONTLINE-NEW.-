@@ -417,26 +417,41 @@ def setup_preview(name, objects, output_path):
     camera.data.ortho_scale = 21.0
     scene.camera = camera
 
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
-    scene.display.shading.show_shadows = True
-    scene.display.shading.show_cavity = True
-    scene.display.shading.cavity_type = "BOTH"
-    scene.display.shading.show_specular_highlight = True
-    scene.render.resolution_x = 640
-    scene.render.resolution_y = 480
+    # CPU Cycles avoids the EGL/OpenGL dependency that makes Blender's
+    # Workbench renderer abort on minimal headless Linux runners.
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    scene.render.resolution_x = 512
+    scene.render.resolution_y = 384
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = output_path
+    scene.render.film_transparent = False
+    scene.world.use_nodes = True
+    background = scene.world.node_tree.nodes.get("Background")
+    if background:
+        background.inputs["Color"].default_value = (0.025, 0.038, 0.052, 1.0)
+        background.inputs["Strength"].default_value = 0.7
 
-    bpy.ops.object.light_add(type="AREA", location=(3, -6, 13))
-    light = bpy.context.object
-    light.data.energy = 1800
-    light.data.shape = "DISK"
-    light.data.size = 9
-    # Workbench uses studio lighting, but the light also supports fallback rendering.
-    scene.world.color = (0.035, 0.05, 0.07)
+    # Preview-only floor: added after the GLB was exported.
+    bpy.ops.mesh.primitive_plane_add(size=90.0, location=(0.0, 0.0, -0.18))
+    preview_floor = bpy.context.object
+    preview_floor.name = "PreviewGround"
+    finish_obj(preview_floor, "dark", 0.0, False)
+
+    bpy.ops.object.light_add(type="AREA", location=(3, -6, 16))
+    key = bpy.context.object
+    key.data.energy = 2200
+    key.data.shape = "DISK"
+    key.data.size = 10.0
+
+    bpy.ops.object.light_add(type="AREA", location=(-10, 4, 9))
+    fill = bpy.context.object
+    fill.data.energy = 900
+    fill.data.shape = "DISK"
+    fill.data.size = 8.0
+
     bpy.ops.render.render(write_still=True)
 
 def export_asset(name, builder, description, folder):
