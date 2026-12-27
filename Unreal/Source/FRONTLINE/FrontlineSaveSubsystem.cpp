@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlineFogSubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
@@ -81,6 +82,11 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     if (const UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
     {
         SaveData->ProductionQueue = Production->ExportQueueState();
+    }
+
+    if (const UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
+    {
+        SaveData->FogDiscoveredCells = Fog->ExportDiscoveredCells();
     }
 
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
@@ -298,6 +304,11 @@ bool UFrontlineSaveSubsystem::LoadGame(
     if (UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
     {
         Production->RestoreQueueState(SaveData->ProductionQueue);
+    }
+
+    if (UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
+    {
+        Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells);
     }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
