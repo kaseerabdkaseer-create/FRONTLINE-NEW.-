@@ -149,7 +149,7 @@ jobs:
           economy_sim_header = (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8")
           for token in ("BaseAlloyIncomePerSecond = 1.5f", "BaseEnergyIncomePerSecond = 2.0f", "GeneratorEnergyPerSecond = 4.8f", "ExtractorAlloyPerSecond = 5.0f", "FriendlyRelayAlloyPerSecond = 1.7f", "FriendlyRelayEnergyPerSecond = 1.2f", "BaseAlloyCapacity = 5000", "BaseEnergyCapacity = 5000", "WarehouseAlloyCapacityBonus = 1600", "WarehouseEnergyCapacityBonus = 1600", "AutomaticSellIntervalSeconds = 80.0f", "AutomaticSellAlloyReserve = 160"):
               assert token in economy_sim_header, f"Economy tuning contract missing: {token}"
-          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "TrySellResource", "bTrainingMode", "bPowerShortage"):
+          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "LastPowerOutputPerSecond", "LastPowerDemandPerSecond", "GetPowerEfficiencyMultiplier", "bPowerShortage", "TrySellResource", "bTrainingMode"):
               assert token in economy_sim, f"Economy simulation behavior missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
@@ -157,7 +157,7 @@ jobs:
               assert token in build_system, f"Build system contract missing: {token}"
 
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired"):
+          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier"):
               assert token in production, f"Production system contract missing: {token}"
           for token in ("OutAlloyCost = 95", "OutEnergyCost = 30", "OutDurationSeconds = 5.0f",
                         "OutAlloyCost = 140", "OutEnergyCost = 65", "OutDurationSeconds = 7.0f",
