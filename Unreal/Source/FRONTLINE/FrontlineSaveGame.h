@@ -145,7 +145,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 4;
+    static constexpr int32 CurrentSaveVersion = 5;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -176,6 +176,15 @@ public:
 
     UPROPERTY()
     int64 MarketEnergyStock = 1200;
+
+    UPROPERTY()
+    int64 RivalCredits = 1800;
+
+    UPROPERTY()
+    int64 RivalAlloy = 720;
+
+    UPROPERTY()
+    int64 RivalEnergy = 520;
 
     UPROPERTY()
     TArray<FFrontlineMarketTransaction> RecentTransactions;
