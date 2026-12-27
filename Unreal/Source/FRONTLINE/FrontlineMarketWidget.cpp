@@ -8,6 +8,8 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerController.h"
 
@@ -68,42 +70,67 @@ void UFrontlineMarketWidget::NativeConstruct()
     }
 
     UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
-    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.96f));
-    Background->SetPadding(FMargin(18.0f));
+    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.97f));
+    Background->SetPadding(FMargin(13.0f));
     WidgetTree->RootWidget = Background;
 
     UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
     Background->SetContent(Layout);
 
     FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("TRADE EXCHANGE  /  LOCAL MARKET"), 3.0f);
-    SummaryText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Loading market state..."), 8.0f);
-    FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Each order trades one 100-unit lot."), 4.0f);
+    SummaryText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Loading market state..."), 5.0f);
 
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("BUY ALLOY"), AlloyBuyLabel))
+    UScrollBox* MarketScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    MarketScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
+    MarketScroll->SetAllowOverscroll(true);
+    UVerticalBox* MarketActions = WidgetTree->ConstructWidget<UVerticalBox>();
+    MarketScroll->AddChild(MarketActions);
+    if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(MarketScroll))
+    {
+        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
+    }
+
+    FrontlineMarketUI::AddLabel(WidgetTree, MarketActions, TEXT("Each order trades one 100-unit lot."), 4.0f);
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("BUY ALLOY"), AlloyBuyLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyAlloy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("SELL ALLOY"), AlloySellLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("SELL ALLOY"), AlloySellLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellAlloy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("BUY ENERGY"), EnergyBuyLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("BUY ENERGY"), EnergyBuyLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyEnergy);
     }
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("SELL ENERGY"), EnergySellLabel))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("SELL ENERGY"), EnergySellLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellEnergy);
     }
 
-    StatusText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 8.0f);
+    StatusText = FrontlineMarketUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 6.0f);
     if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, Layout, TEXT("CLOSE"), CloseLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleClose);
     }
 
-    SetDesiredSizeInViewport(FVector2D(360.0f, 470.0f));
-    SetPositionInViewport(FVector2D(18.0f, 76.0f), false);
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->GetViewportSize(ViewportWidth, ViewportHeight);
+    }
+
+    const float SafeWidth = ViewportWidth > 0
+        ? FMath::Clamp(static_cast<float>(ViewportWidth) - 32.0f, 290.0f, 360.0f)
+        : 340.0f;
+    const float SafeHeight = ViewportHeight > 0
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 76.0f, 250.0f, 470.0f)
+        : 390.0f;
+
+    SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
+    SetPositionInViewport(FVector2D(16.0f, 56.0f), false);
     UpdateMarketSummary();
 }
 
