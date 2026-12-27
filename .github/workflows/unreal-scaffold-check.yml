@@ -138,6 +138,9 @@ jobs:
               assert token in economy, f"Economy contract missing: {token}"
           for token in ("AlloyBuyPricePerUnit = 1.25", "AlloySellPricePerUnit = 0.82", "EnergyBuyPricePerUnit = 1.05", "EnergySellPricePerUnit = 0.70", "MaximumMarketStock = 5000"):
               assert token in economy, f"Market pricing/storage contract missing: {token}"
+          assert "1200.0 - static_cast<double>(GetMarketStock(Resource))" in economy
+          assert "FMath::CeilToInt" in economy and "FMath::FloorToInt" in economy
+          assert "Quantity < 50 || Quantity > 500 || Quantity % 50 != 0" in economy
           economy_header = (source / "FrontlineEconomySubsystem.h").read_text(encoding="utf-8")
           for token in ("Credits = 1000", "Alloy = 620", "Energy = 360", "AlloyCapacity = 5000", "EnergyCapacity = 5000", "MarketAlloyStock = 1200", "MarketEnergyStock = 1200", "CreditsWalletCap = 9999999"):
               assert token in economy_header, f"Starting economy contract missing: {token}"
@@ -210,6 +213,11 @@ jobs:
 
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          operation_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          assert "StartingOperation" in operation_mode and "ConfigureOperation(StartingOperation)" in operation_mode
+          for bonus_role in ("BlackoutProtocol", "SupplyLine", "FrontierHold"):
+              assert f"EFrontlineOperationId::{bonus_role}" in operation_mode
           for token in ("RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "RivalVictory", "FriendlyVictory", "Draw"):
               assert token in objective_header, f"Mission/result enum missing: {token}"
           for token in ("RequiredHoldSeconds = 65.0f", "RequiredHoldSeconds = 80.0f", "RequiredHoldSeconds = 55.0f", "RequiredHoldSeconds = 90.0f", "RequiredHoldSeconds = 180.0f", "MissionTimeLimitSeconds = 900.0f", "MissionTimeLimitSeconds = 960.0f", "MissionTimeLimitSeconds = 720.0f", "MissionTimeLimitSeconds = 1080.0f", "MissionTimeLimitSeconds = 2700.0f", "MissionOpeningSeconds = 420.0f", "bCentralRelayOperation = true", "CentralRelayId = TEXT(\"Relay_02\")"):
@@ -257,6 +265,7 @@ jobs:
           assert "CurrentSaveVersion = 2" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           assert "RestoreMissionState" in save
+          assert "SaveData->SaveVersion < 1" in save and "SaveData->SaveVersion > UFrontlineSaveGame::CurrentSaveVersion" in save
           assert "FogDiscoveredCells" in save_data and "FogDiscoveredCells" in save
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
@@ -290,6 +299,7 @@ jobs:
               assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
+          assert "ResearchLabRequired" in production_widget and "SetIsEnabled(bHasResearchLab)" in production_widget
           for token in ("UScrollBox", "ViewportHeight", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
               assert token in production_widget, f"Production widget contract missing: {token}"
 
