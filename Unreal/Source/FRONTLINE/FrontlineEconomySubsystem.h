@@ -95,7 +95,7 @@ public:
     bool TrySellResource(EFrontlineResource Resource, int32 Lots, FText& OutFailureReason);
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Market")
-    const TArray<FFrontlineMarketTransaction>& GetRecentTransactions() const
+    TArray<FFrontlineMarketTransaction> GetRecentTransactions() const
     {
         return RecentTransactions;
     }
