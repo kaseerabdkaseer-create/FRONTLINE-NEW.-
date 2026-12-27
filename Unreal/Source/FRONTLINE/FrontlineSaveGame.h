@@ -84,6 +84,12 @@ struct FFrontlineSavedUnit
     float MaximumIntegrity = 100.0f;
 
     UPROPERTY()
+    float Experience = 0.0f;
+
+    UPROPERTY()
+    int32 VeterancyRank = 0;
+
+    UPROPERTY()
     bool bIsSurveyor = false;
 
     UPROPERTY()
