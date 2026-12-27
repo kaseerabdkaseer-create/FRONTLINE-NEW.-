@@ -12,5 +12,19 @@
   ],
   "TargetPlatforms": [
     "Android"
+  ],
+  "Plugins": [
+    {
+      "Name": "InterchangeEditor",
+      "Enabled": true
+    },
+    {
+      "Name": "InterchangeFramework",
+      "Enabled": true
+    },
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true
+    }
   ]
 }
