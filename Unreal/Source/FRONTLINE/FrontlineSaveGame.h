@@ -194,4 +194,7 @@ public:
 
     UPROPERTY()
     TArray<FFrontlineProductionQueueSaveData> ProductionQueue;
+
+    UPROPERTY()
+    TArray<uint8> FogDiscoveredCells;
 };
