@@ -290,8 +290,8 @@ const TUTORIAL_STEP_BODY_KEYS := [
 	"tutorial.step.complete.body"
 ]
 
-const PLAYER_COLOR := Color(0.12, 0.76, 0.92)
-const RIVAL_COLOR := Color(0.96, 0.38, 0.24)
+const PLAYER_COLOR := Color(0.10, 0.40, 0.96)
+const RIVAL_COLOR := Color(0.92, 0.16, 0.19)
 const NEUTRAL_COLOR := Color(0.72, 0.75, 0.70)
 const DARK_PANEL := Color(0.145, 0.245, 0.225, 0.98)
 const LIGHT_TEXT := Color(0.97, 0.95, 0.88)
@@ -304,7 +304,7 @@ const UI_GOLD := Color(0.56, 0.385, 0.125, 1.0)
 const UI_BORDER := Color(0.72, 0.555, 0.285, 0.94)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
-const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone"]
+const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone", "viper_heli", "medevac_heli"]
 const AIRCRAFT_CAPACITY := 4
 
 const UNIT_RULES := {
@@ -313,6 +313,8 @@ const UNIT_RULES := {
 	"strider": {"alloy": 235.0, "energy": 110.0, "build": 10.0, "hp": 320.0, "speed": 5.8, "capture": 0.10, "damage": 17.0, "range": 8.5, "cooldown": 1.6, "vision": 17.0, "siege": 0.55, "shield": 0.0, "upkeep": 0.30},
 	"falcon": {"alloy": 380.0, "energy": 240.0, "build": 20.0, "hp": 320.0, "speed": 8.3, "capture": 0.0, "damage": 27.0, "range": 12.0, "cooldown": 1.85, "vision": 19.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.55},
 	"scout_drone": {"alloy": 180.0, "energy": 130.0, "build": 9.0, "hp": 150.0, "speed": 9.0, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 24.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.16},
+	"viper_heli": {"alloy": 310.0, "energy": 210.0, "build": 18.0, "hp": 310.0, "speed": 7.0, "capture": 0.0, "damage": 21.0, "range": 8.8, "cooldown": 1.7, "vision": 15.0, "siege": 0.10, "shield": 0.0, "upkeep": 0.58},
+	"medevac_heli": {"alloy": 260.0, "energy": 180.0, "build": 16.0, "hp": 280.0, "speed": 7.8, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 20.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.48},
 	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.12},
 	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0 , "upkeep": 0.28},
 	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0 , "upkeep": 0.58},
@@ -1176,6 +1178,7 @@ func _create_initial_bases() -> void:
 	_create_structure(-1, "workshop", Vector3(20.0, 0.0, -4.3))
 	_create_structure(-1, "generator", Vector3(21.0, 0.0, 4.3))
 	_create_structure(-1, "hangar", Vector3(18.0, 0.0, -10.0))
+	_create_structure(1, "hangar", Vector3(-18.0, 0.0, 10.0))
 	_create_structure(1, "bastion", Vector3(-15.2, 0.0, -2.8))
 	_create_structure(-1, "bastion", Vector3(15.2, 0.0, 2.8))
 	_create_structure(1, "extractor", Vector3(-17.0, 0.0, -11.0))
