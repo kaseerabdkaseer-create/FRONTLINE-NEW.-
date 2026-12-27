@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.30.0",
-		"FRONTLINE touch-first control modes and squad groups pass must publish version 1.30.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.32.0",
+		"FRONTLINE touch-first control modes and squad groups pass must publish version 1.32.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -273,6 +273,13 @@ func _run_tests() -> void:
 	_expect(String(rival_tactics.call("role_for_unit", "aegis", 0.45, 0.0)) == "support", "Aegis must be assigned the support role.")
 	_expect(String(rival_tactics.call("role_for_unit", "skyguard", 0.0, 0.0)) == "air_defense", "Skyguard must receive an air-defence role.")
 	_expect(String(rival_tactics.call("role_for_unit", "vanguard", 0.0, 1.05)) == "assault", "Vanguard must receive an assault role.")
+	_expect(String(rival_tactics.call("role_for_unit", "viper_heli", 0.0, 0.1)) == "assault", "Viper helicopters must receive a ground-assault role.")
+	_expect(String(rival_tactics.call("role_for_unit", "medevac_heli", 0.0, 0.0)) == "support", "Medevac helicopters must receive a support role.")
+	_expect(String(rival_tactics.call("role_for_unit", "scout_drone", 0.0, 0.0)) == "recon", "Scout Drones must receive a reconnaissance role.")
+	_expect(String(rival_tactics.call("role_for_unit", "falcon", 0.0, 0.0)) == "air_defense", "Falcon interceptors must receive an air-defence role.")
+	_expect(String(rival_tactics.call("choose_base_action", {"bank": 900.0, "elapsed": 20.0, "workshops": 0, "hangars": 0, "research_labs": 0, "bastions": 0, "warehouses": 0, "player_air": 0})) == "workshop", "The rival must prioritize rebuilding a lost Workshop.")
+	_expect(String(rival_tactics.call("choose_base_action", {"bank": 900.0, "elapsed": 80.0, "workshops": 1, "hangars": 0, "research_labs": 0, "bastions": 0, "warehouses": 0, "player_air": 1})) == "hangar", "The rival should build an aircraft facility when it detects hostile aircraft.")
+	_expect(String(rival_tactics.call("choose_base_action", {"bank": 900.0, "elapsed": 100.0, "workshops": 1, "hangars": 1, "research_labs": 0, "bastions": 0, "warehouses": 0, "player_air": 0})) == "research_lab", "The rival should develop its technology after establishing production.")
 	var neutral_capture_context := {"owner": 0, "distance": 8.0, "assigned": 0, "rival_presence": 0, "player_presence": 0, "capture_assignments": 0, "current": false}
 	var friendly_capture_context := {"owner": -1, "distance": 8.0, "assigned": 0, "rival_presence": 1, "player_presence": 0, "capture_assignments": 0, "current": false}
 	_expect(float(rival_tactics.call("score_objective", neutral_capture_context, "capture")) < float(rival_tactics.call("score_objective", friendly_capture_context, "capture")), "Capture units must prefer an unowned Relay over a quiet Relay already held by the rival.")
@@ -693,12 +700,12 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "action.ion_cascade", "general.ion_unlock", "general.ion_cooldown", "general.ion_energy", "general.ion_active", "general.ion_no_target", "action.ranger", "action.strider", "action.falcon", "action.scout_drone", "status.hangar_full", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mobile.select", "mobile.camera", "mobile.all", "mobile.groups", "mobile.save_group", "mobile.select_hint", "mobile.camera_hint", "mobile.all_hint", "mobile.attack_hint", "mobile.group_save_hint", "mobile.group_slot_hint", "status.mobile_select_enabled", "status.mobile_camera_enabled", "status.mobile_attack_mode", "status.mobile_group_empty", "status.mobile_group_slot_empty", "status.mobile_group_choose", "economy.help.button", "economy.help.tooltip", "economy.help.title", "economy.help.intro", "economy.help.alloy_title", "economy.help.alloy_body", "economy.help.energy_title", "economy.help.energy_body", "economy.help.relay_title", "economy.help.relay_body", "economy.help.credits_title", "economy.help.credits_body", "economy.help.trade_title", "economy.help.trade_body", "context.trade_exchange", "context.trade_exchange_hint", "action.trade_exchange", "action.dismantle", "action.dismantle_confirm", "status.dismantle_confirm", "status.dismantle_complete", "tutorial.speaker", "structure.trade_exchange", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "action.ion_cascade", "general.ion_unlock", "general.ion_cooldown", "general.ion_energy", "general.ion_active", "general.ion_no_target", "action.ranger", "action.strider", "action.falcon", "action.scout_drone", "action.viper_heli", "action.medevac_heli", "action.conceal", "status.command_core_no_repair", "status.conceal_select", "status.concealed_on", "status.concealed_off", "status.hangar_full", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mobile.select", "mobile.camera", "mobile.all", "mobile.groups", "mobile.save_group", "mobile.select_hint", "mobile.camera_hint", "mobile.all_hint", "mobile.attack_hint", "mobile.group_save_hint", "mobile.group_slot_hint", "status.mobile_select_enabled", "status.mobile_camera_enabled", "status.mobile_attack_mode", "status.mobile_group_empty", "status.mobile_group_slot_empty", "status.mobile_group_choose", "economy.help.button", "economy.help.tooltip", "economy.help.title", "economy.help.intro", "economy.help.alloy_title", "economy.help.alloy_body", "economy.help.energy_title", "economy.help.energy_body", "economy.help.relay_title", "economy.help.relay_body", "economy.help.credits_title", "economy.help.credits_body", "economy.help.trade_title", "economy.help.trade_body", "context.trade_exchange", "context.trade_exchange_hint", "action.trade_exchange", "action.dismantle", "action.dismantle_confirm", "status.dismantle_confirm", "status.dismantle_complete", "tutorial.speaker", "structure.trade_exchange", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
 	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_RTL, "Arabic must switch the game HUD to right-to-left layout.")
-	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "quick.attack", "status.relay_owner", "structure.workshop", "structure.warehouse", "unit.vanguard", "unit.ranger", "unit.strider", "unit.falcon", "unit.scout_drone"]:
+	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "quick.attack", "status.relay_owner", "structure.workshop", "structure.warehouse", "unit.vanguard", "unit.ranger", "unit.strider", "unit.falcon", "unit.scout_drone", "unit.viper_heli", "unit.medevac_heli"]:
 		_expect(locale_node.call("text_for", key) != key, "Arabic gameplay translation is missing: " + key)
 	_expect(game.call("_unit_display_name", "vanguard") == "فانغارد", "Unit labels must use the active language.")
 	_expect(game.call("_structure_display_name", "workshop") == "ورشة", "Structure labels must use the active language.")
@@ -717,6 +724,10 @@ func _run_tests() -> void:
 	var fog_image := game.get("fog_mask_image") as Image
 	_expect(fog_plane_mesh != null and fog_plane_mesh.size.distance_to(Vector2(680.0, 680.0)) < 0.1, "Fog must render as one continuous battlefield overlay.")
 	_expect(fog_image != null and fog_image.get_width() == 24 and fog_image.get_height() == 24, "The softened fog mask must retain the existing 24-by-24 exploration data.")
+	game.call("_update_fog_of_war")
+	_expect(fog_image != null and fog_image.get_pixel(0, 0).r <= 0.18, "The world map must remain clearly visible under a light reconnaissance shroud from match start.")
+	for visible_site in game.get("sites"):
+		_expect(bool((visible_site.get("node") as Node3D).visible), "Known neutral Relay objectives must be visible immediately on the full map.")
 	_expect(game.get("fog_unknown_material") is ShaderMaterial and fog_plane != null and fog_plane.material_override == game.get("fog_unknown_material"), "The fog overlay must use the filtered soft-edge shader instead of separate opaque squares.")
 	_expect(int(game.call("_fog_cell_index_for", Vector3(260.0, 0.0, 260.0))) >= 0, "The camera, map and fog bounds must include remote edge sectors.")
 	var world_environment := game.get("world_root").get_node_or_null("WorldEnvironment") as WorldEnvironment
@@ -774,6 +785,14 @@ func _run_tests() -> void:
 	game.call("_build_vehicle_visual", falcon_probe, "falcon", visual_material, visual_material, visual_material, visual_material)
 	_expect(falcon_probe.get_node_or_null("VehicleSurfaceDetails/SurfaceFidelity_Airframe") is Node3D, "The Falcon must have its own fixed-wing model detail pass.")
 	falcon_probe.free()
+	var viper_probe := Node3D.new()
+	game.call("_build_vehicle_visual", viper_probe, "viper_heli", visual_material, visual_material, visual_material, visual_material)
+	_expect(viper_probe.get_node_or_null("HelicopterMainRotor") is Node3D and (viper_probe.get_meta("rotors", []) as Array).size() == 1, "Viper must have a unique helicopter body and spinning main rotor.")
+	viper_probe.free()
+	var medevac_probe := Node3D.new()
+	game.call("_build_vehicle_visual", medevac_probe, "medevac_heli", visual_material, visual_material, visual_material, visual_material)
+	_expect(medevac_probe.get_node_or_null("HelicopterMainRotor") is Node3D and (medevac_probe.get_meta("rotors", []) as Array).size() == 1, "Medevac must have a distinct helicopter support model.")
+	medevac_probe.free()
 	var drone_probe := Node3D.new()
 	game.call("_build_vehicle_visual", drone_probe, "scout_drone", visual_material, visual_material, visual_material, visual_material)
 	var drone_rotors: Array = drone_probe.get_meta("rotors", [])
@@ -801,7 +820,7 @@ func _run_tests() -> void:
 	support_probe.free()
 	building_probe.free()
 
-	var roles := ["surveyor", "engineer", "ranger", "sentinel", "strider", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "falcon", "scout_drone"]
+	var roles := ["surveyor", "engineer", "ranger", "sentinel", "strider", "bulwark", "aegis", "vanguard", "skyguard", "wraith", "falcon", "scout_drone", "viper_heli", "medevac_heli"]
 	for role in roles:
 		var profile: Dictionary = game.call("_unit_rules", role)
 		_expect(not profile.is_empty(), "Every original unit role must have a balance profile.")
@@ -889,11 +908,19 @@ func _run_tests() -> void:
 	var player_falcon: Dictionary = units[units.size() - 1]
 	game.call("_create_unit", 1, "scout_drone", Vector3(-4.0, 0.0, -8.0))
 	var player_scout_drone: Dictionary = units[units.size() - 1]
+	game.call("_create_unit", 1, "viper_heli", Vector3(-6.0, 0.0, -8.0))
+	var player_viper_heli: Dictionary = units[units.size() - 1]
+	game.call("_create_unit", 1, "medevac_heli", Vector3(-8.0, 0.0, -8.0))
+	var player_medevac_heli: Dictionary = units[units.size() - 1]
 	_expect(bool(player_falcon.get("is_air", false)) and float(player_falcon["node"].position.y) > 7.0, "Falcon must be a flying interceptor.")
+	_expect(bool(player_viper_heli.get("is_air", false)) and float(player_viper_heli["node"].position.y) > 6.0, "Viper must be a flying helicopter.")
+	_expect(bool(player_medevac_heli.get("is_air", false)) and float(player_medevac_heli["node"].position.y) > 5.0, "Medevac must be a flying helicopter.")
 	_expect(bool(player_scout_drone.get("is_air", false)) and float(player_scout_drone["vision"]) >= 24.0 and float(player_scout_drone["damage"]) == 0.0, "Scout Drone must provide wide vision without a weapon role.")
 	_expect(game.call("_can_target_unit", player_skyguard, player_falcon), "Skyguard must be able to intercept Falcon aircraft.")
 	_expect(float(game.call("_unit_damage_multiplier", "falcon", "wraith")) > 0.0, "Falcon must engage hostile aircraft.")
 	_expect(float(game.call("_unit_damage_multiplier", "scout_drone", "wraith")) == 0.0, "Scout Drone must not deal combat damage.")
+	_expect(float(game.call("_unit_damage_multiplier", "medevac_heli", "sentinel")) == 0.0 and not game.call("_can_target_unit", player_medevac_heli, player_sentinel), "Medevac must remain a non-combat support helicopter.")
+	_expect(game.call("_can_target_unit", player_viper_heli, player_sentinel) and not game.call("_can_target_unit", player_viper_heli, player_falcon), "Viper must specialize against ground forces instead of aircraft.")
 	_expect(bool(rival_wraith["is_air"]) and float(rival_wraith["node"].position.y) > 6.0, "Wraith aircraft must stay airborne.")
 	_expect(not game.call("_can_target_unit", player_sentinel, rival_wraith), "Ground squads must not directly engage Wraith aircraft.")
 	_expect(game.call("_can_target_unit", player_skyguard, rival_wraith), "Skyguard must be able to engage Wraith aircraft.")
@@ -956,6 +983,16 @@ func _run_tests() -> void:
 	game.call("_issue_repair_order", player_generator)
 	game.call("_update_support_actions", 2.0)
 	_expect(float(player_generator["hp"]) > damaged_hp, "An Engineer repair order must restore a friendly structure.")
+	var player_command_core: Dictionary = {}
+	for command_candidate in structures:
+		if int(command_candidate.get("team", 0)) == 1 and String(command_candidate.get("kind", "")) == "command":
+			player_command_core = command_candidate
+			break
+	_expect(not player_command_core.is_empty(), "A player Command Core must exist for the no-repair rule.")
+	player_engineer["repair_target_id"] = 0
+	var command_core_hp_before := float(player_command_core.get("hp", 0.0))
+	game.call("_issue_repair_order", player_command_core)
+	_expect(int(player_engineer.get("repair_target_id", 0)) == 0 and is_equal_approx(float(player_command_core.get("hp", 0.0)), command_core_hp_before), "The Command Core must never accept Engineer repair orders.")
 
 	var command_points_before_relay := int(game.get("command_points"))
 	game.call("_award_relay_command_point", site)
@@ -1051,7 +1088,13 @@ func _run_tests() -> void:
 	_expect((game.get("market_ledger") as Array).size() >= 2, "Local save/load must preserve recent trade history.")
 	_expect(String(game.get("selected_map_id")) == "relay_plateau", "Loading a save must restore its original theatre selection.")
 	var saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
-	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 12, "The market-enabled build must write save schema version twelve.")
+	_expect(saved_payload is Dictionary and int(saved_payload.get("version", 0)) == 13, "The new build must write save schema version thirteen.")
+	var concealed_ranger_persisted := false
+	for saved_actor in saved_payload.get("units", []):
+		if int(saved_actor.get("team", 0)) == 1 and String(saved_actor.get("kind", "")) == "ranger" and bool(saved_actor.get("concealed", false)):
+			concealed_ranger_persisted = true
+			break
+	_expect(concealed_ranger_persisted, "Save files must preserve the Ranger concealment state.")
 	_expect(String(saved_payload.get("map_id", "")) == "relay_plateau", "Local save/load must preserve the selected theatre.")
 	_expect((saved_payload.get("fog_explored", []) as Array).size() == 576, "Local save/load must preserve the expanded 24x24 exploration state.")
 	var saved_starting_structure_offsets := 0
