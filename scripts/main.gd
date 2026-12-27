@@ -3805,7 +3805,7 @@ func _build_hud() -> void:
 	top.name = "ResourceRail"
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 142.0
-	top.offset_right = -16.0
+	top.offset_right = -142.0
 	top.offset_top = 12.0
 	top.offset_bottom = 64.0
 	top.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 16, UI_BORDER))
@@ -5354,7 +5354,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 	if measured_size.x <= 1.0 or measured_size.y <= 1.0:
 		return
 
-	var compact := measured_size.x < 1100.0 or measured_size.y < 680.0
+	var compact := measured_size.x < 1100.0 or measured_size.y < 820.0
 	hud_compact_layout = compact
 	var has_deck_context := not selected_units.is_empty() or not selected_structure.is_empty() or command_context_override_page >= 0 or layout_edit_mode or placement_mode != "" or rally_mode
 	for mobile_row in [mobile_control_mode_row, mobile_group_header_row, mobile_group_slots_row]:
@@ -5403,7 +5403,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		if is_instance_valid(hud_production):
 			hud_production.add_theme_font_size_override("font_size", 11)
 		if is_instance_valid(hud_hold):
-			hud_hold.custom_minimum_size = Vector2(0.0, 8.0)
+			hud_hold.custom_minimum_size = Vector2(0.0, 4.0)
 		var selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
 		if is_instance_valid(selection_panel):
 			selection_panel.custom_minimum_size = Vector2(198.0, 0.0)
@@ -5446,7 +5446,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		if is_instance_valid(hud_production):
 			hud_production.add_theme_font_size_override("font_size", 14)
 		if is_instance_valid(hud_hold):
-			hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
+			hud_hold.custom_minimum_size = Vector2(0.0, 4.0)
 		var wide_selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
 		if is_instance_valid(wide_selection_panel):
 			wide_selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
