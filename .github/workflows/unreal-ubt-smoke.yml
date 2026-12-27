@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build-ubt:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
             Engine/Build \
             Engine/Binaries/DotNET/GitDependencies
           git -C "$DEST" checkout
-          VERSION="$(python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); print(f"{d["MajorVersion"]}.{d["MinorVersion"]}.{d["PatchVersion"]}")' "$DEST/Engine/Build/Build.version")"
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$DEST/Engine/Build/Build.version")"
           echo "Unreal source version: $VERSION"
           test "$VERSION" = "5.9.0"
           du -sh "$DEST" | tee -a "$GITHUB_STEP_SUMMARY"
