@@ -5,10 +5,11 @@
 namespace FrontlineEconomy
 {
     constexpr int64 TradeLotSize = 100;
-    constexpr int64 AlloyBuyPricePerLot = 140;
-    constexpr int64 AlloySellPricePerLot = 90;
-    constexpr int64 EnergyBuyPricePerLot = 120;
-    constexpr int64 EnergySellPricePerLot = 75;
+    constexpr double AlloyBuyPricePerUnit = 1.25;
+    constexpr double AlloySellPricePerUnit = 0.82;
+    constexpr double EnergyBuyPricePerUnit = 1.05;
+    constexpr double EnergySellPricePerUnit = 0.70;
+    constexpr int64 MaximumMarketStock = 5000;
 }
 
 void UFrontlineEconomySubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -137,24 +138,49 @@ int64 UFrontlineEconomySubsystem::GetMarketStock(const EFrontlineResource Resour
     }
 }
 
+int64 UFrontlineEconomySubsystem::GetMarketQuote(
+    const EFrontlineResource Resource,
+    const int32 Quantity,
+    const bool bBuying) const
+{
+    if (!IsTradableResource(Resource) || Quantity <= 0)
+    {
+        return 0;
+    }
+
+    const double SupplyFactor = FMath::Clamp(
+        1.0 + (1200.0 - static_cast<double>(GetMarketStock(Resource))) / 4000.0,
+        0.75,
+        1.25);
+
+    double UnitPrice = 0.0;
+    if (Resource == EFrontlineResource::Alloy)
+    {
+        UnitPrice = bBuying
+            ? FrontlineEconomy::AlloyBuyPricePerUnit
+            : FrontlineEconomy::AlloySellPricePerUnit;
+    }
+    else if (Resource == EFrontlineResource::Energy)
+    {
+        UnitPrice = bBuying
+            ? FrontlineEconomy::EnergyBuyPricePerUnit
+            : FrontlineEconomy::EnergySellPricePerUnit;
+    }
+
+    const double RawQuote = UnitPrice * SupplyFactor * static_cast<double>(Quantity);
+    return bBuying
+        ? static_cast<int64>(FMath::CeilToDouble(RawQuote))
+        : FMath::Max<int64>(0, static_cast<int64>(FMath::FloorToDouble(RawQuote)));
+}
+
 int64 UFrontlineEconomySubsystem::GetBuyPricePerLot(const EFrontlineResource Resource) const
 {
-    switch (Resource)
-    {
-    case EFrontlineResource::Alloy: return FrontlineEconomy::AlloyBuyPricePerLot;
-    case EFrontlineResource::Energy: return FrontlineEconomy::EnergyBuyPricePerLot;
-    default: return 0;
-    }
+    return GetMarketQuote(Resource, 100, true);
 }
 
 int64 UFrontlineEconomySubsystem::GetSellPricePerLot(const EFrontlineResource Resource) const
 {
-    switch (Resource)
-    {
-    case EFrontlineResource::Alloy: return FrontlineEconomy::AlloySellPricePerLot;
-    case EFrontlineResource::Energy: return FrontlineEconomy::EnergySellPricePerLot;
-    default: return 0;
-    }
+    return GetMarketQuote(Resource, 100, false);
 }
 
 bool UFrontlineEconomySubsystem::TryBuyResource(
@@ -162,17 +188,30 @@ bool UFrontlineEconomySubsystem::TryBuyResource(
     const int32 Lots,
     FText& OutFailureReason)
 {
-    OutFailureReason = FText::GetEmpty();
-
-    if (!IsTradableResource(Resource) || Lots <= 0)
+    const int64 Quantity = GetTradeQuantity(Lots);
+    if (Quantity <= 0 || Quantity > MAX_int32)
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidBuyRequest", "Choose a resource and a valid quantity.");
         return false;
     }
 
-    const int64 Quantity = GetTradeQuantity(Lots);
-    const int64 UnitPrice = GetBuyPricePerLot(Resource);
-    const int64 TotalCost = static_cast<int64>(Lots) * UnitPrice;
+    return TryBuyResourceQuantity(Resource, static_cast<int32>(Quantity), OutFailureReason);
+}
+
+bool UFrontlineEconomySubsystem::TryBuyResourceQuantity(
+    const EFrontlineResource Resource,
+    const int32 Quantity,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (!IsTradableResource(Resource) || Quantity < 50 || Quantity > 500 || Quantity % 50 != 0)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidBuyRequest", "Choose a resource and a quantity from 50 to 500 in steps of 50.");
+        return false;
+    }
+
+    const int64 TotalCost = GetMarketQuote(Resource, Quantity, true);
     const int64 CurrentStock = GetMarketStock(Resource);
     const int64 AvailableStorage = GetAvailableStorage(Resource);
 
@@ -194,7 +233,6 @@ bool UFrontlineEconomySubsystem::TryBuyResource(
         return false;
     }
 
-    // All constraints are checked before any balance or stock is changed.
     Credits -= TotalCost;
     GetMutableBalance(Resource) += Quantity;
     GetMutableMarketStock(Resource) -= Quantity;
@@ -204,7 +242,7 @@ bool UFrontlineEconomySubsystem::TryBuyResource(
     Transaction.Direction = EFrontlineTradeDirection::Buy;
     Transaction.Resource = Resource;
     Transaction.Quantity = Quantity;
-    Transaction.UnitLots = Lots;
+    Transaction.UnitLots = Quantity / 100;
     Transaction.CreditsDelta = -TotalCost;
     Transaction.CreditsAfter = Credits;
     Transaction.ResourceAfter = GetBalance(Resource);
@@ -217,17 +255,30 @@ bool UFrontlineEconomySubsystem::TrySellResource(
     const int32 Lots,
     FText& OutFailureReason)
 {
-    OutFailureReason = FText::GetEmpty();
-
-    if (!IsTradableResource(Resource) || Lots <= 0)
+    const int64 Quantity = GetTradeQuantity(Lots);
+    if (Quantity <= 0 || Quantity > MAX_int32)
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidSellRequest", "Choose a resource and a valid quantity.");
         return false;
     }
 
-    const int64 Quantity = GetTradeQuantity(Lots);
-    const int64 UnitPrice = GetSellPricePerLot(Resource);
-    const int64 TotalRevenue = static_cast<int64>(Lots) * UnitPrice;
+    return TrySellResourceQuantity(Resource, static_cast<int32>(Quantity), OutFailureReason);
+}
+
+bool UFrontlineEconomySubsystem::TrySellResourceQuantity(
+    const EFrontlineResource Resource,
+    const int32 Quantity,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (!IsTradableResource(Resource) || Quantity < 50 || Quantity > 500 || Quantity % 50 != 0)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidSellRequest", "Choose a resource and a quantity from 50 to 500 in steps of 50.");
+        return false;
+    }
+
+    const int64 TotalRevenue = GetMarketQuote(Resource, Quantity, false);
     const int64 CurrentStock = GetMarketStock(Resource);
 
     if (GetBalance(Resource) < Quantity)
@@ -242,13 +293,12 @@ bool UFrontlineEconomySubsystem::TrySellResource(
         return false;
     }
 
-    if (MAX_int64 - CurrentStock < Quantity)
+    if (CurrentStock + Quantity > FrontlineEconomy::MaximumMarketStock)
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "MarketCapacityFull", "The market cannot accept this delivery.");
         return false;
     }
 
-    // All constraints are checked before any balance or stock is changed.
     GetMutableBalance(Resource) -= Quantity;
     Credits += TotalRevenue;
     GetMutableMarketStock(Resource) += Quantity;
@@ -258,7 +308,7 @@ bool UFrontlineEconomySubsystem::TrySellResource(
     Transaction.Direction = EFrontlineTradeDirection::Sell;
     Transaction.Resource = Resource;
     Transaction.Quantity = Quantity;
-    Transaction.UnitLots = Lots;
+    Transaction.UnitLots = Quantity / 100;
     Transaction.CreditsDelta = TotalRevenue;
     Transaction.CreditsAfter = Credits;
     Transaction.ResourceAfter = GetBalance(Resource);
