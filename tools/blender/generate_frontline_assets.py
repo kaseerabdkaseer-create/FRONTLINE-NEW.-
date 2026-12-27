@@ -506,7 +506,7 @@ def export_asset(name, builder, description, folder):
         export_yup=True,
         export_animations=False,
     )
-    preview_path = os.path.join(PREVIEWS, name + ".png")
+    preview_path = os.path.join(PREVIEWS, "T_" + name + ".png")
     setup_preview(name, mesh_objects, preview_path)
 
     # Delete preview camera/light before next asset, then reset all objects.
