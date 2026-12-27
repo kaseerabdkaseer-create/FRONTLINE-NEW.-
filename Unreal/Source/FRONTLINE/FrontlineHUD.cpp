@@ -246,34 +246,59 @@ void AFrontlineHUD::DrawHUD()
     if (Objectives)
     {
         const FVector2D ObjectivePanelPosition(Margin, Margin);
-        const FVector2D ObjectivePanelSize(162.0f * Scale, 48.0f * Scale);
+        const FVector2D ObjectivePanelSize(190.0f * Scale, 78.0f * Scale);
         FrontlineHUD::DrawPanel(Canvas, ObjectivePanelPosition, ObjectivePanelSize, 1.0f * Scale);
 
         const FString RelayText = FString::Printf(
             TEXT("RELAYS  F %d  /  R %d"),
             Objectives->GetFriendlyRelayCount(),
             Objectives->GetRivalRelayCount());
+        const int32 RemainingSeconds = FMath::Max(0, FMath::CeilToInt(Objectives->GetMissionTimeRemainingSeconds()));
+        const FString TimeText = FString::Printf(
+            TEXT("TIME  %02d:%02d"),
+            RemainingSeconds / 60,
+            RemainingSeconds % 60);
+        const FString HoldLabel = Objectives->IsCentralRelayOperation()
+            ? TEXT("CENTRAL RELAY")
+            : TEXT("HOLD  2 / 3");
+
         FrontlineHUD::DrawLabel(Canvas, ObjectivePanelPosition + FVector2D(9.0f * Scale, 6.0f * Scale), RelayText, 0.72f * Scale);
         FrontlineHUD::DrawLabel(
             Canvas,
             ObjectivePanelPosition + FVector2D(9.0f * Scale, 27.0f * Scale),
-            FString::Printf(TEXT("HOLD  %d%%"), FMath::RoundToInt(Objectives->GetFriendlyHoldProgress() * 100.0f)),
-            0.70f * Scale,
+            FString::Printf(TEXT("%s  %d%%"), *HoldLabel, FMath::RoundToInt(Objectives->GetFriendlyHoldProgress() * 100.0f)),
+            0.67f * Scale,
             FrontlineHUD::GoldColor);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            ObjectivePanelPosition + FVector2D(9.0f * Scale, 51.0f * Scale),
+            TimeText,
+            0.72f * Scale);
 
         const EFrontlineOperationResult Result = Objectives->GetOperationResult();
         if (Result != EFrontlineOperationResult::Ongoing)
         {
             const bool bFriendlyWon = Result == EFrontlineOperationResult::FriendlyVictory;
-            const FVector2D ResultSize(310.0f * Scale, 42.0f * Scale);
+            const bool bDraw = Result == EFrontlineOperationResult::Draw;
+            const FVector2D ResultSize(330.0f * Scale, 62.0f * Scale);
             const FVector2D ResultPosition((ScreenWidth - ResultSize.X) * 0.5f, 58.0f * Scale);
             FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.4f * Scale);
+            const FString ResultTitle = bDraw
+                ? TEXT("OPERATION DRAW")
+                : (bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT"));
             FrontlineHUD::DrawLabel(
                 Canvas,
-                ResultPosition + FVector2D(18.0f * Scale, 11.0f * Scale),
-                bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT"),
-                0.84f * Scale,
-                bFriendlyWon ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor);
+                ResultPosition + FVector2D(14.0f * Scale, 8.0f * Scale),
+                ResultTitle,
+                0.82f * Scale,
+                bDraw ? FrontlineHUD::GoldColor : (bFriendlyWon ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor));
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(14.0f * Scale, 35.0f * Scale),
+                FString::Printf(TEXT("SCORE  F %.0f  /  R %.0f"),
+                    Objectives->GetFriendlyTimeoutScore(),
+                    Objectives->GetRivalTimeoutScore()),
+                0.70f * Scale);
         }
     }
 
