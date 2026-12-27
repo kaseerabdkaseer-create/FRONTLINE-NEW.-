@@ -39,7 +39,7 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
     if (CurrentOrderTarget.IsValid() && (CurrentOrder == EFrontlineUnitOrder::AttackTarget || CurrentOrder == EFrontlineUnitOrder::RepairTarget))
     {
         AActor* Target = CurrentOrderTarget.Get();
-        if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target); IsValid(TargetUnit) && TargetUnit->IsFriendly() == bFriendly)
+        if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target); IsValid(TargetUnit) && TargetUnit->IsFriendly() == bFriendly && !bRepairOrderActive)
         {
             StopMovement();
             CurrentOrderTarget.Reset();
@@ -47,7 +47,7 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
             return;
         }
 
-        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target); IsValid(TargetBuilding) && TargetBuilding->IsFriendly() == bFriendly)
+        if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target); IsValid(TargetBuilding) && TargetBuilding->IsFriendly() == bFriendly && !bRepairOrderActive)
         {
             StopMovement();
             CurrentOrderTarget.Reset();
