@@ -33,7 +33,7 @@ namespace FrontlineMarketUI
         return Label;
     }
 
-    UButton* AddActionButton(UVerticalBox* Parent, const FString& Text, UTextBlock*& OutLabel)
+    UButton* AddActionButton(UVerticalBox* Parent, const FString& Text, TObjectPtr<UTextBlock>& OutLabel)
     {
         if (!Parent)
         {
@@ -97,7 +97,7 @@ void UFrontlineMarketWidget::NativeConstruct()
     }
 
     StatusText = FrontlineMarketUI::AddLabel(Layout, TEXT("Ready."), 8.0f);
-    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("CLOSE"), *static_cast<UTextBlock**>(nullptr)))
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("CLOSE"), CloseLabel))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleClose);
     }
