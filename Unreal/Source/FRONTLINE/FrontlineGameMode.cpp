@@ -73,9 +73,12 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const int64 AlloyCost,
         const int64 EnergyCost) -> AFrontlineBuilding*
     {
+        FVector GroundedLocation = Location;
+        GroundedLocation.Z = -55.0f + AFrontlineBuilding::GetDefaultModelHeight(Type) * 0.5f;
+
         AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
             AFrontlineBuilding::StaticClass(),
-            Location,
+            GroundedLocation,
             FRotator::ZeroRotator);
 
         if (IsValid(Building))
