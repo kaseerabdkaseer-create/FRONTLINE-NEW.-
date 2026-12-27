@@ -44,6 +44,16 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindAction(TEXT("FR_Context"), IE_Released, this, &AFrontlinePlayerController::HandleContextReleased);
     InputComponent->BindAction(TEXT("FR_Cancel"), IE_Pressed, this, &AFrontlinePlayerController::HandleCancelPressed);
     InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
+    InputComponent->BindAction(TEXT("FR_Stop"), IE_Pressed, this, &AFrontlinePlayerController::HandleStopPressed);
+    InputComponent->BindAction(TEXT("FR_Hold"), IE_Pressed, this, &AFrontlinePlayerController::HandleHoldPressed);
+
+    InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AFrontlinePlayerController::HandleGroup1Pressed);
+    InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AFrontlinePlayerController::HandleGroup2Pressed);
+    InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AFrontlinePlayerController::HandleGroup3Pressed);
+    InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &AFrontlinePlayerController::HandleGroup4Pressed);
+    InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &AFrontlinePlayerController::HandleFormationLinePressed);
+    InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &AFrontlinePlayerController::HandleFormationColumnPressed);
+    InputComponent->BindKey(EKeys::F3, IE_Pressed, this, &AFrontlinePlayerController::HandleFormationWedgePressed);
 
     InputComponent->BindAxis(TEXT("FR_CameraHorizontal"), this, &AFrontlinePlayerController::HandleCameraHorizontal);
     InputComponent->BindAxis(TEXT("FR_CameraVertical"), this, &AFrontlinePlayerController::HandleCameraVertical);
@@ -183,6 +193,81 @@ void AFrontlinePlayerController::HandleCenterBasePressed()
     CenterCameraOnFriendlyHub();
 }
 
+void AFrontlinePlayerController::HandleStopPressed()
+{
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit))
+        {
+            Unit->StopMovement();
+        }
+    }
+}
+
+void AFrontlinePlayerController::HandleHoldPressed()
+{
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit))
+        {
+            Unit->HoldPosition();
+        }
+    }
+}
+
+void AFrontlinePlayerController::HandleGroup1Pressed() { StoreOrRecallControlGroup(0); }
+void AFrontlinePlayerController::HandleGroup2Pressed() { StoreOrRecallControlGroup(1); }
+void AFrontlinePlayerController::HandleGroup3Pressed() { StoreOrRecallControlGroup(2); }
+void AFrontlinePlayerController::HandleGroup4Pressed() { StoreOrRecallControlGroup(3); }
+
+void AFrontlinePlayerController::StoreOrRecallControlGroup(const int32 GroupIndex)
+{
+    if (GroupIndex < 0 || GroupIndex >= 4)
+    {
+        return;
+    }
+
+    TArray<TWeakObjectPtr<AFrontlineUnit>>& Group = ControlGroups[GroupIndex];
+    const bool bStore = IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl);
+
+    if (bStore)
+    {
+        Group.Reset();
+        for (AFrontlineUnit* Unit : SelectedUnits)
+        {
+            if (IsValid(Unit))
+            {
+                Group.Add(Unit);
+            }
+        }
+        return;
+    }
+
+    ClearSelection();
+    for (const TWeakObjectPtr<AFrontlineUnit>& WeakUnit : Group)
+    {
+        if (AFrontlineUnit* Unit = WeakUnit.Get(); IsValid(Unit))
+        {
+            AddUnitToSelection(Unit);
+        }
+    }
+}
+
+void AFrontlinePlayerController::HandleFormationLinePressed()
+{
+    CurrentFormation = EFrontlineFormation::Line;
+}
+
+void AFrontlinePlayerController::HandleFormationColumnPressed()
+{
+    CurrentFormation = EFrontlineFormation::Column;
+}
+
+void AFrontlinePlayerController::HandleFormationWedgePressed()
+{
+    CurrentFormation = EFrontlineFormation::Wedge;
+}
+
 void AFrontlinePlayerController::HandleCameraHorizontal(const float Value)
 {
     CameraHorizontalInput = Value;
@@ -315,12 +400,40 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
         return;
     }
 
-    for (AFrontlineUnit* Unit : SelectedUnits)
+    const int32 UnitCount = SelectedUnits.Num();
+    for (int32 Index = 0; Index < UnitCount; ++Index)
     {
-        if (IsValid(Unit))
+        AFrontlineUnit* Unit = SelectedUnits[Index];
+        if (!IsValid(Unit))
         {
-            Unit->IssueMoveOrder(Destination);
+            continue;
         }
+
+        FVector FormationOffset = FVector::ZeroVector;
+        const float CenteredIndex = static_cast<float>(Index) - (static_cast<float>(UnitCount - 1) * 0.5f);
+
+        switch (CurrentFormation)
+        {
+        case EFrontlineFormation::Column:
+            FormationOffset = FVector(-static_cast<float>(Index) * 240.0f, 0.0f, 0.0f);
+            break;
+
+        case EFrontlineFormation::Wedge:
+            if (Index > 0)
+            {
+                const int32 Row = (Index + 1) / 2;
+                const float Side = (Index % 2 == 1) ? -1.0f : 1.0f;
+                FormationOffset = FVector(-static_cast<float>(Row) * 210.0f, Side * static_cast<float>(Row) * 210.0f, 0.0f);
+            }
+            break;
+
+        case EFrontlineFormation::Line:
+        default:
+            FormationOffset = FVector(0.0f, CenteredIndex * 240.0f, 0.0f);
+            break;
+        }
+
+        Unit->IssueMoveOrder(Destination + FormationOffset);
     }
 }
 
