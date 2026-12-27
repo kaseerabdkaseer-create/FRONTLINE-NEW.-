@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "FrontlineGeneralWidget.generated.h"
 
+class UButton;
 class UTextBlock;
 
 /** Player-facing General progression and Command Point actions. */
@@ -22,6 +23,12 @@ private:
 
     UPROPERTY()
     TObjectPtr<UTextBlock> StatusText;
+
+    UPROPERTY()
+    TObjectPtr<UButton> PromoteButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> SupplyConvoyButton;
 
     UFUNCTION()
     void HandlePromote();
