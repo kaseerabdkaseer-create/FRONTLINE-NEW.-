@@ -13,7 +13,9 @@ public class FRONTLINEModule : ModuleRules
             "Engine",
             "InputCore",
             "EnhancedInput",
-            "UMG"
+            "UMG",
+            "Slate",
+            "SlateCore"
         });
     }
 }
