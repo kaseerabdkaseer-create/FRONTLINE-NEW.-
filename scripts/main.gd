@@ -5388,11 +5388,11 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 				if child is Button:
 					(child as Button).custom_minimum_size = Vector2(0.0, 38.0)
 		if is_instance_valid(objective_panel):
-			var objective_half_width := minf(250.0, maxf(170.0, measured_size.x * 0.28))
+			var objective_half_width := minf(210.0, maxf(170.0, measured_size.x * 0.28))
 			objective_panel.offset_left = -objective_half_width
 			objective_panel.offset_right = objective_half_width
-			objective_panel.offset_top = 90.0
-			objective_panel.offset_bottom = 150.0
+			objective_panel.offset_top = 72.0
+			objective_panel.offset_bottom = 124.0
 		for resource_label in [hud_alloy, hud_energy, hud_credits]:
 			if is_instance_valid(resource_label):
 				resource_label.add_theme_font_size_override("font_size", 15)
@@ -5434,8 +5434,8 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		if is_instance_valid(objective_panel):
 			objective_panel.offset_left = -280.0
 			objective_panel.offset_right = 280.0
-			objective_panel.offset_top = 92.0
-			objective_panel.offset_bottom = 164.0
+			objective_panel.offset_top = 72.0
+			objective_panel.offset_bottom = 124.0
 		for resource_label in [hud_alloy, hud_energy, hud_credits]:
 			if is_instance_valid(resource_label):
 				resource_label.add_theme_font_size_override("font_size", 16)
