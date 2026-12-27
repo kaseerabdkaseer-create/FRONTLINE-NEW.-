@@ -109,11 +109,11 @@ void UFrontlineGeneralWidget::NativeConstruct()
         ? FMath::Clamp(static_cast<float>(ViewportWidth) - 32.0f, 300.0f, 370.0f)
         : 340.0f;
     const float SafeHeight = ViewportHeight > 0
-        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 180.0f, 300.0f, 430.0f)
-        : 380.0f;
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 72.0f, 280.0f, 430.0f)
+        : 360.0f;
 
     SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
-    SetPositionInViewport(FVector2D(16.0f, 76.0f), false);
+    SetPositionInViewport(FVector2D(16.0f, 52.0f), false);
     UpdateSummary();
 }
 
