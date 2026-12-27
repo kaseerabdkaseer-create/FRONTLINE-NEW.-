@@ -81,7 +81,7 @@ jobs:
           for path in cpp_files + header_files:
               text = path.read_text(encoding="utf-8")
               for inc in re.findall(r'#include\s+"([^"]+)"', text):
-                  if inc.startswith("Frontline") and inc.endswith(".h"):
+                  if inc.startswith("Frontline") and inc.endswith(".h") and not inc.endswith(".generated.h"):
                       assert inc in known_headers, f"{path}: missing local include {inc}"
 
           # UnrealHeaderTool requires each generated include to be the last include in its header.
