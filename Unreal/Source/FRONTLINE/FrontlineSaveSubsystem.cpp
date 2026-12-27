@@ -1,0 +1,353 @@
+#include "FrontlineSaveSubsystem.h"
+
+#include "FrontlineBuilding.h"
+#include "FrontlineEconomySubsystem.h"
+#include "FrontlineGeneralSubsystem.h"
+#include "FrontlineRelayBeacon.h"
+#include "FrontlineResourceDeposit.h"
+#include "FrontlineSaveGame.h"
+#include "FrontlineSurveyorUnit.h"
+#include "FrontlineUnit.h"
+
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+
+namespace FrontlineSave
+{
+    constexpr int32 LocalUserIndex = 0;
+
+    template<typename TEnum>
+    uint8 EnumToByte(const TEnum Value)
+    {
+        return static_cast<uint8>(Value);
+    }
+}
+
+bool UFrontlineSaveSubsystem::HasSave(const FString& SlotName, const int32 UserIndex) const
+{
+    return UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex);
+}
+
+bool UFrontlineSaveSubsystem::SaveCurrentGame(
+    FText& OutFailureReason,
+    const FString& SlotName)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    UWorld* World = GetWorld();
+    if (!World || SlotName.IsEmpty())
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "SaveNoWorld", "The operation cannot be saved right now.");
+        return false;
+    }
+
+    UFrontlineSaveGame* SaveData = Cast<UFrontlineSaveGame>(
+        UGameplayStatics::CreateSaveGameObject(UFrontlineSaveGame::StaticClass()));
+
+    if (!SaveData)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "SaveCreateFailed", "The local save could not be created.");
+        return false;
+    }
+
+    SaveData->SaveVersion = UFrontlineSaveGame::CurrentSaveVersion;
+    SaveData->SavedAtUtc = FDateTime::UtcNow();
+    SaveData->MapName = World->GetMapName();
+
+    if (const UFrontlineEconomySubsystem* Economy =
+        GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>())
+    {
+        SaveData->Credits = Economy->GetBalance(EFrontlineResource::Credits);
+        SaveData->Alloy = Economy->GetBalance(EFrontlineResource::Alloy);
+        SaveData->Energy = Economy->GetBalance(EFrontlineResource::Energy);
+        SaveData->AlloyCapacity = Economy->GetStorageCapacity(EFrontlineResource::Alloy);
+        SaveData->EnergyCapacity = Economy->GetStorageCapacity(EFrontlineResource::Energy);
+        SaveData->MarketAlloyStock = Economy->GetMarketStock(EFrontlineResource::Alloy);
+        SaveData->MarketEnergyStock = Economy->GetMarketStock(EFrontlineResource::Energy);
+        SaveData->RecentTransactions = Economy->GetRecentTransactions();
+    }
+
+    if (const UFrontlineGeneralSubsystem* General =
+        GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>())
+    {
+        SaveData->GeneralRank = General->GetGeneralRank();
+        SaveData->CommandPoints = General->GetCommandPoints();
+        SaveData->RewardedRelayIds = General->GetRewardedRelayIds();
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building))
+        {
+            continue;
+        }
+
+        FFrontlineSavedBuilding& Record = SaveData->Buildings.AddDefaulted_GetRef();
+        Record.Location = Building->GetActorLocation();
+        Record.Rotation = Building->GetActorRotation();
+        Record.BuildingType = FrontlineSave::EnumToByte(Building->GetBuildingType());
+        Record.BuildingState = FrontlineSave::EnumToByte(Building->GetBuildingState());
+        Record.bFriendly = Building->IsFriendly();
+        Record.Footprint = Building->GetFootprintCells();
+        Record.AlloyCost = Building->GetAlloyBuildCost();
+        Record.EnergyCost = Building->GetEnergyBuildCost();
+        Record.ConstructionDuration = Building->GetConstructionDuration();
+        Record.ConstructionProgress = Building->GetConstructionProgress();
+        Record.bHasRallyPoint = Building->HasRallyPoint();
+        Record.RallyPoint = Building->GetRallyPoint();
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit))
+        {
+            continue;
+        }
+
+        FFrontlineSavedUnit& Record = SaveData->Units.AddDefaulted_GetRef();
+        Record.Location = Unit->GetActorLocation();
+        Record.Rotation = Unit->GetActorRotation();
+        Record.bFriendly = Unit->IsFriendly();
+        Record.UnitRole = FrontlineSave::EnumToByte(Unit->GetUnitRole());
+        Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
+        Record.MoveDestination = Unit->GetMoveDestination();
+
+        if (const AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
+        {
+            Record.bIsSurveyor = true;
+            Record.SurveyorCargoAlloy = Surveyor->GetCargoAlloy();
+        }
+    }
+
+    for (TActorIterator<AFrontlineResourceDeposit> It(World); It; ++It)
+    {
+        const AFrontlineResourceDeposit* Deposit = *It;
+        if (!IsValid(Deposit))
+        {
+            continue;
+        }
+
+        FFrontlineSavedDeposit& Record = SaveData->Deposits.AddDefaulted_GetRef();
+        Record.Location = Deposit->GetActorLocation();
+        Record.Rotation = Deposit->GetActorRotation();
+        Record.InitialAlloy = Deposit->GetInitialAlloy();
+        Record.RemainingAlloy = Deposit->GetRemainingAlloy();
+    }
+
+    for (TActorIterator<AFrontlineRelayBeacon> It(World); It; ++It)
+    {
+        const AFrontlineRelayBeacon* Relay = *It;
+        if (!IsValid(Relay))
+        {
+            continue;
+        }
+
+        FFrontlineSavedRelay& Record = SaveData->Relays.AddDefaulted_GetRef();
+        Record.RelayId = Relay->GetRelayId();
+        Record.Location = Relay->GetActorLocation();
+        Record.Rotation = Relay->GetActorRotation();
+        Record.OwnerTeam = FrontlineSave::EnumToByte(Relay->GetOwnerTeam());
+    }
+
+    if (!UGameplayStatics::SaveGameToSlot(SaveData, SlotName, FrontlineSave::LocalUserIndex))
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "SaveWriteFailed", "The save file could not be written to this device.");
+        return false;
+    }
+
+    return true;
+}
+
+bool UFrontlineSaveSubsystem::LoadGame(
+    FText& OutFailureReason,
+    const FString& SlotName)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    UWorld* World = GetWorld();
+    if (!World || SlotName.IsEmpty())
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadNoWorld", "The operation cannot be loaded right now.");
+        return false;
+    }
+
+    if (!UGameplayStatics::DoesSaveGameExist(SlotName, FrontlineSave::LocalUserIndex))
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadNoSave", "There is no saved operation on this device.");
+        return false;
+    }
+
+    UFrontlineSaveGame* SaveData = Cast<UFrontlineSaveGame>(
+        UGameplayStatics::LoadGameFromSlot(SlotName, FrontlineSave::LocalUserIndex));
+
+    if (!SaveData || SaveData->SaveVersion <= 0 ||
+        SaveData->SaveVersion > UFrontlineSaveGame::CurrentSaveVersion)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadVersionUnsupported", "This save version is not supported.");
+        return false;
+    }
+
+    // Clear the current blockout/runtime actors before restoring the saved state.
+    for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            It->Destroy();
+        }
+    }
+    for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            It->Destroy();
+        }
+    }
+    for (TActorIterator<AFrontlineResourceDeposit> It(World); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            It->Destroy();
+        }
+    }
+    for (TActorIterator<AFrontlineRelayBeacon> It(World); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            It->Destroy();
+        }
+    }
+
+    if (UFrontlineEconomySubsystem* Economy =
+        GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>())
+    {
+        Economy->RestoreEconomyState(
+            SaveData->Credits,
+            SaveData->Alloy,
+            SaveData->Energy,
+            SaveData->AlloyCapacity,
+            SaveData->EnergyCapacity,
+            SaveData->MarketAlloyStock,
+            SaveData->MarketEnergyStock,
+            SaveData->RecentTransactions);
+    }
+
+    if (UFrontlineGeneralSubsystem* General =
+        GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>())
+    {
+        General->RestoreProgression(
+            SaveData->GeneralRank,
+            SaveData->CommandPoints,
+            SaveData->RewardedRelayIds);
+    }
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    for (const FFrontlineSavedBuilding& Record : SaveData->Buildings)
+    {
+        const EFrontlineBuildingType Type = static_cast<EFrontlineBuildingType>(
+            FMath::Min<uint8>(Record.BuildingType, static_cast<uint8>(EFrontlineBuildingType::TradeExchange)));
+        const EFrontlineBuildingState State = static_cast<EFrontlineBuildingState>(
+            FMath::Min<uint8>(Record.BuildingState, static_cast<uint8>(EFrontlineBuildingState::Disabled)));
+
+        AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
+            AFrontlineBuilding::StaticClass(),
+            Record.Location,
+            Record.Rotation,
+            SpawnParameters);
+
+        if (IsValid(Building))
+        {
+            Building->RestorePersistentState(
+                Type,
+                State,
+                Record.bFriendly,
+                Record.Footprint,
+                Record.AlloyCost,
+                Record.EnergyCost,
+                Record.ConstructionDuration,
+                Record.ConstructionProgress,
+                Record.bHasRallyPoint,
+                Record.RallyPoint);
+        }
+    }
+
+    for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
+    {
+        AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
+            AFrontlineResourceDeposit::StaticClass(),
+            Record.Location,
+            Record.Rotation,
+            SpawnParameters);
+
+        if (IsValid(Deposit))
+        {
+            Deposit->RestoreRemainingAlloy(Record.RemainingAlloy);
+        }
+    }
+
+    for (const FFrontlineSavedRelay& Record : SaveData->Relays)
+    {
+        AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
+            AFrontlineRelayBeacon::StaticClass(),
+            Record.Location,
+            Record.Rotation,
+            SpawnParameters);
+
+        if (IsValid(Relay))
+        {
+            Relay->SetRelayId(Record.RelayId);
+            const EFrontlineRelayOwner Owner = static_cast<EFrontlineRelayOwner>(
+                FMath::Min<uint8>(Record.OwnerTeam, static_cast<uint8>(EFrontlineRelayOwner::Rival)));
+            Relay->RestoreOwner(Owner);
+        }
+    }
+
+    for (const FFrontlineSavedUnit& Record : SaveData->Units)
+    {
+        const EFrontlineUnitRole Role = static_cast<EFrontlineUnitRole>(
+            FMath::Min<uint8>(Record.UnitRole, static_cast<uint8>(EFrontlineUnitRole::Wraith)));
+        AFrontlineUnit* Unit = nullptr;
+
+        if (Record.bIsSurveyor)
+        {
+            Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
+                AFrontlineSurveyorUnit::StaticClass(),
+                Record.Location,
+                Record.Rotation,
+                SpawnParameters);
+        }
+        else
+        {
+            Unit = World->SpawnActor<AFrontlineUnit>(
+                AFrontlineUnit::StaticClass(),
+                Record.Location,
+                Record.Rotation,
+                SpawnParameters);
+        }
+
+        if (!IsValid(Unit))
+        {
+            continue;
+        }
+
+        Unit->SetFriendly(Record.bFriendly);
+        Unit->SetUnitRole(Role);
+
+        if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
+        {
+            Surveyor->RestoreCargoAlloy(Record.SurveyorCargoAlloy);
+        }
+        else
+        {
+            const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
+                FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
+            Unit->RestorePersistentOrder(Order, Record.MoveDestination);
+        }
+    }
+
+    return true;
+}
