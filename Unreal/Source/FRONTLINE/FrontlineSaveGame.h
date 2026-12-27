@@ -42,6 +42,12 @@ struct FFrontlineSavedBuilding
     float ConstructionProgress = 1.0f;
 
     UPROPERTY()
+    float CurrentIntegrity = 100.0f;
+
+    UPROPERTY()
+    float MaximumIntegrity = 100.0f;
+
+    UPROPERTY()
     bool bHasRallyPoint = false;
 
     UPROPERTY()
@@ -70,6 +76,12 @@ struct FFrontlineSavedUnit
 
     UPROPERTY()
     FVector MoveDestination = FVector::ZeroVector;
+
+    UPROPERTY()
+    float CurrentIntegrity = 100.0f;
+
+    UPROPERTY()
+    float MaximumIntegrity = 100.0f;
 
     UPROPERTY()
     bool bIsSurveyor = false;
