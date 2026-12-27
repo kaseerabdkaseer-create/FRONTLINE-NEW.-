@@ -175,11 +175,11 @@ void UFrontlineProductionWidget::NativeConstruct()
         ? FMath::Clamp(static_cast<float>(ViewportWidth) - 32.0f, 300.0f, 370.0f)
         : 340.0f;
     const float SafeHeight = ViewportHeight > 0
-        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 120.0f, 360.0f, 620.0f)
-        : 520.0f;
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 80.0f, 250.0f, 620.0f)
+        : 420.0f;
 
     SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
-    SetPositionInViewport(FVector2D(16.0f, 64.0f), false);
+    SetPositionInViewport(FVector2D(16.0f, 56.0f), false);
     UpdateQueueSummary();
 }
 
