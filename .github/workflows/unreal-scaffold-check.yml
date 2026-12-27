@@ -64,6 +64,8 @@ jobs:
               "FRONTLINE/FrontlineHUD.cpp",
               "FRONTLINE/FrontlineMarketWidget.h",
               "FRONTLINE/FrontlineMarketWidget.cpp",
+              "FRONTLINE/FrontlineBuildWidget.h",
+              "FRONTLINE/FrontlineBuildWidget.cpp",
               "FRONTLINE/FrontlineFogSubsystem.h",
               "FRONTLINE/FrontlineFogSubsystem.cpp",
               "FRONTLINE/FrontlineEconomySubsystem.h",
@@ -183,7 +185,7 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
-          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "HandleMarketPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "BeginBuildingPlacement", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
@@ -197,6 +199,7 @@ jobs:
           assert "CurrentSaveVersion = 1" in save_data
           assert "FogDiscoveredCells" in save_data and "FogDiscoveredCells" in save
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
+          assert "IsPlacementPreview()" in save
           assert "Experience" in save_data and "VeterancyRank" in save_data
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
@@ -208,6 +211,10 @@ jobs:
           market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
           for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose"):
               assert token in market, f"Market widget contract missing: {token}"
+
+          build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
+          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement"):
+              assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
           assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
