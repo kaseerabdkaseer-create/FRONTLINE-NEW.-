@@ -139,16 +139,16 @@ void AFrontlinePlayerController::HandleSelectReleased()
     bMouseSelectHeld = false;
     bMouseSelectionDragging = false;
 
+    if (bBuildPlacementActive)
+    {
+        TryPlaceBuildingAtScreenPosition(ReleasePosition);
+        return;
+    }
+
     if (bWasDragging)
     {
         const bool bAdd = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
         SelectUnitsInScreenRectangle(MouseSelectStart, ReleasePosition, bAdd);
-        return;
-    }
-
-    if (bBuildPlacementActive)
-    {
-        TryPlaceBuildingAtScreenPosition(ReleasePosition);
         return;
     }
 
@@ -1353,7 +1353,7 @@ bool AFrontlinePlayerController::InputTouch(
     const float Force,
     const uint64 Timestamp)
 {
-    LastPointerScreenPosition = Location;
+    LastPointerScreenPosition = TouchLocation;
 
     if (Type == ETouchType::Began)
     {
@@ -1380,6 +1380,14 @@ bool AFrontlinePlayerController::InputTouch(
 
     if (Type == ETouchType::Moved)
     {
+        if (bBuildPlacementActive)
+        {
+            Contact->CurrentLocation = TouchLocation;
+            Contact->bHasMoved = true;
+            UpdateBuildPreviewAtScreenPosition(TouchLocation);
+            return true;
+        }
+
         if (ActiveTouches.Num() >= 2)
         {
             FVector2D OldCenter = FVector2D::ZeroVector;
@@ -1454,7 +1462,11 @@ bool AFrontlinePlayerController::InputTouch(
     if (Type == ETouchType::Ended || Type == ETouchType::Canceled)
     {
         const bool bWasPinching = bPinchGestureActive || ActiveTouches.Num() >= 2;
-        if (!bWasPinching && Type == ETouchType::Ended)
+        if (bBuildPlacementActive && ActiveTouches.Num() == 1 && Type == ETouchType::Ended)
+        {
+            TryPlaceBuildingAtScreenPosition(TouchLocation);
+        }
+        else if (!bBuildPlacementActive && !bWasPinching && Type == ETouchType::Ended)
         {
             HandleTouchEnd(*Contact);
         }
