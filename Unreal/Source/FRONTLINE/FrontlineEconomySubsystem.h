@@ -109,6 +109,16 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Market")
     void SetMarketStock(EFrontlineResource Resource, int64 NewStock);
 
+    void RestoreEconomyState(
+        int64 InCredits,
+        int64 InAlloy,
+        int64 InEnergy,
+        int64 InAlloyCapacity,
+        int64 InEnergyCapacity,
+        int64 InMarketAlloyStock,
+        int64 InMarketEnergyStock,
+        const TArray<FFrontlineMarketTransaction>& InRecentTransactions);
+
 private:
     UPROPERTY(VisibleAnywhere, Category = "FRONTLINE|Economy")
     int64 Credits = 500;
