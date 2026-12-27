@@ -182,6 +182,11 @@ void AFrontlineHUD::DrawHUD()
         FrontlineHUD::DrawLabel(Canvas, ResourcePanelPosition + FVector2D(SegmentWidth * 2.0f + 8.0f * Scale, 13.0f * Scale), EnergyText, 0.88f * Scale);
     }
 
+    const FVector2D MarketButtonSize(92.0f * Scale, 32.0f * Scale);
+    const FVector2D MarketButtonPosition(ScreenWidth - MarketButtonSize.X - Margin, 92.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, MarketButtonPosition, MarketButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, MarketButtonPosition + FVector2D(19.0f * Scale, 8.0f * Scale), TEXT("MARKET  M"), 0.74f * Scale, FrontlineHUD::GoldColor);
+
     // Objective status occupies a small, separate chip.
     if (Objectives)
     {
