@@ -191,6 +191,19 @@ void AFrontlineHUD::DrawHUD()
     FrontlineHUD::DrawPanel(Canvas, BuildButtonPosition, MarketButtonSize, 1.0f * Scale);
     FrontlineHUD::DrawLabel(Canvas, BuildButtonPosition + FVector2D(22.0f * Scale, 8.0f * Scale), TEXT("BUILD  B"), 0.74f * Scale, FrontlineHUD::GoldColor);
 
+    if (FrontlineController && FrontlineController->IsProductionAvailableForSelection())
+    {
+        const FVector2D ProductionButtonSize(112.0f * Scale, 32.0f * Scale);
+        const FVector2D ProductionButtonPosition(ScreenWidth - ProductionButtonSize.X - Margin, 172.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, ProductionButtonPosition, ProductionButtonSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            ProductionButtonPosition + FVector2D(16.0f * Scale, 8.0f * Scale),
+            TEXT("PRODUCE  P"),
+            0.74f * Scale,
+            FrontlineHUD::GoldColor);
+    }
+
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
