@@ -303,8 +303,15 @@ const UI_GOLD := Color(0.56, 0.385, 0.125, 1.0)
 const UI_BORDER := Color(0.72, 0.555, 0.285, 0.94)
 
 # Fictional, game-only unit roles. Values are balance inputs, not real-world specifications.
+const AIR_UNIT_KINDS := ["wraith", "falcon", "scout_drone"]
+const AIRCRAFT_CAPACITY := 4
+
 const UNIT_RULES := {
 	"surveyor": {"alloy": 95.0, "energy": 30.0, "build": 5.0, "hp": 125.0, "speed": 6.2, "capture": 1.2, "damage": 4.0, "range": 5.2, "cooldown": 1.65, "vision": 16.0, "siege": 0.10, "shield": 0.0 , "upkeep": 0.08},
+	"ranger": {"alloy": 165.0, "energy": 70.0, "build": 8.0, "hp": 210.0, "speed": 5.0, "capture": 0.85, "damage": 13.0, "range": 7.0, "cooldown": 1.3, "vision": 11.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.18},
+	"strider": {"alloy": 235.0, "energy": 110.0, "build": 10.0, "hp": 320.0, "speed": 5.8, "capture": 0.10, "damage": 17.0, "range": 8.5, "cooldown": 1.6, "vision": 17.0, "siege": 0.55, "shield": 0.0, "upkeep": 0.30},
+	"falcon": {"alloy": 380.0, "energy": 240.0, "build": 20.0, "hp": 320.0, "speed": 8.3, "capture": 0.0, "damage": 27.0, "range": 12.0, "cooldown": 1.85, "vision": 19.0, "siege": 0.15, "shield": 0.0, "upkeep": 0.55},
+	"scout_drone": {"alloy": 180.0, "energy": 130.0, "build": 9.0, "hp": 150.0, "speed": 9.0, "capture": 0.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 24.0, "siege": 0.0, "shield": 0.0, "upkeep": 0.16},
 	"engineer": {"alloy": 140.0, "energy": 65.0, "build": 7.0, "hp": 155.0, "speed": 4.7, "capture": 2.0, "damage": 0.0, "range": 0.0, "cooldown": 2.0, "vision": 10.0, "siege": 0.0, "shield": 0.0 , "upkeep": 0.12},
 	"sentinel": {"alloy": 190.0, "energy": 100.0, "build": 9.0, "hp": 270.0, "speed": 4.1, "capture": 0.25, "damage": 20.0, "range": 8.0, "cooldown": 1.25, "vision": 12.0, "siege": 0.25, "shield": 0.0 , "upkeep": 0.28},
 	"bulwark": {"alloy": 300.0, "energy": 165.0, "build": 13.0, "hp": 560.0, "speed": 2.55, "capture": 0.05, "damage": 34.0, "range": 6.8, "cooldown": 2.65, "vision": 9.0, "siege": 1.9, "shield": 0.0 , "upkeep": 0.58},
@@ -322,7 +329,7 @@ const STRUCTURE_RULES := {
 	"relay": {"hp": 520.0, "vision": 12.0},
 	"bastion": {"hp": 760.0, "vision": 12.0},
 	"research_lab": {"hp": 620.0, "vision": 13.0},
-	"hangar": {"hp": 900.0, "vision": 14.0},
+	"hangar": {"hp": 1100.0, "vision": 16.0},
 	"warehouse": {"hp": 780.0, "vision": 8.0},
 	"trade_exchange": {"hp": 720.0, "vision": 10.0}
 }
@@ -1211,6 +1218,9 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 	node.add_child(visual_root)
 
 	var trim_color := PLAYER_COLOR if team == 1 else RIVAL_COLOR
+	var hangar_slot_lights: Array[MeshInstance3D] = []
+	var hangar_status_label: Label3D = null
+	var income_beam: Node3D = null
 	var dark := _make_material(Color(0.10, 0.14, 0.16), 0.52, 0.48)
 	var hull := _make_material(Color(0.33, 0.39, 0.39), 0.42, 0.62)
 	var trim := _make_material(trim_color.darkened(0.10), 0.24, 0.42, trim_color * 0.32)
@@ -1277,16 +1287,43 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(-2.0, 1.42, -0.75), 0.50)
 		_add_cylinder(visual_root, 0.50, 2.7, glass, Vector3(2.0, 1.42, -0.75), 0.50)
 	elif kind == "hangar":
-		_add_box(visual_root, Vector3(5.4, 0.22, 4.8), dark, Vector3(0.0, 0.16, 0.0))
-		_add_box(visual_root, Vector3(4.8, 2.4, 3.5), hull, Vector3(0.0, 1.25, -0.55))
-		_add_box(visual_root, Vector3(4.95, 0.28, 3.8), dark, Vector3(0.0, 2.62, -0.55))
-		_add_box(visual_root, Vector3(4.0, 2.05, 0.16), trim, Vector3(0.0, 1.20, 1.27))
-		_add_box(visual_root, Vector3(3.3, 1.7, 0.12), glass, Vector3(0.0, 1.18, 1.38))
-		for x in [-2.15, 2.15]:
-			_add_box(visual_root, Vector3(0.22, 2.8, 0.24), trim, Vector3(x, 1.45, 1.22))
-		_add_box(visual_root, Vector3(5.7, 0.12, 1.0), hazard, Vector3(0.0, 0.13, 3.2))
-		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(-2.65, 0.09, 0.0))
-		_add_box(visual_root, Vector3(0.16, 0.08, 5.0), glass, Vector3(2.65, 0.09, 0.0))
+		_add_box(visual_root, Vector3(7.5, 0.22, 8.2), dark, Vector3(0.0, 0.16, 0.2))
+		_add_box(visual_root, Vector3(5.8, 2.8, 4.5), hull, Vector3(0.0, 1.42, -1.10))
+		_add_box(visual_root, Vector3(6.0, 0.30, 4.8), dark, Vector3(0.0, 2.96, -1.10))
+		_add_box(visual_root, Vector3(5.1, 2.3, 0.16), trim, Vector3(0.0, 1.32, 1.14))
+		_add_box(visual_root, Vector3(4.25, 1.9, 0.12), glass, Vector3(0.0, 1.30, 1.26))
+		for x in [-2.75, 2.75]:
+			_add_box(visual_root, Vector3(0.24, 3.0, 0.28), trim, Vector3(x, 1.55, 1.08))
+		_add_box(visual_root, Vector3(6.8, 0.12, 1.15), hazard, Vector3(0.0, 0.13, 3.18))
+		for slot_index in range(AIRCRAFT_CAPACITY):
+			var slot_x := -2.35 + float(slot_index) * 1.57
+			_add_box(visual_root, Vector3(1.38, 0.055, 2.85), _make_material(Color(0.09, 0.14, 0.16), 0.12, 0.8), Vector3(slot_x, 0.20, 4.85))
+			_add_box(visual_root, Vector3(0.07, 0.035, 2.45), hazard, Vector3(slot_x - 0.48, 0.25, 4.85))
+			_add_box(visual_root, Vector3(0.07, 0.035, 2.45), hazard, Vector3(slot_x + 0.48, 0.25, 4.85))
+			var slot_material := glass.duplicate() as StandardMaterial3D
+			slot_material.albedo_color = Color(0.16, 0.34, 0.39)
+			slot_material.emission_enabled = true
+			slot_material.emission = Color(0.10, 0.46, 0.52)
+			var slot_light := _add_cylinder(visual_root, 0.13, 0.18, slot_material, Vector3(slot_x, 0.34, 3.45))
+			slot_light.name = "AircraftBayLight_%d" % (slot_index + 1)
+			hangar_slot_lights.append(slot_light)
+			var bay_number := Label3D.new()
+			bay_number.text = "BAY  %d" % (slot_index + 1)
+			bay_number.position = Vector3(slot_x, 0.42, 5.85)
+			bay_number.font_size = 18
+			bay_number.pixel_size = 0.010
+			bay_number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			bay_number.modulate = Color(0.82, 0.88, 0.84)
+			visual_root.add_child(bay_number)
+		hangar_status_label = Label3D.new()
+		hangar_status_label.name = "HangarCapacityLabel"
+		hangar_status_label.text = "AIR WING  0 / 4"
+		hangar_status_label.position = Vector3(0.0, 3.85, -3.50)
+		hangar_status_label.font_size = 26
+		hangar_status_label.pixel_size = 0.010
+		hangar_status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		hangar_status_label.modulate = Color(0.82, 0.91, 0.88)
+		visual_root.add_child(hangar_status_label)
 	elif kind == "bastion":
 		_add_cylinder(visual_root, 1.55, 0.50, dark, Vector3(0.0, 0.28, 0.0))
 		_add_cylinder(visual_root, 1.05, 1.55, hull, Vector3(0.0, 1.15, 0.0), 0.85)
@@ -1301,6 +1338,8 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 
 	model_fidelity.call("dress_structure", visual_root, kind, hull, dark, trim, glass, hazard)
 	_dress_structure_signature(visual_root, kind, hull, dark, trim, glass, hazard)
+	if kind in ["extractor", "trade_exchange"]:
+		income_beam = _create_income_beam(visual_root, kind, team)
 	var art_scale := _structure_art_scale(kind)
 	visual_root.scale = Vector3.ONE * art_scale
 
@@ -1314,6 +1353,11 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 		"id": int(node.get_instance_id()),
 		"team": team,
 		"kind": kind,
+		"facility_key": "%d_%s_%.2f_%.2f" % [team, kind, at.x, at.z],
+		"aircraft_capacity": AIRCRAFT_CAPACITY if kind == "hangar" else 0,
+		"hangar_slot_lights": hangar_slot_lights,
+		"hangar_status_label": hangar_status_label,
+		"income_beam": income_beam,
 		"queue": [],
 		"production_timer": 0.0,
 		"hp": float(profile["hp"]),
@@ -1335,23 +1379,23 @@ func _create_structure(team: int, kind: String, at: Vector3) -> void:
 func _structure_art_scale(kind: String) -> float:
 	match kind:
 		"command":
-			return 1.34
+			return 1.43
 		"workshop":
-			return 1.30
+			return 1.39
 		"generator":
-			return 1.25
-		"extractor":
-			return 1.30
-		"research_lab":
-			return 1.30
-		"warehouse":
-			return 1.28
-		"hangar":
 			return 1.34
+		"extractor":
+			return 1.39
+		"research_lab":
+			return 1.39
+		"warehouse":
+			return 1.36
+		"hangar":
+			return 1.45
 		"bastion":
-			return 1.30
+			return 1.37
 		"trade_exchange":
-			return 1.30
+			return 1.38
 		_:
 			return 1.40
 
@@ -1428,6 +1472,83 @@ func _dress_structure_signature(parent: Node3D, kind: String, _hull: Material, d
 		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lamp := _add_cylinder(parent, 0.08, 0.18, glass, Vector3(side * foundation_width, 0.66, 0.86))
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _create_income_beam(parent: Node3D, kind: String, team: int) -> Node3D:
+	var beam_root := Node3D.new()
+	beam_root.name = "IncomeSignal"
+	parent.add_child(beam_root)
+	var beam_tint := Color(1.0, 0.70, 0.22) if team == 1 else Color(1.0, 0.52, 0.20)
+	var beam_material := _make_material(Color(beam_tint.r, beam_tint.g, beam_tint.b, 0.22), 0.05, 0.18, beam_tint * 0.80)
+	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if kind == "extractor":
+		var core := _add_cylinder(beam_root, 0.18, 7.8, beam_material, Vector3(0.0, 5.4, 0.0))
+		core.name = "AlloyIncomeBeam"
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ring_index in range(3):
+			var ring := _add_torus(beam_root, 0.72 - float(ring_index) * 0.10, 0.06, beam_material, Vector3(0.0, 2.0 + float(ring_index) * 1.4, 0.0))
+			ring.name = "IncomePulseRing_%d" % ring_index
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		for side in [-1.0, 1.0]:
+			var core := _add_cylinder(beam_root, 0.11, 5.2, beam_material, Vector3(side * 1.35, 3.5, 0.1))
+			core.name = "CreditFlowBeam_%s" % ("L" if side < 0.0 else "R")
+			core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ring := _add_torus(beam_root, 0.48, 0.055, beam_material, Vector3(side * 1.35, 1.0, 0.1))
+			ring.name = "CreditFlowRing_%s" % ("L" if side < 0.0 else "R")
+	return beam_root
+
+
+func _refresh_economy_visuals() -> void:
+	var pulse_phase := float(Time.get_ticks_msec()) * 0.001
+	for building in structures:
+		var kind := String(building.get("kind", ""))
+		var progress := float(building.get("construction_progress", 1.0))
+		var beam := building.get("income_beam") as Node3D
+		if is_instance_valid(beam):
+			var active := progress >= 0.999
+			if kind == "extractor":
+				var deposit_index := int(building.get("deposit_index", -1))
+				active = active and deposit_index >= 0 and deposit_index < deposit_stock.size() and float(deposit_stock[deposit_index].get("amount", 0.0)) > 0.0
+			elif kind == "trade_exchange":
+				active = active and credits_income_rate > 0.02
+			beam.visible = active
+			if active:
+				beam.rotation.y = sin(pulse_phase * 0.7) * 0.08
+			for child in beam.get_children():
+				if child is MeshInstance3D and String(child.name).begins_with("IncomePulseRing_"):
+					(child as Node3D).rotation.y = pulse_phase * 0.65
+		if kind != "hangar":
+			continue
+		var facility_key := String(building.get("facility_key", ""))
+		var active_aircraft := 0
+		for actor in units:
+			if int(actor.get("team", 0)) == int(building.get("team", 0)) and bool(actor.get("is_air", false)) and String(actor.get("home_hangar_key", "")) == facility_key:
+				active_aircraft += 1
+		var queued_aircraft := (building.get("queue", []) as Array).size()
+		var capacity := int(building.get("aircraft_capacity", AIRCRAFT_CAPACITY))
+		var occupied := mini(capacity, active_aircraft + queued_aircraft)
+		var lights: Array = building.get("hangar_slot_lights", [])
+		for slot_index in range(lights.size()):
+			var light := lights[slot_index] as MeshInstance3D
+			if not is_instance_valid(light):
+				continue
+			var material := light.material_override as StandardMaterial3D
+			if material == null:
+				continue
+			if slot_index < active_aircraft:
+				material.albedo_color = Color(0.28, 0.90, 0.70)
+				material.emission = Color(0.12, 0.72, 0.52)
+			elif slot_index < occupied:
+				material.albedo_color = Color(1.0, 0.70, 0.28)
+				material.emission = Color(0.88, 0.46, 0.12)
+			else:
+				material.albedo_color = Color(0.16, 0.34, 0.39)
+				material.emission = Color(0.10, 0.30, 0.34)
+		var status_label := building.get("hangar_status_label") as Label3D
+		if is_instance_valid(status_label):
+			status_label.text = ("الجناح الجوي  %d / %d" if FrontlineLocale.current_language == "ar" else "AIR WING  %d / %d") % [occupied, capacity]
 
 
 func _create_cover_zones() -> void:
@@ -4769,8 +4890,10 @@ func _structure_layout_radius(kind: String) -> float:
 			return 5.6
 		"workshop", "research_lab":
 			return 3.5
-		"warehouse", "hangar":
+		"warehouse":
 			return 4.2
+		"hangar":
+			return 5.0
 		"extractor":
 			return 2.6
 		"generator", "relay", "bastion":
