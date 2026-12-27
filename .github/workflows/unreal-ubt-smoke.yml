@@ -63,6 +63,7 @@ jobs:
             --output "$RUNNER_TEMP/ubt-out" \
             --verbosity minimal \
             -m:1 \
+            -p:TargetFramework=net10.0 \
             -p:RestoreIgnoreFailedSources=true
           test -s "$RUNNER_TEMP/ubt-out/UnrealBuildTool.dll"
           echo "UNREAL_UBT_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
