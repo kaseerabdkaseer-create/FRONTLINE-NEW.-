@@ -7,6 +7,7 @@
 
 class AFrontlineRTSCameraPawn;
 class AFrontlineUnit;
+enum class EFrontlineUnitRole : uint8;
 
 struct FFrontlineTouchContact
 {
@@ -69,6 +70,8 @@ private:
     float SelectionDragThreshold = 10.0f;
     float TouchDragThreshold = 14.0f;
     float LongPressSeconds = 0.28f;
+    float CameraHorizontalInput = 0.0f;
+    float CameraVerticalInput = 0.0f;
 
     void HandleSelectPressed();
     void HandleSelectReleased();
@@ -77,6 +80,8 @@ private:
     void HandleCancelPressed();
     void HandleCenterBasePressed();
 
+    void HandleCameraHorizontal(float Value);
+    void HandleCameraVertical(float Value);
     void HandleCameraZoom(float Value);
 
     void SelectAtScreenPosition(const FVector2D& ScreenPosition, bool bAddToSelection);
