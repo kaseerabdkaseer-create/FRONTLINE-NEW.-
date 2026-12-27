@@ -262,6 +262,7 @@ void AFrontlinePlayerController::HandleQuickLoadPressed()
 bool AFrontlinePlayerController::TryQuickSaveAtScreenPosition(const FVector2D& ScreenPosition)
 {
     int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
     GetViewportSize(ViewportWidth, ViewportHeight);
     if (ViewportWidth <= 0 || ViewportHeight <= 0)
     {
