@@ -163,6 +163,10 @@ void AFrontlinePlayerController::HandleSelectReleased()
     {
         return;
     }
+    if (TryToggleProductionAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
 
     if (TryFocusMinimapAtScreenPosition(ReleasePosition))
     {
@@ -309,6 +313,93 @@ bool AFrontlinePlayerController::TryQuickLoadAtScreenPosition(const FVector2D& S
     return false;
 }
 
+bool AFrontlinePlayerController::CanOpenProductionForSelection() const
+{
+    if (SelectedBuildings.Num() != 1 || !IsValid(SelectedBuildings[0]))
+    {
+        return false;
+    }
+
+    const AFrontlineBuilding* Facility = SelectedBuildings[0];
+    return Facility->IsFriendly() &&
+        Facility->IsOperational() &&
+        Facility->IsConstructionComplete() &&
+        (Facility->GetBuildingType() == EFrontlineBuildingType::Workshop ||
+         Facility->GetBuildingType() == EFrontlineBuildingType::Hangar);
+}
+
+void AFrontlinePlayerController::HandleProductionPressed()
+{
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    if (!CanOpenProductionForSelection())
+    {
+        return;
+    }
+
+    if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
+    {
+        MarketWidget->RemoveFromParent();
+    }
+    if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
+    {
+        BuildWidget->RemoveFromParent();
+    }
+
+    ProductionWidget = CreateWidget<UFrontlineProductionWidget>(this, UFrontlineProductionWidget::StaticClass());
+    if (!IsValid(ProductionWidget))
+    {
+        return;
+    }
+
+    ProductionWidget->SetFacility(SelectedBuildings[0]);
+    ProductionWidget->AddToViewport(20);
+    SetInputMode(FInputModeGameAndUI());
+    bShowMouseCursor = true;
+}
+
+bool AFrontlinePlayerController::TryToggleProductionAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!CanOpenProductionForSelection())
+    {
+        return false;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 172.0f * Scale);
+
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleProductionPressed();
+        return true;
+    }
+
+    return false;
+}
+
 void AFrontlinePlayerController::HandleMarketPressed()
 {
     if (bBuildPlacementActive)
@@ -319,6 +410,10 @@ void AFrontlinePlayerController::HandleMarketPressed()
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
     {
         BuildWidget->RemoveFromParent();
+    }
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
     }
 
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
@@ -350,6 +445,10 @@ void AFrontlinePlayerController::HandleBuildMenuPressed()
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
     {
         MarketWidget->RemoveFromParent();
+    }
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
     }
 
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
@@ -1142,6 +1241,10 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
         return;
     }
     if (TryToggleBuildMenuAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+    if (TryToggleProductionAtScreenPosition(ScreenPosition))
     {
         return;
     }
