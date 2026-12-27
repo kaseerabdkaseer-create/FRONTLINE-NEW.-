@@ -300,10 +300,11 @@ jobs:
               assert token in market, f"Market widget contract missing: {token}"
 
           build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
-          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement", "CanBuildBuilding", "SetIsEnabled", "FACILITIES", "UScrollBox", "ViewportHeight"):
+          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement", "CanBuildBuilding", "SetIsEnabled", "FACILITIES", "UScrollBox", "ViewportHeight", "AddImageButton", "SetBrushFromTexture", "T_CommandHub"):
               assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
+          assert "AddImageButton" in production_widget and "SetBrushFromTexture" in production_widget and "T_Surveyor" in production_widget
           assert "ResearchLabRequired" in production_widget and "SetIsEnabled(bHasResearchLab)" in production_widget
           for token in ("UScrollBox", "ViewportHeight", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
               assert token in production_widget, f"Production widget contract missing: {token}"
