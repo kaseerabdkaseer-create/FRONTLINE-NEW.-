@@ -1,0 +1,473 @@
+#include "FrontlineRivalEconomySubsystem.h"
+
+#include "FrontlineBuildSubsystem.h"
+#include "FrontlineResourceDeposit.h"
+
+#include "Engine/World.h"
+#include "EngineUtils.h"
+
+namespace FrontlineRivalEconomy
+{
+    constexpr float GridCellSize = 300.0f;
+    constexpr float GroundHeight = -55.0f;
+    constexpr float PassiveCreditsPerSecond = 0.55f;
+    constexpr float PassiveAlloyPerSecond = 0.85f;
+    constexpr float PassiveEnergyPerSecond = 1.25f;
+    constexpr float ExtractorAlloyPerSecond = 3.2f;
+    constexpr float GeneratorEnergyPerSecond = 4.8f;
+    constexpr float TradeCreditsPerSecond = 0.45f;
+    constexpr float ConstructionDecisionSeconds = 18.0f;
+
+    const FVector CandidateOffsets[] =
+    {
+        FVector(2200.0f, 0.0f, 0.0f),
+        FVector(-2200.0f, 0.0f, 0.0f),
+        FVector(0.0f, 2200.0f, 0.0f),
+        FVector(0.0f, -2200.0f, 0.0f),
+        FVector(2600.0f, 1800.0f, 0.0f),
+        FVector(-2600.0f, 1800.0f, 0.0f),
+        FVector(2600.0f, -1800.0f, 0.0f),
+        FVector(-2600.0f, -1800.0f, 0.0f),
+        FVector(4000.0f, 0.0f, 0.0f),
+        FVector(-4000.0f, 0.0f, 0.0f),
+        FVector(0.0f, 4000.0f, 0.0f),
+        FVector(0.0f, -4000.0f, 0.0f)
+    };
+}
+
+void UFrontlineRivalEconomySubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    TickAccumulator = 0.0f;
+    BuildTimer = 0.0f;
+    BuildCooldownSeconds = 7.0f;
+    bPowerShortage = false;
+}
+
+TStatId UFrontlineRivalEconomySubsystem::GetStatId() const
+{
+    RETURN_QUICK_DECLARE_CYCLE_STAT(UFrontlineRivalEconomySubsystem, STATGROUP_Tickables);
+}
+
+void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
+{
+    if (DeltaTime <= 0.0f || !GetWorld())
+    {
+        return;
+    }
+
+    TickAccumulator += DeltaTime;
+    BuildTimer += DeltaTime;
+
+    while (TickAccumulator >= 1.0f)
+    {
+        TickAccumulator -= 1.0f;
+        SimulateOneSecond();
+    }
+
+    if (BuildTimer >= BuildCooldownSeconds)
+    {
+        BuildTimer = 0.0f;
+        TryExpandRivalBase();
+    }
+}
+
+void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
+    const int64 InCredits,
+    const int64 InAlloy,
+    const int64 InEnergy)
+{
+    Credits = FMath::Clamp<int64>(InCredits, 0, MaximumCredits);
+    Alloy = FMath::Clamp<int64>(InAlloy, 0, MaximumResourceStorage);
+    Energy = FMath::Clamp<int64>(InEnergy, 0, MaximumResourceStorage);
+}
+
+AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalCommandHub() const
+{
+    if (!GetWorld())
+    {
+        return nullptr;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) &&
+            !Building->IsFriendly() &&
+            !Building->IsPlacementPreview() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::CommandHub &&
+            Building->IsOperational() &&
+            Building->IsConstructionComplete())
+        {
+            return Building;
+        }
+    }
+
+    return nullptr;
+}
+
+int32 UFrontlineRivalEconomySubsystem::CountRivalBuildings(
+    const EFrontlineBuildingType Type) const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) &&
+            !Building->IsFriendly() &&
+            !Building->IsPlacementPreview() &&
+            Building->GetBuildingType() == Type)
+        {
+            ++Count;
+        }
+    }
+
+    return Count;
+}
+
+int32 UFrontlineRivalEconomySubsystem::CountRivalBuildings() const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) &&
+            !Building->IsFriendly() &&
+            !Building->IsPlacementPreview())
+        {
+            ++Count;
+        }
+    }
+
+    return Count;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetFacilityLimit(
+    const EFrontlineBuildingType Type) const
+{
+    switch (Type)
+    {
+    case EFrontlineBuildingType::CommandHub: return 1;
+    case EFrontlineBuildingType::Workshop: return 3;
+    case EFrontlineBuildingType::Generator: return 6;
+    case EFrontlineBuildingType::Extractor: return 5;
+    case EFrontlineBuildingType::RelayBeacon: return 3;
+    case EFrontlineBuildingType::Bastion: return 6;
+    case EFrontlineBuildingType::ResearchLab: return 2;
+    case EFrontlineBuildingType::Hangar: return 2;
+    case EFrontlineBuildingType::Warehouse: return 4;
+    case EFrontlineBuildingType::TradeExchange: return 2;
+    default: return 0;
+    }
+}
+
+EFrontlineBuildingType UFrontlineRivalEconomySubsystem::ChooseNextFacility() const
+{
+    const int32 Count = CountRivalBuildings();
+    if (Count >= 24)
+    {
+        return EFrontlineBuildingType::CommandHub;
+    }
+
+    const int32 Generators = CountRivalBuildings(EFrontlineBuildingType::Generator);
+    const int32 Extractors = CountRivalBuildings(EFrontlineBuildingType::Extractor);
+    const int32 Workshops = CountRivalBuildings(EFrontlineBuildingType::Workshop);
+    const int32 Warehouses = CountRivalBuildings(EFrontlineBuildingType::Warehouse);
+    const int32 ResearchLabs = CountRivalBuildings(EFrontlineBuildingType::ResearchLab);
+    const int32 Hangars = CountRivalBuildings(EFrontlineBuildingType::Hangar);
+    const int32 Exchanges = CountRivalBuildings(EFrontlineBuildingType::TradeExchange);
+    const int32 Bastions = CountRivalBuildings(EFrontlineBuildingType::Bastion);
+
+    if (Generators < 1) return EFrontlineBuildingType::Generator;
+    if (Extractors < 1) return EFrontlineBuildingType::Extractor;
+    if (Warehouses < 1) return EFrontlineBuildingType::Warehouse;
+    if (Workshops < 1) return EFrontlineBuildingType::Workshop;
+    if (ResearchLabs < 1 && Workshops > 0) return EFrontlineBuildingType::ResearchLab;
+    if (Extractors < 2) return EFrontlineBuildingType::Extractor;
+    if (Generators < 2) return EFrontlineBuildingType::Generator;
+    if (Hangars < 1 && ResearchLabs > 0) return EFrontlineBuildingType::Hangar;
+    if (Exchanges < 1) return EFrontlineBuildingType::TradeExchange;
+    if (Bastions < 2) return EFrontlineBuildingType::Bastion;
+    if (Warehouses < 2) return EFrontlineBuildingType::Warehouse;
+    if (Workshops < 2) return EFrontlineBuildingType::Workshop;
+    return EFrontlineBuildingType::CommandHub;
+}
+
+int64 UFrontlineRivalEconomySubsystem::GetCreditsCost(
+    const FFrontlineBuildingPlan& Plan) const
+{
+    const double Cost = 90.0 +
+        static_cast<double>(Plan.AlloyCost) * 0.42 +
+        static_cast<double>(Plan.EnergyCost) * 0.28;
+    return FMath::Max<int64>(100, FMath::CeilToInt(static_cast<float>(Cost)));
+}
+
+void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
+{
+    AFrontlineBuilding* CommandHub = FindRivalCommandHub();
+    if (!IsValid(CommandHub))
+    {
+        return;
+    }
+
+    int32 GeneratorCount = 0;
+    int32 ExtractorCount = 0;
+    int32 TradeExchangeCount = 0;
+    int32 WarehouseCount = 0;
+    float BuildingEnergyDemand = 0.12f;
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) ||
+            Building->IsFriendly() ||
+            Building->IsPlacementPreview() ||
+            !Building->IsOperational() ||
+            !Building->IsConstructionComplete())
+        {
+            continue;
+        }
+
+        switch (Building->GetBuildingType())
+        {
+        case EFrontlineBuildingType::CommandHub:
+            BuildingEnergyDemand += 0.12f;
+            break;
+        case EFrontlineBuildingType::Generator:
+            ++GeneratorCount;
+            BuildingEnergyDemand += 0.12f;
+            break;
+        case EFrontlineBuildingType::Extractor:
+            ++ExtractorCount;
+            BuildingEnergyDemand += 0.42f;
+            break;
+        case EFrontlineBuildingType::Workshop:
+            BuildingEnergyDemand += 0.70f;
+            break;
+        case EFrontlineBuildingType::RelayBeacon:
+            BuildingEnergyDemand += 0.18f;
+            break;
+        case EFrontlineBuildingType::Bastion:
+            BuildingEnergyDemand += 0.65f;
+            break;
+        case EFrontlineBuildingType::ResearchLab:
+            BuildingEnergyDemand += 0.72f;
+            break;
+        case EFrontlineBuildingType::Hangar:
+            BuildingEnergyDemand += 0.95f;
+            break;
+        case EFrontlineBuildingType::Warehouse:
+            ++WarehouseCount;
+            BuildingEnergyDemand += 0.28f;
+            break;
+        case EFrontlineBuildingType::TradeExchange:
+            ++TradeExchangeCount;
+            BuildingEnergyDemand += 0.24f;
+            break;
+        default:
+            break;
+        }
+    }
+
+    int32 RivalUnitCount = 0;
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && !Unit->IsFriendly() && Unit->IsOperational())
+        {
+            ++RivalUnitCount;
+        }
+    }
+    const float UnitEnergyDemand = static_cast<float>(RivalUnitCount) * 0.14f;
+
+    const float EnergyOutput =
+        FrontlineRivalEconomy::PassiveEnergyPerSecond +
+        static_cast<float>(GeneratorCount) * FrontlineRivalEconomy::GeneratorEnergyPerSecond;
+    const float EnergyDemand = BuildingEnergyDemand + UnitEnergyDemand;
+    bPowerShortage = EnergyOutput + KINDA_SMALL_NUMBER < EnergyDemand;
+
+    const float PowerRatio = EnergyDemand > 0.0f
+        ? FMath::Clamp(EnergyOutput / EnergyDemand, 0.40f, 1.0f)
+        : 1.0f;
+
+    const float ExtractorOutput =
+        FrontlineRivalEconomy::PassiveAlloyPerSecond +
+        static_cast<float>(ExtractorCount) * FrontlineRivalEconomy::ExtractorAlloyPerSecond;
+
+    const float CreditOutput =
+        FrontlineRivalEconomy::PassiveCreditsPerSecond +
+        static_cast<float>(TradeExchangeCount) * FrontlineRivalEconomy::TradeCreditsPerSecond;
+
+    const int64 AlloyCapacity =
+        FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
+    const int64 EnergyCapacity =
+        FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
+
+    Credits = FMath::Min<int64>(
+        MaximumCredits,
+        Credits + FMath::Max<int64>(0, FMath::RoundToInt(CreditOutput)));
+
+    Alloy = FMath::Min<int64>(
+        AlloyCapacity,
+        Alloy + FMath::Max<int64>(0, FMath::RoundToInt(ExtractorOutput * PowerRatio)));
+
+    Energy = FMath::Min<int64>(
+        EnergyCapacity,
+        Energy + FMath::Max<int64>(0, FMath::RoundToInt(EnergyOutput - EnergyDemand)));
+}
+
+bool UFrontlineRivalEconomySubsystem::IsRivalPlacementValid(
+    const FVector& Location,
+    const FFrontlineBuildingPlan& Plan) const
+{
+    constexpr float MapHalfExtent = 28000.0f;
+    const float NewHalfX = static_cast<float>(Plan.FootprintCells.X) * FrontlineRivalEconomy::GridCellSize * 0.5f;
+    const float NewHalfY = static_cast<float>(Plan.FootprintCells.Y) * FrontlineRivalEconomy::GridCellSize * 0.5f;
+
+    if (FMath::Abs(Location.X) + NewHalfX > MapHalfExtent ||
+        FMath::Abs(Location.Y) + NewHalfY > MapHalfExtent)
+    {
+        return false;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Existing = *It;
+        if (!IsValid(Existing) || Existing->IsPlacementPreview())
+        {
+            continue;
+        }
+
+        const FVector ExistingLocation = Existing->GetActorLocation();
+        const float ExistingHalfX = static_cast<float>(Existing->GetFootprintCells().X) * FrontlineRivalEconomy::GridCellSize * 0.5f;
+        const float ExistingHalfY = static_cast<float>(Existing->GetFootprintCells().Y) * FrontlineRivalEconomy::GridCellSize * 0.5f;
+        if (FMath::Abs(Location.X - ExistingLocation.X) < NewHalfX + ExistingHalfX + 100.0f &&
+            FMath::Abs(Location.Y - ExistingLocation.Y) < NewHalfY + ExistingHalfY + 100.0f)
+        {
+            return false;
+        }
+    }
+
+    for (TActorIterator<AFrontlineResourceDeposit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineResourceDeposit* Deposit = *It;
+        if (IsValid(Deposit))
+        {
+            const FVector DepositLocation = Deposit->GetActorLocation();
+            if (FMath::Abs(Location.X - DepositLocation.X) < NewHalfX + 280.0f &&
+                FMath::Abs(Location.Y - DepositLocation.Y) < NewHalfY + 280.0f)
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+bool UFrontlineRivalEconomySubsystem::TryConstructFacility(
+    const EFrontlineBuildingType Type,
+    const FVector& HubLocation)
+{
+    UFrontlineBuildSubsystem* BuildSubsystem =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlineBuildSubsystem>() : nullptr;
+    if (!BuildSubsystem || Type == EFrontlineBuildingType::CommandHub ||
+        CountRivalBuildings(Type) >= GetFacilityLimit(Type) ||
+        CountRivalBuildings() >= 24)
+    {
+        return false;
+    }
+
+    FFrontlineBuildingPlan Plan;
+    FText FailureReason;
+    if (!BuildSubsystem->GetBuildingPlan(Type, Plan, FailureReason))
+    {
+        return false;
+    }
+
+    const int64 CreditsCost = GetCreditsCost(Plan);
+    if (Credits < CreditsCost || Alloy < Plan.AlloyCost || Energy < Plan.EnergyCost)
+    {
+        return false;
+    }
+
+    const int32 CandidateCount = UE_ARRAY_COUNT(FrontlineRivalEconomy::CandidateOffsets);
+    for (int32 Attempt = 0; Attempt < CandidateCount; ++Attempt)
+    {
+        const int32 Index = (CandidateCursor + Attempt) % CandidateCount;
+        const FVector Candidate = HubLocation + FrontlineRivalEconomy::CandidateOffsets[Index];
+        const float X = FMath::GridSnap(Candidate.X, FrontlineRivalEconomy::GridCellSize);
+        const float Y = FMath::GridSnap(Candidate.Y, FrontlineRivalEconomy::GridCellSize);
+        const FVector Location(X, Y, FrontlineRivalEconomy::GroundHeight + Plan.ModelHeight * 0.5f);
+
+        if (!IsRivalPlacementValid(Location, Plan))
+        {
+            continue;
+        }
+
+        AFrontlineBuilding* Building = GetWorld()->SpawnActor<AFrontlineBuilding>(
+            AFrontlineBuilding::StaticClass(),
+            Location,
+            FRotator::ZeroRotator);
+
+        if (!IsValid(Building))
+        {
+            return false;
+        }
+
+        Building->ConfigureBuilding(
+            Type,
+            false,
+            Plan.FootprintCells,
+            Plan.AlloyCost,
+            Plan.EnergyCost,
+            Plan.ConstructionSeconds,
+            Plan.ModelHeight);
+        Building->BeginConstruction();
+
+        Credits -= CreditsCost;
+        Alloy -= Plan.AlloyCost;
+        Energy -= Plan.EnergyCost;
+        CandidateCursor = (Index + 1) % CandidateCount;
+        BuildCooldownSeconds = FrontlineRivalEconomy::ConstructionDecisionSeconds;
+        return true;
+    }
+
+    return false;
+}
+
+void UFrontlineRivalEconomySubsystem::TryExpandRivalBase()
+{
+    AFrontlineBuilding* CommandHub = FindRivalCommandHub();
+    if (!IsValid(CommandHub) || bPowerShortage)
+    {
+        return;
+    }
+
+    const EFrontlineBuildingType Next = ChooseNextFacility();
+    if (Next == EFrontlineBuildingType::CommandHub)
+    {
+        return;
+    }
+
+    if (!TryConstructFacility(Next, CommandHub->GetActorLocation()))
+    {
+        // Retry after a shorter interval so a temporary resource shortage
+        // does not stall base growth for the full construction interval.
+        BuildCooldownSeconds = 5.0f;
+    }
+    else
+    {
+        BuildCooldownSeconds = FrontlineRivalEconomy::ConstructionDecisionSeconds;
+    }
+}
