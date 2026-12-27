@@ -5382,11 +5382,11 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			camera_controls.offset_left = -(mini_width + 14.0)
 			camera_controls.offset_right = -14.0
 			camera_controls.offset_top = 164.0
-			camera_controls.offset_bottom = 204.0
+			camera_controls.offset_bottom = 212.0
 			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			for child in camera_controls.get_children():
 				if child is Button:
-					(child as Button).custom_minimum_size = Vector2(0.0, 38.0)
+					(child as Button).custom_minimum_size = Vector2(0.0, 48.0)
 		if is_instance_valid(objective_panel):
 			var objective_half_width := minf(210.0, maxf(170.0, measured_size.x * 0.28))
 			objective_panel.offset_left = -objective_half_width
@@ -5426,7 +5426,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			camera_controls.offset_left = -178.0
 			camera_controls.offset_right = -18.0
 			camera_controls.offset_top = 188.0
-			camera_controls.offset_bottom = 226.0
+			camera_controls.offset_bottom = 236.0
 			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			for child in camera_controls.get_children():
 				if child is Button:
