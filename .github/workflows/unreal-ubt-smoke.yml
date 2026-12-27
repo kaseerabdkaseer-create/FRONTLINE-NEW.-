@@ -1,4 +1,4 @@
-name: Unreal BuildTool Dependency Preflight
+name: Unreal BuildTool Smoke Check
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  inspect-engine-dependencies:
+  build-ubt:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -57,7 +57,7 @@ jobs:
           du -sh "$DEST" | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Inspect required GitDependencies without downloading
+      - name: Download only Unreal BuildTool prerequisites
         shell: bash
         run: |
           set -euo pipefail
@@ -71,10 +71,31 @@ jobs:
           !/Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets
           !/Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so
           EOF
-          "$TOOL" --dry-run --threads=1 > "$RUNNER_TEMP/gitdeps-dry-run.txt" 2>&1
-          echo "GitDependencies targeted dry-run completed; no dependency packs were downloaded."
-          echo "Planned dependency entries: $(wc -l < "$RUNNER_TEMP/gitdeps-dry-run.txt")"
-          grep -E 'UnrealEngine\.csproj\.props|Directory\.Build\.props|UnrealEngine\.CSharp\.targets|Perforce\.Native' "$RUNNER_TEMP/gitdeps-dry-run.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "## GitDependencies dry-run summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "No dependency downloads were performed during this diagnostic." >> "$GITHUB_STEP_SUMMARY"
+          "$TOOL" --threads=1
+          for FILE in \
+            Engine/Source/Programs/Shared/Directory.Build.props \
+            Engine/Source/Programs/Shared/UnrealEngine.csproj.props \
+            Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets \
+            Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so; do
+            test -s "$FILE"
+            echo "Downloaded prerequisite: $FILE"
+          done
+          echo "## Targeted GitDependencies download" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only the four allow-listed UBT prerequisite files were requested." >> "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool with one worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/UnrealEngine"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > global.json
+          export UE_USE_SYSTEM_DOTNET=1
+          export DOTNET_CLI_TELEMETRY_OPTOUT=1
+          ./Engine/Build/BatchFiles/BuildUBT.sh minimal
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll -help
+          echo "UNREAL_UBT_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
