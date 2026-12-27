@@ -7057,7 +7057,7 @@ func _rival_try_base_expansion() -> bool:
 			var kind := String(building.get("kind", ""))
 			match kind:
 				"workshop":
-				snapshot["workshops"] += 1
+					snapshot["workshops"] += 1
 				"hangar":
 					snapshot["hangars"] += 1
 				"research_lab":
