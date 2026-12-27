@@ -1,9 +1,9 @@
 # FRONTLINE Blender → Unreal content bridge
 
-The cloud Blender workflow creates 17 original, combined GLB Static Meshes and PNG previews:
+The cloud Blender workflow creates 18 original, combined GLB Static Meshes and PNG previews:
 
 - 10 facilities: CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
-- 7 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Skyguard, Wraith.
+- 8 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
 
 ## Import path
 
