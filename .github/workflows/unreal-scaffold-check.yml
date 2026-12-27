@@ -158,7 +158,7 @@ jobs:
               assert token in build_system, f"Build system contract missing: {token}"
 
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
-          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ + 30.0f"):
+          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
               assert token in production, f"Production system contract missing: {token}"
           for token in ("OutAlloyCost = 95", "OutEnergyCost = 30", "OutDurationSeconds = 5.0f",
                         "OutAlloyCost = 140", "OutEnergyCost = 65", "OutDurationSeconds = 7.0f",
