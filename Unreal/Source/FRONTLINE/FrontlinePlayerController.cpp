@@ -1,5 +1,6 @@
 #include "FrontlinePlayerController.h"
 
+#include "FrontlineMarketWidget.h"
 #include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineUnit.h"
@@ -44,6 +45,7 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindAction(TEXT("FR_Context"), IE_Released, this, &AFrontlinePlayerController::HandleContextReleased);
     InputComponent->BindAction(TEXT("FR_Cancel"), IE_Pressed, this, &AFrontlinePlayerController::HandleCancelPressed);
     InputComponent->BindAction(TEXT("FR_CenterBase"), IE_Pressed, this, &AFrontlinePlayerController::HandleCenterBasePressed);
+    InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AFrontlinePlayerController::HandleMarketPressed);
     InputComponent->BindAction(TEXT("FR_Stop"), IE_Pressed, this, &AFrontlinePlayerController::HandleStopPressed);
     InputComponent->BindAction(TEXT("FR_Hold"), IE_Pressed, this, &AFrontlinePlayerController::HandleHoldPressed);
 
@@ -135,6 +137,11 @@ void AFrontlinePlayerController::HandleSelectReleased()
         return;
     }
 
+    if (TryToggleMarketAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+
     if (TryFocusMinimapAtScreenPosition(ReleasePosition))
     {
         return;
@@ -196,6 +203,59 @@ void AFrontlinePlayerController::HandleCancelPressed()
 void AFrontlinePlayerController::HandleCenterBasePressed()
 {
     CenterCameraOnFriendlyHub();
+}
+
+void AFrontlinePlayerController::HandleMarketPressed()
+{
+    if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
+    {
+        MarketWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    MarketWidget = CreateWidget<UFrontlineMarketWidget>(this, UFrontlineMarketWidget::StaticClass());
+    if (!IsValid(MarketWidget))
+    {
+        return;
+    }
+
+    MarketWidget->AddToViewport(20);
+    SetInputMode(FInputModeGameAndUI());
+    bShowMouseCursor = true;
+}
+
+bool AFrontlinePlayerController::TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float ScreenH = static_cast<float>(ViewportHeight);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(92.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 92.0f * Scale);
+
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleMarketPressed();
+        return true;
+    }
+
+    return false;
 }
 
 void AFrontlinePlayerController::HandleStopPressed()
@@ -702,6 +762,11 @@ AFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouc
 
 void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
 {
+    if (TryToggleMarketAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+
     if (TryFocusMinimapAtScreenPosition(ScreenPosition))
     {
         return;
