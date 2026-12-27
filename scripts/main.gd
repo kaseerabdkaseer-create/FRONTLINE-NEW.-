@@ -3804,29 +3804,32 @@ func _build_hud() -> void:
 	var top := PanelContainer.new()
 	top.name = "ResourceRail"
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 18.0
-	top.offset_right = -18.0
-	top.offset_top = 14.0
-	top.offset_bottom = 82.0
+	top.offset_left = 142.0
+	top.offset_right = -142.0
+	top.offset_top = 12.0
+	top.offset_bottom = 64.0
 	top.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 16, UI_BORDER))
 	ui_root.add_child(top)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
+	top_row.add_theme_constant_override("separation", 16)
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(top_row)
 
 	hud_title = _make_label("hud.title", 16, UI_INK)
+	hud_title.visible = false
 	top_row.add_child(hud_title)
-	hud_alloy = _make_label("hud.alloy", 13, UI_INK)
+	hud_alloy = _make_label("hud.alloy", 16, UI_INK)
 	top_row.add_child(hud_alloy)
-	hud_energy = _make_label("hud.energy", 13, Color(0.10, 0.39, 0.48))
+	hud_energy = _make_label("hud.energy", 16, Color(0.10, 0.39, 0.48))
 	top_row.add_child(hud_energy)
-	hud_credits = _make_label("hud.credits", 13, UI_GOLD)
+	hud_credits = _make_label("hud.credits", 16, UI_GOLD)
 	top_row.add_child(hud_credits)
 	hud_network = _make_label("hud.network", 13, UI_INK)
+	hud_network.visible = false
 	top_row.add_child(hud_network)
 	hud_force = _make_label("hud.force", 13, UI_INK)
+	hud_force.visible = false
 	top_row.add_child(hud_force)
 	hud_timer = _make_label("hud.time", 13, UI_INK)
 	top_row.add_child(hud_timer)
@@ -3844,10 +3847,10 @@ func _build_hud() -> void:
 	var objective_panel := PanelContainer.new()
 	objective_panel.name = "ObjectiveBanner"
 	objective_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	objective_panel.offset_left = -250.0
-	objective_panel.offset_right = 250.0
-	objective_panel.offset_top = 90.0
-	objective_panel.offset_bottom = 150.0
+	objective_panel.offset_left = -210.0
+	objective_panel.offset_right = 210.0
+	objective_panel.offset_top = 72.0
+	objective_panel.offset_bottom = 124.0
 	objective_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	ui_root.add_child(objective_panel)
 
@@ -3855,15 +3858,16 @@ func _build_hud() -> void:
 	objective_column.add_theme_constant_override("separation", 3)
 	objective_panel.add_child(objective_column)
 
-	hud_objective = _make_label("hud.objective", 17, UI_INK)
+	hud_objective = _make_label("hud.objective", 15, UI_INK)
 	hud_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hud_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_objective.autowrap_mode = TextServer.AUTOWRAP_OFF
 	hud_objective.add_theme_font_size_override("font_size", 14)
 	objective_column.add_child(hud_objective)
 
-	hud_production = _make_label("hud.production", 14, UI_MUTED)
+	hud_production = _make_label("hud.production", 12, UI_MUTED)
 	hud_production.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hud_production.add_theme_font_size_override("font_size", 11)
+	hud_production.add_theme_font_size_override("font_size", 10)
+	hud_production.visible = false
 	objective_column.add_child(hud_production)
 
 	hud_hold = ProgressBar.new()
@@ -3871,7 +3875,7 @@ func _build_hud() -> void:
 	hud_hold.max_value = win_hold_seconds
 	hud_hold.value = 0.0
 	hud_hold.show_percentage = false
-	hud_hold.custom_minimum_size = Vector2(0.0, 8.0)
+	hud_hold.custom_minimum_size = Vector2(0.0, 4.0)
 	var hold_background := StyleBoxFlat.new()
 	hold_background.bg_color = UI_PAPER_INSET
 	hold_background.corner_radius_top_left = 5
@@ -3922,7 +3926,7 @@ func _build_hud() -> void:
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 18.0
 	bottom.offset_right = -18.0
-	bottom.offset_top = -166.0
+	bottom.offset_top = -58.0
 	bottom.offset_bottom = -10.0
 	bottom.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 16, UI_BORDER))
 	ui_root.add_child(bottom)
@@ -4059,7 +4063,8 @@ func _build_hud() -> void:
 	_build_market_board()
 
 
-	hud_status = _make_label("Build a Hangar, unlock advanced tech and command armor and air support.", 13, UI_MUTED)
+	hud_status = _make_label("", 12, UI_MUTED)
+	hud_status.visible = false
 	hud_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hud_status.offset_left = -420.0
 	hud_status.offset_right = 420.0
@@ -4082,10 +4087,10 @@ func _build_hud() -> void:
 	pause_button.text = "PAUSE"
 	pause_button.custom_minimum_size = Vector2(112.0, 42.0)
 	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	pause_button.offset_left = 18.0
-	pause_button.offset_right = 130.0
-	pause_button.offset_top = 94.0
-	pause_button.offset_bottom = 136.0
+	pause_button.offset_left = 14.0
+	pause_button.offset_right = 126.0
+	pause_button.offset_top = 12.0
+	pause_button.offset_bottom = 54.0
 	pause_button.focus_mode = Control.FOCUS_ALL
 	pause_button.add_theme_font_size_override("font_size", 13)
 	pause_button.add_theme_color_override("font_color", UI_INK)
@@ -4136,7 +4141,7 @@ func _rebuild_hud_command_deck() -> void:
 	deck_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	deck_panel.offset_left = 16.0
 	deck_panel.offset_right = -16.0
-	deck_panel.offset_top = -166.0
+	deck_panel.offset_top = -58.0
 	deck_panel.offset_bottom = -10.0
 	deck_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER, 14, UI_BORDER))
 	ui_root.add_child(deck_panel)
@@ -4148,6 +4153,7 @@ func _rebuild_hud_command_deck() -> void:
 	selection_panel.name = "SelectionReadoutPanel"
 	selection_panel.custom_minimum_size = Vector2(198.0, 0.0)
 	selection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	selection_panel.visible = false
 	selection_panel.add_theme_stylebox_override("panel", _panel_style(UI_PAPER_LIGHT, 12, UI_BORDER))
 	deck.add_child(selection_panel)
 	var selection_scroll := ScrollContainer.new()
@@ -4289,6 +4295,7 @@ func _rebuild_hud_command_deck() -> void:
 	context_header.add_theme_constant_override("separation", 10)
 	command_content.add_child(context_header)
 	var context_copy := VBoxContainer.new()
+	context_copy.name = "CommandContextCopy"
 	context_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_copy.add_theme_constant_override("separation", 1)
 	context_header.add_child(context_copy)
@@ -4296,6 +4303,7 @@ func _rebuild_hud_command_deck() -> void:
 	context_copy.add_child(command_context_title)
 	command_context_hint = _make_label("context.empty_body", 11, UI_MUTED)
 	command_context_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	command_context_hint.visible = false
 	context_copy.add_child(command_context_hint)
 
 	var context_shortcuts := HBoxContainer.new()
@@ -4340,6 +4348,7 @@ func _rebuild_hud_command_deck() -> void:
 	command_context_empty = _make_label("context.empty_body", 14, UI_MUTED)
 	command_context_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	command_context_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	command_context_empty.visible = false
 	command_content.add_child(command_context_empty)
 	command_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -5345,8 +5354,9 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 	if measured_size.x <= 1.0 or measured_size.y <= 1.0:
 		return
 
-	var compact := measured_size.x < 1100.0 or measured_size.y < 680.0
+	var compact := measured_size.x < 1100.0 or measured_size.y < 820.0
 	hud_compact_layout = compact
+	var has_deck_context := not selected_units.is_empty() or not selected_structure.is_empty() or command_context_override_page >= 0 or layout_edit_mode or placement_mode != "" or rally_mode
 	for mobile_row in [mobile_control_mode_row, mobile_group_header_row, mobile_group_slots_row]:
 		if is_instance_valid(mobile_row):
 			mobile_row.visible = compact
@@ -5357,7 +5367,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		return
 
 	if compact:
-		deck_panel.offset_top = -166.0
+		deck_panel.offset_top = -166.0 if has_deck_context else -58.0
 		deck_panel.offset_bottom = -10.0
 		var mini_width := clampf(measured_size.x * 0.17, 120.0, 146.0)
 		if is_instance_valid(minimap):
@@ -5372,26 +5382,28 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			camera_controls.offset_left = -(mini_width + 14.0)
 			camera_controls.offset_right = -14.0
 			camera_controls.offset_top = 164.0
-			camera_controls.offset_bottom = 204.0
+			camera_controls.offset_bottom = 212.0
 			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			for child in camera_controls.get_children():
 				if child is Button:
-					(child as Button).custom_minimum_size = Vector2(0.0, 38.0)
+					(child as Button).custom_minimum_size = Vector2(0.0, 48.0)
 		if is_instance_valid(objective_panel):
-			var objective_half_width := minf(250.0, maxf(170.0, measured_size.x * 0.28))
+			var objective_half_width := minf(210.0, maxf(170.0, measured_size.x * 0.28))
 			objective_panel.offset_left = -objective_half_width
 			objective_panel.offset_right = objective_half_width
-			objective_panel.offset_top = 90.0
-			objective_panel.offset_bottom = 150.0
-		for resource_label in [hud_title, hud_alloy, hud_energy, hud_credits, hud_network, hud_force, hud_timer]:
+			objective_panel.offset_top = 72.0
+			objective_panel.offset_bottom = 124.0
+		for resource_label in [hud_alloy, hud_energy, hud_credits]:
 			if is_instance_valid(resource_label):
-				resource_label.add_theme_font_size_override("font_size", 12)
+				resource_label.add_theme_font_size_override("font_size", 15)
+		if is_instance_valid(hud_timer):
+			hud_timer.add_theme_font_size_override("font_size", 12)
 		if is_instance_valid(hud_objective):
 			hud_objective.add_theme_font_size_override("font_size", 14)
 		if is_instance_valid(hud_production):
 			hud_production.add_theme_font_size_override("font_size", 11)
 		if is_instance_valid(hud_hold):
-			hud_hold.custom_minimum_size = Vector2(0.0, 8.0)
+			hud_hold.custom_minimum_size = Vector2(0.0, 4.0)
 		var selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
 		if is_instance_valid(selection_panel):
 			selection_panel.custom_minimum_size = Vector2(198.0, 0.0)
@@ -5400,7 +5412,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		if is_instance_valid(hud_structure_description):
 			hud_structure_description.visible = false
 	else:
-		deck_panel.offset_top = -214.0
+		deck_panel.offset_top = -206.0 if has_deck_context else -58.0
 		deck_panel.offset_bottom = -12.0
 		if is_instance_valid(minimap):
 			minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -5414,7 +5426,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 			camera_controls.offset_left = -178.0
 			camera_controls.offset_right = -18.0
 			camera_controls.offset_top = 188.0
-			camera_controls.offset_bottom = 226.0
+			camera_controls.offset_bottom = 236.0
 			camera_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			for child in camera_controls.get_children():
 				if child is Button:
@@ -5422,17 +5434,19 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 		if is_instance_valid(objective_panel):
 			objective_panel.offset_left = -280.0
 			objective_panel.offset_right = 280.0
-			objective_panel.offset_top = 92.0
-			objective_panel.offset_bottom = 164.0
-		for resource_label in [hud_title, hud_alloy, hud_energy, hud_credits, hud_network, hud_force, hud_timer]:
+			objective_panel.offset_top = 72.0
+			objective_panel.offset_bottom = 124.0
+		for resource_label in [hud_alloy, hud_energy, hud_credits]:
 			if is_instance_valid(resource_label):
-				resource_label.add_theme_font_size_override("font_size", 13)
+				resource_label.add_theme_font_size_override("font_size", 16)
+		if is_instance_valid(hud_timer):
+			hud_timer.add_theme_font_size_override("font_size", 13)
 		if is_instance_valid(hud_objective):
 			hud_objective.add_theme_font_size_override("font_size", 16)
 		if is_instance_valid(hud_production):
 			hud_production.add_theme_font_size_override("font_size", 14)
 		if is_instance_valid(hud_hold):
-			hud_hold.custom_minimum_size = Vector2(0.0, 12.0)
+			hud_hold.custom_minimum_size = Vector2(0.0, 4.0)
 		var wide_selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as PanelContainer
 		if is_instance_valid(wide_selection_panel):
 			wide_selection_panel.custom_minimum_size = Vector2(242.0, 0.0)
@@ -5445,6 +5459,7 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 func _refresh_command_context() -> void:
 	if not is_instance_valid(command_tabs) or not is_instance_valid(command_context_title):
 		return
+	var has_selection := not selected_units.is_empty() or not selected_structure.is_empty()
 	var page_index := -1
 	var title_key := "context.empty_title"
 	var hint_key := "context.empty_body"
@@ -5516,9 +5531,22 @@ func _refresh_command_context() -> void:
 		command_tabs.current_tab = page_index
 	command_tabs.visible = page_index >= 0
 	command_context_title.text = FrontlineLocale.text_for(title_key)
-	command_context_hint.text = FrontlineLocale.text_for(hint_key)
-	command_context_empty.visible = page_index < 0
-	command_context_empty.text = FrontlineLocale.text_for("context.passive_hint" if not selected_structure.is_empty() else "context.empty_guide")
+	command_context_title.visible = has_selection or page_index >= 0
+	command_context_title.tooltip_text = FrontlineLocale.text_for(hint_key)
+	command_context_hint.text = ""
+	command_context_hint.visible = false
+	command_context_empty.visible = false
+	var context_copy := ui_root.find_child("CommandContextCopy", true, false) as Control
+	if is_instance_valid(context_copy):
+		context_copy.visible = has_selection or page_index >= 0
+	var selection_panel := ui_root.find_child("SelectionReadoutPanel", true, false) as Control
+	if is_instance_valid(selection_panel):
+		selection_panel.visible = has_selection
+	var deck_panel := ui_root.get_node_or_null("CommandDeck") as PanelContainer
+	if is_instance_valid(deck_panel):
+		var expanded := has_selection or page_index >= 0 or layout_edit_mode or placement_mode != "" or rally_mode
+		deck_panel.offset_top = (-166.0 if hud_compact_layout else -206.0) if expanded else -58.0
+		deck_panel.offset_bottom = -10.0 if hud_compact_layout else -12.0
 	if is_instance_valid(quick_command_grid):
 		quick_command_grid.visible = show_quick
 	if is_instance_valid(market_shortcut):
@@ -5554,9 +5582,9 @@ func _refresh_hud() -> void:
 	var full_alloy_text := "%s  %d/%d  +%.1f/s" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"]), storage_capacity, alloy_income_rate]
 	var full_energy_text := "%s  %d/%d  %s  %s %.1f/s" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"]), storage_capacity, net_rate_text, FrontlineLocale.text_for("hud.upkeep"), energy_upkeep_rate]
 	var full_credits_text := "%s  %d  +%.1f/s" % [FrontlineLocale.text_for("hud.credits"), int(credits), credits_income_rate]
-	hud_alloy.text = full_alloy_text
-	hud_credits.text = full_credits_text
-	hud_energy.text = full_energy_text
+	hud_alloy.text = "%s  %d" % [FrontlineLocale.text_for("hud.alloy"), int(resources["alloy"])]
+	hud_credits.text = "%s  %d" % [FrontlineLocale.text_for("hud.credits"), int(credits)]
+	hud_energy.text = "%s  %d" % [FrontlineLocale.text_for("hud.energy"), int(resources["energy"])]
 	hud_alloy.tooltip_text = full_alloy_text + "\n" + FrontlineLocale.text_for("economy.help.alloy_body")
 	hud_energy.tooltip_text = full_energy_text + "\n" + FrontlineLocale.text_for("economy.help.energy_body")
 	hud_credits.tooltip_text = full_credits_text + "\n" + FrontlineLocale.text_for("economy.help.credits_body")
@@ -5577,15 +5605,11 @@ func _refresh_hud() -> void:
 		hud_force.text = FrontlineLocale.text_for("hud.force") % friendly_force_count
 	var remaining_time := maxi(0, ceili(match_time_limit - match_elapsed))
 	if is_instance_valid(hud_timer):
-		hud_timer.text = "%s  %02d:%02d" % [FrontlineLocale.text_for("hud.time"), int(remaining_time / 60), remaining_time % 60]
+		hud_timer.text = "%02d:%02d" % [int(remaining_time / 60), remaining_time % 60]
 	if hud_compact_layout:
-		hud_title.text = FrontlineLocale.text_for("hud.title_short")
-		hud_alloy.text = FrontlineLocale.text_for("hud.alloy_short") % [int(resources["alloy"]), alloy_income_rate]
-		hud_energy.text = FrontlineLocale.text_for("hud.energy_short") % [int(resources["energy"]), net_sign, absf(energy_income_rate), energy_upkeep_rate]
-		hud_credits.text = FrontlineLocale.text_for("hud.credits_short") % [int(credits), credits_income_rate]
-		hud_network.text = FrontlineLocale.text_for("hud.network_short") % [player_sites, rival_sites]
-		if is_instance_valid(hud_force):
-			hud_force.text = FrontlineLocale.text_for("hud.units_short") % friendly_force_count
+		hud_alloy.tooltip_text = full_alloy_text
+		hud_energy.tooltip_text = full_energy_text
+		hud_credits.tooltip_text = full_credits_text
 		if is_instance_valid(hud_timer):
 			hud_timer.text = "%02d:%02d" % [int(remaining_time / 60), remaining_time % 60]
 	else:
@@ -5605,8 +5629,8 @@ func _refresh_hud() -> void:
 			total_hp += float(actor["hp"])
 			total_max_hp += float(actor["max_hp"])
 		var integrity := int(100.0 * total_hp / maxf(1.0, total_max_hp))
-		hud_selection.text = "%d UNIT(S)  /  %s  /  HULL %d%%" % [selected_units.size(), ", ".join(types), integrity]
-		hud_selection.text += "\n" + FrontlineLocale.text_for("status.selected_squad_hint")
+		hud_selection.text = "%d  ·  %s  ·  %d%%" % [selected_units.size(), ", ".join(types), integrity]
+		
 		var selected_cargo := 0.0
 		var selected_capacity := 0.0
 		var selected_haulers := 0
@@ -5668,7 +5692,9 @@ func _refresh_hud() -> void:
 	elif selected_units.size() > 0:
 		hud_status.text = FrontlineLocale.text_for("status.selected_squad_hint")
 	else:
-		hud_status.text = FrontlineLocale.text_for("status.scout_hint")
+		hud_status.text = ""
+	if is_instance_valid(hud_status):
+		hud_status.visible = placement_mode != "" or layout_edit_mode or rally_mode or attack_target_mode or pending_mobile_group_save or mobile_selection_mode
 	if mission_objective_mode == "central":
 		var central_owner := int(sites[1].get("owner", 0)) if sites.size() > 1 else 0
 		if central_owner == 1:
@@ -5726,6 +5752,7 @@ func _refresh_hud() -> void:
 	if active_supply_runs > 0 or total_supply_cargo > 0.0:
 		supply_summary = FrontlineLocale.text_for("hud.supply_active") % [active_supply_runs, int(total_supply_cargo), int(total_supply_capacity)]
 	hud_production.text = queue_summary + "   /   " + supply_summary
+	hud_production.visible = queue_summary != FrontlineLocale.text_for("hud.queue_empty") or active_supply_runs > 0 or total_supply_cargo > 0.0
 	if is_instance_valid(formation_button):
 		formation_button.text = FrontlineLocale.text_for("action.formation") + "  /  " + FrontlineLocale.text_for("formation." + formation_mode.to_lower())
 	if is_instance_valid(operations_board):
