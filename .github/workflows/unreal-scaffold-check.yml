@@ -62,6 +62,8 @@ jobs:
               "FRONTLINE/FrontlineDurabilityComponent.cpp",
               "FRONTLINE/FrontlineHUD.h",
               "FRONTLINE/FrontlineHUD.cpp",
+              "FRONTLINE/FrontlineMarketWidget.h",
+              "FRONTLINE/FrontlineMarketWidget.cpp",
               "FRONTLINE/FrontlineFogSubsystem.h",
               "FRONTLINE/FrontlineFogSubsystem.cpp",
               "FRONTLINE/FrontlineEconomySubsystem.h",
@@ -181,7 +183,7 @@ jobs:
               assert action in input_config, f"Missing RTS input mapping: {action}"
 
           controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
-          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "HandleMarketPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
               assert token in controller, f"RTS control contract missing: {token}"
 
           fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
@@ -200,8 +202,12 @@ jobs:
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
-          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET  M", "GetVeterancyRank", "IsPowerShortageActive"):
               assert token in hud, f"HUD presentation contract missing: {token}"
+
+          market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
+          for token in ("TryBuyResource", "TrySellResource", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose"):
+              assert token in market, f"Market widget contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
           assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
@@ -211,6 +217,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy simulation, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          print("Economy simulation, market UI, rival objective AI, integrity/repair, veterancy, fog of war, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
