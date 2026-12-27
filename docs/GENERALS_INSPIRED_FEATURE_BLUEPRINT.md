@@ -249,6 +249,13 @@ The game must read as a game at first glance:
 - Blender may run in a cloud build/content pipeline using scripts. The user does not need Blender installed locally. Unreal remains the final integration/rendering engine.
 - Image references are study-only. Do not copy screenshots or extract game art into production assets.
 
+
+### Current Phase A/B parallel delivery
+
+The first Blender kit has been generated and validated on the cloud runner: 10 facility models + 8 unit/vehicle role models, each with a GLB mesh, editable `.blend` source and PNG preview. The current assets are original stylized industrial models, not final AAA-quality art. The Android build/production panels now use image-first card layouts with the matching preview Texture2D path; until the Unreal Editor import is executed, the card displays a compact fallback tile.
+
+The UE import script creates the 18 Static Mesh assets and 18 Texture2D previews in `/Game/FRONTLINE`. This import is prepared but not yet run because a full Unreal Engine 5.9 Editor environment is not provisioned. The C++ source references the future asset paths and uses temporary mesh fallbacks until import succeeds.
+
 ## 12. Delivery sequence requested for FRONTLINE
 
 The project will follow this order. A later phase must not be announced as complete merely because planning or source files exist.
