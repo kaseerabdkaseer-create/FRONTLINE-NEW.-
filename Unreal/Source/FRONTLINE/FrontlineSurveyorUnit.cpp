@@ -284,6 +284,18 @@ void AFrontlineSurveyorUnit::MoveToDropoff()
     IssueMoveOrder(Dropoff->GetActorLocation());
 }
 
+void AFrontlineSurveyorUnit::RestoreCargoAlloy(const int64 InCargoAlloy)
+{
+    CargoAlloy = FMath::Clamp<int64>(InCargoAlloy, 0, CargoCapacity);
+    AssignedDeposit.Reset();
+    CurrentDropoff.Reset();
+    LogisticsState = CargoAlloy > 0
+        ? EFrontlineLogisticsState::WaitingForStorage
+        : EFrontlineLogisticsState::Idle;
+    StopMovement();
+    UpdateCargoVisual();
+}
+
 void AFrontlineSurveyorUnit::UpdateCargoVisual()
 {
     if (CargoVisual)
