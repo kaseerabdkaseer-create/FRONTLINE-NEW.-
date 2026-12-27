@@ -122,6 +122,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.CurrentIntegrity = Building->GetCurrentIntegrity();
         Record.MaximumIntegrity = Building->GetMaximumIntegrity();
         Record.ConstructionDuration = Building->GetConstructionDuration();
+        Record.ModelHeight = Building->GetModelHeight();
         Record.ConstructionProgress = Building->GetConstructionProgress();
         Record.bHasRallyPoint = Building->HasRallyPoint();
         Record.RallyPoint = Building->GetRallyPoint();
@@ -299,9 +300,15 @@ bool UFrontlineSaveSubsystem::LoadGame(
         const EFrontlineBuildingState State = static_cast<EFrontlineBuildingState>(
             FMath::Min<uint8>(Record.BuildingState, static_cast<uint8>(EFrontlineBuildingState::Disabled)));
 
+        const float RestoredModelHeight = Record.ModelHeight > 0.0f
+            ? Record.ModelHeight
+            : AFrontlineBuilding::GetDefaultModelHeight(Type);
+        FVector RestoreLocation = Record.Location;
+        RestoreLocation.Z = -55.0f + RestoredModelHeight * 0.5f;
+
         AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
             AFrontlineBuilding::StaticClass(),
-            Record.Location,
+            RestoreLocation,
             Record.Rotation,
             SpawnParameters);
 
@@ -317,7 +324,8 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.ConstructionDuration,
                 Record.ConstructionProgress,
                 Record.bHasRallyPoint,
-                Record.RallyPoint);
+                Record.RallyPoint,
+                RestoredModelHeight);
             if (UFrontlineDurabilityComponent* Durability = Building->GetDurability())
             {
                 Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
