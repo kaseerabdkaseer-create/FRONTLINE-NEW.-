@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineGameMode.generated.h"
 
 UCLASS()
@@ -14,6 +15,9 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
+    EFrontlineOperationId StartingOperation = EFrontlineOperationId::RelayBelt;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Development")
     bool bSpawnDevelopmentBlockout = true;
