@@ -30,7 +30,8 @@ OUT = cli_output()
 BUILDINGS = os.path.join(OUT, "buildings")
 VEHICLES = os.path.join(OUT, "vehicles")
 PREVIEWS = os.path.join(OUT, "previews")
-for folder in (BUILDINGS, VEHICLES, PREVIEWS):
+BLEND_SOURCES = os.path.join(OUT, "blend-sources")
+for folder in (BUILDINGS, VEHICLES, PREVIEWS, BLEND_SOURCES):
     os.makedirs(folder, exist_ok=True)
 
 PALETTE = {
@@ -475,6 +476,11 @@ def export_asset(name, builder, description, folder):
     mesh_objects = [o for o in created if o.type == "MESH"]
     if not mesh_objects:
         raise RuntimeError("Asset generated no mesh objects: " + name)
+
+    # Preserve the editable Blender source before combining it for runtime import.
+    blend_source_path = os.path.join(BLEND_SOURCES, name + ".blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend_source_path, compress=True)
+
     # Collapse the kit into one Static Mesh asset while keeping material slots.
     # All parts use a ground-centred world origin, making the result easy to place.
     bpy.ops.object.select_all(action="DESELECT")
@@ -510,6 +516,7 @@ def export_asset(name, builder, description, folder):
         "name": name,
         "type": "building" if folder == BUILDINGS else "vehicle",
         "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
+        "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
         "mesh_object_count": len(mesh_objects),
