@@ -304,7 +304,10 @@ jobs:
               assert token in build_widget, f"Build catalogue contract missing: {token}"
 
           production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
-          assert "AddImageButton" in production_widget and "SetBrushFromTexture" in production_widget and "T_Surveyor" in production_widget
+          assert "AddImageButton" in production_widget and "SetBrushFromTexture" in production_widget
+          assert "/Game/FRONTLINE/Previews/T_%s.T_%s" in production_widget
+          for unit_image in ("Surveyor", "Engineer", "Sentinel", "Bulwark", "Aegis", "Vanguard", "Skyguard", "Wraith"):
+              assert f'TEXT("{unit_image}")' in production_widget
           assert "ResearchLabRequired" in production_widget and "SetIsEnabled(bHasResearchLab)" in production_widget
           for token in ("UScrollBox", "ViewportHeight", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
               assert token in production_widget, f"Production widget contract missing: {token}"
