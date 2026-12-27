@@ -330,6 +330,10 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
         return !Item.Facility.IsValid();
     });
 
+    const UFrontlineCapacitySubsystem* Capacity = GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>();
+    const bool bArmyOverCapacity = Capacity &&
+        Capacity->GetArmySupplyUsed() > Capacity->GetArmySupplyCapacity();
+
     TArray<AFrontlineBuilding*> FacilitiesToProcess;
     for (const FProductionItem& Item : ProductionQueue)
     {
@@ -341,6 +345,13 @@ void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
 
     for (AFrontlineBuilding* Facility : FacilitiesToProcess)
     {
+        // If a capacity provider was lost, keep already reserved units in
+        // their queues until the player's available supply can support them.
+        if (bArmyOverCapacity)
+        {
+            continue;
+        }
+
         if (!IsValid(Facility) || !Facility->IsOperational() || !Facility->IsConstructionComplete())
         {
             continue;
