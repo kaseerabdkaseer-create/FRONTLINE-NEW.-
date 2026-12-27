@@ -155,6 +155,7 @@ var general_rank := 1
 var command_points := 1
 var command_points_cap := 3
 var command_power_cooldown := 0.0
+var ion_cascade_cooldown := 0.0
 var rapid_fabrication_timer := 0.0
 var rewarded_relay_names: Array[String] = []
 var control_groups: Dictionary = {"1": [], "2": [], "3": [], "4": []}
@@ -527,6 +528,7 @@ func _process(delta: float) -> void:
 	scan_timer = maxf(0.0, scan_timer - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	command_power_cooldown = maxf(0.0, command_power_cooldown - delta)
+	ion_cascade_cooldown = maxf(0.0, ion_cascade_cooldown - delta)
 	rapid_fabrication_timer = maxf(0.0, rapid_fabrication_timer - delta)
 	signal_surge_timer = maxf(0.0, signal_surge_timer - delta)
 	signal_surge_cooldown = maxf(0.0, signal_surge_cooldown - delta)
@@ -3404,6 +3406,7 @@ func _start_operation(selected_mission: String = "relay_belt", selected_map: Str
 	doctrine_vision_bonus = 0.0
 	doctrine_build_cost_multiplier = 1.0
 	command_power_cooldown = 0.0
+	ion_cascade_cooldown = 0.0
 	rapid_fabrication_timer = 0.0
 	match active_command_profile:
 		"atlas_logistics":
@@ -3868,6 +3871,7 @@ func _build_hud() -> void:
 	supply_convoy_button = general_content.get_child(general_content.get_child_count() - 1) as Button
 	_add_action_button(general_content, "action.command_power", _activate_command_power)
 	general_power_button = general_content.get_child(general_content.get_child_count() - 1) as Button
+	_add_action_button(general_content, "action.ion_cascade", _use_ion_cascade)
 	_add_action_button(general_content, "language.english", func(): FrontlineLocale.set_language("en"))
 	_add_action_button(general_content, "language.arabic", func(): FrontlineLocale.set_language("ar"))
 	_build_market_board()
@@ -4401,6 +4405,7 @@ func _save_game(show_toast: bool = true) -> void:
 		"command_points": command_points,
 		"command_points_cap": command_points_cap,
 		"command_power_cooldown": command_power_cooldown,
+		"ion_cascade_cooldown": ion_cascade_cooldown,
 		"rapid_fabrication_timer": rapid_fabrication_timer,
 		"rewarded_relay_names": rewarded_relay_names.duplicate(),
 		"control_groups": saved_groups,
@@ -4558,6 +4563,7 @@ func _load_game() -> void:
 	command_points_cap = maxi(3, int(parsed.get("command_points_cap", 2 + general_rank)))
 	command_points = clampi(int(parsed.get("command_points", 1)), 0, command_points_cap)
 	command_power_cooldown = maxf(0.0, float(parsed.get("command_power_cooldown", 0.0)))
+	ion_cascade_cooldown = maxf(0.0, float(parsed.get("ion_cascade_cooldown", 0.0)))
 	rapid_fabrication_timer = maxf(0.0, float(parsed.get("rapid_fabrication_timer", 0.0)))
 	rewarded_relay_names.clear()
 	var saved_relay_rewards: Variant = parsed.get("rewarded_relay_names", [])
@@ -5978,6 +5984,10 @@ func _update_construction(delta: float) -> void:
 
 func _update_production(delta: float) -> void:
 	for building in structures:
+		var ion_timer := maxf(0.0, float(building.get("ion_disabled_timer", 0.0)) - delta)
+		if ion_timer > 0.0:
+			building["ion_disabled_timer"] = ion_timer
+			continue
 		if float(building.get("construction_progress", 1.0)) < 0.999:
 			continue
 		var production_kind := String(building["kind"])
@@ -6034,6 +6044,8 @@ func _update_units(delta: float) -> void:
 		var node := unit.get("node") as Node3D
 		if not is_instance_valid(node):
 			continue
+		var ion_slow_timer := maxf(0.0, float(unit.get("ion_slow_timer", 0.0)) - delta)
+		unit["ion_slow_timer"] = ion_slow_timer
 		var goal: Vector3 = unit.get("goal", node.position)
 		var is_air := bool(unit.get("is_air", false))
 		var waypoint := node.position
@@ -6088,6 +6100,8 @@ func _update_units(delta: float) -> void:
 					if adjusted.length_squared() > 0.001:
 						direction = adjusted.normalized()
 			var speed_boost := 1.16 if int(unit["team"]) == 1 and signal_surge_timer > 0.0 else 1.0
+			if ion_slow_timer > 0.0:
+				speed_boost *= 0.58
 			var step := _calculate_unit_motion_step(unit, distance, delta, speed_boost)
 			node.position += direction * step
 			var road_wheels: Array = node.get_meta("road_wheels", [])
@@ -6464,6 +6478,85 @@ func _award_relay_command_point(site: Dictionary) -> void:
 		hud_status.text = FrontlineLocale.text_for("general.command_point")
 	else:
 		hud_status.text = FrontlineLocale.text_for("general.command_points_full")
+	_refresh_hud()
+
+
+func _create_ion_cascade_visual(center: Vector3) -> void:
+	var effect := Node3D.new()
+	effect.name = "IonCascadeVisual"
+	effect.position = Vector3(center.x, 0.0, center.z)
+	world_root.add_child(effect)
+	var outer_material := _make_material(Color(0.10, 0.72, 0.88, 0.24), 0.04, 0.22, Color(0.06, 0.52, 0.92))
+	outer_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	outer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var core_material := _make_material(Color(0.46, 0.91, 0.94, 0.30), 0.02, 0.16, Color(0.28, 0.84, 0.96))
+	core_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_add_cylinder(effect, 0.52, 8.6, outer_material, Vector3(0.0, 4.3, 0.0))
+	_add_cylinder(effect, 0.17, 8.9, core_material, Vector3(0.0, 4.45, 0.0))
+	for ring_index in range(3):
+		var radius := 5.0 + float(ring_index) * 5.0
+		var ring := _add_torus(effect, radius, 0.09, outer_material, Vector3(0.0, 0.18 + float(ring_index) * 0.04, 0.0))
+		ring.name = "IonWaveRing_%d" % ring_index
+	var tween := create_tween()
+	tween.tween_property(effect, "rotation:y", TAU, 2.6)
+	tween.tween_callback(Callable(effect, "queue_free"))
+
+
+func _use_ion_cascade() -> void:
+	if match_finished:
+		return
+	if general_rank < 2:
+		hud_status.text = FrontlineLocale.text_for("general.ion_unlock")
+		return
+	if ion_cascade_cooldown > 0.0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_cooldown") % ceili(ion_cascade_cooldown)
+		return
+	if command_points < 1:
+		hud_status.text = FrontlineLocale.text_for("general.supply_missing")
+		return
+	if float(resources.get("energy", 0.0)) < 220.0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_energy")
+		return
+	var rival_command: Dictionary = {}
+	for building in structures:
+		if int(building.get("team", 0)) == -1 and String(building.get("kind", "")) == "command":
+			rival_command = building
+			break
+	if rival_command.is_empty():
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	var command_node := rival_command.get("node") as Node3D
+	if not is_instance_valid(command_node):
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	var center := command_node.position
+	var affected_facilities := 0
+	var affected_units := 0
+	for building in structures:
+		if int(building.get("team", 0)) != -1 or not ["workshop", "hangar"].has(String(building.get("kind", ""))):
+			continue
+		var building_node := building.get("node") as Node3D
+		if not is_instance_valid(building_node) or building_node.position.distance_to(center) > 18.0:
+			continue
+		building["ion_disabled_timer"] = maxf(10.0, float(building.get("ion_disabled_timer", 0.0)))
+		affected_facilities += 1
+	for actor in units:
+		if int(actor.get("team", 0)) != -1:
+			continue
+		var actor_node := actor.get("node") as Node3D
+		if not is_instance_valid(actor_node) or actor_node.position.distance_to(center) > 18.0:
+			continue
+		actor["ion_slow_timer"] = maxf(10.0, float(actor.get("ion_slow_timer", 0.0)))
+		affected_units += 1
+	if affected_facilities == 0 and affected_units == 0:
+		hud_status.text = FrontlineLocale.text_for("general.ion_no_target")
+		return
+	resources["energy"] = float(resources["energy"]) - 220.0
+	command_points -= 1
+	ion_cascade_cooldown = 120.0
+	_create_ion_cascade_visual(center)
+	hud_status.text = FrontlineLocale.text_for("general.ion_active") % [affected_facilities, affected_units]
 	_refresh_hud()
 
 
