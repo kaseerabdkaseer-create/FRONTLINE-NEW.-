@@ -1,6 +1,7 @@
 #include "FrontlineBuildWidget.h"
 
 #include "FrontlinePlayerController.h"
+#include "FrontlineBuilding.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
