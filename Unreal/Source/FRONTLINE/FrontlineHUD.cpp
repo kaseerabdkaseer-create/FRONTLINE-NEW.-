@@ -187,6 +187,10 @@ void AFrontlineHUD::DrawHUD()
     FrontlineHUD::DrawPanel(Canvas, MarketButtonPosition, MarketButtonSize, 1.0f * Scale);
     FrontlineHUD::DrawLabel(Canvas, MarketButtonPosition + FVector2D(19.0f * Scale, 8.0f * Scale), TEXT("MARKET  M"), 0.74f * Scale, FrontlineHUD::GoldColor);
 
+    const FVector2D BuildButtonPosition(ScreenWidth - MarketButtonSize.X - Margin, 132.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, BuildButtonPosition, MarketButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(Canvas, BuildButtonPosition + FVector2D(22.0f * Scale, 8.0f * Scale), TEXT("BUILD  B"), 0.74f * Scale, FrontlineHUD::GoldColor);
+
     // Objective status occupies a small, separate chip.
     if (Objectives)
     {
@@ -312,6 +316,19 @@ void AFrontlineHUD::DrawHUD()
                     TEXT("RMB GROUND: SET RALLY"), 0.68f * Scale);
             }
         }
+    }
+
+    if (FrontlineController && FrontlineController->IsBuildPlacementActive())
+    {
+        const FVector2D FeedbackSize(380.0f * Scale, 38.0f * Scale);
+        const FVector2D FeedbackPosition((ScreenWidth - FeedbackSize.X) * 0.5f, ScreenHeight - FeedbackSize.Y - 12.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, FeedbackPosition, FeedbackSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            FeedbackPosition + FVector2D(10.0f * Scale, 10.0f * Scale),
+            FrontlineController->GetBuildPlacementFeedback(),
+            0.70f * Scale,
+            FrontlineController->IsBuildPlacementValid() ? FrontlineHUD::FriendlyColor : FrontlineHUD::GoldColor);
     }
 
     // Minimap blockout. Map coordinates will remain stable as original theatre
