@@ -186,7 +186,7 @@ jobs:
           assert "CaptureDurationSeconds" in relay
 
           surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
-          assert "<= 900.0f" in surveyor and "> 900.0f" in surveyor
+          assert "<= 2500.0f" in surveyor and "DropoffInteractionRadius" in surveyor
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
