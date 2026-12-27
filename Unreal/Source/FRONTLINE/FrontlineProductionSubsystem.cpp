@@ -1,0 +1,335 @@
+#include "FrontlineProductionSubsystem.h"
+
+#include "FrontlineBuilding.h"
+#include "FrontlineEconomySubsystem.h"
+#include "FrontlineSurveyorUnit.h"
+
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+
+TStatId UFrontlineProductionSubsystem::GetStatId() const
+{
+    RETURN_QUICK_DECLARE_CYCLE_STAT(UFrontlineProductionSubsystem, STATGROUP_Tickables);
+}
+
+bool UFrontlineProductionSubsystem::TryQueueUnit(
+    AFrontlineBuilding* Facility,
+    const EFrontlineUnitRole Role,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (!IsValid(Facility) || !Facility->IsFriendly() || !Facility->IsConstructionComplete())
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "ProductionFacilityUnavailable", "Select a completed friendly production facility.");
+        return false;
+    }
+
+    int32 CurrentFacilityQueueCount = 0;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        if (Item.Facility.Get() == Facility)
+        {
+            ++CurrentFacilityQueueCount;
+        }
+    }
+
+    if (CurrentFacilityQueueCount >= MaximumQueueItemsPerFacility)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "ProductionQueueFull", "This facility's production queue is full.");
+        return false;
+    }
+
+    int64 AlloyCost = 0;
+    int64 EnergyCost = 0;
+    float DurationSeconds = 0.0f;
+
+    if (!GetUnitRecipe(Facility->GetBuildingType(), Role, AlloyCost, EnergyCost, DurationSeconds))
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "UnitUnavailableHere", "This facility cannot produce the selected unit.");
+        return false;
+    }
+
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineEconomySubsystem* Economy =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+    if (!Economy)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "EconomyUnavailableForProduction", "The economy service is unavailable.");
+        return false;
+    }
+
+    if (!Economy->TrySpendResourceBundle(AlloyCost, EnergyCost, OutFailureReason))
+    {
+        return false;
+    }
+
+    FProductionItem NewItem;
+    NewItem.Facility = Facility;
+    NewItem.UnitRole = Role;
+    NewItem.AlloyCost = AlloyCost;
+    NewItem.EnergyCost = EnergyCost;
+    NewItem.DurationSeconds = FMath::Max(0.5f, DurationSeconds);
+    NewItem.ProgressSeconds = 0.0f;
+    ProductionQueue.Add(NewItem);
+    return true;
+}
+
+bool UFrontlineProductionSubsystem::TryCancelQueueItem(
+    AFrontlineBuilding* Facility,
+    const int32 QueueIndex,
+    FText& OutFailureReason)
+{
+    OutFailureReason = FText::GetEmpty();
+
+    if (!IsValid(Facility) || QueueIndex < 0)
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "InvalidProductionQueueItem", "Select a valid production item.");
+        return false;
+    }
+
+    int32 CurrentIndex = 0;
+    for (int32 Index = 0; Index < ProductionQueue.Num(); ++Index)
+    {
+        if (ProductionQueue[Index].Facility.Get() != Facility)
+        {
+            continue;
+        }
+
+        if (CurrentIndex == QueueIndex)
+        {
+            UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+            UFrontlineEconomySubsystem* Economy =
+                GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+            if (!Economy)
+            {
+                OutFailureReason = NSLOCTEXT("FRONTLINE", "EconomyUnavailableForCancel", "The economy service is unavailable.");
+                return false;
+            }
+
+            const int64 AlloyRefund = static_cast<int64>(
+                static_cast<double>(ProductionQueue[Index].AlloyCost) * CancellationRefundFraction);
+            const int64 EnergyRefund = static_cast<int64>(
+                static_cast<double>(ProductionQueue[Index].EnergyCost) * CancellationRefundFraction);
+
+            Economy->AddResource(EFrontlineResource::Alloy, AlloyRefund);
+            Economy->AddResource(EFrontlineResource::Energy, EnergyRefund);
+            ProductionQueue.RemoveAt(Index);
+            return true;
+        }
+
+        ++CurrentIndex;
+    }
+
+    OutFailureReason = NSLOCTEXT("FRONTLINE", "ProductionQueueItemMissing", "That item is no longer in the queue.");
+    return false;
+}
+
+int32 UFrontlineProductionSubsystem::GetQueueCount(AFrontlineBuilding* Facility) const
+{
+    if (!IsValid(Facility))
+    {
+        return 0;
+    }
+
+    int32 Count = 0;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        if (Item.Facility.Get() == Facility)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+TArray<FFrontlineProductionQueueView> UFrontlineProductionSubsystem::GetQueueView(AFrontlineBuilding* Facility) const
+{
+    TArray<FFrontlineProductionQueueView> Result;
+    if (!IsValid(Facility))
+    {
+        return Result;
+    }
+
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        if (Item.Facility.Get() != Facility)
+        {
+            continue;
+        }
+
+        FFrontlineProductionQueueView View;
+        View.QueueIndex = Result.Num();
+        View.UnitRole = Item.UnitRole;
+        View.AlloyCost = Item.AlloyCost;
+        View.EnergyCost = Item.EnergyCost;
+        View.Progress = Item.DurationSeconds > 0.0f
+            ? FMath::Clamp(Item.ProgressSeconds / Item.DurationSeconds, 0.0f, 1.0f)
+            : 0.0f;
+        View.DurationSeconds = Item.DurationSeconds;
+        Result.Add(View);
+    }
+
+    return Result;
+}
+
+void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
+{
+    if (DeltaTime <= 0.0f || ProductionQueue.IsEmpty() || !GetWorld())
+    {
+        return;
+    }
+
+    // Drop queue entries whose owning facility has been removed.
+    ProductionQueue.RemoveAll([](const FProductionItem& Item)
+    {
+        return !Item.Facility.IsValid();
+    });
+
+    TArray<AFrontlineBuilding*> FacilitiesToProcess;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        if (AFrontlineBuilding* Facility = Item.Facility.Get())
+        {
+            FacilitiesToProcess.AddUnique(Facility);
+        }
+    }
+
+    for (AFrontlineBuilding* Facility : FacilitiesToProcess)
+    {
+        if (!IsValid(Facility) || !Facility->IsConstructionComplete())
+        {
+            continue;
+        }
+
+        int32 FirstQueueIndex = INDEX_NONE;
+        for (int32 Index = 0; Index < ProductionQueue.Num(); ++Index)
+        {
+            if (ProductionQueue[Index].Facility.Get() == Facility)
+            {
+                FirstQueueIndex = Index;
+                break;
+            }
+        }
+
+        if (FirstQueueIndex == INDEX_NONE)
+        {
+            continue;
+        }
+
+        FProductionItem& Item = ProductionQueue[FirstQueueIndex];
+        Item.ProgressSeconds = FMath::Min(
+            Item.DurationSeconds,
+            Item.ProgressSeconds + DeltaTime);
+
+        if (Item.ProgressSeconds >= Item.DurationSeconds &&
+            SpawnCompletedUnit(Facility, Item.UnitRole))
+        {
+            ProductionQueue.RemoveAt(FirstQueueIndex);
+        }
+    }
+}
+
+bool UFrontlineProductionSubsystem::GetUnitRecipe(
+    const EFrontlineBuildingType FacilityType,
+    const EFrontlineUnitRole Role,
+    int64& OutAlloyCost,
+    int64& OutEnergyCost,
+    float& OutDurationSeconds) const
+{
+    OutAlloyCost = 0;
+    OutEnergyCost = 0;
+    OutDurationSeconds = 0.0f;
+
+    if (FacilityType == EFrontlineBuildingType::Workshop)
+    {
+        switch (Role)
+        {
+        case EFrontlineUnitRole::Surveyor:
+            OutAlloyCost = 120; OutEnergyCost = 60; OutDurationSeconds = 10.0f; return true;
+        case EFrontlineUnitRole::Engineer:
+            OutAlloyCost = 150; OutEnergyCost = 75; OutDurationSeconds = 14.0f; return true;
+        case EFrontlineUnitRole::Sentinel:
+            OutAlloyCost = 210; OutEnergyCost = 90; OutDurationSeconds = 18.0f; return true;
+        case EFrontlineUnitRole::Bulwark:
+            OutAlloyCost = 280; OutEnergyCost = 120; OutDurationSeconds = 23.0f; return true;
+        case EFrontlineUnitRole::Aegis:
+            OutAlloyCost = 220; OutEnergyCost = 120; OutDurationSeconds = 19.0f; return true;
+        case EFrontlineUnitRole::Vanguard:
+            OutAlloyCost = 330; OutEnergyCost = 160; OutDurationSeconds = 27.0f; return true;
+        case EFrontlineUnitRole::Skyguard:
+            OutAlloyCost = 300; OutEnergyCost = 150; OutDurationSeconds = 26.0f; return true;
+        default:
+            return false;
+        }
+    }
+
+    if (FacilityType == EFrontlineBuildingType::Hangar)
+    {
+        if (Role == EFrontlineUnitRole::Wraith)
+        {
+            OutAlloyCost = 280;
+            OutEnergyCost = 140;
+            OutDurationSeconds = 21.0f;
+            return true;
+        }
+        if (Role == EFrontlineUnitRole::Skyguard)
+        {
+            OutAlloyCost = 300;
+            OutEnergyCost = 150;
+            OutDurationSeconds = 26.0f;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool UFrontlineProductionSubsystem::SpawnCompletedUnit(
+    AFrontlineBuilding* Facility,
+    const EFrontlineUnitRole Role) const
+{
+    if (!IsValid(Facility) || !GetWorld())
+    {
+        return false;
+    }
+
+    const FVector SpawnLocation =
+        Facility->GetActorLocation() +
+        Facility->GetActorForwardVector() * 520.0f +
+        FVector(0.0f, 0.0f, -90.0f);
+
+    AFrontlineUnit* Unit = nullptr;
+    if (Role == EFrontlineUnitRole::Surveyor)
+    {
+        Unit = GetWorld()->SpawnActor<AFrontlineSurveyorUnit>(
+            AFrontlineSurveyorUnit::StaticClass(),
+            SpawnLocation,
+            FRotator::ZeroRotator);
+    }
+    else
+    {
+        Unit = GetWorld()->SpawnActor<AFrontlineUnit>(
+            AFrontlineUnit::StaticClass(),
+            SpawnLocation,
+            FRotator::ZeroRotator);
+    }
+
+    if (!IsValid(Unit))
+    {
+        return false;
+    }
+
+    Unit->SetFriendly(Facility->IsFriendly());
+    Unit->SetUnitRole(Role);
+
+    if (Facility->IsFriendly() && Facility->HasRallyPoint())
+    {
+        Unit->IssueMoveOrder(Facility->GetRallyPoint());
+    }
+
+    return true;
+}
