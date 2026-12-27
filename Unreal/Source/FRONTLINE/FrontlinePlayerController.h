@@ -76,6 +76,9 @@ private:
     TObjectPtr<UFrontlineBuildWidget> BuildWidget;
 
     UPROPERTY()
+    TObjectPtr<UFrontlineProductionWidget> ProductionWidget;
+
+    UPROPERTY()
     TObjectPtr<AFrontlineBuilding> PlacementPreview;
 
     bool bBuildPlacementActive = false;
@@ -125,6 +128,9 @@ private:
     bool TryQuickLoadAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryToggleBuildMenuAtScreenPosition(const FVector2D& ScreenPosition);
+    bool TryToggleProductionAtScreenPosition(const FVector2D& ScreenPosition);
+    bool CanOpenProductionForSelection() const;
+    void HandleProductionPressed();
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
     void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleStopPressed();
