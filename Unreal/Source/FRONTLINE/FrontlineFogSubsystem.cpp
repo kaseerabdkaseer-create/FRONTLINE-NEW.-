@@ -197,4 +197,29 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
 
         RevealCircle(Relay->GetActorLocation(), 2100.0f);
     }
+
+    // Hide opposing mobile units unless a friendly sensor currently sees them.
+    // Previously discovered buildings remain marked on the minimap at their
+    // last-known static position, but their 3D models stay inside the fog.
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || Unit->IsFriendly())
+        {
+            continue;
+        }
+
+        Unit->SetActorHiddenInGame(!Unit->IsOperational() || !IsWorldLocationVisible(Unit->GetActorLocation()));
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) || Building->IsFriendly())
+        {
+            continue;
+        }
+
+        Building->SetActorHiddenInGame(!Building->IsOperational() || !IsWorldLocationVisible(Building->GetActorLocation()));
+    }
 }
