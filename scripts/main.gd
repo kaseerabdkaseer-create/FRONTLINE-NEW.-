@@ -136,6 +136,18 @@ var hud_structure_preview_camera: Camera3D
 var _building_preview_model: Node3D
 var _previewed_structure_id := -1
 var quick_command_grid: GridContainer
+var mobile_control_mode_row: HBoxContainer
+var mobile_group_header_row: HBoxContainer
+var mobile_group_slots_row: HBoxContainer
+var mobile_select_mode_button: Button
+var mobile_camera_mode_button: Button
+var mobile_all_button: Button
+var mobile_attack_button: Button
+var mobile_group_save_button: Button
+var mobile_group_buttons: Dictionary = {}
+var mobile_selection_mode := false
+var attack_target_mode := false
+var pending_mobile_group_save := false
 var right_drag_origin := Vector2.ZERO
 var right_drag_moved := false
 
@@ -2918,13 +2930,111 @@ func _issue_stop_order() -> void:
 	_refresh_hud()
 
 
+func _toggle_mobile_selection_mode() -> void:
+	mobile_selection_mode = not mobile_selection_mode
+	if mobile_selection_mode:
+		attack_target_mode = false
+		pending_mobile_group_save = false
+		attack_move_mode = false
+		rally_mode = false
+		gather_target_mode = false
+		hud_status.text = FrontlineLocale.text_for("status.mobile_select_enabled")
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_camera_enabled")
+	_refresh_mobile_control_ui()
+
+
+func _set_mobile_camera_mode() -> void:
+	mobile_selection_mode = false
+	attack_target_mode = false
+	pending_mobile_group_save = false
+	attack_move_mode = false
+	rally_mode = false
+	gather_target_mode = false
+	_refresh_mobile_control_ui()
+	hud_status.text = FrontlineLocale.text_for("status.mobile_camera_enabled")
+
+
+func _arm_attack_target_mode() -> void:
+	if selected_units.is_empty():
+		hud_status.text = FrontlineLocale.text_for("status.attack_move_select")
+		return
+	attack_target_mode = true
+	mobile_selection_mode = false
+	pending_mobile_group_save = false
+	attack_move_mode = false
+	rally_mode = false
+	gather_target_mode = false
+	placement_mode = ""
+	_refresh_mobile_control_ui()
+	hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+
+
+func _toggle_mobile_group_save() -> void:
+	if selected_units.is_empty():
+		pending_mobile_group_save = false
+		_refresh_mobile_control_ui()
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_empty")
+		return
+	pending_mobile_group_save = not pending_mobile_group_save
+	_refresh_mobile_control_ui()
+	if pending_mobile_group_save:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_choose") % selected_units.size()
+	else:
+		hud_status.text = FrontlineLocale.text_for("status.group_need_units") % "1"
+
+
+func _on_mobile_group_slot(group_key: String) -> void:
+	if not control_groups.has(group_key):
+		return
+	if pending_mobile_group_save:
+		pending_mobile_group_save = false
+		_assign_control_group(group_key)
+	elif _mobile_control_group_live_count(group_key) == 0:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_slot_empty") % group_key
+	else:
+		_recall_control_group(group_key)
+	_refresh_mobile_control_ui()
+
+
+func _mobile_control_group_live_count(group_key: String) -> int:
+	var count := 0
+	for actor in control_groups.get(group_key, []):
+		if not actor is Dictionary or not units.has(actor):
+			continue
+		var node := actor.get("node") as Node3D
+		if is_instance_valid(node) and int(actor.get("team", -1)) == 1:
+			count += 1
+	return count
+
+
+func _refresh_mobile_control_ui() -> void:
+	if is_instance_valid(mobile_select_mode_button):
+		mobile_select_mode_button.button_pressed = mobile_selection_mode
+	if is_instance_valid(mobile_camera_mode_button):
+		mobile_camera_mode_button.button_pressed = not mobile_selection_mode
+	if is_instance_valid(mobile_attack_button):
+		mobile_attack_button.button_pressed = attack_target_mode
+	if is_instance_valid(mobile_group_save_button):
+		mobile_group_save_button.button_pressed = pending_mobile_group_save
+	for group_key in mobile_group_buttons:
+		var group_button := mobile_group_buttons[group_key] as Button
+		if not is_instance_valid(group_button):
+			continue
+		var live_count := _mobile_control_group_live_count(String(group_key))
+		group_button.text = "%s · %d" % [String(group_key), live_count]
+		group_button.tooltip_text = FrontlineLocale.text_for("mobile.group_slot_hint") % [String(group_key), live_count]
+
+
 func _issue_attack_move_order() -> void:
 	if selected_units.is_empty():
 		hud_status.text = FrontlineLocale.text_for("status.attack_move_select")
 		return
+	attack_target_mode = false
 	attack_move_mode = true
 	placement_mode = ""
 	rally_mode = false
+	_refresh_mobile_control_ui()
 	hud_status.text = FrontlineLocale.text_for("status.attack_move_mode")
 	_refresh_hud()
 
@@ -3691,13 +3801,78 @@ func _rebuild_hud_command_deck() -> void:
 	hud_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selection_column.add_child(hud_status)
 
+	mobile_control_mode_row = HBoxContainer.new()
+	mobile_control_mode_row.name = "MobileControlModeRow"
+	mobile_control_mode_row.add_theme_constant_override("separation", 4)
+	selection_column.add_child(mobile_control_mode_row)
+	_add_action_button(mobile_control_mode_row, "mobile.select", _toggle_mobile_selection_mode)
+	mobile_select_mode_button = mobile_control_mode_row.get_child(0) as Button
+	_add_action_button(mobile_control_mode_row, "mobile.camera", _set_mobile_camera_mode)
+	mobile_camera_mode_button = mobile_control_mode_row.get_child(1) as Button
+	_add_action_button(mobile_control_mode_row, "mobile.all", _select_all_player_units)
+	mobile_all_button = mobile_control_mode_row.get_child(2) as Button
+	for mode_button in mobile_control_mode_row.get_children():
+		var button := mode_button as Button
+		button.custom_minimum_size = Vector2(0.0, 44.0)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 10)
+		button.toggle_mode = button == mobile_select_mode_button or button == mobile_camera_mode_button
+	mobile_select_mode_button.tooltip_text = FrontlineLocale.text_for("mobile.select_hint")
+	mobile_camera_mode_button.tooltip_text = FrontlineLocale.text_for("mobile.camera_hint")
+	mobile_all_button.tooltip_text = FrontlineLocale.text_for("mobile.all_hint")
+
+	mobile_group_header_row = HBoxContainer.new()
+	mobile_group_header_row.name = "MobileGroupHeaderRow"
+	mobile_group_header_row.add_theme_constant_override("separation", 4)
+	selection_column.add_child(mobile_group_header_row)
+	var mobile_group_title := _make_label("mobile.groups", 12, UI_MUTED)
+	mobile_group_title.name = "MobileGroupHeaderLabel"
+	mobile_group_header_row.add_child(mobile_group_title)
+	mobile_group_save_button = Button.new()
+	mobile_group_save_button.name = "MobileGroupSaveButton"
+	mobile_group_save_button.text = FrontlineLocale.text_for("mobile.save_group")
+	mobile_group_save_button.set_meta("frontline_translation_key", "mobile.save_group")
+	mobile_group_save_button.custom_minimum_size = Vector2(68.0, 44.0)
+	mobile_group_save_button.toggle_mode = true
+	mobile_group_save_button.add_theme_font_size_override("font_size", 11)
+	mobile_group_save_button.add_theme_color_override("font_color", UI_INK)
+	mobile_group_save_button.add_theme_stylebox_override("normal", _panel_style(UI_PAPER_INSET, 7, UI_BORDER))
+	mobile_group_save_button.add_theme_stylebox_override("hover", _panel_style(Color(0.88, 0.74, 0.47, 1.0), 7, UI_GOLD))
+	mobile_group_save_button.add_theme_stylebox_override("pressed", _panel_style(Color(0.82, 0.67, 0.39, 1.0), 7, UI_GOLD))
+	mobile_group_save_button.tooltip_text = FrontlineLocale.text_for("mobile.group_save_hint")
+	mobile_group_save_button.pressed.connect(_toggle_mobile_group_save)
+	mobile_group_header_row.add_child(mobile_group_save_button)
+
+	mobile_group_slots_row = HBoxContainer.new()
+	mobile_group_slots_row.name = "MobileGroupSlotsRow"
+	mobile_group_slots_row.add_theme_constant_override("separation", 4)
+	selection_column.add_child(mobile_group_slots_row)
+	for group_key in ["1", "2", "3", "4"]:
+		var group_button := Button.new()
+		group_button.name = "MobileControlGroup%s" % group_key
+		group_button.text = "%s · 0" % group_key
+		group_button.set_meta("mobile_group_key", group_key)
+		group_button.custom_minimum_size = Vector2(0.0, 44.0)
+		group_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		group_button.add_theme_font_size_override("font_size", 12)
+		group_button.add_theme_color_override("font_color", UI_INK)
+		group_button.add_theme_stylebox_override("normal", _panel_style(UI_PAPER_INSET, 7, UI_BORDER))
+		group_button.add_theme_stylebox_override("hover", _panel_style(Color(0.88, 0.74, 0.47, 1.0), 7, UI_GOLD))
+		group_button.add_theme_stylebox_override("pressed", _panel_style(Color(0.82, 0.67, 0.39, 1.0), 7, UI_GOLD))
+		group_button.pressed.connect(_on_mobile_group_slot.bind(group_key))
+		mobile_group_buttons[group_key] = group_button
+		mobile_group_slots_row.add_child(group_button)
+
 	quick_command_grid = GridContainer.new()
 	quick_command_grid.name = "QuickCommandGrid"
 	quick_command_grid.columns = 3
 	quick_command_grid.add_theme_constant_override("h_separation", 4)
 	quick_command_grid.add_theme_constant_override("v_separation", 4)
 	selection_column.add_child(quick_command_grid)
-	_add_action_button(quick_command_grid, "quick.all", _select_all_player_units)
+	_add_action_button(quick_command_grid, "quick.attack", _arm_attack_target_mode)
+	mobile_attack_button = quick_command_grid.get_child(0) as Button
+	mobile_attack_button.toggle_mode = true
+	mobile_attack_button.tooltip_text = FrontlineLocale.text_for("mobile.attack_hint")
 	_add_action_button(quick_command_grid, "quick.adv", _issue_attack_move_order)
 	_add_action_button(quick_command_grid, "quick.stop", _issue_stop_order)
 	_add_action_button(quick_command_grid, "quick.hold", _issue_hold_order)
@@ -4767,6 +4942,9 @@ func _apply_hud_responsive_layout(viewport_size: Vector2 = Vector2.ZERO) -> void
 
 	var compact := measured_size.x < 1100.0 or measured_size.y < 680.0
 	hud_compact_layout = compact
+	for mobile_row in [mobile_control_mode_row, mobile_group_header_row, mobile_group_slots_row]:
+		if is_instance_valid(mobile_row):
+			mobile_row.visible = compact
 	var deck_panel := ui_root.get_node_or_null("CommandDeck") as PanelContainer
 	var objective_panel := ui_root.get_node_or_null("ObjectiveBanner") as PanelContainer
 	var camera_controls := ui_root.get_node_or_null("CameraControls") as HBoxContainer
@@ -5062,6 +5240,7 @@ func _refresh_hud() -> void:
 			_refresh_building_preview()
 	_refresh_command_context()
 	_refresh_market_board()
+	_refresh_mobile_control_ui()
 	if is_instance_valid(layout_edit_panel):
 		layout_edit_panel.visible = layout_edit_mode
 	if placement_mode != "":
@@ -5072,6 +5251,12 @@ func _refresh_hud() -> void:
 		hud_status.text = FrontlineLocale.text_for("status.rally_mode")
 	elif match_finished:
 		hud_status.text = FrontlineLocale.text_for("status.match_complete")
+	elif attack_target_mode:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+	elif pending_mobile_group_save:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_group_choose") % selected_units.size()
+	elif mobile_selection_mode:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_select_enabled")
 	elif not selected_structure.is_empty():
 		hud_status.text = FrontlineLocale.text_for("status.structure_selected") % _structure_display_name(String(selected_structure.get("kind", "")))
 	elif selected_units.size() > 0:
@@ -6779,6 +6964,8 @@ func _dismantle_selected_structure() -> void:
 func _clear_selection() -> void:
 	dismantle_confirm_id = -1
 	gather_target_mode = false
+	attack_target_mode = false
+	pending_mobile_group_save = false
 	command_context_override_page = -1
 	for actor in selected_units:
 		var ring := actor["ring"] as MeshInstance3D
@@ -7009,6 +7196,8 @@ func _cancel_current_command() -> void:
 	placement_mode = ""
 	rally_mode = false
 	attack_move_mode = false
+	attack_target_mode = false
+	pending_mobile_group_save = false
 	_clear_selection()
 	hud_status.text = FrontlineLocale.text_for("status.command_cancelled")
 
@@ -7257,6 +7446,9 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 
 	if not nearest_unit.is_empty():
 		if int(nearest_unit["team"]) == 1:
+			if attack_target_mode:
+				hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+				return
 			if command_click and not is_mobile:
 				return
 			var tapped_node := nearest_unit["node"] as Node3D
@@ -7269,8 +7461,10 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 				_select_unit(nearest_unit, additive)
 				last_tapped_unit_id = tapped_id
 				last_tapped_unit_time = now
-		elif not selected_units.is_empty() and command_click:
+		elif not selected_units.is_empty() and (command_click or attack_target_mode) and not mobile_selection_mode:
 			_issue_attack_order(nearest_unit)
+			attack_target_mode = false
+			_refresh_mobile_control_ui()
 		elif not selected_units.is_empty():
 			hud_status.text = FrontlineLocale.text_for("status.rival_contact")
 		else:
@@ -7292,13 +7486,18 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			nearest_structure = building
 	if not nearest_structure.is_empty():
 		if int(nearest_structure["team"]) == 1:
+			if attack_target_mode:
+				hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+				return
 			if not selected_units.is_empty() and float(nearest_structure["hp"]) < float(nearest_structure["max_hp"]) and command_click:
 				_issue_repair_order(nearest_structure)
 			else:
 				_select_friendly_structure(nearest_structure)
 				hud_status.text = FrontlineLocale.text_for("status.structure_health") % [_structure_display_name(String(nearest_structure["kind"])), int(100.0 * float(nearest_structure["hp"]) / maxf(1.0, float(nearest_structure["max_hp"])))]
-		elif not selected_units.is_empty() and command_click:
+		elif not selected_units.is_empty() and (command_click or attack_target_mode) and not mobile_selection_mode:
 			_issue_structure_attack(nearest_structure)
+			attack_target_mode = false
+			_refresh_mobile_control_ui()
 		elif not selected_units.is_empty():
 			hud_status.text = FrontlineLocale.text_for("status.rival_structure")
 		else:
@@ -7312,7 +7511,7 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 			if int(actor.get("team", 0)) == 1 and String(actor.get("kind", "")) == "surveyor":
 				has_surveyor = true
 				break
-		if has_surveyor and (is_mobile or command_click):
+		if has_surveyor and (is_mobile or command_click) and not mobile_selection_mode and not attack_target_mode:
 			_issue_gather_order(deposit_hit)
 			return
 		var remaining := int(float(deposit_stock[deposit_hit].get("amount", 0.0)))
@@ -7323,13 +7522,17 @@ func _handle_map_tap(screen_point: Vector2, command_click: bool = false, additiv
 	for site in sites:
 		var node := site["node"] as Node3D
 		if _screen_hit_distance(node, screen_point, 1.7) <= site_hit_radius:
-			if not selected_units.is_empty() and command_click:
+			if not selected_units.is_empty() and command_click and not mobile_selection_mode and not attack_target_mode:
 				_issue_move_order(node.position)
 				hud_status.text = FrontlineLocale.text_for("status.capture_route") % String(site["name"])
 			else:
 				hud_status.text = FrontlineLocale.text_for("status.site_summary") % [String(site["name"]), _owner_name(int(site["owner"]))]
 			return
 
+	if attack_target_mode:
+		hud_status.text = FrontlineLocale.text_for("status.mobile_attack_mode")
+		return
+	# SELECT changes drag behaviour only. A single tap on open ground remains a MOVE order.
 	if not selected_units.is_empty() and command_click:
 		_issue_move_order(point)
 	elif not additive:
@@ -7654,7 +7857,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				pinch_last_distance = distance
 			else:
 				var drag_distance := touch_origin.distance_to(drag_event.position)
-				if touch_long_press_ready and drag_distance > 10.0:
+				if (mobile_selection_mode or touch_long_press_ready) and drag_distance > 10.0:
 					touch_marquee_active = true
 					touch_moved = true
 					if is_instance_valid(selection_rect):

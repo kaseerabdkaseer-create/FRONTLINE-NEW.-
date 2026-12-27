@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_expect(
-		String(ProjectSettings.get_setting("application/config/version", "")) == "1.29.0",
-		"FRONTLINE mobile-first economy and controls pass must publish version 1.29.0."
+		String(ProjectSettings.get_setting("application/config/version", "")) == "1.30.0",
+		"FRONTLINE touch-first control modes and squad groups pass must publish version 1.30.0."
 	)
 	_expect(
 		String(ProjectSettings.get_setting("application/config/icon", "")) == "res://assets/branding/frontline_icon.png",
@@ -580,11 +580,39 @@ func _run_tests() -> void:
 	_expect(base_facility.has("team") and int(base_facility.get("team", -1)) == 1 and String(base_facility.get("kind", "")) == "command", "Clearing a structure selection must not erase the selected facility from the world.")
 	_expect(game.get("navigation") != null and game.get("hud_timer") is Label, "The game must initialize navigation and an operation timer.")
 	var quick_grid := game.find_child("QuickCommandGrid", true, false) as GridContainer
-	_expect(quick_grid != null and quick_grid.get_child_count() == 6 and not quick_grid.visible, "The six quick commands must stay hidden until a unit group is selected.")
+	_expect(quick_grid != null and quick_grid.get_child_count() == 6 and not quick_grid.visible, "The six contextual squad commands must stay hidden until units are selected.")
+	var mobile_modes := game.find_child("MobileControlModeRow", true, false) as HBoxContainer
+	var mobile_group_slots := game.find_child("MobileGroupSlotsRow", true, false) as HBoxContainer
+	var mobile_group_header := game.find_child("MobileGroupHeaderRow", true, false) as HBoxContainer
+	_expect(mobile_modes != null and mobile_modes.get_child_count() == 3, "The phone command row must provide Selection, Camera and All Units controls.")
+	_expect(mobile_group_slots != null and mobile_group_slots.get_child_count() == 4, "The phone HUD must expose four numbered control-group slots.")
+	_expect(mobile_group_header != null and mobile_group_header.find_child("MobileGroupSaveButton", true, false) is Button, "The phone HUD must provide an explicit Save Group action.")
+	game.call("_apply_hud_responsive_layout", Vector2(900.0, 506.0))
+	_expect(mobile_modes.visible and mobile_group_slots.visible and mobile_group_header.visible, "Mobile-specific control and group rows must appear in compact landscape layout.")
+	game.call("_apply_hud_responsive_layout", Vector2(1280.0, 720.0))
+	game.call("_toggle_mobile_selection_mode")
+	_expect(bool(game.get("mobile_selection_mode")) and (game.get("mobile_select_mode_button") as Button).button_pressed, "Selection mode must toggle on and visibly mark its button.")
+	game.call("_set_mobile_camera_mode")
+	_expect(not bool(game.get("mobile_selection_mode")) and (game.get("mobile_camera_mode_button") as Button).button_pressed, "Camera mode must restore drag-to-pan and visibly mark its button.")
 	var context_engineer: Dictionary = game.call("_find_training_actor", "engineer")
 	game.call("_select_unit", context_engineer)
 	_expect(command_tabs.visible and command_tabs.current_tab == 0, "Selecting an Engineer must reveal only the contextual construction page.")
 	_expect(quick_grid.visible, "Selecting a mobile unit must reveal its compact quick-command controls.")
+	game.call("_arm_attack_target_mode")
+	_expect(bool(game.get("attack_target_mode")) and (game.get("mobile_attack_button") as Button).button_pressed, "The ATTACK command must arm explicit target selection.")
+	game.call("_set_mobile_camera_mode")
+	_expect(not bool(game.get("attack_target_mode")), "Switching back to Camera mode must cancel the pending attack target.")
+	game.call("_clear_selection")
+	var mobile_move_test_unit: Dictionary = game.call("_find_training_actor", "engineer")
+	game.call("_select_unit", mobile_move_test_unit)
+	game.call("_toggle_mobile_selection_mode")
+	var mobile_move_test_destination := Vector3(-300.0, 0.0, -300.0)
+	var mobile_move_test_screen := (game.get("camera") as Camera3D).unproject_position(mobile_move_test_destination)
+	game.call("_handle_map_tap", mobile_move_test_screen, true, false, true)
+	_expect(String(mobile_move_test_unit.get("order_mode", "")) == "move", "A single mobile tap on open ground must issue MOVE even while SELECT mode is active.")
+	var mobile_move_test_goal: Vector3 = mobile_move_test_unit.get("goal", Vector3.ZERO)
+	_expect(mobile_move_test_goal.distance_to(mobile_move_test_destination) < 0.1, "The mobile ground tap must set the selected unit's exact world destination.")
+	game.call("_set_mobile_camera_mode")
 	game.call("_clear_selection")
 	game.call("_refresh_hud")
 	_expect(not command_tabs.visible and not quick_grid.visible, "Clearing selection must return the command deck to its clean empty state.")
@@ -665,12 +693,12 @@ func _run_tests() -> void:
 	game.set("active_ai_difficulty", "easy")
 	game.set("rival_ai_interval", 23.0)
 	_expect(float(game.get("rival_ai_interval")) > 17.0, "Easy opponent setup must use a slower production cadence.")
-	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "economy.help.button", "economy.help.tooltip", "economy.help.title", "economy.help.intro", "economy.help.alloy_title", "economy.help.alloy_body", "economy.help.energy_title", "economy.help.energy_body", "economy.help.relay_title", "economy.help.relay_body", "economy.help.credits_title", "economy.help.credits_body", "economy.help.trade_title", "economy.help.trade_body", "context.trade_exchange", "context.trade_exchange_hint", "action.trade_exchange", "action.dismantle", "action.dismantle_confirm", "status.dismantle_confirm", "status.dismantle_complete", "tutorial.speaker", "structure.trade_exchange", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
+	for menu_key in ["boot.kicker", "boot.status_label", "boot.status_1", "boot.status_4", "boot.footer", "general.power_unlock", "general.power_atlas_button", "general.power_northwatch_button", "general.power_bastion_button", "boot.subtitle", "start.local_profile_title", "start.privacy_body", "start.terms_body", "start.settings_title", "menu.pilot_default", "menu.network_status", "menu.objective_heading", "menu.stat_relays", "menu.stat_units", "menu.command_title", "menu.command_body", "menu.intel_one", "menu.intel_two", "menu.intel_three", "menu.preview", "menu.training", "start.training", "action.workshop", "context.empty_title", "context.empty_guide", "context.command", "context.engineer", "context.surveyor", "context.workshop", "context.operations", "context.general", "context.market", "context.market_hint", "tab.market", "hud.credits", "hud.title_short", "hud.alloy_short", "hud.energy_short", "hud.credits_short", "hud.network_short", "hud.units_short", "market.title", "market.offline_note", "market.balance", "market.last_trade", "layout.edit", "layout.instruction", "status.market_success", "status.layout_saved", "tutorial.progress", "tutorial.skip", "tutorial.auto_advance_hint", "tutorial.step.camera.title", "tutorial.step.supply_order.title", "tutorial.step.supply_field.title", "tutorial.step.supply_delivery.title", "tutorial.step.relay_goal.title", "tutorial.step.relay_goal.body", "tutorial.step.relay_move.title", "tutorial.step.relay_move.body", "tutorial.step.relay_capture.title", "tutorial.step.relay_capture.body", "tutorial.step.complete.body", "tutorial.save_disabled", "status.camera_selection", "minimap.drag_hint", "mobile.select", "mobile.camera", "mobile.all", "mobile.groups", "mobile.save_group", "mobile.select_hint", "mobile.camera_hint", "mobile.all_hint", "mobile.attack_hint", "mobile.group_save_hint", "mobile.group_slot_hint", "status.mobile_select_enabled", "status.mobile_camera_enabled", "status.mobile_attack_mode", "status.mobile_group_empty", "status.mobile_group_slot_empty", "status.mobile_group_choose", "economy.help.button", "economy.help.tooltip", "economy.help.title", "economy.help.intro", "economy.help.alloy_title", "economy.help.alloy_body", "economy.help.energy_title", "economy.help.energy_body", "economy.help.relay_title", "economy.help.relay_body", "economy.help.credits_title", "economy.help.credits_body", "economy.help.trade_title", "economy.help.trade_body", "context.trade_exchange", "context.trade_exchange_hint", "action.trade_exchange", "action.dismantle", "action.dismantle_confirm", "status.dismantle_confirm", "status.dismantle_complete", "tutorial.speaker", "structure.trade_exchange", "mission.frontier_hold.title", "mission.frontier_hold.briefing", "mission.frontier_survey.title", "mission.frontier_survey.briefing", "mission.frontier_survey.objective", "ops.economy_help", "structure.warehouse", "action.warehouse", "map.greenbelt.title", "map.greenbelt.description", "map.harbor_district.title", "map.harbor_district.description", "hud.upkeep"]:
 		_expect(locale_node.call("text_for", menu_key) != menu_key, "A new deployment screen translation is missing: " + menu_key)
 	locale_node.call("set_language", "ar")
 	_expect(locale_node.call("text_for", "menu.title") == "فرونتلاين", "The Arabic interface dictionary must resolve.")
 	_expect(game.get("ui_root").layout_direction == Control.LAYOUT_DIRECTION_RTL, "Arabic must switch the game HUD to right-to-left layout.")
-	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "status.relay_owner", "structure.workshop", "structure.warehouse", "unit.vanguard"]:
+	for key in ["status.moving", "status.attack_order", "status.repair_order", "status.queue_added", "quick.attack", "status.relay_owner", "structure.workshop", "structure.warehouse", "unit.vanguard"]:
 		_expect(locale_node.call("text_for", key) != key, "Arabic gameplay translation is missing: " + key)
 	_expect(game.call("_unit_display_name", "vanguard") == "فانغارد", "Unit labels must use the active language.")
 	_expect(game.call("_structure_display_name", "workshop") == "ورشة", "Structure labels must use the active language.")
@@ -944,6 +972,17 @@ func _run_tests() -> void:
 
 	game.call("_select_unit", player_sentinel)
 	game.call("_assign_control_group", "1")
+	game.call("_toggle_mobile_group_save")
+	_expect(bool(game.get("pending_mobile_group_save")), "The mobile Save Group action must enter numbered-slot assignment mode.")
+	game.call("_on_mobile_group_slot", "2")
+	var mobile_saved_groups: Dictionary = game.get("control_groups")
+	var mobile_group_two_button := game.find_child("MobileControlGroup2", true, false) as Button
+	_expect((mobile_saved_groups["2"] as Array).size() == 1 and not bool(game.get("pending_mobile_group_save")), "Tapping a group slot after Save must store the currently selected unit.")
+	_expect(mobile_group_two_button != null and mobile_group_two_button.text == "2 · 1", "Each mobile group slot must show its current live unit count.")
+	game.call("_recall_control_group", "2")
+	_expect((game.get("selected_units") as Array).size() == 1, "Tapping a numbered group slot must recall its saved friendly units.")
+	game.call("_on_mobile_group_slot", "3")
+	_expect((game.get("selected_units") as Array).size() == 1, "Tapping an empty group slot must not discard the current squad selection.")
 	var saved_alloy := float(resources["alloy"])
 	game.set("credits", 4321.0)
 	game.set("market_stock", {"alloy": 875.0, "energy": 940.0})

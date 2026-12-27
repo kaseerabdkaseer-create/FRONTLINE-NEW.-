@@ -2,9 +2,9 @@
 
 An original near-future real-time strategy game for Android and desktop, built with Godot 4.8 stable.
 
-**Current Android handoff release: 1.21.0**  
-APK: `FRONTLINE-1.21.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
-Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.21.0
+**Current Android handoff release: 1.29.0**  
+APK: `FRONTLINE-1.29.0-debug.apk` · Package: `com.aaage.frontline` · Landscape orientation · ARM64  
+Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.29.0
 
 ## Game systems
 
@@ -16,6 +16,7 @@ Release: https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/
 - Eight original unit roles, specialist production, upgrades and a three-rank General progression.
 - Alloy and Energy economy, finite resource deposits, income from controlled Relays, upkeep, Surveyor supply runs with 120-Alloy cargo, Command Hub/Warehouse drop-off, Supply Convoys, engineer-assisted construction and expandable warehouse storage.
 - Single and group selection, contextual orders, formations, attack-move, repair, rally points and minimap.
+- Android-first mobile command layer: explicit Selection/Camera modes, targeted Attack, one-tap All Units, and four numbered squad groups with live unit counts and Save/Recall controls (1.30.0 candidate).
 - Grid-based navigation, a persistent exploration shroud on the battlefield and minimap, rival economy adaptation, and expanded terrain bounds.
 - Victory, defeat, timeout scoring and a match report.
 - Five distinct gameplay theatres: Relay Plateau, Frostline, Redstone, Greenbelt and the fully playable Harbor District; every theatre has its own base, Relay and resource-deposit layout.
