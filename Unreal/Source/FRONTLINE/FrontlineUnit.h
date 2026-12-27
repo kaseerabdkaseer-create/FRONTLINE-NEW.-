@@ -64,6 +64,7 @@ public:
     FVector GetMoveDestination() const { return MoveDestination; }
 
     void SetFriendly(bool bInFriendly) { bFriendly = bInFriendly; }
+    void SetUnitRole(EFrontlineUnitRole InRole) { UnitRole = InRole; }
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
