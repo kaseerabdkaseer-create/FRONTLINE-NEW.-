@@ -61,3 +61,25 @@ FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. 
 - Touch cancel cleanup and unified Escape handling for build/market panels.
 
 The market/build/production/General panels, touch placement flow and logistics distances are covered by the source-contract workflow. These checks validate source structure and expected features only. No Unreal C++ game-module compile, runtime launch or APK has been confirmed.
+
+
+## Android-only, economy and mission parity work
+
+- Unreal project target platforms are explicitly Android-only; the source-contract workflow rejects any additional platform target.
+- Touch-first HUD labels no longer show keyboard shortcuts. Building placement includes on-screen Rotate and Cancel touch targets. Build, Market, Production and General panels adapt to landscape viewport height; their long catalogues/actions scroll.
+- A central capacity subsystem enforces a new **40-point Army Supply ceiling** and a **24-facility global ceiling**, plus facility-specific limits. Command Hub provides 12 supply, completed Workshop +8, Hangar +6 and Warehouse +4, subject to the 40-point cap. Unit supply weights are role-based (1–4). Queue orders reserve supply before resource spending; if supply capacity later falls, over-cap queues pause instead of deleting existing units.
+- The cap values are new FRONTLINE design choices. The audited Godot source did not contain one global unit/building cap. The current capacity enforcement is implemented for the friendly player production/build flow; full AI-side economy/build/queue parity is still future work.
+- Facility costs and construction times now use the current Godot rules: Workshop 210/120/12s, Generator 115/85/9s, Extractor 135/45/9s, Relay 100/125/8s, Bastion 230/150/11s, Research Lab 210/135/15s, Hangar 265/170/15s, Warehouse 190/95/13s and Trade Exchange 260/110/14s (Alloy/Energy/time).
+- Unit recipes now match the audited source: Surveyor 95/30/5s, Engineer 140/65/7s, Sentinel 190/100/9s, Bulwark 300/165/13s, Aegis 225/145/11s, Vanguard 325/155/16s, Skyguard 285/175/15s, Wraith 420/260/22s. Advanced roles are blocked until a completed Research Lab exists; Wraith is Hangar-only.
+- Starting Relay Belt economy is 1,000 Credits, 620 Alloy and 360 Energy. Base storage is 5,000 Alloy/Energy, each Warehouse adds 1,600. Market starts with 1,200 stock for Alloy and Energy, and stock-sensitive quotes use 50–500 quantity increments in steps of 50. Price curves are based on the audited Godot code.
+- Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
+- The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
+- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v2 persists operation id and elapsed match time, while accepting v1 saves with Relay Belt defaults.
+- **Not yet implemented as a complete player-facing flow:** the Android mission/map/difficulty selection screen; full five-map geometry and art; live rival economy/spending/building and rival-side supply reservations; the full doctrine/research menu and all Godot career/report screens; final vehicle/building art, animations, sound and localization. The GameMode operation setting currently selects the starting profile for development/testing rather than through a finished Android selection page.
+
+## Latest verification boundary
+
+- Latest GitHub Actions source-contract workflow: PASS.
+- Latest Android toolchain presence preflight: PASS.
+- Latest hosted-runner preflight: PASS.
+- These results check source contracts and environment presence only. They are **not** a compile of the FRONTLINE C++ module against a full Unreal Engine installation, an Unreal Editor/runtime session, a real Android device test or a built APK.
