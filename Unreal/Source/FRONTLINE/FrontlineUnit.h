@@ -72,6 +72,8 @@ public:
     void SetFriendly(bool bInFriendly);
     void SetUnitRole(EFrontlineUnitRole InRole);
 
+    void RestorePersistentOrder(EFrontlineUnitOrder InOrder, const FVector& InDestination);
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> VisualMesh;
