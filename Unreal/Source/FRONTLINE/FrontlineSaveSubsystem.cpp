@@ -1,6 +1,7 @@
 #include "FrontlineSaveSubsystem.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
@@ -99,6 +100,8 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.Footprint = Building->GetFootprintCells();
         Record.AlloyCost = Building->GetAlloyBuildCost();
         Record.EnergyCost = Building->GetEnergyBuildCost();
+        Record.CurrentIntegrity = Building->GetCurrentIntegrity();
+        Record.MaximumIntegrity = Building->GetMaximumIntegrity();
         Record.ConstructionDuration = Building->GetConstructionDuration();
         Record.ConstructionProgress = Building->GetConstructionProgress();
         Record.bHasRallyPoint = Building->HasRallyPoint();
@@ -120,6 +123,13 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.UnitRole = FrontlineSave::EnumToByte(Unit->GetUnitRole());
         Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
         Record.MoveDestination = Unit->GetMoveDestination();
+        Record.CurrentIntegrity = Unit->GetCurrentIntegrity();
+        Record.MaximumIntegrity = Unit->GetMaximumIntegrity();
+        if (Record.CurrentOrder == static_cast<uint8>(EFrontlineUnitOrder::AttackTarget) ||
+            Record.CurrentOrder == static_cast<uint8>(EFrontlineUnitOrder::RepairTarget))
+        {
+            Record.CurrentOrder = static_cast<uint8>(EFrontlineUnitOrder::Idle);
+        }
 
         if (const AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
@@ -278,6 +288,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.ConstructionProgress,
                 Record.bHasRallyPoint,
                 Record.RallyPoint);
+            if (UFrontlineDurabilityComponent* Durability = Building->GetDurability())
+            {
+                Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
+            }
         }
     }
 
@@ -347,6 +361,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
         Unit->SetFriendly(Record.bFriendly);
         Unit->SetUnitRole(Role);
+        if (UFrontlineDurabilityComponent* Durability = Unit->GetDurability())
+        {
+            Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
+        }
 
         if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
