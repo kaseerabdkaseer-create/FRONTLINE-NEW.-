@@ -187,6 +187,32 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     SpawnUnit(FVector(1050.0f, 250.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
     SpawnUnit(FVector(1750.0f, -250.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
 
+    // Operation-specific starting reinforcements are carried over from the
+    // Godot mission catalogue while all unit roles remain FRONTLINE originals.
+    switch (StartingOperation)
+    {
+    case EFrontlineOperationId::BlackoutProtocol:
+        SpawnUnit(FVector(-900.0f, 850.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(2100.0f, 950.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        break;
+
+    case EFrontlineOperationId::SupplyLine:
+        SpawnUnit(FVector(-2150.0f, -750.0f, -25.0f), true, EFrontlineUnitRole::Surveyor);
+        SpawnUnit(FVector(2300.0f, 350.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(1550.0f, -850.0f, -25.0f), false, EFrontlineUnitRole::Aegis);
+        break;
+
+    case EFrontlineOperationId::FrontierHold:
+        SpawnUnit(FVector(-650.0f, 1250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(-2200.0f, 1150.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(2300.0f, 1150.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(2300.0f, -1150.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        break;
+
+    default:
+        break;
+    }
+
     if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(SurveyorBase);
         IsValid(Surveyor) && IsValid(AlloyDeposit) && IsValid(FriendlyHub))
     {
