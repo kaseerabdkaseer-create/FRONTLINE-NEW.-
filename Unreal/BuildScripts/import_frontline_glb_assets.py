@@ -78,13 +78,16 @@ def import_one(manager, asset_root, record):
 
     # These are available in the UE 5.5+ ImportAssetParameters struct.
     # Check before setting so the script remains resilient to minor API changes.
-    parameter_names = {prop.get_name() for prop in parameters.get_class().properties()}
-    if "destination_name" in parameter_names:
-        parameters.set_editor_property("destination_name", asset_name)
-    if "replace_existing" in parameter_names:
-        parameters.set_editor_property("replace_existing", True)
-    if "follow_redirectors" in parameter_names:
-        parameters.set_editor_property("follow_redirectors", True)
+    for property_name, property_value in (
+        ("destination_name", asset_name),
+        ("replace_existing", True),
+        ("follow_redirectors", True),
+    ):
+        try:
+            parameters.set_editor_property(property_name, property_value)
+        except Exception:
+            # Interchange property names can vary slightly across UE minor versions.
+            pass
 
     imported = manager.import_asset(content_path, source_data, parameters)
     if not imported:
@@ -108,6 +111,17 @@ def import_one(manager, asset_root, record):
         )
 
     mesh = static_meshes[0]
+    expected_path = f"{content_path}/{asset_name}"
+    if mesh.get_name() != asset_name:
+        if not unreal.EditorAssetLibrary.rename_asset(mesh.get_path_name(), expected_path):
+            raise RuntimeError(
+                f"Could not rename imported mesh {mesh.get_path_name()} to {expected_path}"
+            )
+        mesh = unreal.EditorAssetLibrary.load_asset(expected_path)
+
+    if not isinstance(mesh, unreal.StaticMesh):
+        raise RuntimeError(f"Expected StaticMesh at {expected_path}")
+
     saved = unreal.EditorAssetLibrary.save_loaded_asset(mesh, only_if_is_dirty=False)
     if saved is False:
         raise RuntimeError(f"Unreal could not save imported asset {mesh.get_path_name()}")
