@@ -11,4 +11,13 @@ class FRONTLINE_API AFrontlineGameMode : public AGameModeBase
 
 public:
     AFrontlineGameMode();
+
+protected:
+    virtual void BeginPlay() override;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Development")
+    bool bSpawnDevelopmentBlockout = true;
+
+private:
+    void SpawnDevelopmentBlockout();
 };
