@@ -945,8 +945,11 @@ func _run_tests() -> void:
 	game.call("_update_projectiles", 3.0)
 	_expect(float(rival_wraith["hp"]) < air_hp, "Skyguard projectiles must damage hostile aircraft.")
 
-	game.call("_create_structure", 1, "hangar", Vector3(-10.0, 0.0, 13.0))
+	game.call("_create_structure", 1, "research_lab", Vector3(-30.0, 0.0, 25.0))
+	var air_research_lab: Dictionary = structures[structures.size() - 1]
+	game.call("_create_structure", 1, "hangar", Vector3(280.0, 0.0, 280.0))
 	var player_hangar: Dictionary = structures[structures.size() - 1]
+	game.set("selected_structure", player_hangar)
 	resources["alloy"] = 1200.0
 	resources["energy"] = 1200.0
 	game.call("_queue_unit", "wraith")
@@ -1010,13 +1013,14 @@ func _run_tests() -> void:
 	var concealed_ranger: Dictionary = units[units.size() - 1]
 	game.call("_create_unit", -1, "sentinel", conceal_position + Vector3(8.0, 0.0, 0.0))
 	var conceal_detector: Dictionary = units[units.size() - 1]
+	game.call("_select_unit", concealed_ranger)
+	game.call("_toggle_conceal_order")
+	_expect(bool(concealed_ranger.get("concealed", false)), "The Ranger conceal order must first establish the hidden state.")
 	_expect(not game.call("_unit_visible_to_team", concealed_ranger, -1), "A hidden Ranger must remain unknown outside the opposing detection radius.")
 	(conceal_detector.get("node") as Node3D).position = conceal_position + Vector3(5.0, 0.0, 0.0)
 	_expect(bool(game.call("_unit_visible_to_team", concealed_ranger, -1)), "Nearby enemy scouts must reveal a concealed Ranger.")
 	(conceal_detector.get("node") as Node3D).position = conceal_position + Vector3(8.0, 0.0, 0.0)
-	game.call("_select_unit", concealed_ranger)
-	game.call("_toggle_conceal_order")
-	_expect(bool(concealed_ranger.get("concealed", false)) and not bool(game.call("_unit_visible_to_team", concealed_ranger, -1)), "The Ranger conceal command must hide a stationary squad from distant enemies.")
+	_expect(not bool(game.call("_unit_visible_to_team", concealed_ranger, -1)), "Moving the opposing scout outside detection range must hide the concealed squad again.")
 	game.call("_issue_move_order", conceal_position + Vector3(8.0, 0.0, 8.0))
 	_expect(not bool(concealed_ranger.get("concealed", true)), "A Ranger must leave concealment when it receives a movement order.")
 	game.call("_select_unit", concealed_ranger)
