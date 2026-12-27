@@ -35,8 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version | head -n 2
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
 
       - name: Generate buildings and vehicle models
         shell: bash
