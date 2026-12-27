@@ -1214,6 +1214,17 @@ func _run_tests() -> void:
 	game.call("_save_game", false)
 	var ion_saved_payload: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://frontline_save.json"))
 	_expect(ion_saved_payload is Dictionary and float(ion_saved_payload.get("ion_cascade_cooldown", 0.0)) >= 119.9, "Local saves must preserve the Ion Cascade cooldown.")
+	var saved_ion_unit_effect := false
+	for saved_actor in ion_saved_payload.get("units", []):
+		if String(saved_actor.get("kind", "")) == "sentinel" and int(saved_actor.get("team", 0)) == -1:
+			saved_ion_unit_effect = float(saved_actor.get("ion_slow_timer", 0.0)) > 0.0
+			break
+	var saved_ion_facility_effect := false
+	for saved_building in ion_saved_payload.get("structures", []):
+		if String(saved_building.get("kind", "")) == "workshop" and int(saved_building.get("team", 0)) == -1:
+			saved_ion_facility_effect = float(saved_building.get("ion_disabled_timer", 0.0)) > 0.0
+			break
+	_expect(saved_ion_unit_effect and saved_ion_facility_effect, "Local saves must preserve active unit and production disruption timers.")
 	var ion_unit_node := ion_target_unit.get("node") as Node3D
 	units.erase(ion_target_unit)
 	if is_instance_valid(ion_unit_node):
