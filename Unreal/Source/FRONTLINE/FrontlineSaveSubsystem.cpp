@@ -77,6 +77,9 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     {
         SaveData->GeneralRank = General->GetGeneralRank();
         SaveData->CommandPoints = General->GetCommandPoints();
+        SaveData->GeneralExperience = General->GetGeneralExperience();
+        SaveData->GeneralSkillPoints = General->GetGeneralSkillPoints();
+        SaveData->UnlockedGeneralAbilities = General->GetUnlockedAbilityIds();
         SaveData->RewardedRelayIds = General->GetRewardedRelayIds();
     }
 
@@ -280,7 +283,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
         General->RestoreProgression(
             SaveData->GeneralRank,
             SaveData->CommandPoints,
-            SaveData->RewardedRelayIds);
+            SaveData->RewardedRelayIds,
+            SaveData->GeneralExperience,
+            SaveData->GeneralSkillPoints,
+            SaveData->UnlockedGeneralAbilities);
     }
 
     FActorSpawnParameters SpawnParameters;
