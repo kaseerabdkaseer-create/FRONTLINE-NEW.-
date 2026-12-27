@@ -42,7 +42,7 @@ jobs:
 
           assert project["EngineAssociation"] == "5.9"
           assert any(m["Name"] == "FRONTLINE" and m["Type"] == "Runtime" for m in project["Modules"])
-          assert {"Android", "Windows"}.issubset(set(project["TargetPlatforms"]))
+          assert project["TargetPlatforms"] == ["Android"], f"FRONTLINE is Android-only; found targets: {project['TargetPlatforms']}"
 
           required = [
               "FRONTLINE.Target.cs",
