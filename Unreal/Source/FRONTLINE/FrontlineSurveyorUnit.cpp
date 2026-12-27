@@ -59,6 +59,7 @@ void AFrontlineSurveyorUnit::CancelSupplyRun()
     FractionalGatheredAlloy = 0.0f;
     if (CargoAlloy <= 0)
     {
+        StopMovement();
         UpdateCargoVisual();
         return;
     }
@@ -88,6 +89,7 @@ void AFrontlineSurveyorUnit::Tick(const float DeltaSeconds)
             }
             else
             {
+                StopMovement();
                 LogisticsState = EFrontlineLogisticsState::Idle;
             }
         }
@@ -261,6 +263,14 @@ void AFrontlineSurveyorUnit::MoveToDeposit()
 
 void AFrontlineSurveyorUnit::MoveToDropoff()
 {
+    if (CargoAlloy <= 0)
+    {
+        StopMovement();
+        LogisticsState = EFrontlineLogisticsState::Idle;
+        CurrentDropoff.Reset();
+        return;
+    }
+
     AFrontlineBuilding* Dropoff = nullptr;
     if (!FindNearestValidDropoff(Dropoff))
     {
