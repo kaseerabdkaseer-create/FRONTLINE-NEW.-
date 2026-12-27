@@ -12,7 +12,7 @@
 void UFrontlineObjectiveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
-    ApplyOperationRules(DefaultOperation);
+    ApplyOperationRules(DefaultOperation, true);
 }
 
 TStatId UFrontlineObjectiveSubsystem::GetStatId() const
@@ -20,7 +20,7 @@ TStatId UFrontlineObjectiveSubsystem::GetStatId() const
     RETURN_QUICK_DECLARE_CYCLE_STAT(UFrontlineObjectiveSubsystem, STATGROUP_Tickables);
 }
 
-void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperationId InOperation)
+void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperationId InOperation, const bool bResetEconomy)
 {
     OperationId = InOperation;
     RelaysRequiredToWin = 2;
@@ -85,18 +85,21 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
         break;
     }
 
-    if (UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+    if (bResetEconomy)
     {
-        if (UFrontlineEconomySubsystem* Economy = GameInstance->GetSubsystem<UFrontlineEconomySubsystem>())
+        if (UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
         {
-            Economy->SetStartingResources(1000, PlayerAlloy, PlayerEnergy);
+            if (UFrontlineEconomySubsystem* Economy = GameInstance->GetSubsystem<UFrontlineEconomySubsystem>())
+            {
+                Economy->SetStartingResources(1000, PlayerAlloy, PlayerEnergy);
+            }
         }
     }
 }
 
 void UFrontlineObjectiveSubsystem::ConfigureOperation(const EFrontlineOperationId InOperation)
 {
-    ApplyOperationRules(InOperation);
+    ApplyOperationRules(InOperation, true);
     FriendlyHoldSeconds = 0.0f;
     RivalHoldSeconds = 0.0f;
     MissionElapsedSeconds = 0.0f;
@@ -321,7 +324,7 @@ void UFrontlineObjectiveSubsystem::RestoreMissionState(
     const float InRivalHoldSeconds,
     const EFrontlineOperationResult InResult)
 {
-    ApplyOperationRules(InOperation);
+    ApplyOperationRules(InOperation, false);
     MissionElapsedSeconds = FMath::Clamp(InElapsedSeconds, 0.0f, MissionTimeLimitSeconds);
     FriendlyHoldSeconds = FMath::Clamp(InFriendlyHoldSeconds, 0.0f, RequiredHoldSeconds);
     RivalHoldSeconds = FMath::Clamp(InRivalHoldSeconds, 0.0f, RequiredHoldSeconds);
