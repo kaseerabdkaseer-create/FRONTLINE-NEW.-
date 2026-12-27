@@ -3,6 +3,7 @@
 #include "FrontlineMarketWidget.h"
 #include "FrontlineBuildWidget.h"
 #include "FrontlineProductionWidget.h"
+#include "FrontlineGeneralWidget.h"
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
@@ -52,6 +53,7 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AFrontlinePlayerController::HandleMarketPressed);
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AFrontlinePlayerController::HandleProductionPressed);
+    InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AFrontlinePlayerController::HandleGeneralPressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
     InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickSavePressed);
     InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickLoadPressed);
@@ -169,6 +171,10 @@ void AFrontlinePlayerController::HandleSelectReleased()
     {
         return;
     }
+    if (TryToggleGeneralAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
 
     if (TryFocusMinimapAtScreenPosition(ReleasePosition))
     {
@@ -224,6 +230,14 @@ void AFrontlinePlayerController::HandleCancelPressed()
     if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
     {
         ProductionWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+    {
+        GeneralWidget->RemoveFromParent();
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
         return;
@@ -360,6 +374,75 @@ bool AFrontlinePlayerController::CanOpenProductionForSelection() const
          Facility->GetBuildingType() == EFrontlineBuildingType::Hangar);
 }
 
+void AFrontlinePlayerController::HandleGeneralPressed()
+{
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+    {
+        GeneralWidget->RemoveFromParent();
+        SetInputMode(FInputModeGameOnly());
+        bShowMouseCursor = false;
+        return;
+    }
+
+    if (bBuildPlacementActive)
+    {
+        CancelBuildingPlacement();
+    }
+    if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
+    {
+        MarketWidget->RemoveFromParent();
+    }
+    if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
+    {
+        BuildWidget->RemoveFromParent();
+    }
+    if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
+    {
+        ProductionWidget->RemoveFromParent();
+    }
+
+    GeneralWidget = CreateWidget<UFrontlineGeneralWidget>(this, UFrontlineGeneralWidget::StaticClass());
+    if (!IsValid(GeneralWidget))
+    {
+        return;
+    }
+
+    GeneralWidget->AddToViewport(21);
+    SetInputMode(FInputModeGameAndUI());
+    bShowMouseCursor = true;
+}
+
+bool AFrontlinePlayerController::TryToggleGeneralAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 212.0f * Scale);
+
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleGeneralPressed();
+        return true;
+    }
+
+    return false;
+}
+
 void AFrontlinePlayerController::HandleProductionPressed()
 {
     if (bBuildPlacementActive)
@@ -448,6 +531,10 @@ void AFrontlinePlayerController::HandleMarketPressed()
     {
         ProductionWidget->RemoveFromParent();
     }
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+    {
+        GeneralWidget->RemoveFromParent();
+    }
 
     if (IsValid(BuildWidget) && BuildWidget->IsInViewport())
     {
@@ -456,6 +543,10 @@ void AFrontlinePlayerController::HandleMarketPressed()
     if (IsValid(ProductionWidget) && ProductionWidget->IsInViewport())
     {
         ProductionWidget->RemoveFromParent();
+    }
+    if (IsValid(GeneralWidget) && GeneralWidget->IsInViewport())
+    {
+        GeneralWidget->RemoveFromParent();
     }
 
     if (IsValid(MarketWidget) && MarketWidget->IsInViewport())
@@ -620,7 +711,8 @@ void AFrontlinePlayerController::CancelBuildingPlacement()
     const bool bMarketVisible = IsValid(MarketWidget) && MarketWidget->IsInViewport();
     const bool bBuildCatalogueVisible = IsValid(BuildWidget) && BuildWidget->IsInViewport();
     const bool bProductionVisible = IsValid(ProductionWidget) && ProductionWidget->IsInViewport();
-    if (!bMarketVisible && !bBuildCatalogueVisible && !bProductionVisible)
+    const bool bGeneralVisible = IsValid(GeneralWidget) && GeneralWidget->IsInViewport();
+    if (!bMarketVisible && !bBuildCatalogueVisible && !bProductionVisible && !bGeneralVisible)
     {
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
@@ -1293,6 +1385,10 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
         return;
     }
     if (TryToggleProductionAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+    if (TryToggleGeneralAtScreenPosition(ScreenPosition))
     {
         return;
     }
