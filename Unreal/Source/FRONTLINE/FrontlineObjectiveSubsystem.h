@@ -36,6 +36,14 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     EFrontlineOperationResult GetOperationResult() const { return OperationResult; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetFriendlyHoldSeconds() const { return FriendlyHoldSeconds; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    float GetRivalHoldSeconds() const { return RivalHoldSeconds; }
+
+    void RestoreObjectiveProgress(float InFriendlyHoldSeconds, float InRivalHoldSeconds, EFrontlineOperationResult InResult);
+
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives", meta = (ClampMin = "1"))
     int32 RelaysRequiredToWin = 2;
