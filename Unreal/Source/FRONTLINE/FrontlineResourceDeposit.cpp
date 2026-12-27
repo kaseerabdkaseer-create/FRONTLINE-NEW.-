@@ -29,6 +29,11 @@ void AFrontlineResourceDeposit::BeginPlay()
     RemainingAlloy = InitialAlloy;
 }
 
+void AFrontlineResourceDeposit::RestoreRemainingAlloy(const int64 InRemainingAlloy)
+{
+    RemainingAlloy = FMath::Clamp<int64>(InRemainingAlloy, 0, InitialAlloy);
+}
+
 int64 AFrontlineResourceDeposit::TakeAlloy(const int64 RequestedAmount)
 {
     if (RequestedAmount <= 0 || RemainingAlloy <= 0)
