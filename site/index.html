@@ -3,22 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f4">
-  <meta name="description" content="FRONTLINE — لعبة استراتيجية آنية ثلاثية الأبعاد. ابنِ اقتصادك، طوّر قواتك، وسيطر على شبكة الميدان.">
+  <meta name="theme-color" content="#071014">
+  <meta name="description" content="FRONTLINE لعبة استراتيجية آنية ثلاثية الأبعاد. ابنِ اقتصادك، كوّن قواتك، وأدر خمسة مسارح ميدانية. حمّل نسخة Android التجريبية الرسمية.">
   <meta name="keywords" content="FRONTLINE, RTS, strategy game, Godot, Android, real-time strategy">
   <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://frontline-official-site.vercel.app/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="FRONTLINE — امتلك الميدان">
-  <meta property="og:description" content="لعبة استراتيجية ثلاثية الأبعاد عن الاقتصاد، إدارة القوات، والسيطرة على شبكة ميدانية متغيرة.">
-  <meta property="og:image" content="./assets/frontline-hero.svg">
-  <meta name="color-scheme" content="light">
+  <meta property="og:site_name" content="FRONTLINE">
+  <meta property="og:title" content="FRONTLINE — ابنِ قوتك. امتلك الميدان.">
+  <meta property="og:description" content="لعبة استراتيجية آنية ثلاثية الأبعاد عن الاقتصاد، تطوير القوات، والسيطرة على شبكة ميدانية.">
+  <meta property="og:url" content="https://frontline-official-site.vercel.app/">
+  <meta property="og:image" content="https://frontline-official-site.vercel.app/assets/frontline-hero.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FRONTLINE — ابنِ قوتك. امتلك الميدان.">
+  <meta name="twitter:description" content="لعبة استراتيجية آنية ثلاثية الأبعاد. نسخة Android التجريبية متاحة.">
+  <meta name="twitter:image" content="https://frontline-official-site.vercel.app/assets/frontline-hero.svg">
   <link rel="icon" type="image/svg+xml" href="./assets/frontline-icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
-  <title>FRONTLINE — امتلك الميدان</title>
+  <title>FRONTLINE — ابنِ قوتك. امتلك الميدان.</title>
   <script defer src="./app.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "FRONTLINE",
+    "description": "Original 3D real-time strategy game with economy, specialist forces and five field theatres.",
+    "applicationCategory": "Game",
+    "genre": ["Real-time strategy", "Strategy"],
+    "gamePlatform": "Android",
+    "operatingSystem": "Android",
+    "softwareVersion": "1.29.0",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+    "downloadUrl": "https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/download/frontline-1.29.0/FRONTLINE-1.29.0-debug.apk"
+  }
+  </script>
 </head>
-<body>
+<body class="launch-home">
   <a class="skip-link" href="#main" data-ar="انتقل إلى المحتوى" data-en="Skip to content">انتقل إلى المحتوى</a>
   <div class="top-progress" aria-hidden="true"><span data-scroll-progress></span></div>
 
@@ -28,10 +49,16 @@
         <img src="./assets/frontline-icon.svg" alt="">
         <span class="brand-copy"><strong>FRONTLINE</strong><small>TACTICAL NETWORKS / RTS</small></span>
       </a>
-      <nav class="nav" data-main-nav aria-label="Main navigation"><a href="./index.html" aria-current="page" data-ar="الرئيسية" data-en="Home">الرئيسية</a><a href="./operations.html" data-ar="العمليات" data-en="Operations">العمليات</a><a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a><a href="./download.html" data-ar="التنزيل" data-en="Download">التنزيل</a><a href="./support.html" data-ar="المساعدة" data-en="Support">المساعدة</a></nav>
+      <nav class="nav" data-main-nav aria-label="Main navigation">
+        <a href="./index.html" aria-current="page" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+        <a href="./operations.html" data-ar="المسارح" data-en="Theatres">المسارح</a>
+        <a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a>
+        <a href="./release.html" data-ar="الإصدار" data-en="Release">الإصدار</a>
+        <a href="./support.html" data-ar="المساعدة" data-en="Support">المساعدة</a>
+      </nav>
       <div class="nav-tools">
         <button class="lang-btn" type="button" data-language-toggle aria-label="Switch language to English">EN</button>
-        <a class="header-cta" href="./download.html" data-ar="تنزيل اللعبة" data-en="Download game">تنزيل اللعبة</a>
+        <a class="header-cta" href="./download.html" data-ar="تنزيل اللعبة" data-en="Download">تنزيل اللعبة</a>
         <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-label="فتح القائمة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -40,200 +67,166 @@
   </header>
 
   <main id="main">
-    <section class="shell hero" id="top">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <div class="hero-kicker"><span class="live-dot"></span><span data-ar="لعبة استراتيجية آنية / ثلاثية الأبعاد" data-en="REAL-TIME STRATEGY / 3D">لعبة استراتيجية آنية / ثلاثية الأبعاد</span></div>
-        <h1><span data-ar="لا تكتفِ بالسيطرة." data-en="Don't just take">لا تكتفِ بالسيطرة.</span><span data-ar="ابنِ ما يُبقيك فيها." data-en="Build what keeps you there.">ابنِ ما يُبقيك فيها.</span></h1>
-        <p class="hero-lead" data-ar="FRONTLINE لعبة استراتيجية ثلاثية الأبعاد عن الاقتصاد، وتطوير القوات، وإدارة الوحدات، والسيطرة على شبكة ميدانية لا تمنحك الفوز لمجرد امتلاك القوة؛ بل لحسن استخدامها." data-en="FRONTLINE is a 3D real-time strategy game about economy, force development, unit command and control of a contested network. Strength matters — but how you use it decides the field.">FRONTLINE لعبة استراتيجية ثلاثية الأبعاد عن الاقتصاد، وتطوير القوات، وإدارة الوحدات، والسيطرة على شبكة ميدانية لا تمنحك الفوز لمجرد امتلاك القوة؛ بل لحسن استخدامها.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="./download.html"><span data-ar="تنزيل اللعبة" data-en="Download the game">تنزيل اللعبة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="btn btn-secondary" href="./operations.html"><span data-ar="استكشف العمليات" data-en="Explore operations">استكشف العمليات</span></a>
+    <section class="launch-hero shell" id="top">
+      <div class="launch-hero-copy">
+        <div class="launch-kicker"><span class="live-dot"></span><span data-ar="استراتيجية آنية / عالم ثلاثي الأبعاد" data-en="REAL-TIME STRATEGY / 3D WORLD">استراتيجية آنية / عالم ثلاثي الأبعاد</span></div>
+        <div class="eyebrow launch-eyebrow" data-ar="قيادة الميدان تبدأ بقرار" data-en="THE FIELD IS YOURS TO COMMAND">قيادة الميدان تبدأ بقرار</div>
+        <h1 data-ar="ابنِ قوتك.<br>امتلك <em>الميدان.</em>" data-en="Build your force.<br>Command the <em>field.</em>">ابنِ قوتك.<br>امتلك <em>الميدان.</em></h1>
+        <p class="launch-lead" data-ar="FRONTLINE لعبة استراتيجية آنية ثلاثية الأبعاد تجمع إدارة الاقتصاد، بناء القواعد، قيادة الوحدات، والسيطرة على محطات الاتصال. كل توسّع يحتاج مورداً، وكل قرار يغيّر أولوياتك." data-en="FRONTLINE is a 3D real-time strategy game built around resource management, base construction, unit command and control of field relays. Every expansion costs resources. Every decision changes your priorities.">FRONTLINE لعبة استراتيجية آنية ثلاثية الأبعاد تجمع إدارة الاقتصاد، بناء القواعد، قيادة الوحدات، والسيطرة على محطات الاتصال. كل توسّع يحتاج مورداً، وكل قرار يغيّر أولوياتك.</p>
+        <div class="launch-actions">
+          <a class="launch-btn launch-btn-primary" href="./download.html">
+            <span data-ar="حمّل نسخة Android" data-en="Get the Android build">حمّل نسخة Android</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="launch-btn launch-btn-ghost" href="./operations.html" data-ar="استكشف مسارح اللعب" data-en="Explore the theatres">استكشف مسارح اللعب</a>
+          <button class="launch-share" type="button" data-share-site data-ar="شارك الموقع" data-en="Share the site">شارك الموقع</button>
         </div>
-        <div class="hero-foot">
-          <span data-ar="أندرويد أولاً" data-en="Android-first">أندرويد أولاً</span>
-          <span data-ar="تحكم لمس وفأرة" data-en="Touch & mouse controls">تحكم لمس وفأرة</span>
-          <span data-ar="عربي / English" data-en="Arabic / English">عربي / English</span>
+        <p class="launch-share-status" data-share-status aria-live="polite"></p>
+        <div class="launch-proof">
+          <span><b>01</b><small data-ar="نسخة فردية" data-en="Single-player">نسخة فردية</small></span>
+          <span><b>02</b><small data-ar="حفظ محلي" data-en="Local saves">حفظ محلي</small></span>
+          <span><b>AR / EN</b><small data-ar="لغتان" data-en="Two languages">لغتان</small></span>
         </div>
       </div>
 
-      <div class="hero-visual">
-        <div class="hero-photo">
-          <img src="https://images.unsplash.com/photo-1670145703321-6159a356b210?auto=format&fit=crop&w=1800&q=85" alt="مشهد فوتوغرافي لمنشأة صناعية وسط أجواء ضبابية" data-alt-ar="مشهد فوتوغرافي لمنشأة صناعية وسط أجواء ضبابية" data-alt-en="A photographic view of an industrial facility in atmospheric haze" loading="eager" fetchpriority="high">
-          <span class="photo-tag">FIELD VISUAL / 07</span>
-          <span class="photo-coords">SECTOR 04<br>RELAY BELT</span>
-          <div class="photo-caption">
-            <div><strong>RELAY BELT</strong><small data-ar="الهضبة الصناعية / مسرح العمليات" data-en="Industrial plateau / theatre of operations">الهضبة الصناعية / مسرح العمليات</small></div>
-            <span class="photo-note" data-ar="صورة أجواء للمشهد." data-en="Atmospheric scene visual.">صورة فوتوغرافية مرجعية للأجواء، وليست لقطة لعب.</span>
+      <div class="launch-hero-visual">
+        <div class="launch-art-frame">
+          <div class="launch-art-top"><span>FRONTLINE / FIELD ARCHIVE</span><span>SECTOR 04 — RELAY BELT</span></div>
+          <img src="./assets/frontline-hero.svg" alt="تصور فني أصلي لعالم FRONTLINE الصناعي ومحطة Relay ووحدات ميدانية" data-alt-ar="تصور فني أصلي لعالم FRONTLINE الصناعي ومحطة Relay ووحدات ميدانية" data-alt-en="Original FRONTLINE world concept showing an industrial theatre, a Relay station and field units" fetchpriority="high">
+          <div class="launch-art-bottom">
+            <span class="launch-concept-tag" data-ar="تصور فني أصلي — ليس لقطة لعب" data-en="ORIGINAL CONCEPT ART — NOT A GAMEPLAY SCREENSHOT">تصور فني أصلي — ليس لقطة لعب</span>
+            <span>VISUAL FILE / 001</span>
           </div>
         </div>
-        <div class="photo-credit"><span data-ar="الصورة: Adunais Pérez / Unsplash" data-en="Photo: Adunais Pérez / Unsplash">الصورة: Adunais Pérez / Unsplash</span><a href="https://unsplash.com/photos/a-factory-with-smoke-coming-out-of-it-sK8keDxBEhM" target="_blank" rel="noopener noreferrer" data-ar="مصدر الصورة" data-en="Photo source">مصدر الصورة</a></div>
-        <span class="hero-rail" aria-hidden="true"></span>
+        <div class="launch-signal-card">
+          <span class="launch-signal-dot"></span>
+          <div><small data-ar="آخر إصدار منشور" data-en="LATEST PUBLISHED BUILD">آخر إصدار منشور</small><strong>1.29.0 <i>ANDROID</i></strong></div>
+          <a href="./download.html" aria-label="Go to downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
       </div>
     </section>
 
-    <section class="data-band" aria-label="Game overview">
-      <div class="shell data-grid">
-        <div class="data-item"><span class="data-label">THEATRES</span><strong>05</strong><small data-ar="مسارح ميدانية متنوعة" data-en="Distinct battle theatres">مسارح ميدانية متنوعة</small></div>
-        <div class="data-item"><span class="data-label">UNIT ROLES</span><strong>08</strong><small data-ar="أدوار متخصصة للقوات" data-en="Specialist battlefield roles">أدوار متخصصة للقوات</small></div>
-        <div class="data-item"><span class="data-label">ECONOMY</span><strong>02</strong><small data-ar="السبائك والطاقة" data-en="Alloy and Energy resources">السبائك والطاقة</small></div>
-        <div class="data-item"><span class="data-label">LANGUAGES</span><strong>AR / EN</strong><small data-ar="واجهة عربية وإنجليزية" data-en="Arabic and English interface">واجهة عربية وإنجليزية</small></div>
+    <section class="launch-stats" aria-label="Game overview">
+      <div class="shell launch-stats-grid">
+        <div><small>THEATRES</small><strong>05</strong><span data-ar="مسارح ميدانية" data-en="Field theatres">مسارح ميدانية</span></div>
+        <div><small>UNIT ROLES</small><strong>08</strong><span data-ar="أدوار متخصصة" data-en="Specialist roles">أدوار متخصصة</span></div>
+        <div><small>RESOURCES</small><strong>02</strong><span data-ar="سبائك وطاقة" data-en="Alloy & Energy">سبائك وطاقة</span></div>
+        <div><small>LANGUAGES</small><strong>AR / EN</strong><span data-ar="واجهة ثنائية اللغة" data-en="Bilingual interface">واجهة ثنائية اللغة</span></div>
       </div>
     </section>
 
-    <section class="section" id="experience">
+    <section class="launch-section shell" id="strategy">
+      <div class="launch-section-head reveal">
+        <div><span class="eyebrow" data-ar="01 / حلقة اللعب" data-en="01 / THE STRATEGIC LOOP">01 / حلقة اللعب</span><h2 data-ar="ثلاثة أنظمة.<br>قرار واحد يربطها." data-en="Three systems.<br>One connected plan.">ثلاثة أنظمة.<br>قرار واحد يربطها.</h2></div>
+        <p data-ar="قوة الجيش لا تنفصل عن اقتصادك، والاقتصاد لا يكبر من دون مواقع آمنة. ابنِ شبكة مترابطة ثم قرر أين تتحرك." data-en="Your army is tied to your economy, and your economy needs secure ground. Build a connected network, then choose where to move.">قوة الجيش لا تنفصل عن اقتصادك، والاقتصاد لا يكبر من دون مواقع آمنة. ابنِ شبكة مترابطة ثم قرر أين تتحرك.</p>
+      </div>
+      <div class="launch-pillars">
+        <article class="launch-pillar reveal">
+          <span class="launch-pillar-index">01 / ECONOMY</span>
+          <div class="launch-pillar-symbol"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 29V15l13-8 13 8v14M11 29V19h14v10M3 29h30"/><path d="M18 7V3M15 12h6"/></svg></div>
+          <h3 data-ar="أدِر الموارد" data-en="Manage resources">أدِر الموارد</h3>
+          <p data-ar="اجمع السبائك، ولّد الطاقة، راقب سعة التخزين، وافتح مصادر دخل تساعدك على تمويل التوسع." data-en="Collect Alloy, generate Energy, watch storage capacity and establish income that can fund expansion.">اجمع السبائك، ولّد الطاقة، راقب سعة التخزين، وافتح مصادر دخل تساعدك على تمويل التوسع.</p>
+          <div class="launch-pillar-foot"><span>ALLOY</span><span>ENERGY</span><span>CREDITS</span></div>
+        </article>
+        <article class="launch-pillar reveal">
+          <span class="launch-pillar-index">02 / INFRASTRUCTURE</span>
+          <div class="launch-pillar-symbol"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 30V13l13-8 13 8v17H5Z"/><path d="M11 30V19h14v11M8 14h20M18 5v8M3 30h30"/></svg></div>
+          <h3 data-ar="وسّع قاعدتك" data-en="Expand your base">وسّع قاعدتك</h3>
+          <p data-ar="أنشئ منشآت الإنتاج والطاقة والتخزين، ووجّه أعمال البناء بما يخدم احتياجات العملية." data-en="Build production, power and storage facilities. Direct construction toward the needs of the operation.">أنشئ منشآت الإنتاج والطاقة والتخزين، ووجّه أعمال البناء بما يخدم احتياجات العملية.</p>
+          <div class="launch-pillar-foot"><span>BUILD</span><span>PRODUCE</span><span>UPGRADE</span></div>
+        </article>
+        <article class="launch-pillar reveal">
+          <span class="launch-pillar-index">03 / FIELD COMMAND</span>
+          <div class="launch-pillar-symbol"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="18" cy="18" r="4"/><circle cx="7" cy="8" r="3"/><circle cx="29" cy="8" r="3"/><circle cx="7" cy="28" r="3"/><circle cx="29" cy="28" r="3"/><path d="m9 10 6 6m12-6-6 6M9 26l6-6m12 6-6-6"/></svg></div>
+          <h3 data-ar="قد القوات" data-en="Command your forces">قد القوات</h3>
+          <p data-ar="اختر الوحدات، اجمعها في فرق، وأدر أوامر الحركة والسيطرة والإسناد عبر خريطة الميدان." data-en="Select units, organize squads and manage movement, control and support orders across the field map.">اختر الوحدات، اجمعها في فرق، وأدر أوامر الحركة والسيطرة والإسناد عبر خريطة الميدان.</p>
+          <div class="launch-pillar-foot"><span>SELECT</span><span>GROUP</span><span>COMMAND</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="launch-world">
       <div class="shell">
-        <div class="section-head reveal">
-          <div><span class="eyebrow" data-ar="01 / طريقة اللعب" data-en="01 / THE STRATEGIC LOOP">01 / طريقة اللعب</span><h2 data-ar="كل قرار له أثر في الميدان." data-en="Every decision leaves a mark.">كل قرار له أثر في الميدان.</h2></div>
-          <p data-ar="اقرأ الخريطة، افهم مواردك، ثم اختر أين تستثمر وقتك وقواتك. FRONTLINE تكافئ التخطيط والقدرة على التكيّف، لا الاندفاع وحده." data-en="Read the map, understand your resources, then decide where to commit time and forces. FRONTLINE rewards planning and adaptation, not momentum alone.">اقرأ الخريطة، افهم مواردك، ثم اختر أين تستثمر وقتك وقواتك. FRONTLINE تكافئ التخطيط والقدرة على التكيّف، لا الاندفاع وحده.</p>
+        <div class="launch-section-head reveal">
+          <div><span class="eyebrow" data-ar="02 / أطالس العمليات" data-en="02 / THEATRE ATLAS">02 / أطالس العمليات</span><h2 data-ar="خمسة مسارح.<br>خمسة ظروف مختلفة." data-en="Five theatres.<br>Five different conditions.">خمسة مسارح.<br>خمسة ظروف مختلفة.</h2></div>
+          <p data-ar="لكل مسرح توزيع خاص للقاعدة ومحطات Relay ومكامن الموارد. اقرأ الخريطة أولاً، ثم اختر طريقة التوسع." data-en="Every theatre has its own base, Relay and resource-deposit layout. Read the map first, then choose how to expand.">لكل مسرح توزيع خاص للقاعدة ومحطات Relay ومكامن الموارد. اقرأ الخريطة أولاً، ثم اختر طريقة التوسع.</p>
         </div>
-        <div class="feature-grid">
-          <article class="feature reveal">
-            <div class="feature-top"><span>01 / ECONOMY</span><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19V9l8-5 8 5v10M8 19v-6h8v6M3 19h18"/></svg></span></div>
-            <h3 data-ar="ابنِ اقتصاداً يصمد" data-en="Build an economy that holds">ابنِ اقتصاداً يصمد</h3>
-            <p data-ar="وازن بين السبائك والطاقة، ووسّع الإنتاج، وراقب المخزون والموارد المحدودة قبل اتخاذ قرار التوسع." data-en="Balance Alloy and Energy, expand production, and watch storage and finite deposits before committing to expansion.">وازن بين السبائك والطاقة، ووسّع الإنتاج، وراقب المخزون والموارد المحدودة قبل اتخاذ قرار التوسع.</p>
-            <div class="feature-line"></div>
-          </article>
-          <article class="feature reveal">
-            <div class="feature-top"><span>02 / NETWORK</span><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m7 7.5 3.2 3M17 7.5l-3.2 3m-6.8 6 3.2-3m6.8 3-3.2-3"/></svg></span></div>
-            <h3 data-ar="أمسك نقاط الاتصال" data-en="Secure the network">أمسك نقاط الاتصال</h3>
-            <p data-ar="محطات Relay تربط الميدان وتغيّر ميزان الجولة. التوسع وحده لا يكفي؛ عليك الحفاظ على المواقع التي تستولي عليها." data-en="Relay stations connect the field and change the balance. Expansion is not enough — you must hold the ground you capture.">محطات Relay تربط الميدان وتغيّر ميزان الجولة. التوسع وحده لا يكفي؛ عليك الحفاظ على المواقع التي تستولي عليها.</p>
-            <div class="feature-line"></div>
-          </article>
-          <article class="feature reveal">
-            <div class="feature-top"><span>03 / COMMAND</span><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16v11H4zM8 20h8M12 16v4M8 9h8M8 12h4"/></svg></span></div>
-            <h3 data-ar="قُد وحداتك بذكاء" data-en="Command with intent">قُد وحداتك بذكاء</h3>
-            <p data-ar="حدّد وحدة أو مجموعة، اختر التشكيل، وأصدر أوامر الحركة والهجوم والإصلاح. كل دور ميداني له استخدامه." data-en="Select a unit or squad, choose a formation, and issue move, attack or repair orders. Every field role has a purpose.">حدّد وحدة أو مجموعة، اختر التشكيل، وأصدر أوامر الحركة والهجوم والإصلاح. كل دور ميداني له استخدامه.</p>
-            <div class="feature-line"></div>
-          </article>
+        <div class="launch-theatres">
+          <a class="launch-theatre reveal" href="./operations.html"><span>THEATRE / 01</span><strong>RELAY PLATEAU</strong><small data-ar="الهضبة" data-en="Plateau">الهضبة</small><i>01</i></a>
+          <a class="launch-theatre reveal" href="./operations.html"><span>THEATRE / 02</span><strong>FROSTLINE</strong><small data-ar="الخط المتجمد" data-en="Frozen frontier">الخط المتجمد</small><i>02</i></a>
+          <a class="launch-theatre reveal" href="./operations.html"><span>THEATRE / 03</span><strong>REDSTONE</strong><small data-ar="الأرض الحمراء" data-en="Red terrain">الأرض الحمراء</small><i>03</i></a>
+          <a class="launch-theatre reveal" href="./operations.html"><span>THEATRE / 04</span><strong>GREENBELT</strong><small data-ar="الحزام الأخضر" data-en="Green belt">الحزام الأخضر</small><i>04</i></a>
+          <a class="launch-theatre reveal" href="./operations.html"><span>THEATRE / 05</span><strong>HARBOR DISTRICT</strong><small data-ar="منطقة الميناء" data-en="Harbour district">منطقة الميناء</small><i>05</i></a>
+        </div>
+        <div class="launch-world-link"><span data-ar="اعرف المزيد عن العمليات والمسارح" data-en="Learn more about operations and theatres">اعرف المزيد عن العمليات والمسارح</span><a href="./operations.html" data-ar="فتح أطلس العمليات" data-en="Open theatre atlas">فتح أطلس العمليات <b>↗</b></a></div>
+      </div>
+    </section>
+
+    <section class="launch-section shell" id="forces">
+      <div class="launch-section-head reveal">
+        <div><span class="eyebrow" data-ar="03 / سجل القوات" data-en="03 / FORCE DIRECTORY">03 / سجل القوات</span><h2 data-ar="لكل وحدة دور.<br>ولكل دور توقيته." data-en="Every unit has a role.<br>Every role has its moment.">لكل وحدة دور.<br>ولكل دور توقيته.</h2></div>
+        <p data-ar="ثمانية أدوار متخصصة بين الاستطلاع والهندسة والدعم والمركبات. التشكيل الجيد يبدأ بفهم وظيفة كل وحدة." data-en="Eight specialist roles across reconnaissance, engineering, support and vehicles. A good formation starts with understanding each unit.">ثمانية أدوار متخصصة بين الاستطلاع والهندسة والدعم والمركبات. التشكيل الجيد يبدأ بفهم وظيفة كل وحدة.</p>
+      </div>
+      <div class="launch-unit-row">
+        <div><b>01</b><strong>SURVEYOR</strong><small data-ar="استطلاع وإمداد" data-en="Recon / supply">استطلاع وإمداد</small></div>
+        <div><b>02</b><strong>ENGINEER</strong><small data-ar="بناء وإصلاح" data-en="Build / repair">بناء وإصلاح</small></div>
+        <div><b>03</b><strong>SENTINEL</strong><small data-ar="وحدة ميدانية" data-en="Field unit">وحدة ميدانية</small></div>
+        <div><b>04</b><strong>BULWARK</strong><small data-ar="دروع ثقيلة" data-en="Heavy armour">دروع ثقيلة</small></div>
+        <div><b>05</b><strong>AEGIS</strong><small data-ar="دعم دفاعي" data-en="Defensive support">دعم دفاعي</small></div>
+        <div><b>06</b><strong>VANGUARD</strong><small data-ar="مركبة ثقيلة" data-en="Heavy vehicle">مركبة ثقيلة</small></div>
+        <div><b>07</b><strong>SKYGUARD</strong><small data-ar="دفاع جوي" data-en="Air defence">دفاع جوي</small></div>
+        <div><b>08</b><strong>WRAITH</strong><small data-ar="طيران VTOL" data-en="VTOL aircraft">طيران VTOL</small></div>
+      </div>
+      <div class="launch-world-link"><span data-ar="تفاصيل أدوار الوحدات" data-en="Detailed unit roles">تفاصيل أدوار الوحدات</span><a href="./forces.html" data-ar="فتح سجل القوات" data-en="Open force directory">فتح سجل القوات <b>↗</b></a></div>
+    </section>
+
+    <section class="launch-release-band">
+      <div class="shell launch-release-inner reveal">
+        <div>
+          <span class="eyebrow" data-ar="04 / النسخة المتاحة" data-en="04 / AVAILABLE BUILD">04 / النسخة المتاحة</span>
+          <h2 data-ar="ابدأ من خط القيادة." data-en="Take the command line.">ابدأ من خط القيادة.</h2>
+          <p data-ar="نسخة Android التجريبية المنشورة حالياً: 1.29.0 — ARM64 — اتجاه أفقي. حجم ملف APK نحو 36.1 MiB." data-en="Current published Android preview: 1.29.0 — ARM64 — landscape. APK size is approximately 36.1 MiB.">نسخة Android التجريبية المنشورة حالياً: 1.29.0 — ARM64 — اتجاه أفقي. حجم ملف APK نحو 36.1 MiB.</p>
+          <small data-ar="ملف تجريبي موقّع للتثبيت والاختبار المباشر، وليس إصدار Google Play." data-en="A debug-signed direct-install test build, not a Google Play release.">ملف تجريبي موقّع للتثبيت والاختبار المباشر، وليس إصدار Google Play.</small>
+        </div>
+        <div class="launch-release-actions">
+          <a class="launch-btn launch-btn-primary" href="./download.html" data-ar="تفاصيل التنزيل" data-en="Download details">تفاصيل التنزيل</a>
+          <a class="launch-release-link" href="https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-/releases/tag/frontline-1.29.0" target="_blank" rel="noopener noreferrer" data-ar="فتح الإصدار على GitHub ↗" data-en="View release on GitHub ↗">فتح الإصدار على GitHub ↗</a>
         </div>
       </div>
     </section>
 
-    <section class="section operations-surface" id="operations">
-      <div class="shell">
-        <div class="section-head reveal">
-          <div><span class="eyebrow" data-ar="02 / العمليات" data-en="02 / OPERATIONS">02 / العمليات</span><h2 data-ar="كل مسرح يفرض إيقاعه." data-en="Every theatre sets its own pace.">كل مسرح يفرض إيقاعه.</h2></div>
-          <p data-ar="مناطق مختلفة، موارد متغيرة، ومساحات تتطلب منك إعادة التفكير بخطتك. اكتشف مسارح FRONTLINE وتفاصيل العمليات." data-en="Different regions, shifting resources and spaces that challenge your plan. Explore FRONTLINE's theatres and operations.">مناطق مختلفة، موارد متغيرة، ومساحات تتطلب منك إعادة التفكير بخطتك. اكتشف مسارح FRONTLINE وتفاصيل العمليات.</p>
-        </div>
-        <div class="operation-grid">
-          <article class="operation-card reveal">
-            <div class="operation-content">
-              <div class="operation-number"><span>01 / NETWORK CONTROL</span><span>FIELD 01</span></div>
-              <h3>THE RELAY BELT</h3>
-              <p data-ar="وسّع شبكة الإمداد وتنافس على محطات الإرسال، ثم حافظ على السيطرة حتى الحسم." data-en="Expand the supply network, contest the Relay stations, and hold your advantage until the match is decided.">وسّع شبكة الإمداد وتنافس على محطات الإرسال، ثم حافظ على السيطرة حتى الحسم.</p>
-              <div class="operation-meta"><span class="chip" data-ar="السيطرة على الشبكة" data-en="Network control">السيطرة على الشبكة</span><span class="chip" data-ar="اقتصاد متوازن" data-en="Balanced economy">اقتصاد متوازن</span></div>
-            </div>
-          </article>
-          <article class="operation-card reveal">
-            <div class="operation-content">
-              <div class="operation-number"><span>02 / CENTRAL PRESSURE</span><span>FIELD 02</span></div>
-              <h3>BLACKOUT PROTOCOL</h3>
-              <p data-ar="إدارة دقيقة للطاقة ومنافسة على نقطة مركزية تجعل ترتيب الأولويات أكثر أهمية." data-en="Careful Energy management and a central contest make the order of your priorities matter.">إدارة دقيقة للطاقة ومنافسة على نقطة مركزية تجعل ترتيب الأولويات أكثر أهمية.</p>
-              <div class="operation-meta"><span class="chip" data-ar="هدف مركزي" data-en="Central objective">هدف مركزي</span><span class="chip" data-ar="ضغط موارد" data-en="Resource pressure">ضغط موارد</span></div>
-            </div>
-          </article>
-          <article class="operation-card reveal">
-            <div class="operation-content">
-              <div class="operation-number"><span>03 / FAST EXPANSION</span><span>FIELD 03</span></div>
-              <h3>SUPPLY LINE</h3>
-              <p data-ar="مساحة لاتخاذ قرارات اقتصادية سريعة وموازنة التوسع مع حماية خطوط الإمداد." data-en="A scenario for quick economic decisions and balancing expansion with the protection of supply lines.">مساحة لاتخاذ قرارات اقتصادية سريعة وموازنة التوسع مع حماية خطوط الإمداد.</p>
-              <div class="operation-meta"><span class="chip" data-ar="توسع ميداني" data-en="Field expansion">توسع ميداني</span><span class="chip" data-ar="إدارة الإمداد" data-en="Supply management">إدارة الإمداد</span></div>
-            </div>
-          </article>
-        </div>
-        <div class="hero-actions"><a class="btn btn-secondary btn-small" href="./operations.html"><span data-ar="عرض تفاصيل العمليات والمسارح" data-en="View operations and theatres">عرض تفاصيل العمليات والمسارح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <section class="launch-section shell launch-transparency">
+      <div class="launch-section-head reveal">
+        <div><span class="eyebrow" data-ar="معلومات قبل التثبيت" data-en="BEFORE INSTALLING">معلومات قبل التثبيت</span><h2 data-ar="نعرض الحالة كما هي." data-en="The status, as it is.">نعرض الحالة كما هي.</h2></div>
+        <p data-ar="FRONTLINE مشروع مستقل قيد التطوير. نميّز بين ما أصبح متاحاً فعلاً وما يزال ضمن العمل، حتى تعرف ما الذي ستحمّله." data-en="FRONTLINE is an independent game in development. We separate what is actually available from what is still in progress, so you know exactly what you are downloading.">FRONTLINE مشروع مستقل قيد التطوير. نميّز بين ما أصبح متاحاً فعلاً وما يزال ضمن العمل، حتى تعرف ما الذي ستحمّله.</p>
       </div>
-    </section>
-
-    <section class="section section--tight">
-      <div class="shell">
-        <div class="section-head reveal">
-          <div><span class="eyebrow" data-ar="03 / مسارح الميدان" data-en="03 / FIELD THEATRES">03 / مسارح الميدان</span><h2 data-ar="خمسة أقاليم. بيئات مختلفة." data-en="Five regions. Different environments.">خمسة أقاليم. بيئات مختلفة.</h2></div>
-          <p data-ar="من الهضاب المفتوحة إلى أطراف الغابات والمناطق الصناعية، لكل مسرح تضاريسه وتوزيع قواعده وموارده." data-en="From open plateaus to forest edges and industrial districts, every theatre has its own terrain, base layout and resource placement.">من الهضاب المفتوحة إلى أطراف الغابات والمناطق الصناعية، لكل مسرح تضاريسه وتوزيع قواعده وموارده.</p>
-        </div>
-        <div class="theatre-row reveal">
-          <div class="theatre"><small>THEATRE / 01</small><strong>Relay Plateau</strong></div>
-          <div class="theatre"><small>THEATRE / 02</small><strong>Frostline</strong></div>
-          <div class="theatre"><small>THEATRE / 03</small><strong>Redstone</strong></div>
-          <div class="theatre"><small>THEATRE / 04</small><strong>Greenbelt</strong></div>
-          <div class="theatre"><small>THEATRE / 05</small><strong>Harbor District</strong></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="forces">
-      <div class="shell">
-        <div class="section-head reveal">
-          <div><span class="eyebrow" data-ar="04 / تشكيلات القوات" data-en="04 / FORCE ROSTER">04 / تشكيلات القوات</span><h2 data-ar="كل وحدة لها وظيفة." data-en="Every unit has a role.">كل وحدة لها وظيفة.</h2></div>
-          <p data-ar="ثمانية أدوار ميدانية متخصصة، من الاستطلاع والهندسة إلى الدروع الثقيلة والدفاع الجوي والطيران." data-en="Eight specialist battlefield roles, from scouting and engineering to heavy armour, air defence and aviation.">ثمانية أدوار ميدانية متخصصة، من الاستطلاع والهندسة إلى الدروع الثقيلة والدفاع الجوي والطيران.</p>
-        </div>
-        <div class="unit-grid">
-          <article class="unit-card reveal"><span class="unit-type">SCOUT / 01</span><h3>SURVEYOR</h3><p data-ar="استطلاع سريع والعمل على نقاط Relay." data-en="Fast reconnaissance and Relay operations.">استطلاع سريع والعمل على نقاط Relay.</p><span class="unit-id">01</span></article>
-          <article class="unit-card reveal"><span class="unit-type">SUPPORT / 02</span><h3>ENGINEER</h3><p data-ar="دعم ميداني وإصلاح المنشآت الصديقة." data-en="Field support and friendly structure repairs.">دعم ميداني وإصلاح المنشآت الصديقة.</p><span class="unit-id">02</span></article>
-          <article class="unit-card reveal"><span class="unit-type">FIELD / 03</span><h3>SENTINEL</h3><p data-ar="وحدة ميدانية متعددة الاستخدامات." data-en="A versatile general field-combat unit.">وحدة ميدانية متعددة الاستخدامات.</p><span class="unit-id">03</span></article>
-          <article class="unit-card reveal"><span class="unit-type">HEAVY / 04</span><h3>BULWARK</h3><p data-ar="دبابة ثقيلة مخصصة للضغط على المنشآت." data-en="Heavy armour focused on structure pressure.">دبابة ثقيلة مخصصة للضغط على المنشآت.</p><span class="unit-id">04</span></article>
-        </div>
-        <div class="hero-actions"><a class="btn btn-secondary btn-small" href="./forces.html"><span data-ar="استكشف سجل القوات كاملاً" data-en="Explore the full force roster">استكشف سجل القوات كاملاً</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-      </div>
-    </section>
-
-    <section class="section section--border" id="systems">
-      <div class="shell">
-        <div class="section-head reveal">
-          <div><span class="eyebrow" data-ar="05 / أنظمة القيادة" data-en="05 / COMMAND SYSTEMS">05 / أنظمة القيادة</span><h2 data-ar="من غرفة القيادة إلى آخر نقطة على الخريطة." data-en="From command room to the edge of the map.">من غرفة القيادة إلى آخر نقطة على الخريطة.</h2></div>
-          <p data-ar="اقتصاد، أوامر، رؤية ميدانية وتقدم للجنرال. الأنظمة تعمل معاً لتجعل قراراتك مترابطة." data-en="Economy, orders, battlefield information and General progression work together to make every decision connected.">اقتصاد، أوامر، رؤية ميدانية وتقدم للجنرال. الأنظمة تعمل معاً لتجعل قراراتك مترابطة.</p>
-        </div>
-        <div class="command-board reveal">
-          <div class="command-map" role="img" aria-label="Illustrative tactical network map">
-            <span class="map-coord">TACTICAL GRID / HQ-01</span>
-            <span class="map-node" style="top:28%;left:28%"></span><span class="map-label" style="top:21%;left:31%">HQ</span>
-            <span class="map-node map-node--amber" style="top:52%;left:54%"></span><span class="map-label" style="top:45%;left:57%">RELAY 02</span>
-            <span class="map-node" style="top:35%;left:77%"></span><span class="map-label" style="top:28%;left:80%">SECTOR 04</span>
-            <span class="map-node" style="top:76%;left:35%"></span><span class="map-label" style="top:80%;left:38%">SUPPLY</span>
-          </div>
-          <div class="command-copy">
-            <span class="eyebrow" data-ar="طبقة القيادة" data-en="COMMAND LAYER">طبقة القيادة</span>
-            <h3 data-ar="المعلومة جزء من القوة." data-en="Information is part of your force.">المعلومة جزء من القوة.</h3>
-            <p data-ar="تابع الموارد، استخدم المجموعات والتشكيلات، اكشف المناطق غير المرئية، وراقب نقاط الاتصال قبل أن تتغير موازين الميدان." data-en="Track resources, use control groups and formations, reveal hidden areas, and watch Relay points before the balance of the field changes.">تابع الموارد، استخدم المجموعات والتشكيلات، اكشف المناطق غير المرئية، وراقب نقاط الاتصال قبل أن تتغير موازين الميدان.</p>
-            <div class="command-stats">
-              <div class="command-stat"><strong>03</strong><small data-ar="رتب لتقدم الجنرال" data-en="General progression ranks">رتب لتقدم الجنرال</small></div>
-              <div class="command-stat"><strong>04</strong><small data-ar="مجموعات تحكم" data-en="Control groups">مجموعات تحكم</small></div>
-              <div class="command-stat"><strong>02</strong><small data-ar="موردان أساسيان" data-en="Core resources">موردان أساسيان</small></div>
-              <div class="command-stat"><strong>AR / EN</strong><small data-ar="لغتان واتجاها عرض" data-en="Languages and layouts">لغتان واتجاها عرض</small></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="release">
-      <div class="shell">
-        <div class="release-panel reveal">
-          <div class="release-copy">
-            <span class="release-stamp"><span class="live-dot"></span><span data-ar="الإصدار المعلن / 1.17.0" data-en="DECLARED BUILD / 1.17.0">الإصدار المعلن / 1.17.0</span></span>
-            <h2 data-ar="الميدان بانتظار أوامرك." data-en="The field is waiting for your orders.">الميدان بانتظار أوامرك.</h2>
-            <p data-ar="استكشف صفحة الإصدار للحصول على معلومات المنصات وروابط الإصدارات المنشورة. لن نعرض زر تنزيل مباشر لملف غير متحقق منه." data-en="Visit the release page for platform information and published release links. We never show a direct download button for an unverified file.">استكشف صفحة الإصدار للحصول على معلومات المنصات وروابط الإصدارات المنشورة. لن نعرض زر تنزيل مباشر لملف غير متحقق منه.</p>
-          </div>
-          <div class="release-actions">
-            <a class="btn btn-primary" href="./download.html" data-ar="تنزيل اللعبة" data-en="Download the game">تنزيل اللعبة</a>
-            <a class="btn btn-secondary" href="./release.html" data-ar="آخر تحديث" data-en="Latest update">آخر تحديث</a>
-          </div>
-        </div>
+      <div class="launch-truth-grid">
+        <div><span class="launch-truth-status status-live"></span><strong data-ar="Android" data-en="Android">Android</strong><small data-ar="نسخة تجريبية منشورة" data-en="Published preview build">نسخة تجريبية منشورة</small></div>
+        <div><span class="launch-truth-status status-pending"></span><strong data-ar="Windows / PC" data-en="Windows / PC">Windows / PC</strong><small data-ar="لا يوجد مُثبّت عام للتنزيل حالياً" data-en="No public installer is available yet">لا يوجد مُثبّت عام للتنزيل حالياً</small></div>
+        <div><span class="launch-truth-status status-local"></span><strong data-ar="الحفظ والحساب" data-en="Saves & accounts">الحفظ والحساب</strong><small data-ar="ملف محلي؛ لا يوجد حساب سحابي أو لعب جماعي عبر الإنترنت" data-en="Local profile; no cloud account or online multiplayer">ملف محلي؛ لا يوجد حساب سحابي أو لعب جماعي عبر الإنترنت</small></div>
       </div>
     </section>
   </main>
 
-  <footer class="footer"><div class="shell footer-main">
-    <a class="footer-brand" href="./index.html"><img src="./assets/frontline-icon.svg" alt=""><span><strong>FRONTLINE</strong><small data-ar="لعبة استراتيجية مستقلة" data-en="Independent strategy game">لعبة استراتيجية مستقلة</small></span></a>
-    <div class="footer-links">
-      <nav class="footer-nav" aria-label="Site navigation">
-        <a href="./index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a><a href="./operations.html" data-ar="العمليات" data-en="Operations">العمليات</a><a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a><a href="./download.html" data-ar="التنزيل" data-en="Download">التنزيل</a><a href="./support.html" data-ar="المساعدة" data-en="Support">المساعدة</a>
-      </nav>
-      <nav class="footer-legal" aria-label="Legal navigation">
-        <a href="./privacy.html" data-ar="سياسة الخصوصية" data-en="Privacy policy">سياسة الخصوصية</a><a href="./terms.html" data-ar="شروط الاستخدام" data-en="Terms of use">شروط الاستخدام</a><a href="./cookies.html" data-ar="سياسة ملفات الارتباط" data-en="Cookie policy">سياسة ملفات الارتباط</a><a href="./release.html" data-ar="آخر تحديث" data-en="Latest update">آخر تحديث</a>
-      </nav>
+  <footer class="footer launch-footer">
+    <div class="shell footer-main">
+      <a class="footer-brand" href="./index.html"><img src="./assets/frontline-icon.svg" alt=""><span><strong>FRONTLINE</strong><small data-ar="لعبة استراتيجية مستقلة" data-en="Independent strategy game">لعبة استراتيجية مستقلة</small></span></a>
+      <div class="footer-links">
+        <nav class="footer-nav" aria-label="Site navigation">
+          <a href="./index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+          <a href="./operations.html" data-ar="المسارح" data-en="Theatres">المسارح</a>
+          <a href="./forces.html" data-ar="القوات" data-en="Forces">القوات</a>
+          <a href="./download.html" data-ar="التنزيل" data-en="Download">التنزيل</a>
+          <a href="./support.html" data-ar="المساعدة" data-en="Support">المساعدة</a>
+        </nav>
+        <nav class="footer-legal" aria-label="Legal navigation">
+          <a href="./privacy.html" data-ar="سياسة الخصوصية" data-en="Privacy policy">سياسة الخصوصية</a>
+          <a href="./terms.html" data-ar="شروط الاستخدام" data-en="Terms of use">شروط الاستخدام</a>
+          <a href="./cookies.html" data-ar="ملفات الارتباط" data-en="Cookies">ملفات الارتباط</a>
+        </nav>
+      </div>
     </div>
-  </div><div class="shell footer-bottom"><span>© <span data-year>2026</span> FRONTLINE. <span data-ar="جميع الحقوق محفوظة." data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span><span data-ar="الموقع الرسمي للعبة FRONTLINE." data-en="The official FRONTLINE game website.">الموقع الرسمي للعبة FRONTLINE.</span></div></footer>
+    <div class="shell footer-bottom"><span>© <span data-year>2026</span> FRONTLINE. <span data-ar="جميع الحقوق محفوظة." data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span><span data-ar="الموقع الرسمي للعبة FRONTLINE." data-en="Official FRONTLINE game site.">الموقع الرسمي للعبة FRONTLINE.</span></div>
+  </footer>
 </body>
 </html>
