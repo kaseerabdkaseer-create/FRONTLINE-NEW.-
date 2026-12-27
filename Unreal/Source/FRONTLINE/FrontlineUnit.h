@@ -63,8 +63,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     FVector GetMoveDestination() const { return MoveDestination; }
 
-    void SetFriendly(bool bInFriendly) { bFriendly = bInFriendly; }
-    void SetUnitRole(EFrontlineUnitRole InRole) { UnitRole = InRole; }
+    void SetFriendly(bool bInFriendly);
+    void SetUnitRole(EFrontlineUnitRole InRole);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
