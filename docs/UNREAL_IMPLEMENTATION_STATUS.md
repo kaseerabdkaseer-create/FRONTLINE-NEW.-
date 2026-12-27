@@ -87,3 +87,10 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - These results check source contracts and environment presence only. They are **not** a compile of the FRONTLINE C++ module against a full Unreal Engine installation, an Unreal Editor/runtime session, a real Android device test or a built APK.
+
+## Generals-inspired feature phase defined
+
+- Added `docs/GENERALS_INSPIRED_FEATURE_BLUEPRINT.md`, a feature-by-feature implementation and acceptance blueprint based on the Generals manual's documented RTS patterns: battlefield + contextual command deck, power/money meters, minimap, production queues, builders, supply collection, upgrades, General progression and faction/doctrine asymmetry.
+- The blueprint maps those patterns to original FRONTLINE terminology and Android touch interactions. It explicitly prohibits copying the source game's art, screenshots, names, UI artwork, audio or exact expressive layout.
+- Requested delivery order is now: **A)** complete classic RTS gameplay feature set and image-first Android UI; **B)** original 3D assets, Blender cloud pipeline, animation, lighting, sound and realism; **C)** full Unreal C++ compilation and Android APK/device QA; **D)** additional FRONTLINE world-specific features; **E)** public download website.
+- The blueprint is a design/acceptance specification, not proof that Phase A is complete. The current gameplay branch remains a partial foundation; missing systems and compile/runtime blockers are listed in the document.
