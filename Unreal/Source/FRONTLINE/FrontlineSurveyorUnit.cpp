@@ -72,7 +72,7 @@ void AFrontlineSurveyorUnit::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (DeltaSeconds <= 0.0f || CargoAlloy < 0 && LogisticsState == EFrontlineLogisticsState::Idle)
+    if (DeltaSeconds <= 0.0f)
     {
         return;
     }
@@ -126,7 +126,7 @@ void AFrontlineSurveyorUnit::TickGathering(const float DeltaSeconds)
     }
 
     FractionalGatheredAlloy += GatherRatePerSecond * DeltaSeconds;
-    const int64 WholeRequested = FMath::FloorToInt64(FractionalGatheredAlloy);
+    const int64 WholeRequested = static_cast<int64>(FractionalGatheredAlloy);
     if (WholeRequested <= 0)
     {
         return;
