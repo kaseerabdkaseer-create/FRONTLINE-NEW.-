@@ -118,62 +118,101 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     }
 
     LastAlloyExtracted = 0;
-    FractionalAlloyIncome += ExtractorAlloyPerSecond * static_cast<float>(ExtractorCount);
-    int64 RequestedAlloy = static_cast<int64>(FractionalAlloyIncome);
 
-    if (RequestedAlloy > 0 && ExtractorCount > 0 &&
-        Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
+    // Assign each completed Extractor to its nearest finite deposit. This
+    // prevents one Extractor from producing from multiple overlapping fields.
+    TMap<AFrontlineResourceDeposit*, int32> ExtractorsByDeposit;
+    for (TActorIterator<AFrontlineBuilding> BuildingIt(GetWorld()); BuildingIt; ++BuildingIt)
     {
-        const int64 StorageAvailable = Economy->GetAvailableStorage(EFrontlineResource::Alloy);
-        RequestedAlloy = FMath::Min(RequestedAlloy, StorageAvailable);
-
-        int64 RemainingRequested = RequestedAlloy;
-        for (TActorIterator<AFrontlineResourceDeposit> It(GetWorld()); It && RemainingRequested > 0; ++It)
+        const AFrontlineBuilding* Building = *BuildingIt;
+        if (!IsValid(Building) ||
+            !Building->IsFriendly() ||
+            !Building->IsConstructionComplete() ||
+            Building->GetBuildingType() != EFrontlineBuildingType::Extractor)
         {
-            AFrontlineResourceDeposit* Deposit = *It;
+            continue;
+        }
+
+        AFrontlineResourceDeposit* NearestDeposit = nullptr;
+        float BestDistanceSquared = FMath::Square(2200.0f);
+        for (TActorIterator<AFrontlineResourceDeposit> DepositIt(GetWorld()); DepositIt; ++DepositIt)
+        {
+            AFrontlineResourceDeposit* Deposit = *DepositIt;
             if (!IsValid(Deposit) || Deposit->IsDepleted())
             {
                 continue;
             }
 
-            // Extractors operate only near a finite deposit. Surveyor deliveries
-            // and Extractor output draw from the same reserve.
-            int32 NearbyExtractors = 0;
-            for (TActorIterator<AFrontlineBuilding> BuildingIt(GetWorld()); BuildingIt; ++BuildingIt)
+            const float DistanceSquared = FVector::DistSquared2D(
+                Building->GetActorLocation(),
+                Deposit->GetActorLocation());
+            if (DistanceSquared < BestDistanceSquared)
             {
-                const AFrontlineBuilding* Building = *BuildingIt;
-                if (IsValid(Building) &&
-                    Building->IsFriendly() &&
-                    Building->IsConstructionComplete() &&
-                    Building->GetBuildingType() == EFrontlineBuildingType::Extractor &&
-                    FVector::DistSquared2D(Building->GetActorLocation(), Deposit->GetActorLocation()) <= FMath::Square(2200.0f))
-                {
-                    ++NearbyExtractors;
-                }
+                BestDistanceSquared = DistanceSquared;
+                NearestDeposit = Deposit;
             }
+        }
 
-            if (NearbyExtractors <= 0)
+        if (IsValid(NearestDeposit))
+        {
+            ExtractorsByDeposit.FindOrAdd(NearestDeposit)++;
+        }
+    }
+
+    bPowerShortage = Economy->GetBalance(EFrontlineResource::Energy) < BuildingEnergyUpkeep;
+    if (bPowerShortage)
+    {
+        const int64 AvailableEnergy = Economy->GetBalance(EFrontlineResource::Energy);
+        if (AvailableEnergy > 0)
+        {
+            FText IgnoredFailure;
+            Economy->TrySpendResource(EFrontlineResource::Energy, AvailableEnergy, IgnoredFailure);
+        }
+    }
+
+    if (!bPowerShortage && Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
+    {
+        FractionalAlloyIncome += ExtractorAlloyPerSecond * static_cast<float>(ExtractorCount);
+        const int64 PotentialAlloy = static_cast<int64>(FractionalAlloyIncome);
+        int64 StorageRemaining = Economy->GetAvailableStorage(EFrontlineResource::Alloy);
+
+        for (const TPair<AFrontlineResourceDeposit*, int32>& Entry : ExtractorsByDeposit)
+        {
+            AFrontlineResourceDeposit* Deposit = Entry.Key;
+            const int32 NearbyExtractorCount = Entry.Value;
+            if (!IsValid(Deposit) || NearbyExtractorCount <= 0 || StorageRemaining <= 0)
             {
                 continue;
             }
 
-            const int64 DepositRequest = FMath::Min<int64>(
-                RemainingRequested,
-                static_cast<int64>(ExtractorAlloyPerSecond * NearbyExtractors));
+            const int64 PerFieldRate = FMath::Max<int64>(
+                1,
+                static_cast<int64>(ExtractorAlloyPerSecond * static_cast<float>(NearbyExtractorCount)));
+            const int64 DepositRequest = FMath::Min<int64>(PotentialAlloy - LastAlloyExtracted, PerFieldRate);
+            if (DepositRequest <= 0)
+            {
+                break;
+            }
 
             const int64 Taken = Deposit->TakeAlloy(DepositRequest);
             const int64 Accepted = Economy->AddResource(EFrontlineResource::Alloy, Taken);
             LastAlloyExtracted += Accepted;
-            RemainingRequested -= Taken;
+            StorageRemaining -= Accepted;
 
             if (Accepted < Taken)
             {
-                // Capacity can change between checks; restore any unbanked reserve.
                 Deposit->RestoreRemainingAlloy(Deposit->GetRemainingAlloy() + (Taken - Accepted));
+                break;
             }
         }
 
-        FractionalAlloyIncome -= static_cast<float>(LastAlloyExtracted);
+        // Carry only the fractional remainder. Unavailable capacity or a depleted
+        // reserve never accumulates into a hidden future resource grant.
+        FractionalAlloyIncome -= FMath::FloorToFloat(FractionalAlloyIncome);
+    }
+    else
+    {
+        FractionalAlloyIncome -= FMath::FloorToFloat(FractionalAlloyIncome);
     }
 
     LastRelayIncome = 0;
