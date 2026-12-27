@@ -5,6 +5,7 @@
 #include "FrontlineBuilding.generated.h"
 
 class UStaticMeshComponent;
+class UFrontlineDurabilityComponent;
 
 UENUM(BlueprintType)
 enum class EFrontlineBuildingType : uint8
@@ -71,6 +72,18 @@ public:
     bool IsConstructionComplete() const { return BuildingState == EFrontlineBuildingState::Complete; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    bool IsOperational() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    UFrontlineDurabilityComponent* GetDurability() const { return Durability; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    float GetCurrentIntegrity() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
+    float GetMaximumIntegrity() const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     bool CanBeDismantled() const { return BuildingType != EFrontlineBuildingType::CommandHub; }
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Production")
@@ -115,6 +128,9 @@ public:
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UStaticMeshComponent> VisualMesh;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    TObjectPtr<UFrontlineDurabilityComponent> Durability;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Building")
     EFrontlineBuildingType BuildingType = EFrontlineBuildingType::CommandHub;
