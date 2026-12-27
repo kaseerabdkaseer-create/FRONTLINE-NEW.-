@@ -4210,7 +4210,7 @@ func _build_pause_overlay() -> void:
 
 	var help := _make_label("pause.help", 12, LIGHT_TEXT)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.custom_minimum_size = Vector2(420.0, 122.0)
+	help.custom_minimum_size = Vector2(420.0, 152.0)
 	column.add_child(help)
 
 	var save_row := HBoxContainer.new()
