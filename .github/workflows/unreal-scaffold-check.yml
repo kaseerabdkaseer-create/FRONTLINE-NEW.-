@@ -76,6 +76,10 @@ jobs:
               "FRONTLINE/FrontlineRelayBeacon.cpp",
               "FRONTLINE/FrontlineObjectiveSubsystem.h",
               "FRONTLINE/FrontlineObjectiveSubsystem.cpp",
+              "FRONTLINE/FrontlineRivalDirectorSubsystem.h",
+              "FRONTLINE/FrontlineRivalDirectorSubsystem.cpp",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.h",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.cpp",
               "FRONTLINE/FrontlineSaveGame.h",
               "FRONTLINE/FrontlineSaveSubsystem.h",
               "FRONTLINE/FrontlineSaveSubsystem.cpp",
@@ -131,6 +135,14 @@ jobs:
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView"):
               assert token in production, f"Production system contract missing: {token}"
 
+          economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayCreditsPerSecond", "TrySellResource", "bTrainingMode", "bPowerShortage"):
+              assert token in economy_sim or token in (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8"), f"Economy simulation contract missing: {token}"
+
+          rival_ai = (source / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("ReplanRivalObjectives", "AssignedUnits", "GetCaptureRadius", "IssueMoveOrder", "HoldPosition"):
+              assert token in rival_ai, f"Rival director contract missing: {token}"
+
           general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryPromote", "TryUseSupplyConvoy", "AwardFirstTimeRelayReward", "GetProductionSpeedMultiplier"):
               assert token in general, f"General progression contract missing: {token}"
@@ -178,6 +190,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy simulation, logistics, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
+          print("Economy simulation, rival objective AI, logistics, construction, production, General progression, Relay control, versioned local saves, HUD and input contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
