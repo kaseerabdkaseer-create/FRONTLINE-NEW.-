@@ -60,7 +60,7 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Existing = *It;
-        if (!IsValid(Existing) || !Existing->IsOperational() || Existing == IgnoredBuilding)
+        if (!IsValid(Existing) || Existing->IsPlacementPreview() || Existing == IgnoredBuilding || !Existing->IsOperational())
         {
             continue;
         }
