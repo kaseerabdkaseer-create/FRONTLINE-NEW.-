@@ -5984,10 +5984,11 @@ func _update_construction(delta: float) -> void:
 
 func _update_production(delta: float) -> void:
 	for building in structures:
-		var ion_timer := maxf(0.0, float(building.get("ion_disabled_timer", 0.0)) - delta)
-		if ion_timer > 0.0:
+		if building.has("ion_disabled_timer"):
+			var ion_timer := maxf(0.0, float(building.get("ion_disabled_timer", 0.0)) - delta)
 			building["ion_disabled_timer"] = ion_timer
-			continue
+			if ion_timer > 0.0:
+				continue
 		if float(building.get("construction_progress", 1.0)) < 0.999:
 			continue
 		var production_kind := String(building["kind"])
