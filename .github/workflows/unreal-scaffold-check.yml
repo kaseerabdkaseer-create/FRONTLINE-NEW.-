@@ -64,6 +64,8 @@ jobs:
               "FRONTLINE/FrontlineEconomySubsystem.cpp",
               "FRONTLINE/FrontlineBuilding.h",
               "FRONTLINE/FrontlineBuilding.cpp",
+              "FRONTLINE/FrontlineBuildSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.cpp",
               "FRONTLINE/FrontlineResourceDeposit.h",
               "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlineSurveyorUnit.h",
@@ -104,6 +106,10 @@ jobs:
           assert "EnergyBuyPricePerLot = 120" in economy
           assert "EnergySellPricePerLot = 75" in economy
 
+          build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap"):
+              assert token in build_system, f"Build system contract missing: {token}"
+
           surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
@@ -121,6 +127,6 @@ jobs:
           print(f"Verified files: {len(required)}")
           print(f"Local C++ translation units: {len(cpp_files)}")
           print(f"UHT headers: {len(header_files)}")
-          print("Economy, finite deposits, Surveyor logistics, input and render contracts: PASS")
+          print("Economy, finite deposits, Surveyor logistics, build placement, input and render contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
