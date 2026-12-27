@@ -32,7 +32,7 @@
 ## Input arbitration
 
 - HUD controls and panels keep priority over battlefield gestures.
-- SELECT mode changes drag selection only; it does not turn a tap on an enemy into an attack.
+- SELECT mode changes drag selection only; a single tap on a friendly unit still selects it, and a single tap on open ground with a squad selected still issues MOVE.
 - ATTACK mode suppresses ground movement while a target is being chosen.
 - Switching back to CAMERA cancels pending attack, attack-move, rally and resource-target actions.
 - Group buttons do not consume battlefield touches because they are normal UI buttons.
