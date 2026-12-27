@@ -1,0 +1,231 @@
+#include "FrontlineMarketWidget.h"
+
+#include "FrontlineEconomySubsystem.h"
+
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/Button.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/PlayerController.h"
+
+namespace FrontlineMarketUI
+{
+    UTextBlock* AddLabel(UVerticalBox* Parent, const FString& Text, const float Padding = 5.0f)
+    {
+        if (!Parent)
+        {
+            return nullptr;
+        }
+
+        UTextBlock* Label = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Text));
+        Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.90f, 0.94f, 0.96f, 1.0f)));
+        Label->SetAutoWrapText(true);
+
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Label))
+        {
+            Slot->SetPadding(FMargin(0.0f, Padding));
+        }
+
+        return Label;
+    }
+
+    UButton* AddActionButton(UVerticalBox* Parent, const FString& Text, UTextBlock*& OutLabel)
+    {
+        if (!Parent)
+        {
+            return nullptr;
+        }
+
+        UButton* Button = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UButton>();
+        OutLabel = Parent->GetTypedOuter<UWidgetTree>()->ConstructWidget<UTextBlock>();
+        OutLabel->SetText(FText::FromString(Text));
+        OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.97f, 0.98f, 1.0f, 1.0f)));
+        OutLabel->SetJustification(ETextJustify::Center);
+        Button->AddChild(OutLabel);
+        Button->SetIsFocusable(true);
+
+        if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
+        {
+            Slot->SetPadding(FMargin(0.0f, 4.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        }
+
+        return Button;
+    }
+}
+
+void UFrontlineMarketWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+
+    if (!WidgetTree)
+    {
+        return;
+    }
+
+    UBorder* Background = WidgetTree->ConstructWidget<UBorder>();
+    Background->SetBrushColor(FLinearColor(0.018f, 0.032f, 0.048f, 0.96f));
+    Background->SetPadding(FMargin(18.0f));
+    WidgetTree->RootWidget = Background;
+
+    UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
+    Background->SetContent(Layout);
+
+    FrontlineMarketUI::AddLabel(Layout, TEXT("TRADE EXCHANGE  /  LOCAL MARKET"), 3.0f);
+    SummaryText = FrontlineMarketUI::AddLabel(Layout, TEXT("Loading market state..."), 8.0f);
+    FrontlineMarketUI::AddLabel(Layout, TEXT("Each order trades one 100-unit lot."), 4.0f);
+
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("BUY ALLOY"), AlloyBuyLabel))
+    {
+        Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyAlloy);
+    }
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("SELL ALLOY"), AlloySellLabel))
+    {
+        Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellAlloy);
+    }
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("BUY ENERGY"), EnergyBuyLabel))
+    {
+        Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleBuyEnergy);
+    }
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("SELL ENERGY"), EnergySellLabel))
+    {
+        Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleSellEnergy);
+    }
+
+    StatusText = FrontlineMarketUI::AddLabel(Layout, TEXT("Ready."), 8.0f);
+    if (UButton* Button = FrontlineMarketUI::AddActionButton(Layout, TEXT("CLOSE"), *static_cast<UTextBlock**>(nullptr)))
+    {
+        Button->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleClose);
+    }
+
+    SetDesiredSizeInViewport(FVector2D(360.0f, 470.0f));
+    SetPositionInViewport(FVector2D(18.0f, 76.0f), false);
+    UpdateMarketSummary();
+}
+
+void UFrontlineMarketWidget::NativeTick(const FGeometry& MyGeometry, const float InDeltaTime)
+{
+    Super::NativeTick(MyGeometry, InDeltaTime);
+    UpdateMarketSummary();
+}
+
+void UFrontlineMarketWidget::UpdateMarketSummary()
+{
+    const UWorld* World = GetWorld();
+    const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+    const UFrontlineEconomySubsystem* Economy =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+    if (!Economy)
+    {
+        if (SummaryText)
+        {
+            SummaryText->SetText(FText::FromString(TEXT("Economy unavailable.")));
+        }
+        return;
+    }
+
+    if (SummaryText)
+    {
+        SummaryText->SetText(FText::FromString(FString::Printf(
+            TEXT("CR %lld   AL %lld/%lld   EN %lld/%lld\nMarket stock: AL %lld   EN %lld"),
+            Economy->GetBalance(EFrontlineResource::Credits),
+            Economy->GetBalance(EFrontlineResource::Alloy),
+            Economy->GetStorageCapacity(EFrontlineResource::Alloy),
+            Economy->GetBalance(EFrontlineResource::Energy),
+            Economy->GetStorageCapacity(EFrontlineResource::Energy),
+            Economy->GetMarketStock(EFrontlineResource::Alloy),
+            Economy->GetMarketStock(EFrontlineResource::Energy))));
+    }
+
+    if (AlloyBuyLabel)
+    {
+        AlloyBuyLabel->SetText(FText::FromString(FString::Printf(
+            TEXT("BUY ALLOY  +100   /   %lld CR"),
+            Economy->GetBuyPricePerLot(EFrontlineResource::Alloy))));
+    }
+    if (AlloySellLabel)
+    {
+        AlloySellLabel->SetText(FText::FromString(FString::Printf(
+            TEXT("SELL ALLOY  -100   /   %lld CR"),
+            Economy->GetSellPricePerLot(EFrontlineResource::Alloy))));
+    }
+    if (EnergyBuyLabel)
+    {
+        EnergyBuyLabel->SetText(FText::FromString(FString::Printf(
+            TEXT("BUY ENERGY  +100   /   %lld CR"),
+            Economy->GetBuyPricePerLot(EFrontlineResource::Energy))));
+    }
+    if (EnergySellLabel)
+    {
+        EnergySellLabel->SetText(FText::FromString(FString::Printf(
+            TEXT("SELL ENERGY  -100   /   %lld CR"),
+            Economy->GetSellPricePerLot(EFrontlineResource::Energy))));
+    }
+}
+
+void UFrontlineMarketWidget::ExecuteTrade(const EFrontlineResource Resource, const bool bBuy)
+{
+    UWorld* World = GetWorld();
+    UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+    UFrontlineEconomySubsystem* Economy =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+
+    if (!Economy)
+    {
+        if (StatusText)
+        {
+            StatusText->SetText(FText::FromString(TEXT("Economy unavailable.")));
+        }
+        return;
+    }
+
+    FText FailureReason;
+    const bool bSuccess = bBuy
+        ? Economy->TryBuyResource(Resource, 1, FailureReason)
+        : Economy->TrySellResource(Resource, 1, FailureReason);
+
+    if (StatusText)
+    {
+        StatusText->SetText(bSuccess
+            ? FText::FromString(TEXT("Trade completed."))
+            : FailureReason);
+    }
+
+    UpdateMarketSummary();
+}
+
+void UFrontlineMarketWidget::HandleBuyAlloy()
+{
+    ExecuteTrade(EFrontlineResource::Alloy, true);
+}
+
+void UFrontlineMarketWidget::HandleSellAlloy()
+{
+    ExecuteTrade(EFrontlineResource::Alloy, false);
+}
+
+void UFrontlineMarketWidget::HandleBuyEnergy()
+{
+    ExecuteTrade(EFrontlineResource::Energy, true);
+}
+
+void UFrontlineMarketWidget::HandleSellEnergy()
+{
+    ExecuteTrade(EFrontlineResource::Energy, false);
+}
+
+void UFrontlineMarketWidget::HandleClose()
+{
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->SetInputMode(FInputModeGameOnly());
+        Player->bShowMouseCursor = false;
+    }
+
+    RemoveFromParent();
+}
