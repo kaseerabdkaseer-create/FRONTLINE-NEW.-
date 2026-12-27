@@ -50,6 +50,9 @@ public:
     const TArray<AFrontlineUnit*>& GetSelectedUnits() const { return SelectedUnits; }
     const TArray<AFrontlineBuilding*>& GetSelectedBuildings() const { return SelectedBuildings; }
 
+    void BeginBuildingPlacement(EFrontlineBuildingType Type);
+    void CancelBuildingPlacement();
+
 protected:
     virtual void BeginPlay() override;
 
@@ -64,6 +67,19 @@ private:
 
     UPROPERTY()
     TObjectPtr<UFrontlineMarketWidget> MarketWidget;
+
+    UPROPERTY()
+    TObjectPtr<UFrontlineBuildWidget> BuildWidget;
+
+    UPROPERTY()
+    TObjectPtr<AFrontlineBuilding> PlacementPreview;
+
+    bool bBuildPlacementActive = false;
+    EFrontlineBuildingType ActiveBuildType = static_cast<EFrontlineBuildingType>(0);
+    float ActiveBuildYaw = 0.0f;
+    bool bBuildPlacementValid = false;
+    FString BuildPlacementFeedback;
+    FVector2D LastPointerScreenPosition = FVector2D::ZeroVector;
     TArray<FFrontlineTouchContact> ActiveTouches;
 
     bool bMouseSelectHeld = false;
@@ -95,7 +111,12 @@ private:
     void HandleCancelPressed();
     void HandleCenterBasePressed();
     void HandleMarketPressed();
+    void HandleBuildMenuPressed();
+    void HandleRotateBuildingPressed();
     bool TryToggleMarketAtScreenPosition(const FVector2D& ScreenPosition);
+    bool TryToggleBuildMenuAtScreenPosition(const FVector2D& ScreenPosition);
+    bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
+    void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleStopPressed();
     void HandleHoldPressed();
     void HandleGroup1Pressed();
