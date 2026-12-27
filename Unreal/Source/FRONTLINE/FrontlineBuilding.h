@@ -73,6 +73,18 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     bool CanBeDismantled() const { return BuildingType != EFrontlineBuildingType::CommandHub; }
 
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Production")
+    void SetRallyPoint(const FVector& WorldLocation);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Production")
+    void ClearRallyPoint();
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
+    bool HasRallyPoint() const { return bHasRallyPoint; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
+    FVector GetRallyPoint() const { return RallyPoint; }
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     FIntPoint GetFootprintCells() const { return FootprintCells; }
 
@@ -112,6 +124,12 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Building")
     float ConstructionProgress = 1.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Production", meta = (AllowPrivateAccess = "true"))
+    FVector RallyPoint = FVector::ZeroVector;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Production", meta = (AllowPrivateAccess = "true"))
+    bool bHasRallyPoint = false;
 
 private:
     bool bSelected = false;
