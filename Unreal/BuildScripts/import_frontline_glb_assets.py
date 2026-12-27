@@ -85,8 +85,8 @@ def main():
         manifest = json.load(handle)
 
     records = manifest.get("assets", [])
-    if len(records) != 17:
-        raise RuntimeError(f"Expected 17 generated assets, found {len(records)}")
+    if len(records) != 18:
+        raise RuntimeError(f"Expected 18 generated assets, found {len(records)}")
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
