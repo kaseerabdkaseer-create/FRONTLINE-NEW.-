@@ -118,6 +118,12 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
     }
 }
 
+void AFrontlineUnit::StopMovement()
+{
+    bMoveOrderActive = false;
+    CurrentOrder = EFrontlineUnitOrder::Idle;
+}
+
 void AFrontlineUnit::SetSelected(const bool bInSelected)
 {
     bSelected = bInSelected;
