@@ -346,41 +346,15 @@ void UFrontlineProductionSubsystem::RestoreQueueState(
     }
 }
 
-void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
+float UFrontlineProductionSubsystem::GetCurrentProductionRateMultiplier() const
 {
-    if (DeltaTime <= 0.0f || ProductionQueue.IsEmpty() || !GetWorld())
+    const UWorld* World = GetWorld();
+    if (!World)
     {
-        return;
+        return 1.0f;
     }
 
-    // Drop queue entries whose owning facility has been removed.
-    ProductionQueue.RemoveAll([](const FProductionItem& Item)
-    {
-        return !Item.Facility.IsValid();
-    });
-
-    const UFrontlineCapacitySubsystem* Capacity = GetWorld()->GetSubsystem<UFrontlineCapacitySubsystem>();
-    const bool bArmyOverCapacity = Capacity &&
-        Capacity->GetArmySupplyUsed() > Capacity->GetArmySupplyCapacity();
-
-    const UFrontlineEconomySimulationSubsystem* EconomySimulation =
-        GetWorld()->GetSubsystem<UFrontlineEconomySimulationSubsystem>();
-    const float PowerEfficiency = EconomySimulation
-        ? EconomySimulation->GetPowerEfficiencyMultiplier()
-        : 1.0f;
-
-    const UFrontlineGeneralSubsystem* General =
-        GetWorld()->GetGameInstance()
-            ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
-            : nullptr;
-    const float GeneralProductionMultiplier = General
-        ? General->GetProductionSpeedMultiplier()
-        : 1.0f;
-
-    const float ProductionRateMultiplier = FMath::Clamp(
-        PowerEfficiency * GeneralProductionMultiplier,
-        0.25f,
-        2.0f);
+    const float ProductionRateMultiplier = GetCurrentProductionRateMultiplier();
 
     TArray<AFrontlineBuilding*> FacilitiesToProcess;
     for (const FProductionItem& Item : ProductionQueue)
