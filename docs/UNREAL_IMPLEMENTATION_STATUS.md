@@ -74,12 +74,12 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Starting Relay Belt economy is 1,000 Credits, 620 Alloy and 360 Energy. Base storage is 5,000 Alloy/Energy, each Warehouse adds 1,600. Market starts with 1,200 stock for Alloy and Energy, and stock-sensitive quotes use 50–500 quantity increments in steps of 50. Price curves are based on the audited Godot code.
 - Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
-- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v7 persists operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
+- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v7 persists the selected difficulty alongside operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
 
 - The timeout score currently uses the mission's configured rival resource reserve as a placeholder; it is not yet a live rival Credits/Alloy/Energy economy. The rival AI does not yet build, trade, reserve army supply, or maintain a full independent resource ledger. Player-side economy and caps are the systems currently connected to gameplay code.
-- Operation profiles are selectable through the GameMode's development setting for testing. A finished Android mission/map/difficulty selection screen has not yet been implemented.
+- Added a touch-first Android deployment screen with five image-first operation cards and three difficulty choices (Casual, Standard, Veteran). The world and mission systems start only after the player confirms the selection; difficulty affects objective timing/resources and rival economy growth.
 
-- **Not yet implemented as a complete player-facing flow:** the Android mission/map/difficulty selection screen; full five-map geometry and art; live rival economy/spending/building and rival-side supply reservations; the full doctrine/research menu and all Godot career/report screens; final vehicle/building art, animations, sound and localization. The GameMode operation setting currently selects the starting profile for development/testing rather than through a finished Android selection page.
+- **Still pending:** choosing between multiple distinct maps (the deployment screen currently labels the single playable theatre, Frontier Test Range); full five-map geometry/art; advanced rival unit queues and research strategy; the full doctrine/research menu and all Godot career/report screens; final production-grade vehicle/building art, animations, sound and localization.
 
 ## Latest verification boundary
 
@@ -102,6 +102,15 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 ## Concurrent Phase A + Phase B progress — 27 Dec 2026
 
+
+### Android deployment and difficulty selection
+
+- Added `UFrontlineOperationWidget` with five image-first operation cards. It loads the matching Blender Texture2D previews and uses a visual fallback tile until the Unreal Editor asset import is performed.
+- Added three difficulty buttons: Casual, Standard and Veteran. The deployment screen is scrollable and keeps the Deploy button available at the bottom.
+- `AFrontlineGameMode` no longer spawns the development map immediately when selection is enabled. It waits until the player confirms the operation and difficulty, then configures objective rules, sets the rival economic profile and spawns the match.
+- Difficulty is stored in save schema v7 and restored with the mission.
+- The deployment UI currently offers one playable theatre, Frontier Test Range. A true multi-map selector with distinct map layouts and preview maps is still pending.
+
 ### Phase A — gameplay and visual UI
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
 - Building and production catalogues now construct image-first rows: preview thumbnail, short name and cost. If the Texture2D has not yet been imported into Unreal, the card shows a compact 3D placeholder rather than a blank area.
@@ -118,7 +127,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Rival surveyor logistics use finite resource deposits and deliver cargo to the rival ledger and rival Command Hub/Warehouse, never the player's storage. The development map now spawns a second nearby Alloy deposit beside the rival base so rival logistics does not depend on the player's distant resource field. Idle rival Surveyors are reassigned to valid deposits.
 - The rival produces up to two independent Surveyor logistics units from its completed Workshop, paying its own Credits/Alloy/Energy. Player General skill bonuses are explicitly not applied to rival surveyor gathering.
 - Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v7. Loading older saves uses safe zero carry defaults.
-- This is an initial economy-and-logistics loop. The rival does not yet run advanced unit queues, technology/upgrade decisions or difficulty-specific economic profiles; those remain in Phase A.
+- This is an initial economy-and-logistics loop. Casual/Standard/Veteran difficulty profiles now tune rival starting resources, income multiplier, construction cadence and Surveyor cap. Advanced rival unit-production queues, technology/upgrade decisions and full strategic adaptation remain in Phase A.
 
 ### Phase B — original Blender asset kit
 - The cloud Blender workflow has now successfully generated and validated **19 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), plus one Alloy resource outcrop. The outcrop is wired into the world deposit actor with a grounded engine-native fallback.
@@ -129,7 +138,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The UE Interchange importer is ready to bring meshes and preview textures into `/Game/FRONTLINE`. It has **not yet been run in a complete Unreal Engine 5.9 Editor environment**, so no `.uasset` import is claimed yet.
 
 ### Current verification
-- Latest source-contract workflow: PASS.
+- Latest source-contract workflow: PASS, including the five-operation / three-difficulty deployment screen.
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
