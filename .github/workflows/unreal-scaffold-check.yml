@@ -415,7 +415,7 @@ jobs:
           assert "StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre)" in save
           assert "LoadTheatreMismatch" in save
           assert "static_cast<uint8>(Objectives->GetDifficultyId())" in save
-          assert "CurrentSaveVersion = 9" in save_data
+          assert "CurrentSaveVersion = 10" in save_data
           for token in ("RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
               assert token in save_data, f"Rival research persistence missing: {token}"
           assert "RivalEconomy->RestoreResearchState" in save
