@@ -4,7 +4,7 @@ The cloud Blender workflow creates 20 original, combined GLB Static Meshes with 
 
 - 10 facilities: CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
 - 8 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
-- 2 environment assets: AlloyDeposit (finite resource outcrop) and CinderRidge (the volcanic ridge used by the Cinder Basin theatre).
+- 2 environment assets: AlloyDeposit (finite resource outcrop) and CinderRidge (the PBR basalt ridge used by the Cinder Basin theatre).
 - 20 editable Blender source files in `blend-sources/`, one for each generated model.
 
 ## Import path
