@@ -226,7 +226,7 @@ jobs:
 
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
           operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
-          for token in ("SELECT OPERATION", "RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "TEXT(\"RelayBeacon\")", "TEXT(\"Generator\")", "TEXT(\"Surveyor\")", "TEXT(\"Bastion\")", "TEXT(\"ResearchLab\")", "/Game/FRONTLINE/Previews/T_%s.T_%s", "HandleStartOperation"):
+          for token in ("SELECT OPERATION", "RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "CASUAL", "STANDARD", "VETERAN", "EFrontlineDifficulty::Casual", "EFrontlineDifficulty::Standard", "EFrontlineDifficulty::Veteran", "TEXT(\"RelayBeacon\")", "TEXT(\"Generator\")", "TEXT(\"Surveyor\")", "TEXT(\"Bastion\")", "TEXT(\"ResearchLab\")", "/Game/FRONTLINE/Previews/T_%s.T_%s", "HandleStartOperation"):
               assert token in operation_widget, f"Operation selection UI missing: {token}"
           assert "ConfirmOperationSelection" in operation_widget
           assert "ConfirmOperationSelection" in (source / "FrontlinePlayerController.h").read_text(encoding="utf-8")
@@ -245,7 +245,8 @@ jobs:
           assert "/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit" in resource_deposit
           assert "FVector::OneVector" in resource_deposit and "FVector(0.0f, 0.0f, 35.0f)" in resource_deposit
           operation_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
-          assert "StartingOperation" in operation_mode and "ConfigureOperation(StartingOperation)" in operation_mode
+          assert "StartingOperation" in operation_mode and "ConfigureOperation(StartingOperation, StartingDifficulty)" in operation_mode
+          assert "ConfigureDifficulty(StartingDifficulty, true)" in operation_mode
           for bonus_role in ("BlackoutProtocol", "SupplyLine", "FrontierHold"):
               assert f"EFrontlineOperationId::{bonus_role}" in operation_mode
           for token in ("RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "RivalVictory", "FriendlyVictory", "Draw"):
