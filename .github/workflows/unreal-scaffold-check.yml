@@ -367,6 +367,20 @@ jobs:
           asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
-          print("Economy simulation, A* navigation, image-first build/production UI, Interchange GLB and Texture2D import bridge, local saves, HUD and input contracts: PASS")
+          operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
+          operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
+              assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "RIVAL ECONOMY", "THEATRE"):
+              assert token in operation_widget and token in operation_widget_header
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty)" in operation_widget
+          assert "StartSelectedOperation(Operation, Difficulty)" in player_controller
+          assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
+          assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
+          assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save
+          assert "static_cast<uint8>(Objectives->GetDifficultyId())" in save
+          print("Economy simulation, mission/difficulty selection, rival economy tuning, image-first UI, Interchange asset import and v7 save contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
