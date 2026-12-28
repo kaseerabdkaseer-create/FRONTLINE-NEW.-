@@ -47,6 +47,9 @@ public:
     float GetFractionalAlloyIncome() const { return FractionalAlloyIncome; }
     float GetFractionalEnergyBalance() const { return FractionalEnergyBalance; }
 
+    void ConfigureDifficulty(EFrontlineDifficulty InDifficulty, bool bResetLedger);
+    EFrontlineDifficulty GetDifficulty() const { return DifficultyId; }
+
     void RestoreEconomyState(
         int64 InCredits,
         int64 InAlloy,
@@ -67,6 +70,9 @@ private:
     float BuildCooldownSeconds = 7.0f;
     float BuildTimer = 0.0f;
     float LogisticsProductionTimer = 0.0f;
+    float IncomeMultiplier = 1.0f;
+    int32 MaximumSurveyorCount = 2;
+    EFrontlineDifficulty DifficultyId = EFrontlineDifficulty::Standard;
     bool bPowerShortage = false;
     int32 CachedBuildingCount = 0;
     int32 CandidateCursor = 0;
