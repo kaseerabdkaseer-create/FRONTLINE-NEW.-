@@ -13,6 +13,7 @@
 #include "FrontlineUnit.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Components/BoxComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -126,15 +127,31 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
     if (bCinderBasin)
     {
-        UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(
+            nullptr,
+            TEXT("/Game/FRONTLINE/Environment/SM_CinderRidge.SM_CinderRidge"));
+        const bool bHasOriginalRidge = IsValid(RidgeMesh);
+        if (!bHasOriginalRidge)
+        {
+            RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        }
+
         if (RidgeMesh)
         {
-            const auto SpawnRidge = [World, RidgeMesh](
+            const auto SpawnRidge = [World, RidgeMesh, bHasOriginalRidge](
                 const FVector& Location,
-                const FVector& Scale,
-                const float Yaw)
+                const FRotator& Rotation,
+                const FBoxSphereBounds& CollisionBounds,
+                const FVector& FallbackScale)
             {
-                const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Location, Scale);
+                const FVector ActorLocation = bHasOriginalRidge
+                    ? FVector(Location.X, Location.Y, -55.0f)
+                    : FVector(Location.X, Location.Y, 70.0f);
+                const FVector ActorScale = bHasOriginalRidge
+                    ? FVector::OneVector
+                    : FallbackScale;
+
+                const FTransform Transform(Rotation, ActorLocation, ActorScale);
                 if (AStaticMeshActor* Ridge = World->SpawnActor<AStaticMeshActor>(
                     AStaticMeshActor::StaticClass(), Transform))
                 {
@@ -145,16 +162,50 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
                         Mesh->SetMobility(EComponentMobility::Static);
                         Mesh->SetCastShadow(true);
                     }
+
+                    if (bHasOriginalRidge)
+                    {
+                        // The imported visual mesh has a detailed silhouette;
+                        // a separate box keeps predictable movement blocking.
+                        UBoxComponent* Collision = NewObject<UBoxComponent>(
+                            Ridge,
+                            UBoxComponent::StaticClass(),
+                            NAME_None,
+                            RF_Transactional);
+                        if (Collision)
+                        {
+                            Ridge->AddInstanceComponent(Collision);
+                            Collision->SetupAttachment(Ridge->GetRootComponent());
+                            Collision->SetRelativeLocation(FVector::ZeroVector);
+                            Collision->SetBoxExtent(CollisionBounds.GetBox().GetExtent());
+                            Collision->SetCollisionProfileName(TEXT("BlockAll"));
+                            Collision->SetMobility(EComponentMobility::Static);
+                            Collision->RegisterComponent();
+                        }
+                    }
                 }
             };
 
-            // Raised ridge walls shape the central pass and create distinct
-            // route choices without blocking the relay corridor completely.
-            SpawnRidge(FVector(-1750.0f, 900.0f, 70.0f), FVector(10.0f, 2.2f, 2.5f), 18.0f);
-            SpawnRidge(FVector(1750.0f, 250.0f, 70.0f), FVector(9.0f, 2.0f, 2.8f), -20.0f);
-            SpawnRidge(FVector(150.0f, -2250.0f, 55.0f), FVector(13.0f, 1.8f, 2.0f), 4.0f);
+            // Three visually continuous ridge segments leave gaps for two
+            // alternate ground routes through the Cinder Basin pass.
+            SpawnRidge(
+                FVector(-1750.0f, 900.0f, 0.0f),
+                FRotator(0.0f, 18.0f, 0.0f),
+                FBoxSphereBounds(FBox(FVector(-900.0f, -300.0f, 0.0f), FVector(900.0f, 300.0f, 620.0f))),
+                FVector(10.0f, 2.2f, 2.5f));
+            SpawnRidge(
+                FVector(1750.0f, 250.0f, 0.0f),
+                FRotator(0.0f, -20.0f, 0.0f),
+                FBoxSphereBounds(FBox(FVector(-850.0f, -280.0f, 0.0f), FVector(850.0f, 280.0f, 580.0f))),
+                FVector(9.0f, 2.0f, 2.8f));
+            SpawnRidge(
+                FVector(150.0f, -2250.0f, 0.0f),
+                FRotator(0.0f, 4.0f, 0.0f),
+                FBoxSphereBounds(FBox(FVector(-920.0f, -270.0f, 0.0f), FVector(920.0f, 270.0f, 500.0f))),
+                FVector(13.0f, 1.8f, 2.0f));
         }
     }
+
 
     const auto SpawnBuilding = [World, MapPoint](
         const FVector& Location,
