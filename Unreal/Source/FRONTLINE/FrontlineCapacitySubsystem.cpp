@@ -1,6 +1,7 @@
 #include "FrontlineCapacitySubsystem.h"
 
 #include "FrontlineProductionSubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -124,7 +125,15 @@ int32 UFrontlineCapacitySubsystem::GetArmySupplyCapacity() const
         }
     }
 
-    return bHasFriendlyCommandHub ? FMath::Min(Capacity, MaximumArmySupply) : 0;
+    if (!bHasFriendlyCommandHub)
+    {
+        return 0;
+    }
+
+    const UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>();
+    const int32 ResearchSupplyBonus = Research ? Research->GetArmySupplyBonus() : 0;
+    return FMath::Min(Capacity + ResearchSupplyBonus, MaximumArmySupply);
 }
 
 int32 UFrontlineCapacitySubsystem::GetFriendlyBuildingCount(const AFrontlineBuilding* IgnoredBuilding) const
