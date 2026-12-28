@@ -59,6 +59,8 @@ public:
     bool IsBuildPlacementActive() const { return bBuildPlacementActive; }
     bool IsProductionAvailableForSelection() const { return CanOpenProductionForSelection(); }
     bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
+
+    void LaunchSelectedOperation(EFrontlineOperationId Operation, EFrontlineDifficulty Difficulty);
     const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
     const FString& GetOperationStatusMessage() const { return OperationStatusMessage; }
 
@@ -89,6 +91,9 @@ private:
 
     UPROPERTY()
     TObjectPtr<UFrontlineGeneralWidget> GeneralWidget;
+
+    UPROPERTY()
+    TObjectPtr<UFrontlineOperationSelectionWidget> OperationSelectionWidget;
 
     UPROPERTY()
     TObjectPtr<UFrontlineOperationWidget> OperationWidget;
