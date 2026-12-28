@@ -469,6 +469,8 @@ bool UFrontlineSaveSubsystem::LoadGame(
     {
         const EFrontlineUnitRole Role = static_cast<EFrontlineUnitRole>(
             FMath::Min<uint8>(Record.UnitRole, static_cast<uint8>(EFrontlineUnitRole::Wraith)));
+        FVector UnitRestoreLocation = Record.Location;
+        UnitRestoreLocation.Z = -55.0f;
         AFrontlineUnit* Unit = nullptr;
 
         if (Record.bIsSurveyor)
