@@ -74,7 +74,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Starting Relay Belt economy is 1,000 Credits, 620 Alloy and 360 Energy. Base storage is 5,000 Alloy/Energy, each Warehouse adds 1,600. Market starts with 1,200 stock for Alloy and Energy, and stock-sensitive quotes use 50–500 quantity increments in steps of 50. Price curves are based on the audited Godot code.
 - Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
-- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v9 persists the selected operation, difficulty and theatre alongside mission time, building model heights, rival economy ledger, fractional resource carry and four rival research upgrade tracks; older save records receive safe defaults.
+- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v10 persists the selected operation, difficulty and theatre alongside mission time, building model heights, rival economy ledger, fractional resource carry and four rival research upgrade tracks; older save records receive safe defaults.
 
 - The rival now has a live independent Credits/Alloy/Energy economy, facility-derived income/power demand, grid-checked facility expansion and team-aware Surveyor logistics. The timeout scoreboard still uses configured mission reserve values rather than a full live valuation of every rival asset. Full rival army-supply reservations, broad unit-production queues, research decisions and strategic adaptation remain pending.
 - Added a touch-first Android deployment screen with five image-first operation cards and three difficulty choices (Casual, Standard, Veteran). The world and mission systems start only after the player confirms the selection; difficulty affects objective timing/resources and rival economy growth.
@@ -97,7 +97,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 - Added a separate General Skill Point system alongside Command Points. First-time Relay objective captures grant 100 General XP and one skill point, once per Relay ID; they do not farm from repeated ticks.
 - Added three support ability unlocks: Logistics Efficiency (+25% Surveyor gather rate), Field Service (+25% Engineer repair rate) and Industrial Planning (+10% production speed). The General touch panel shows XP, available skill points, Command Points, active bonuses and unlock states.
-- Save schema v9 persists General XP, skill points, unlocked abilities, building model heights, the independent rival Credits/Alloy/Energy ledger and fractional carry, rival economic research points and upgrade levels, and selected theatre/operation/difficulty. Prior save versions retain safe defaults.
+- Save schema v10 persists General XP, skill points, unlocked abilities, building model heights, the independent rival Credits/Alloy/Energy ledger and fractional carry, rival economic research points and upgrade levels, and selected theatre/operation/difficulty. Prior save versions retain safe defaults.
 - The three support skill unlocks are implemented in source and covered by the latest source-contract workflow; runtime/visual confirmation still needs the full Unreal build.
 
 ## Concurrent Phase A + Phase B progress — 27 Dec 2026
@@ -108,14 +108,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `UFrontlineOperationWidget` with five image-first operation cards. It loads the matching Blender Texture2D previews and uses a visual fallback tile until the Unreal Editor asset import is performed.
 - Added three difficulty buttons: Casual, Standard and Veteran. The deployment screen is scrollable and keeps the Deploy button available at the bottom.
 - `AFrontlineGameMode` no longer spawns the development map immediately when selection is enabled. It waits until the player confirms the operation and difficulty, then configures objective rules, sets the rival economic profile and spawns the match.
-- Difficulty and theatre are stored in save schema v9 and restored with the mission. Loading a different theatre into an already-started session is rejected to avoid mixing map layouts.
+- Difficulty and theatre are stored in save schema v10 and restored with the mission. Loading a different theatre into an already-started session is rejected to avoid mixing map layouts.
 - The deployment UI now offers two selectable development theatres: **Frontier Test Range** (open layout) and **Cinder Basin** (rotated/offset deployment axis, relocated resource fields and relay positions, plus three ridge barriers that shape the central pass). The theatre ID is saved in schema v9; loading a save from the deployment screen prepares the correct theatre before restoring actors. Both are playable blockout layouts over a temporary flat development floor; Cinder Basin's ridges are engine-native blockout meshes. Final terrain art, navigation/collision review and camera/performance QA remain.
 
 ### Phase A — gameplay and visual UI
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
 - Building and production catalogues now construct image-first rows: preview thumbnail, short name and cost. If the Texture2D has not yet been imported into Unreal, the card shows a compact 3D placeholder rather than a blank area.
 - Unreal's import script now imports PNG previews as Texture2D assets under `/Game/FRONTLINE/Previews`, normalizes building/vehicle mesh names to `SM_...`, and checks that all 20 meshes and 20 preview textures are present.
-- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v9.
+- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v10.
 - The new image-first UI and source contracts are checked by GitHub Actions. This is still a source-contract check, not an Unreal C++ compilation or device run.
 
 
@@ -126,7 +126,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The screen clearly identifies the only currently playable theatre as `FRONTIER TEST RANGE`; it does not display fictional map choices while only one map blockout exists.
 - Added three selectable rival-economy difficulties: Casual, Standard and Veteran.
 - Difficulty is applied before the scenario spawns. It changes objective hold duration and mission time limit, and configures the independent rival economy (income, expansion cadence, starting ledger and logistics Surveyor ceiling).
-- Selected operation, difficulty and theatre are persisted and restored in local Save schema v9.
+- Selected operation, difficulty and theatre are persisted and restored in local Save schema v10.
 - The operation selection flow uses one widget and one GameMode start path; no parallel duplicate selection screen remains.
 - GitHub Actions source-contract checks now validate the five operation cards, three difficulty options, theatre label, GameMode start route and v7 save fields. This is still a source-contract check, not an Unreal Editor/runtime test.
 
@@ -137,7 +137,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - It selects the next economic facility from a priority plan (Generator, Extractor, Warehouse, Workshop, Research Lab, Hangar, Trade Exchange, then support/defensive facilities), checks its own per-type and 24-building limits, finds a clear grid location around the rival Command Hub, and starts a visible construction site using the same original building meshes and construction durations.
 - Rival surveyor logistics use finite resource deposits and deliver cargo to the rival ledger and rival Command Hub/Warehouse, never the player's storage. The development map now spawns a second nearby Alloy deposit beside the rival base so rival logistics does not depend on the player's distant resource field. Idle rival Surveyors are reassigned to valid deposits.
 - The rival produces up to two independent Surveyor logistics units from its completed Workshop, paying its own Credits/Alloy/Energy. Player General skill bonuses are explicitly not applied to rival surveyor gathering.
-- Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v9. Loading older saves uses safe zero carry defaults.
+- Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v10. Loading older saves uses safe zero carry defaults.
 - This is an initial economy-and-logistics loop. Casual/Standard/Veteran difficulty profiles now tune rival starting resources, income multiplier, construction cadence and Surveyor cap. Advanced rival unit-production queues, technology/upgrade decisions and full strategic adaptation remain in Phase A.
 
 
@@ -150,29 +150,44 @@ The market/build/production/General panels, touch placement flow and logistics d
   - Logistics Coordination: one level, adding one Surveyor to the selected difficulty's logistics cap.
   - Industrial Automation: up to two levels, reducing the rival's facility expansion cooldown by 10% per level.
 - Upgrades are bought sequentially and wait when the rival cannot afford their full cost. No player wallet or General skills are used.
-- Research points and all four upgrade levels are saved/restored in local Save schema v9. The same save stores the selected operation, difficulty and theatre ID.
+- Research points and all four upgrade levels are saved/restored in local Save schema v10. The same save stores the selected operation, difficulty and theatre ID.
 
 
-### Two selectable theatre blockouts — Save v9
+### Two selectable theatre blockouts — Save v10
 
 - **Frontier Test Range** keeps the original east/west development deployment.
 - **Cinder Basin** rotates and offsets the deployment axis, relocates both local Alloy deposits, starting buildings, units and Relays, and adds three raised ridge barriers to shape the central pass and supply approaches.
 - The pre-match screen lets the player choose either theatre; the choice is passed through GameMode before the world is spawned.
-- Save v9 persists the theatre ID alongside operation and difficulty. A saved operation can start its own matching theatre before restoring actors; loading into an already-started different theatre is rejected rather than applying the wrong map layout.
-- Honest art boundary: these are two selectable tactical blockout layouts, not two finished terrain maps. Both still use the temporary flat development ground; Cinder Basin's ridge barriers are engine-native blockout meshes. Unique landscape/terrain materials, environment dressing and path/camera review remain.
+- Save v10 persists the theatre ID alongside operation and difficulty. A saved operation can start its own matching theatre before restoring actors; loading into an already-started different theatre is rejected rather than applying the wrong map layout.
+- Both theatres now have separate original PBR terrain meshes: `SM_FrontierTerrain` and `SM_CinderTerrain`, each a 300m × 300m low-relief 33×33 mesh with continuous UVs, service/ash channels and per-tile material zones. GameMode selects the matching tile by theatre ID.
+- The visual terrain mesh has no collision; a simple 300m box collision slab is placed below the visual surface so unit navigation remains stable while these first-pass terrain meshes are integrated. The engine Plane remains a fallback until Interchange import is run.
+- Honest art boundary: these are two selectable tactical blockout layouts, not finished terrain maps. Final independent landscape sculpting, environmental props, path/camera review and mobile performance tuning remain.
+
+
+### Player Research Lab and technology tree — Save v10
+
+- Completed friendly Research Labs generate **0.8 Research Points per second per lab**, capped at 500 stored points.
+- The General screen now contains a touch-scrollable Research Lab section alongside Command Skills and General actions. Each technology button shows its current level and the bonus, and failures explain missing lab, Research Points or wallet resources.
+- Four player-selected technology tracks spend Research Points plus Credits/Alloy/Energy:
+  - **Alloy Refinement** (2 levels): +12% Extractor yield per level.
+  - **Power Management** (2 levels): -8% player Energy upkeep per level.
+  - **Logistics Coordination** (2 levels): +10% friendly Surveyor efficiency and +2 Army Supply capacity per level.
+  - **Industrial Automation** (2 levels): -10% construction time and +5% unit-production speed per level.
+- These upgrades modify the live player economy, construction planner, production multiplier, Surveyor gathering and Army Supply calculation. They are separate from General Skill Points and from rival research.
+- Save v10 persists current Research Points and all four player research levels, while retaining the existing operation/difficulty/theatre and rival research/economy state.
 
 ### Phase B — original Blender asset kit
-- The cloud Blender workflow has successfully generated and validated **20 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), two environment assets: an Alloy resource outcrop and Cinder Basin basalt ridge and one PBR basalt ridge segment for Cinder Basin. The outcrop is wired into the world deposit actor with a grounded engine-native fallback.
-- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The latest verified brighter PBR artifact contains 20 GLB + 20 editable BLEND + 20 PNG + manifest (58 files, 54,331,420 bytes).
-- Each material now has packed 256×256 Base Color, Roughness and tangent-space Normal maps, and each mesh component is smart-UV-unwrapped before export. The PBR validator opens every GLB and confirms embedded base-colour, roughness and normal textures, one combined Static Mesh and a mobile triangle budget (2,572–10,092 triangles per asset). A brighter rerender pass is complete: increased exposure, brighter mid-tone industrial palette, three-point studio lighting plus a sun fill, and a lighter steel preview floor. The latest 20 preview images were inspected as a contact sheet.
+- The cloud Blender workflow has successfully generated and validated **22 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), and 4 environment assets (AlloyDeposit, CinderRidge, FrontierTerrain and CinderTerrain). Both terrain tiles are 300m × 300m and use continuous UVs.
+- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The latest verified PBR artifact contains **22 GLB + 22 editable BLEND + 22 PNG + manifest (67 files, 67,369,789 bytes; about 67.4 MB)**.
+- Each material has packed 256×256 Base Color, Roughness and tangent-space Normal maps, and each mesh component is UV-unwrapped before export. The PBR validator checks embedded textures, one combined Static Mesh, a UV channel on every primitive and a mobile triangle budget (2,572–10,092 triangles per asset). The 22 preview images were rebuilt with terrain-specific high-angle framing and visually inspected.
 - These are first-pass stylized industrial assets; they are **not final high-detail production art**. The existing PBR maps are present; remaining art tasks are LODs, collision review, animation, final environment art and mobile performance budgeting.
-- The C++ actors now reference stable `SM_...` asset paths and keep a visible blockout fallback when the models are not imported. Cinder Basin now loads the original `SM_CinderRidge` environment mesh with a separate box collision component; the engine-native cube remains only as an import fallback.
+- The C++ actors now reference stable `SM_...` asset paths and keep a visible blockout fallback when models are not imported. Cinder Basin loads three `SM_CinderRidge` segments with separate box collision, and GameMode selects `SM_FrontierTerrain` or `SM_CinderTerrain` according to the saved theatre ID. Environment meshes still require execution of the UE Interchange importer before runtime visuals replace fallbacks.
 - The UE Interchange importer is ready to bring meshes and preview textures into `/Game/FRONTLINE`. It has **not yet been run in a complete Unreal Engine 5.9 Editor environment**, so no `.uasset` import is claimed yet.
 
 ### Current verification
-- Latest source-contract workflow: PASS, including the five-operation / three-difficulty / two-theatre deployment and theatre-aware save flow.
+- Latest source-contract workflow: PASS, including player and rival research systems, Save v10, five operations, three difficulty tiers and two theatre layouts.
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
-- Latest 20-model Blender generation, embedded PBR validation, mobile triangle-budget validation and improved Alloy/Cinder preview archive: PASS (61-file archive, 61.5 MB).
+- Latest 22-model Blender generation, embedded PBR/UV validation, mobile triangle-budget validation and two terrain tiles: PASS (67-file archive, 67.4 MB).
 - Not yet done: full Unreal Engine 5.9 module compilation, Editor Interchange import, runtime playtest, real Android device test, or APK packaging.
