@@ -42,6 +42,10 @@ void UFrontlineRivalEconomySubsystem::Initialize(FSubsystemCollectionBase& Colle
     BuildTimer = 0.0f;
     BuildCooldownSeconds = 7.0f;
     bPowerShortage = false;
+    CachedBuildingCount = CountRivalBuildings();
+    FractionalCreditsIncome = 0.0f;
+    FractionalAlloyIncome = 0.0f;
+    FractionalEnergyBalance = 0.0f;
 }
 
 TStatId UFrontlineRivalEconomySubsystem::GetStatId() const
@@ -80,6 +84,9 @@ void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
     Credits = FMath::Clamp<int64>(InCredits, 0, MaximumCredits);
     Alloy = FMath::Clamp<int64>(InAlloy, 0, MaximumResourceStorage);
     Energy = FMath::Clamp<int64>(InEnergy, 0, MaximumResourceStorage);
+    FractionalCreditsIncome = 0.0f;
+    FractionalAlloyIncome = 0.0f;
+    FractionalEnergyBalance = 0.0f;
 }
 
 AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalCommandHub() const
@@ -214,9 +221,12 @@ int64 UFrontlineRivalEconomySubsystem::GetCreditsCost(
 
 void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
 {
+    CachedBuildingCount = CountRivalBuildings();
+
     AFrontlineBuilding* CommandHub = FindRivalCommandHub();
     if (!IsValid(CommandHub))
     {
+        bPowerShortage = false;
         return;
     }
 
@@ -294,10 +304,29 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
         FrontlineRivalEconomy::PassiveEnergyPerSecond +
         static_cast<float>(GeneratorCount) * FrontlineRivalEconomy::GeneratorEnergyPerSecond;
     const float EnergyDemand = BuildingEnergyDemand + UnitEnergyDemand;
-    bPowerShortage = EnergyOutput + KINDA_SMALL_NUMBER < EnergyDemand;
 
-    const float PowerRatio = EnergyDemand > 0.0f
-        ? FMath::Clamp(EnergyOutput / EnergyDemand, 0.40f, 1.0f)
+    // Stored energy buffers a temporary deficit. The fractional balance is
+    // retained so 0.4 energy/s drains correctly instead of rounding to zero.
+    FractionalEnergyBalance += EnergyOutput - EnergyDemand;
+    const int32 WholeEnergyDelta = FMath::TruncToInt(FractionalEnergyBalance);
+    FractionalEnergyBalance -= static_cast<float>(WholeEnergyDelta);
+
+    if (WholeEnergyDelta >= 0)
+    {
+        Energy = FMath::Min<int64>(
+            MaximumResourceStorage,
+            Energy + static_cast<int64>(WholeEnergyDelta));
+    }
+    else
+    {
+        Energy = FMath::Max<int64>(
+            0,
+            Energy + static_cast<int64>(WholeEnergyDelta));
+    }
+
+    bPowerShortage = Energy <= 0 && EnergyOutput + KINDA_SMALL_NUMBER < EnergyDemand;
+    const float PowerRatio = bPowerShortage
+        ? FMath::Clamp(EnergyOutput / FMath::Max(EnergyDemand, KINDA_SMALL_NUMBER), 0.40f, 0.85f)
         : 1.0f;
 
     const float ExtractorOutput =
@@ -312,18 +341,20 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
         FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
     const int64 EnergyCapacity =
         FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
+    Energy = FMath::Min(Energy, EnergyCapacity);
 
-    Credits = FMath::Min<int64>(
-        MaximumCredits,
-        Credits + FMath::Max<int64>(0, FMath::RoundToInt(CreditOutput)));
+    // Keep fractional credits and Alloy until a whole unit has accumulated.
+    FractionalCreditsIncome += CreditOutput;
+    const int32 WholeCredits = FMath::Max(0, FMath::TruncToInt(FractionalCreditsIncome));
+    FractionalCreditsIncome -= static_cast<float>(WholeCredits);
+    Credits = FMath::Min<int64>(MaximumCredits, Credits + WholeCredits);
 
-    Alloy = FMath::Min<int64>(
-        AlloyCapacity,
-        Alloy + FMath::Max<int64>(0, FMath::RoundToInt(ExtractorOutput * PowerRatio)));
+    FractionalAlloyIncome += ExtractorOutput * PowerRatio;
+    const int32 WholeAlloy = FMath::Max(0, FMath::TruncToInt(FractionalAlloyIncome));
+    FractionalAlloyIncome -= static_cast<float>(WholeAlloy);
+    Alloy = FMath::Min<int64>(AlloyCapacity, Alloy + WholeAlloy);
 
-    Energy = FMath::Min<int64>(
-        EnergyCapacity,
-        Energy + FMath::Max<int64>(0, FMath::RoundToInt(EnergyOutput - EnergyDemand)));
+    CachedBuildingCount = CountRivalBuildings();
 }
 
 bool UFrontlineRivalEconomySubsystem::IsRivalPlacementValid(
