@@ -4,6 +4,7 @@
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
+#include "FrontlineGameMode.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
@@ -59,6 +60,10 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     SaveData->SaveVersion = UFrontlineSaveGame::CurrentSaveVersion;
     SaveData->SavedAtUtc = FDateTime::UtcNow();
     SaveData->MapName = World->GetMapName();
+    if (const AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
+    {
+        SaveData->TheatreId = static_cast<uint8>(GameMode->GetSelectedTheatre());
+    }
 
     if (const UFrontlineEconomySubsystem* Economy =
         GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>())
@@ -249,6 +254,12 @@ bool UFrontlineSaveSubsystem::LoadGame(
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadWrongMap", "This save belongs to a different theatre.");
         return false;
+    }
+
+    if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
+    {
+        GameMode->RestoreSelectedTheatre(static_cast<EFrontlineTheatreId>(
+            FMath::Min<uint8>(SaveData->TheatreId, static_cast<uint8>(EFrontlineTheatreId::CinderBasin))));
     }
 
     // Clear the current blockout/runtime actors before restoring the saved state.
