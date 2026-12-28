@@ -13,6 +13,9 @@ class FRONTLINE_API AFrontlineGameMode : public AGameModeBase
 public:
     AFrontlineGameMode();
 
+    bool StartSelectedOperation(EFrontlineOperationId InOperation, EFrontlineDifficulty InDifficulty);
+    bool HasStartedOperation() const { return bOperationStarted; }
+
     bool RequiresOperationSelection() const { return bShowOperationSelection && !bOperationStarted; }
     bool IsOperationStarted() const { return bOperationStarted; }
     bool StartOperation(EFrontlineOperationId InOperation);
