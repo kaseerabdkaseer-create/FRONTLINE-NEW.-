@@ -67,7 +67,10 @@ public:
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
-    void ConfirmOperationSelection(EFrontlineOperationId Operation, EFrontlineDifficulty Difficulty);
+    void ConfirmOperationSelection(
+        EFrontlineOperationId Operation,
+        EFrontlineDifficulty Difficulty,
+        EFrontlineTheatreId Theatre);
 
 protected:
     virtual void BeginPlay() override;
