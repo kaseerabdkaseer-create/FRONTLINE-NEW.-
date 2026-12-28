@@ -79,14 +79,17 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
 void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
     const int64 InCredits,
     const int64 InAlloy,
-    const int64 InEnergy)
+    const int64 InEnergy,
+    const float InFractionalCreditsIncome,
+    const float InFractionalAlloyIncome,
+    const float InFractionalEnergyBalance)
 {
     Credits = FMath::Clamp<int64>(InCredits, 0, MaximumCredits);
     Alloy = FMath::Clamp<int64>(InAlloy, 0, MaximumResourceStorage);
     Energy = FMath::Clamp<int64>(InEnergy, 0, MaximumResourceStorage);
-    FractionalCreditsIncome = 0.0f;
-    FractionalAlloyIncome = 0.0f;
-    FractionalEnergyBalance = 0.0f;
+    FractionalCreditsIncome = FMath::Clamp(InFractionalCreditsIncome, 0.0f, 0.999f);
+    FractionalAlloyIncome = FMath::Clamp(InFractionalAlloyIncome, 0.0f, 0.999f);
+    FractionalEnergyBalance = FMath::Clamp(InFractionalEnergyBalance, -0.999f, 0.999f);
 }
 
 AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalCommandHub() const
@@ -384,6 +387,22 @@ bool UFrontlineRivalEconomySubsystem::IsRivalPlacementValid(
         const float ExistingHalfY = static_cast<float>(Existing->GetFootprintCells().Y) * FrontlineRivalEconomy::GridCellSize * 0.5f;
         if (FMath::Abs(Location.X - ExistingLocation.X) < NewHalfX + ExistingHalfX + 100.0f &&
             FMath::Abs(Location.Y - ExistingLocation.Y) < NewHalfY + ExistingHalfY + 100.0f)
+        {
+            return false;
+        }
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || !Unit->IsOperational())
+        {
+            continue;
+        }
+
+        const FVector UnitLocation = Unit->GetActorLocation();
+        if (FMath::Abs(Location.X - UnitLocation.X) < NewHalfX + 140.0f &&
+            FMath::Abs(Location.Y - UnitLocation.Y) < NewHalfY + 140.0f)
         {
             return false;
         }
