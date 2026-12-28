@@ -15,6 +15,7 @@ class UFrontlineGeneralWidget;
 class UFrontlineOperationWidget;
 enum class EFrontlineOperationId : uint8;
 enum class EFrontlineDifficulty : uint8;
+enum class EFrontlineTheatreId : uint8;
 enum class EFrontlineBuildingType : uint8;
 enum class EFrontlineUnitRole : uint8;
 
