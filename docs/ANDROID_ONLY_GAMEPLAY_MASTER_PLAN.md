@@ -322,13 +322,13 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 ### Rival economy foundation added
 
-The rival now has an independent Credits/Alloy/Energy wallet and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v5. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
+The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v6. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
 
 ## Current parallel delivery status — Phase A + B
 
 **Phase A:** Power/output affects production speed; General industrial planning is applied; build and production catalogues use image-first cards; building/unit mesh paths and ground pivots are integrated into C++ with fallbacks. Remaining items include player-facing map/operation selection, rival live economy and construction, full upgrades/research and full map/environment work.
 
-**Phase B:** The cloud Blender generator has produced 18 original assets (10 buildings + 8 unit roles) and 18 editable `.blend` sources and 18 PNG previews, packaged with the GLB meshes. The UE Interchange import script is ready for the meshes and textures, but has not yet been executed in a full UE 5.9 Editor environment. These are first-pass stylized models; LODs, collision, final detailing/texture passes, animation and mobile camera/performance QA remain.
+**Phase B:** The cloud Blender generator has produced 18 original assets (10 buildings + 8 unit roles) and 18 editable `.blend` sources and 18 PNG previews, packaged with GLB meshes and packed 128×128 base-colour texture maps. The UE Interchange import script is ready for the meshes and textures, but has not yet been executed in a full UE 5.9 Editor environment. These are first-pass stylized models; LODs, collision, final detailing/texture passes, animation and mobile camera/performance QA remain.
 
 ## 3. New implementation blueprint and phase order
 
