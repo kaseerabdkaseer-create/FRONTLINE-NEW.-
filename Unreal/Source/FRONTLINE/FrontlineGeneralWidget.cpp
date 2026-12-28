@@ -108,17 +108,6 @@ void UFrontlineGeneralWidget::NativeConstruct()
     SummaryText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Loading command status..."), 7.0f);
     FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Promotions improve production speed and increase Command Point capacity."), 5.0f);
 
-    PromoteButton = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("PROMOTE GENERAL"));
-    if (PromoteButton)
-    {
-        PromoteButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandlePromote);
-    }
-    SupplyConvoyButton = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("CALL SUPPLY CONVOY  |  1 CP"));
-    if (SupplyConvoyButton)
-    {
-        SupplyConvoyButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
-    }
-
     UScrollBox* ProgressionScroll = WidgetTree->ConstructWidget<UScrollBox>();
     ProgressionScroll->SetScrollBarVisibility(ESlateVisibility::Collapsed);
     ProgressionScroll->SetAllowOverscroll(false);
@@ -130,6 +119,17 @@ void UFrontlineGeneralWidget::NativeConstruct()
 
     UVerticalBox* ProgressionContent = WidgetTree->ConstructWidget<UVerticalBox>();
     ProgressionScroll->AddChild(ProgressionContent);
+
+    PromoteButton = FrontlineGeneralUI::AddButton(WidgetTree, ProgressionContent, TEXT("PROMOTE GENERAL"));
+    if (PromoteButton)
+    {
+        PromoteButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandlePromote);
+    }
+    SupplyConvoyButton = FrontlineGeneralUI::AddButton(WidgetTree, ProgressionContent, TEXT("CALL SUPPLY CONVOY  |  1 CP"));
+    if (SupplyConvoyButton)
+    {
+        SupplyConvoyButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
+    }
 
     FrontlineGeneralUI::AddLabel(WidgetTree, ProgressionContent, TEXT("COMMAND SKILLS  /  1 POINT EACH"), 6.0f);
     LogisticsAbilityButton = FrontlineGeneralUI::AddAbilityButton(
@@ -262,14 +262,21 @@ void UFrontlineGeneralWidget::UpdateSummary()
 
     if (ResearchSummaryText)
     {
-        ResearchSummaryText->SetText(FText::FromString(FString::Printf(
-            TEXT("RESEARCH POINTS  %.0f / 500    LABS  %d\nEXTRACTOR  +%d%%   ENERGY UPKEEP  -%d%%\nSURVEYOR  +%d%%   BUILD TIME  -%d%%"),
-            Research->GetResearchPoints(),
-            Research->GetResearchLabCount(),
-            FMath::RoundToInt((Research->GetAlloyYieldMultiplier() - 1.0f) * 100.0f),
-            FMath::RoundToInt((1.0f - Research->GetPowerDemandMultiplier()) * 100.0f),
-            FMath::RoundToInt((Research->GetSurveyorEfficiencyMultiplier() - 1.0f) * 100.0f),
-            FMath::RoundToInt((1.0f - Research->GetConstructionTimeMultiplier()) * 100.0f))));
+        if (!bHasResearchLab)
+        {
+            ResearchSummaryText->SetText(FText::FromString(TEXT("RESEARCH LOCKED  /  BUILD AND COMPLETE A RESEARCH LAB")));
+        }
+        else
+        {
+            ResearchSummaryText->SetText(FText::FromString(FString::Printf(
+                TEXT("RESEARCH POINTS  %.0f / 500    LABS  %d\nEXTRACTOR  +%d%%   ENERGY UPKEEP  -%d%%\nSURVEYOR  +%d%%   BUILD TIME  -%d%%"),
+                Research->GetResearchPoints(),
+                Research->GetResearchLabCount(),
+                FMath::RoundToInt((Research->GetAlloyYieldMultiplier() - 1.0f) * 100.0f),
+                FMath::RoundToInt((1.0f - Research->GetPowerDemandMultiplier()) * 100.0f),
+                FMath::RoundToInt((Research->GetSurveyorEfficiencyMultiplier() - 1.0f) * 100.0f),
+                FMath::RoundToInt((1.0f - Research->GetConstructionTimeMultiplier()) * 100.0f))));
+        }
     }
 
     if (AlloyResearchButton)
