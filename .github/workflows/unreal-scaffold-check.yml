@@ -239,7 +239,7 @@ jobs:
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
-          for token in ("/Game/FRONTLINE/Environment/SM_CinderRidge.SM_CinderRidge", "/Engine/BasicShapes/Cube.Cube", "UBoxComponent", "Collision->SetBoxExtent", "Collision->SetRelativeLocation(FVector(0.0f, 0.0f, CollisionExtent.Z))"):
+          for token in ("/Game/FRONTLINE/Environment/SM_CinderRidge.SM_CinderRidge", "/Game/FRONTLINE/Environment/SM_FrontierTerrain.SM_FrontierTerrain", "/Game/FRONTLINE/Environment/SM_CinderTerrain.SM_CinderTerrain", "/Engine/BasicShapes/Plane.Plane", "UBoxComponent", "GroundCollision->SetBoxExtent", "GroundCollision->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f))", "Collision->SetBoxExtent", "Collision->SetRelativeLocation(FVector(0.0f, 0.0f, CollisionExtent.Z))"):
               assert token in operation_mode, f"Cinder Basin ridge visual/collision contract missing: {token}"
           assert "FVector(6100.0f, 1750.0f, -55.0f)" in operation_mode, "Rival-side resource deposit missing"
           assert "if (Role == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
