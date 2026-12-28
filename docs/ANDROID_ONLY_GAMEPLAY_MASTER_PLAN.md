@@ -322,7 +322,7 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 ### Rival economy foundation added
 
-The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v6. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
+The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v7. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
 
 ## Current parallel delivery status — Phase A + B
 
