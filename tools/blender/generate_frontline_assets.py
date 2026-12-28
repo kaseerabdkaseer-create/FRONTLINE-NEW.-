@@ -43,9 +43,9 @@ PALETTE = {
     "dark": (0.105, 0.135, 0.16, 1),
     "steel": (0.31, 0.40, 0.47, 1),
     "alloy": (0.57, 0.66, 0.69, 1),
-    "ore": (0.20, 0.64, 0.70, 1),
-    "basalt": (0.34, 0.39, 0.42, 1),
-    "ember": (0.94, 0.42, 0.18, 1),
+    "ore": (0.34, 0.88, 0.98, 1),
+    "basalt": (0.48, 0.53, 0.56, 1),
+    "ember": (1.0, 0.48, 0.18, 1),
     "sand": (0.66, 0.58, 0.42, 1),
     "olive": (0.31, 0.42, 0.31, 1),
     "hazard": (0.96, 0.64, 0.19, 1),
@@ -74,9 +74,13 @@ def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
             p.inputs["Emission Strength"].default_value = emission
     return m
 
-MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
-               0.34 if k in ("glass", "cyan", "light") else 0.68,
-               1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
+MATS = {k: mat(
+    k,
+    v,
+    0.55 if k in ("steel", "alloy", "cyan") else 0.12,
+    0.34 if k in ("glass", "cyan", "light") else 0.76 if k in ("basalt", "concrete", "sand") else 0.68,
+    2.4 if k == "ore" else 1.25 if k == "ember" else 1.6 if k in ("cyan", "light") else 0.0,
+) for k, v in PALETTE.items()}
 
 def _packed_image(name, size, pixels, non_color=False):
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
@@ -473,10 +477,10 @@ def make_alloy_deposit():
         finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, True)
 
     for index, (x, y, height, radius) in enumerate((
-        (-2.5, -0.6, 3.6, 0.85),
-        (0.0, -1.6, 4.5, 0.95),
-        (2.6, 0.6, 3.2, 0.75),
-        (-0.4, 2.2, 3.5, 0.8),
+        (-2.7, -0.8, 3.1, 1.05),
+        (0.0, -1.55, 3.8, 1.15),
+        (2.7, 0.5, 2.9, 0.98),
+        (-0.4, 2.1, 3.2, 1.0),
     )):
         crystal = cone(
             "AlloyDeposit_Crystal_%02d" % index,
@@ -488,6 +492,21 @@ def make_alloy_deposit():
             vertices=7)
         crystal.rotation_euler[0] = math.radians((index - 1.5) * 8.0)
         crystal.rotation_euler[1] = math.radians((index % 2) * 10.0)
+
+    # Broad exposed alloy veins make the finite deposit readable at RTS camera height.
+    for index, (x, z, width) in enumerate((
+        (-2.3, 1.65, 2.4),
+        (0.0, 2.1, 2.8),
+        (2.3, 1.55, 2.1),
+    )):
+        box(
+            "AlloyDeposit_ExposedVein_%02d" % index,
+            (x, -3.58, z),
+            (width, 0.12, 0.34),
+            "ore",
+            0.035,
+            rotation=(0.0),
+        )
 
     for x in (-5.2, 5.2):
         box("AlloyDeposit_Stakes", (x, 0.0, 0.85), (0.24, 0.24, 1.7), "dark", 0.025)
