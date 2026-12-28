@@ -15,6 +15,14 @@ enum class EFrontlineOperationId : uint8
 };
 
 UENUM(BlueprintType)
+enum class EFrontlineDifficulty : uint8
+{
+    Casual UMETA(DisplayName = "Casual"),
+    Standard UMETA(DisplayName = "Standard"),
+    Veteran UMETA(DisplayName = "Veteran")
+};
+
+UENUM(BlueprintType)
 enum class EFrontlineOperationResult : uint8
 {
     Ongoing UMETA(DisplayName = "Ongoing"),
@@ -35,7 +43,12 @@ public:
     virtual TStatId GetStatId() const override;
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Objectives")
-    void ConfigureOperation(EFrontlineOperationId InOperation);
+    void ConfigureOperation(
+        EFrontlineOperationId InOperation,
+        EFrontlineDifficulty InDifficulty = EFrontlineDifficulty::Standard);
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    EFrontlineDifficulty GetDifficultyId() const { return DifficultyId; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     EFrontlineOperationId GetOperationId() const { return OperationId; }
@@ -90,7 +103,8 @@ public:
         float InElapsedSeconds,
         float InFriendlyHoldSeconds,
         float InRivalHoldSeconds,
-        EFrontlineOperationResult InResult);
+        EFrontlineOperationResult InResult,
+        EFrontlineDifficulty InDifficulty = EFrontlineDifficulty::Standard);
 
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives")
@@ -98,6 +112,7 @@ protected:
 
 private:
     EFrontlineOperationId OperationId = EFrontlineOperationId::RelayBelt;
+    EFrontlineDifficulty DifficultyId = EFrontlineDifficulty::Standard;
     int32 RelaysRequiredToWin = 2;
     float RequiredHoldSeconds = 65.0f;
     float MissionTimeLimitSeconds = 900.0f;
@@ -114,6 +129,7 @@ private:
     EFrontlineOperationResult OperationResult = EFrontlineOperationResult::Ongoing;
 
     void ApplyOperationRules(EFrontlineOperationId InOperation, bool bResetEconomy);
+    void ApplyDifficultyRules();
     float CalculateTimeoutScore(bool bFriendlyTeam) const;
     void ResolveTimeout();
 };
