@@ -92,6 +92,8 @@ jobs:
               "FRONTLINE/FrontlineCapacitySubsystem.cpp",
               "FRONTLINE/FrontlineGeneralSubsystem.h",
               "FRONTLINE/FrontlineGeneralSubsystem.cpp",
+              "FRONTLINE/FrontlinePlayerResearchSubsystem.h",
+              "FRONTLINE/FrontlinePlayerResearchSubsystem.cpp",
               "FRONTLINE/FrontlineRelayBeacon.h",
               "FRONTLINE/FrontlineRelayBeacon.cpp",
               "FRONTLINE/FrontlineObjectiveSubsystem.h",
@@ -298,7 +300,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 9" in save_data
+          assert "CurrentSaveVersion = 10" in save_data
           assert "FVector UnitRestoreLocation = Record.Location;" in save
           assert "UnitRestoreLocation.Z = -55.0f;" in save
           assert "UnitRestoreLocation," in save
@@ -417,8 +419,30 @@ jobs:
           for token in ("RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
               assert token in save_data, f"Rival research persistence missing: {token}"
           assert "RivalEconomy->RestoreResearchState" in save
+          player_research_header = (source / "FrontlinePlayerResearchSubsystem.h").read_text(encoding="utf-8")
+          player_research = (source / "FrontlinePlayerResearchSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GetResearchPoints", "GetResearchLabCount", "TryUnlockNext", "GetAlloyYieldMultiplier", "GetPowerDemandMultiplier", "GetSurveyorEfficiencyMultiplier", "GetArmySupplyBonus", "GetConstructionTimeMultiplier", "GetUnitProductionSpeedMultiplier"):
+              assert token in player_research_header, f"Player research API missing: {token}"
+          for token in ("ResearchPointsPerLabSecond = 0.8f", "GetResearchLabCount", "TryUnlockNext", "TrySpendResourceBundle", "RestoreResearchState", "AlloyRefinementLevel", "PowerManagementLevel", "LogisticsCoordinationLevel", "IndustrialAutomationLevel"):
+              assert token in player_research, f"Player research behavior missing: {token}"
+          for token in ("PlayerResearchPoints", "PlayerAlloyRefinementResearchLevel", "PlayerPowerManagementResearchLevel", "PlayerLogisticsCoordinationResearchLevel", "PlayerIndustrialAutomationResearchLevel"):
+              assert token in save_data and token in save, f"Player research save field missing: {token}"
+          assert "Research->RestoreResearchState" in save
+          for path, tokens in {
+              "FrontlineEconomySimulationSubsystem.cpp": ("GetAlloyYieldMultiplier", "GetPowerDemandMultiplier"),
+              "FrontlineBuildSubsystem.cpp": ("GetConstructionTimeMultiplier",),
+              "FrontlineProductionSubsystem.cpp": ("GetUnitProductionSpeedMultiplier",),
+              "FrontlineSurveyorUnit.cpp": ("GetSurveyorEfficiencyMultiplier",),
+              "FrontlineCapacitySubsystem.cpp": ("GetArmySupplyBonus",),
+          }.items():
+              implementation = (source / path).read_text(encoding="utf-8")
+              for token in tokens:
+                  assert token in implementation, f"Player research effect missing from {path}: {token}"
+          player_general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
+          for token in ("RESEARCH LAB", "ALLOY REFINEMENT", "POWER MANAGEMENT", "LOGISTICS COORDINATION", "INDUSTRIAL AUTOMATION", "HandleUnlockAlloyResearch", "HandleUnlockPowerResearch", "HandleUnlockLogisticsResearch", "HandleUnlockAutomationResearch", "UScrollBox"):
+              assert token in player_general_widget, f"Player Research Lab UI missing: {token}"
           assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
           assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
-          print("Economy simulation, rival Research Lab, operation/difficulty/two-theatre v9 selection, image-first UI, Interchange import and Cinder Ridge environment contracts: PASS")
+          print("Player and rival research systems, Save v10, operation/difficulty/two-theatre selection, image-first UI, Interchange import and PBR theatre environment contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
