@@ -2,6 +2,7 @@
 
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineResourceDeposit.h"
+#include "FrontlineSurveyorUnit.h"
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -41,6 +42,7 @@ void UFrontlineRivalEconomySubsystem::Initialize(FSubsystemCollectionBase& Colle
     TickAccumulator = 0.0f;
     BuildTimer = 0.0f;
     BuildCooldownSeconds = 7.0f;
+    LogisticsProductionTimer = 12.0f;
     bPowerShortage = false;
     CachedBuildingCount = CountRivalBuildings();
     FractionalCreditsIncome = 0.0f;
@@ -62,6 +64,7 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
 
     TickAccumulator += DeltaTime;
     BuildTimer += DeltaTime;
+    LogisticsProductionTimer += DeltaTime;
 
     while (TickAccumulator >= 1.0f)
     {
@@ -73,6 +76,12 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     {
         BuildTimer = 0.0f;
         TryExpandRivalBase();
+    }
+
+    if (LogisticsProductionTimer >= 20.0f)
+    {
+        LogisticsProductionTimer = 0.0f;
+        TryProduceRivalSurveyor();
     }
 }
 
@@ -220,6 +229,168 @@ int64 UFrontlineRivalEconomySubsystem::GetCreditsCost(
         static_cast<double>(Plan.AlloyCost) * 0.42 +
         static_cast<double>(Plan.EnergyCost) * 0.28;
     return FMath::Max<int64>(100, FMath::CeilToInt(static_cast<float>(Cost)));
+}
+
+
+int64 UFrontlineRivalEconomySubsystem::GetAvailableAlloyStorage() const
+{
+    const int64 Capacity = FMath::Min<int64>(
+        5000 + static_cast<int64>(CountRivalBuildings(EFrontlineBuildingType::Warehouse)) * 1600,
+        12000);
+    return FMath::Max<int64>(0, Capacity - Alloy);
+}
+
+int64 UFrontlineRivalEconomySubsystem::AddRivalAlloy(const int64 RequestedAmount)
+{
+    if (RequestedAmount <= 0)
+    {
+        return 0;
+    }
+
+    const int64 Accepted = FMath::Min(RequestedAmount, GetAvailableAlloyStorage());
+    Alloy += Accepted;
+    return Accepted;
+}
+
+AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalWorkshop() const
+{
+    if (!GetWorld())
+    {
+        return nullptr;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) &&
+            !Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::Workshop &&
+            Building->IsOperational() &&
+            Building->IsConstructionComplete())
+        {
+            return Building;
+        }
+    }
+
+    return nullptr;
+}
+
+AFrontlineResourceDeposit* UFrontlineRivalEconomySubsystem::FindNearestRivalDeposit(
+    const FVector& Origin) const
+{
+    AFrontlineResourceDeposit* BestDeposit = nullptr;
+    float BestDistanceSquared = TNumericLimits<float>::Max();
+
+    if (!GetWorld())
+    {
+        return nullptr;
+    }
+
+    for (TActorIterator<AFrontlineResourceDeposit> It(GetWorld()); It; ++It)
+    {
+        AFrontlineResourceDeposit* Deposit = *It;
+        if (!IsValid(Deposit) || Deposit->IsDepleted())
+        {
+            continue;
+        }
+
+        const float DistanceSquared = FVector::DistSquared2D(Origin, Deposit->GetActorLocation());
+        if (DistanceSquared < BestDistanceSquared)
+        {
+            BestDistanceSquared = DistanceSquared;
+            BestDeposit = Deposit;
+        }
+    }
+
+    return BestDeposit;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalSurveyorCount() const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineSurveyorUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineSurveyorUnit* Surveyor = *It;
+        if (IsValid(Surveyor) && !Surveyor->IsFriendly() && Surveyor->IsOperational())
+        {
+            ++Count;
+        }
+    }
+
+    return Count;
+}
+
+void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
+{
+    AFrontlineBuilding* Workshop = FindRivalWorkshop();
+    if (!IsValid(Workshop) || GetAvailableAlloyStorage() <= 0)
+    {
+        return;
+    }
+
+    AFrontlineResourceDeposit* Deposit = FindNearestRivalDeposit(Workshop->GetActorLocation());
+    if (!IsValid(Deposit))
+    {
+        return;
+    }
+
+    // Reassign existing idle logistics units after a load or depleted deposit.
+    for (TActorIterator<AFrontlineSurveyorUnit> It(GetWorld()); It; ++It)
+    {
+        AFrontlineSurveyorUnit* Existing = *It;
+        if (IsValid(Existing) &&
+            !Existing->IsFriendly() &&
+            Existing->IsOperational() &&
+            Existing->GetCargoAlloy() <= 0 &&
+            Existing->GetLogisticsState() == EFrontlineLogisticsState::Idle)
+        {
+            Existing->BeginSupplyRun(Deposit);
+        }
+    }
+
+    if (GetRivalSurveyorCount() >= 2)
+    {
+        return;
+    }
+
+    constexpr int64 CreditsCost = 85;
+    constexpr int64 AlloyCost = 95;
+    constexpr int64 EnergyCost = 30;
+    if (Credits < CreditsCost || Alloy < AlloyCost || Energy < EnergyCost)
+    {
+        return;
+    }
+
+    FVector SpawnLocation = Workshop->GetActorLocation() +
+        Workshop->GetActorForwardVector() * 680.0f;
+    SpawnLocation.Z = FrontlineRivalEconomy::GroundHeight;
+
+    AFrontlineSurveyorUnit* Surveyor = GetWorld()->SpawnActor<AFrontlineSurveyorUnit>(
+        AFrontlineSurveyorUnit::StaticClass(),
+        SpawnLocation,
+        FRotator::ZeroRotator);
+
+    if (!IsValid(Surveyor))
+    {
+        return;
+    }
+
+    Surveyor->SetFriendly(false);
+    Surveyor->SetUnitRole(EFrontlineUnitRole::Surveyor);
+    if (!Surveyor->BeginSupplyRun(Deposit))
+    {
+        Surveyor->Destroy();
+        return;
+    }
+
+    Credits -= CreditsCost;
+    Alloy -= AlloyCost;
+    Energy -= EnergyCost;
 }
 
 void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
