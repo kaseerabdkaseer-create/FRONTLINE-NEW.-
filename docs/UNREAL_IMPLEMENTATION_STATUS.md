@@ -142,9 +142,9 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 ### Phase B — original Blender asset kit
 - The cloud Blender workflow has now successfully generated and validated **19 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), plus one Alloy resource outcrop. The outcrop is wired into the world deposit actor with a grounded engine-native fallback.
-- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The latest fully verified PBR artifact contains 19 GLB + 19 editable BLEND + 19 PNG + manifest (58 files, 49,479,241 bytes).
-- Each material now has packed 256×256 Base Color, Roughness and tangent-space Normal maps, and each mesh component is smart-UV-unwrapped before export. The PBR validator opens every GLB and confirms embedded base-colour, roughness and normal textures, one combined Static Mesh and a mobile triangle budget (2,572–10,092 triangles per asset). A stronger exposure/lighting preview rerender is in progress because the previous thumbnails were still too dark.
-- These are first-pass stylized industrial assets; they are **not final high-detail production art**. Normal/roughness/AO maps, LODs, collision review, animation, final environment art and mobile performance budgeting remain.
+- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The latest verified brighter PBR artifact contains 19 GLB + 19 editable BLEND + 19 PNG + manifest (58 files, 54,331,420 bytes).
+- Each material now has packed 256×256 Base Color, Roughness and tangent-space Normal maps, and each mesh component is smart-UV-unwrapped before export. The PBR validator opens every GLB and confirms embedded base-colour, roughness and normal textures, one combined Static Mesh and a mobile triangle budget (2,572–10,092 triangles per asset). A brighter rerender pass is complete: increased exposure, brighter mid-tone industrial palette, three-point studio lighting plus a sun fill, and a lighter steel preview floor. The latest 19 preview images were inspected as a contact sheet.
+- These are first-pass stylized industrial assets; they are **not final high-detail production art**. The existing PBR maps are present; remaining art tasks are LODs, collision review, animation, final environment art and mobile performance budgeting.
 - The C++ actors now reference stable `SM_...` asset paths and keep a visible blockout fallback when the models are not imported.
 - The UE Interchange importer is ready to bring meshes and preview textures into `/Game/FRONTLINE`. It has **not yet been run in a complete Unreal Engine 5.9 Editor environment**, so no `.uasset` import is claimed yet.
 
@@ -153,5 +153,5 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
-- Latest 19-model Blender generation and artifact validation: PASS (58-file archive).
+- Latest 19-model Blender generation, embedded PBR validation, mobile triangle-budget validation and brighter preview archive: PASS (58-file archive, 54.3 MB).
 - Not yet done: full Unreal Engine 5.9 module compilation, Editor Interchange import, runtime playtest, real Android device test, or APK packaging.
