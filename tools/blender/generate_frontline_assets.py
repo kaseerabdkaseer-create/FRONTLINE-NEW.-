@@ -736,10 +736,10 @@ def make_terrain_grid(name, theme):
                 channel_distance = abs(y - 0.22 * x)
                 channel = math.exp(-((channel_distance / 11.5) ** 2))
                 terrace = math.sin(x * 0.055 + y * 0.018) * 0.10
-                z = 0.28 * broad + terrace + fine - channel * 0.42
+                z = 0.08 * broad + terrace * 0.35 + fine * 0.35 - channel * 0.07
             else:
                 channel_distance = abs(y)
-                z = 0.10 * broad + math.sin(y * 0.02) * 0.035 + fine
+                z = 0.045 * broad + math.sin(y * 0.02) * 0.018 + fine * 0.35
 
             vertices.append((x, y, z))
 
@@ -848,7 +848,7 @@ def make_cinder_terrain():
     )):
         box(
             "CinderTerrain_BasaltApron_%02d" % index,
-            (x, y, 0.06),
+            (x, y, 0.12),
             (sx, sy, 0.16),
             "basalt",
             0.04,
