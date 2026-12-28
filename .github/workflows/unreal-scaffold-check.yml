@@ -302,6 +302,7 @@ jobs:
               assert token in save_data, f"Rival economy save field missing: {token}"
           assert "RivalEconomy->RestoreEconomyState" in save
           assert "RivalEconomy->RestoreResearchState" in save
+          assert "RivalEconomy->RestoreResearchState" in save
           assert "GetFractionalCreditsIncome" in save and "GetFractionalEnergyBalance" in save
           for token in ("GeneralExperience", "GeneralSkillPoints", "UnlockedGeneralAbilities"):
               assert token in save_data, f"General progression save field missing: {token}"
