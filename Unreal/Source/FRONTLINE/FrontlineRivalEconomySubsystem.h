@@ -6,6 +6,7 @@
 #include "FrontlineRivalEconomySubsystem.generated.h"
 
 class AFrontlineResourceDeposit;
+struct FFrontlineBuildingPlan;
 
 /**
  * Independent offline economy for the rival base.
