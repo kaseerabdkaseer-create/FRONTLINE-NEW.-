@@ -324,28 +324,38 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 ### Rival Research Lab economic progression added
 
-The rival now earns Research Points from an operational Research Lab and buys four economic/logistics tracks from its own Credits/Alloy/Energy: Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation. Their modifiers affect Alloy income, Energy demand, Surveyor capacity and expansion cooldown. Research points/levels are persisted in local save schema v9.
+The rival now earns Research Points from an operational Research Lab and buys four economic/logistics tracks from its own Credits/Alloy/Energy: Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation. Their modifiers affect Alloy income, Energy demand, Surveyor capacity and expansion cooldown. Research points/levels are persisted in local save schema v10.
 
 ### Pre-match deployment flow added
 
-The deployment screen now includes five image-first operation choices, three opponent-economy difficulty tiers, and two development theatres: Frontier Test Range (open layout) and Cinder Basin (rotated/offset bases, moved resource/Relay points and three ridge barriers). The selected operation, difficulty and theatre are applied before the blockout battlefield is spawned. Difficulty affects mission timer/hold requirements, rival economy income, expansion cadence and logistics ceiling. Operation, difficulty and theatre are persisted in Save v9. Both theatres still use temporary flat-floor/blockout terrain and need final map art/camera QA.
+The deployment screen now includes five image-first operation choices, three opponent-economy difficulty tiers, and two development theatres: Frontier Test Range (open layout) and Cinder Basin (rotated/offset bases, moved resource/Relay points and three ridge barriers). The selected operation, difficulty and theatre are applied before the blockout battlefield is spawned. Difficulty affects mission timer/hold requirements, rival economy income, expansion cadence and logistics ceiling. Operation, difficulty and theatre are persisted in Save v10. Both theatres still use temporary flat-floor/blockout terrain and need final map art/camera QA.
 
 ### Rival economy foundation added
 
-The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v9. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
+The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v10. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
 
 
-### Two theatre layouts and rival research — Save v9
+### Two theatre layouts and rival research — Save v10
 
-The deployment screen now offers **Frontier Test Range** and **Cinder Basin**. Cinder Basin uses a transformed north/south deployment, relocated player/rival Alloy deposits, relocated starting bases/units/Relays and three raised ridge blockout barriers around the central pass. The selected theatre is saved and restored under Save v9. This is a second playable layout/blockout, not a fully authored second terrain: both layouts still share the temporary flat test floor.
+The deployment screen now offers **Frontier Test Range** and **Cinder Basin**. Cinder Basin uses a transformed north/south deployment, relocated player/rival Alloy deposits, relocated starting bases/units/Relays and three raised ridge blockout barriers around the central pass. The selected theatre is saved and restored under Save v10. This is a second playable layout/blockout, not a fully authored second terrain: both layouts still share the temporary flat test floor.
 
-The rival's Research Lab now produces Rival Research Points and automatically purchases four economic/logistics tracks with only its own ledger: Alloy Refinement (+12% extractor income per level, two levels), Power Management (-8% energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap), and Industrial Automation (-10% expansion cooldown per level, two levels). Research points and levels persist in Save v9. It still lacks a full rival army supply, broad unit production and advanced strategic adaptation.
+The rival's Research Lab now produces Rival Research Points and automatically purchases four economic/logistics tracks with only its own ledger: Alloy Refinement (+12% extractor income per level, two levels), Power Management (-8% energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap), and Industrial Automation (-10% expansion cooldown per level, two levels). Research points and levels persist in Save v10. It still lacks a full rival army supply, broad unit production and advanced strategic adaptation.
+
+
+### Player Research Lab — Save v10
+
+The player can invest in four research tracks from the scrollable General panel. Every completed friendly Research Lab generates 0.8 Research Points per second (500-point storage cap). Unlocks spend Research Points and the player's Credits/Alloy/Energy:
+- Alloy Refinement: +12% Extractor yield per level (2).
+- Power Management: -8% Energy upkeep per level (2).
+- Logistics Coordination: +10% friendly Surveyor efficiency and +2 Army Supply per level (2).
+- Industrial Automation: -10% building construction time and +5% unit-production speed per level (2).
+Research points and levels persist in Save v10. This is separate from General skill points and rival economic research.
 
 ## Current parallel delivery status — Phase A + B
 
 **Phase A:** Power/output affects production speed; General industrial planning is applied; build and production catalogues use image-first cards; building/unit mesh paths and ground pivots are integrated into C++ with fallbacks. A five-operation / three-difficulty / two-theatre Android deployment screen is implemented and applies the selected map layout before starting the world. Rival economic Research Lab upgrades are now implemented and saved in v9. Remaining items include full rival supply/production/technology strategy, production-grade terrain and additional theatres, complete neutral interactions and environmental systems.
 
-**Phase B:** The Blender kit now targets 20 original assets (10 buildings + 8 unit roles + 2 theatre/environment assets: Alloy resource outcrop and Cinder Basin basalt ridge); each is exported as GLB, editable `.blend` source and PNG preview with packed 256×256 Base Color, Roughness and tangent-space Normal maps. A brighter preview rerender is complete, with clearer mid-tone materials, stronger three-point lighting and a lighter ground plane; the 20-image contact sheet was visually inspected. The latest artifact contains 61 files (20 GLB + 20 BLEND + 20 PNG + manifest) and is approximately 61.5 MB for the GLB + editable Blender + brighter preview archive. The UE Interchange import script is ready for the meshes and textures, but has not yet been executed in a full UE 5.9 Editor environment. These are first-pass stylized models; LODs, collision, final detailing/texture passes, animation and mobile camera/performance QA remain. The resource actor loads the imported outcrop model with a grounded cylinder fallback, and both player and rival receive nearby deposits.
+**Phase B:** The cloud Blender kit now contains **22 original assets**: 10 buildings, 8 vehicles/unit roles and 4 environment assets (AlloyDeposit, CinderRidge, FrontierTerrain, CinderTerrain). Each ships as GLB, editable `.blend` source and PNG preview with packed 256×256 Base Color, Roughness and tangent-space Normal maps. The 300m × 300m Frontier and Cinder terrain tiles use 33×33 low-relief grids and continuous UVs; GameMode selects the matching tile and uses a separate box collision slab, with an engine Plane fallback. The validated artifact contains 67 files (22 GLB + 22 BLEND + 22 PNG + manifest), about 67.4 MB. The latest 22-image contact sheet was visually inspected. The UE Interchange import script is ready for the meshes and textures, but has not yet been executed in a full UE 5.9 Editor environment. These are first-pass stylized assets; LODs, more advanced collisions, animation, final environment dressing and mobile performance QA remain.
 
 ## 3. New implementation blueprint and phase order
 
