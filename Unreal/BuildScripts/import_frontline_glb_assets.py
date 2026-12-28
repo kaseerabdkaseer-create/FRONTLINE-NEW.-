@@ -143,7 +143,7 @@ def main():
         manifest = json.load(handle)
 
     records = manifest.get("assets", [])
-    if len(records) != 20:
+    if len(records) != 22:
         raise RuntimeError(f"Expected 20 generated assets, found {len(records)}")
 
     if not hasattr(unreal, "InterchangeManager"):
