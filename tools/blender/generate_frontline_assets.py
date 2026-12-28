@@ -37,21 +37,23 @@ for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES):
     os.makedirs(folder, exist_ok=True)
 
 PALETTE = {
-    "concrete": (0.24, 0.29, 0.32, 1),
-    "dark": (0.055, 0.085, 0.105, 1),
-    "steel": (0.18, 0.26, 0.31, 1),
-    "alloy": (0.42, 0.53, 0.57, 1),
-    "ore": (0.12, 0.52, 0.58, 1),
-    "sand": (0.52, 0.45, 0.31, 1),
-    "olive": (0.20, 0.29, 0.23, 1),
-    "hazard": (0.92, 0.56, 0.12, 1),
-    "cyan": (0.08, 0.72, 0.78, 1),
-    "blue": (0.07, 0.29, 0.48, 1),
-    "glass": (0.10, 0.33, 0.39, 1),
-    "warm": (0.78, 0.38, 0.13, 1),
-    "white": (0.72, 0.78, 0.77, 1),
-    "rubber": (0.025, 0.035, 0.04, 1),
-    "light": (0.88, 0.85, 0.56, 1),
+    # Mid-tone industrial palette: readable on mobile screens without losing
+    # dark trims, glass contrast or the cyan FRONTLINE identity.
+    "concrete": (0.36, 0.40, 0.41, 1),
+    "dark": (0.105, 0.135, 0.16, 1),
+    "steel": (0.31, 0.40, 0.47, 1),
+    "alloy": (0.57, 0.66, 0.69, 1),
+    "ore": (0.20, 0.64, 0.70, 1),
+    "sand": (0.66, 0.58, 0.42, 1),
+    "olive": (0.31, 0.42, 0.31, 1),
+    "hazard": (0.96, 0.64, 0.19, 1),
+    "cyan": (0.13, 0.79, 0.86, 1),
+    "blue": (0.13, 0.42, 0.64, 1),
+    "glass": (0.17, 0.45, 0.52, 1),
+    "warm": (0.86, 0.47, 0.23, 1),
+    "white": (0.84, 0.88, 0.86, 1),
+    "rubber": (0.045, 0.055, 0.065, 1),
+    "light": (0.98, 0.91, 0.68, 1),
 }
 
 def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
@@ -691,7 +693,7 @@ def setup_preview(name, objects, output_path):
     bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, -0.18))
     preview_floor = bpy.context.object
     preview_floor.name = "PreviewGround"
-    finish_obj(preview_floor, "dark", 0.0, False)
+    finish_obj(preview_floor, "steel", 0.0, False)
 
     bpy.ops.object.light_add(type="AREA", location=(camera.location.x * 0.72, camera.location.y * 0.72, target.z + max_dimension * 1.85))
     key = bpy.context.object
