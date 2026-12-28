@@ -101,44 +101,68 @@ bool UFrontlinePlayerResearchSubsystem::GetNextCost(
     case EFrontlinePlayerResearch::AlloyRefinement:
         if (CurrentLevel == 0)
         {
-            OutCost = {45.0f, 260, 140, 60};
+            OutCost.ResearchPoints = 45.0f;
+            OutCost.Credits = 260;
+            OutCost.Alloy = 140;
+            OutCost.Energy = 60;
         }
         else
         {
-            OutCost = {75.0f, 420, 220, 100};
+            OutCost.ResearchPoints = 75.0f;
+            OutCost.Credits = 420;
+            OutCost.Alloy = 220;
+            OutCost.Energy = 100;
         }
         return true;
 
     case EFrontlinePlayerResearch::PowerManagement:
         if (CurrentLevel == 0)
         {
-            OutCost = {50.0f, 240, 130, 70};
+            OutCost.ResearchPoints = 50.0f;
+            OutCost.Credits = 240;
+            OutCost.Alloy = 130;
+            OutCost.Energy = 70;
         }
         else
         {
-            OutCost = {90.0f, 390, 220, 120};
+            OutCost.ResearchPoints = 90.0f;
+            OutCost.Credits = 390;
+            OutCost.Alloy = 220;
+            OutCost.Energy = 120;
         }
         return true;
 
     case EFrontlinePlayerResearch::LogisticsCoordination:
         if (CurrentLevel == 0)
         {
-            OutCost = {65.0f, 330, 170, 90};
+            OutCost.ResearchPoints = 65.0f;
+            OutCost.Credits = 330;
+            OutCost.Alloy = 170;
+            OutCost.Energy = 90;
         }
         else
         {
-            OutCost = {100.0f, 500, 260, 140};
+            OutCost.ResearchPoints = 100.0f;
+            OutCost.Credits = 500;
+            OutCost.Alloy = 260;
+            OutCost.Energy = 140;
         }
         return true;
 
     case EFrontlinePlayerResearch::IndustrialAutomation:
         if (CurrentLevel == 0)
         {
-            OutCost = {75.0f, 450, 230, 120};
+            OutCost.ResearchPoints = 75.0f;
+            OutCost.Credits = 450;
+            OutCost.Alloy = 230;
+            OutCost.Energy = 120;
         }
         else
         {
-            OutCost = {115.0f, 680, 360, 180};
+            OutCost.ResearchPoints = 115.0f;
+            OutCost.Credits = 680;
+            OutCost.Alloy = 360;
+            OutCost.Energy = 180;
         }
         return true;
 
