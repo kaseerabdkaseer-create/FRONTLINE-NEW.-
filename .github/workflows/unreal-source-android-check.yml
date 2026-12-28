@@ -1,0 +1,90 @@
+name: Unreal Source and Android Preflight
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - .github/workflows/unreal-source-android-check.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/unreal-source-android-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-source-android-check
+  cancel-in-progress: true
+
+jobs:
+  source-and-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## Runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CPU: $(nproc)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- RAM:" >> "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- Disk:" >> "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- Java:" >> "$GITHUB_STEP_SUMMARY"
+          java -version 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- Git LFS:" >> "$GITHUB_STEP_SUMMARY"
+          if command -v git-lfs >/dev/null 2>&1; then git lfs version | tee -a "$GITHUB_STEP_SUMMARY"; else echo "not installed" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Check Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          {
+            echo "## Android toolchain"
+            echo "- SDK path: ${SDK:-not set}"
+            if [ -n "$SDK" ] && [ -d "$SDK" ]; then
+              echo "- SDK directory: present"
+              if [ -d "$SDK/ndk" ]; then
+                echo "- NDK versions:"
+                find "$SDK/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+              else
+                echo "- NDK: not installed in the standard SDK folder"
+              fi
+              if [ -d "$SDK/cmake" ]; then
+                echo "- CMake versions:"
+                find "$SDK/cmake" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+              else
+                echo "- Android CMake: not installed in the standard SDK folder"
+              fi
+              if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+                "$SDK/cmdline-tools/latest/bin/sdkmanager" --list_installed 2>&1 | head -n 80 || true
+              fi
+            else
+              echo "- SDK directory: missing"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch Unreal source metadata only
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-metadata"
+          echo "Fetching one shallow commit with blob downloads disabled; engine files will not be checked out."
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          SHA="$(git -C "$DEST" rev-parse HEAD)"
+          echo "## Unreal source access" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Release commit: `$SHA`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Clone metadata size:" >> "$GITHUB_STEP_SUMMARY"
+          du -sh "$DEST/.git" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- Git object summary:" >> "$GITHUB_STEP_SUMMARY"
+          git -C "$DEST" count-objects -vH | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "- Source tree is available; no engine source blobs or binaries were downloaded." >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$DEST"
+          echo "## Remaining disk" >> "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"

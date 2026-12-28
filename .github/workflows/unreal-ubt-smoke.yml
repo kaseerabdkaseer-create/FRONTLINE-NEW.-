@@ -1,0 +1,116 @@
+name: Unreal BuildTool Smoke Check
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - .github/workflows/unreal-ubt-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-ubt-smoke
+  cancel-in-progress: false
+
+jobs:
+  build-ubt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Check .NET SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet --list-sdks
+          dotnet --info | head -n 35
+
+      - name: Clone Unreal 5.9 source metadata and required tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine"
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          git -C "$DEST" sparse-checkout init --cone
+          git -C "$DEST" sparse-checkout set \
+            Engine/Source/Programs/UnrealBuildTool \
+            Engine/Source/Programs/Shared \
+            Engine/Source/Programs/GitDependencies \
+            Engine/Platforms/Linux/Source/Programs/UnrealBuildTool \
+            Engine/Platforms/Android/Source/Programs/UnrealBuildTool \
+            Engine/Build \
+            Engine/Binaries/DotNET/GitDependencies
+          git -C "$DEST" checkout
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$DEST/Engine/Build/Build.version")"
+          echo "Unreal source version: $VERSION"
+          test "$VERSION" = "5.9.0"
+          du -sh "$DEST" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Download only Unreal BuildTool prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/UnrealEngine"
+          TOOL="./Engine/Binaries/DotNET/GitDependencies/linux-x64/GitDependencies"
+          test -x "$TOOL"
+          cat > .gitdepsignore <<'EOF'
+          **
+          !/Directory.Build.props
+          !/Directory.Build.targets
+          !/Directory.Packages.props
+          !/Engine/Source/Programs/Shared/Directory.Build.props
+          !/Engine/Source/Programs/Shared/UnrealEngine.csproj.props
+          !/Engine/Source/Programs/Shared/EpicGames.UBA/Library.props
+          !/Engine/Source/Programs/Shared/EpicGames.Horde/Protos/horde/log_rpc.proto
+          !/Engine/Source/Programs/Shared/EpicGames.Horde/Protos/horde/log_rpc_messages.proto
+          !/Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets
+          !/Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so
+          EOF
+          "$TOOL" --threads=1
+          for FILE in \
+            Directory.Build.props \
+            Directory.Build.targets \
+            Directory.Packages.props \
+            Engine/Source/Programs/Shared/Directory.Build.props \
+            Engine/Source/Programs/Shared/UnrealEngine.csproj.props \
+            Engine/Source/Programs/Shared/EpicGames.UBA/Library.props \
+            Engine/Source/Programs/Shared/EpicGames.Horde/Protos/horde/log_rpc.proto \
+            Engine/Source/Programs/Shared/EpicGames.Horde/Protos/horde/log_rpc_messages.proto \
+            Engine/Source/Programs/Shared/UnrealEngine.CSharp.targets \
+            Engine/Binaries/DotNET/EpicGames.Perforce.Native/linux-x64/Release/EpicGames.Perforce.Native.so; do
+            test -s "$FILE"
+            echo "Downloaded prerequisite: $FILE"
+          done
+          echo "## Targeted GitDependencies download" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only the explicitly allow-listed UBT prerequisite files were requested." >> "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool with one worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/UnrealEngine"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > global.json
+          export DOTNET_CLI_TELEMETRY_OPTOUT=1
+          dotnet --version
+          dotnet msbuild Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj -getProperty:TargetFramework
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          echo "UNREAL_UBT_COMPILE=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "The UnrealBuildTool assembly was compiled and verified on disk. Runtime command-line smoke is intentionally separate." >> "$GITHUB_STEP_SUMMARY"
+          ls -lh Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"

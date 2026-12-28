@@ -1,0 +1,449 @@
+name: Unreal Project Source Contract Check
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/unreal-scaffold-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/unreal-scaffold-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-scaffold-check
+  cancel-in-progress: true
+
+jobs:
+  validate-unreal-source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal descriptor, modules, local includes and feature contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path("Unreal")
+          source = root / "Source" / "FRONTLINE"
+          project = json.loads((root / "FRONTLINE.uproject").read_text(encoding="utf-8"))
+
+          assert project["EngineAssociation"] == "5.9"
+          assert any(m["Name"] == "FRONTLINE" and m["Type"] == "Runtime" for m in project["Modules"])
+          assert project["TargetPlatforms"] == ["Android"], f"FRONTLINE is Android-only; found targets: {project['TargetPlatforms']}"
+
+          required = [
+              "FRONTLINE.Target.cs",
+              "FRONTLINEEditor.Target.cs",
+              "FRONTLINE/FRONTLINE.Build.cs",
+              "FRONTLINE/FRONTLINE.h",
+              "FRONTLINE/FRONTLINE.cpp",
+              "FRONTLINE/FrontlineGameMode.h",
+              "FRONTLINE/FrontlineGameMode.cpp",
+              "FRONTLINE/FrontlineOperationWidget.h",
+              "FRONTLINE/FrontlineOperationWidget.cpp",
+              "FRONTLINE/FrontlinePlayerController.h",
+              "FRONTLINE/FrontlinePlayerController.cpp",
+              "FRONTLINE/FrontlineRTSCameraPawn.h",
+              "FRONTLINE/FrontlineRTSCameraPawn.cpp",
+              "FRONTLINE/FrontlineUnit.h",
+              "FRONTLINE/FrontlineUnit.cpp",
+              "FRONTLINE/FrontlineNavigationSubsystem.h",
+              "FRONTLINE/FrontlineNavigationSubsystem.cpp",
+              "FRONTLINE/FrontlineDurabilityComponent.h",
+              "FRONTLINE/FrontlineDurabilityComponent.cpp",
+              "FRONTLINE/FrontlineHUD.h",
+              "FRONTLINE/FrontlineHUD.cpp",
+              "FRONTLINE/FrontlineMarketWidget.h",
+              "FRONTLINE/FrontlineMarketWidget.cpp",
+              "FRONTLINE/FrontlineBuildWidget.h",
+              "FRONTLINE/FrontlineBuildWidget.cpp",
+              "FRONTLINE/FrontlineProductionWidget.h",
+              "FRONTLINE/FrontlineProductionWidget.cpp",
+              "FRONTLINE/FrontlineGeneralWidget.h",
+              "FRONTLINE/FrontlineGeneralWidget.cpp",
+              "FRONTLINE/FrontlineFogSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.cpp",
+              "FRONTLINE/FrontlineFogSubsystem.cpp",
+              "FRONTLINE/FrontlineEconomySubsystem.h",
+              "FRONTLINE/FrontlineEconomySubsystem.cpp",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.h",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.cpp",
+              "FRONTLINE/FrontlineBuilding.h",
+              "FRONTLINE/FrontlineBuilding.cpp",
+              "FRONTLINE/FrontlineBuildSubsystem.h",
+              "FRONTLINE/FrontlineBuildSubsystem.cpp",
+              "FRONTLINE/FrontlineProductionSubsystem.h",
+              "FRONTLINE/FrontlineProductionSubsystem.cpp",
+              "FRONTLINE/FrontlineCapacitySubsystem.h",
+              "FRONTLINE/FrontlineCapacitySubsystem.cpp",
+              "FRONTLINE/FrontlineGeneralSubsystem.h",
+              "FRONTLINE/FrontlineGeneralSubsystem.cpp",
+              "FRONTLINE/FrontlinePlayerResearchSubsystem.h",
+              "FRONTLINE/FrontlinePlayerResearchSubsystem.cpp",
+              "FRONTLINE/FrontlineRelayBeacon.h",
+              "FRONTLINE/FrontlineRelayBeacon.cpp",
+              "FRONTLINE/FrontlineObjectiveSubsystem.h",
+              "FRONTLINE/FrontlineObjectiveSubsystem.cpp",
+              "FRONTLINE/FrontlineRivalDirectorSubsystem.h",
+              "FRONTLINE/FrontlineRivalDirectorSubsystem.cpp",
+              "FRONTLINE/FrontlineRivalEconomySubsystem.h",
+              "FRONTLINE/FrontlineRivalEconomySubsystem.cpp",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.h",
+              "FRONTLINE/FrontlineEconomySimulationSubsystem.cpp",
+              "FRONTLINE/FrontlineSaveGame.h",
+              "FRONTLINE/FrontlineSaveSubsystem.h",
+              "FRONTLINE/FrontlineSaveSubsystem.cpp",
+              "FRONTLINE/FrontlineResourceDeposit.h",
+              "FRONTLINE/FrontlineResourceDeposit.cpp",
+              "FRONTLINE/FrontlineSurveyorUnit.h",
+              "FRONTLINE/FrontlineSurveyorUnit.cpp",
+          ]
+          missing = [p for p in required if not (source / p).is_file() and not (root / "Source" / p).is_file()]
+          assert not missing, f"Missing required Unreal source files: {missing}"
+
+          cpp_files = list(source.glob("*.cpp"))
+          header_files = list(source.glob("*.h"))
+          assert cpp_files and header_files
+
+          # Catch misspelled local FRONTLINE includes before a full engine build is available.
+          known_headers = {p.name for p in header_files}
+          for path in cpp_files + header_files:
+              text = path.read_text(encoding="utf-8")
+              for inc in re.findall(r'#include\s+"([^"]+)"', text):
+                  if inc.startswith("Frontline") and inc.endswith(".h") and not inc.endswith(".generated.h"):
+                      assert inc in known_headers, f"{path}: missing local include {inc}"
+
+          # UnrealHeaderTool requires each generated include to be the last include in its header.
+          for path in header_files:
+              text = path.read_text(encoding="utf-8")
+              if any(token in text for token in ("UCLASS(", "USTRUCT(", "UENUM(")):
+                  include_lines = [line for line in text.splitlines() if line.strip().startswith("#include")]
+                  assert include_lines and include_lines[-1].endswith(f'"{path.stem}.generated.h"'), (
+                      f"{path}: generated header must be the final include"
+                  )
+
+          economy = (source / "FrontlineEconomySubsystem.cpp").read_text(encoding="utf-8")
+          for token in (
+              "TryBuyResource", "TrySellResource", "MarketAlloyStock", "MarketEnergyStock",
+              "GetAvailableStorage", "CreditsWalletCap", "AddTransaction"
+          ):
+              assert token in economy, f"Economy contract missing: {token}"
+          for token in ("AlloyBuyPricePerUnit = 1.25", "AlloySellPricePerUnit = 0.82", "EnergyBuyPricePerUnit = 1.05", "EnergySellPricePerUnit = 0.70", "MaximumMarketStock = 5000"):
+              assert token in economy, f"Market pricing/storage contract missing: {token}"
+          assert "1200.0 - static_cast<double>(GetMarketStock(Resource))" in economy
+          assert "FMath::CeilToInt" in economy and "FMath::FloorToInt" in economy
+          assert "Quantity < 50 || Quantity > 500 || Quantity % 50 != 0" in economy
+          economy_header = (source / "FrontlineEconomySubsystem.h").read_text(encoding="utf-8")
+          for token in ("Credits = 1000", "Alloy = 620", "Energy = 360", "AlloyCapacity = 5000", "EnergyCapacity = 5000", "MarketAlloyStock = 1200", "MarketEnergyStock = 1200", "CreditsWalletCap = 9999999"):
+              assert token in economy_header, f"Starting economy contract missing: {token}"
+
+          economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
+          economy_sim_header = (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8")
+          for token in ("BaseAlloyIncomePerSecond = 1.5f", "BaseEnergyIncomePerSecond = 2.0f", "GeneratorEnergyPerSecond = 4.8f", "ExtractorAlloyPerSecond = 5.0f", "FriendlyRelayAlloyPerSecond = 1.7f", "FriendlyRelayEnergyPerSecond = 1.2f", "BaseAlloyCapacity = 5000", "BaseEnergyCapacity = 5000", "WarehouseAlloyCapacityBonus = 1600", "WarehouseEnergyCapacityBonus = 1600", "AutomaticSellIntervalSeconds = 80.0f", "AutomaticSellAlloyReserve = 160"):
+              assert token in economy_sim_header, f"Economy tuning contract missing: {token}"
+          for token in ("UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "LastPowerOutputPerSecond", "LastPowerDemandPerSecond", "bPowerShortage", "TrySellResource", "bTrainingMode"):
+              assert token in economy_sim, f"Economy simulation behavior missing: {token}"
+          assert "GetPowerEfficiencyMultiplier" in economy_sim_header
+
+          build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryPlaceBuilding", "CanPlaceBuilding", "TryMoveBuilding", "TryDismantleBuilding", "TrySpendResourceBundle", "GridSnap", "Existing->IsPlacementPreview()", "CanBuildBuilding"):
+              assert token in build_system, f"Build system contract missing: {token}"
+
+          rival_economy = (source / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
+          rival_economy_header = (source / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
+          assert "class AFrontlineResourceDeposit;" in rival_economy_header
+          assert "struct FFrontlineBuildingPlan;" in rival_economy_header
+          for token in ("Credits = 1800", "Alloy = 720", "Energy = 520", "GetRivalCredits", "GetRivalAlloy", "GetRivalEnergy"):
+              assert token in rival_economy_header, f"Rival economy ledger missing: {token}"
+          for token in ("SimulateOneSecond", "TryAdvanceEconomicResearch", "RivalResearchPoints", "AlloyRefinementResearchLevel", "PowerManagementResearchLevel", "LogisticsResearchLevel", "IndustrialAutomationResearchLevel", "TryExpandRivalBase", "TryConstructFacility", "TryProduceRivalSurveyor", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f", "TryProduceRivalSurveyor", "GetRivalSurveyorCount", "AddRivalAlloy", "FindNearestRivalDeposit", "0.12f * static_cast<float>(AlloyRefinementResearchLevel)", "PowerManagementResearchLevel", "IndustrialAutomationResearchLevel"):
+              assert token in rival_economy, f"Rival economy simulation missing: {token}"
+          production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
+              assert token in production, f"Production system contract missing: {token}"
+          for token in ("OutAlloyCost = 95", "OutEnergyCost = 30", "OutDurationSeconds = 5.0f",
+                        "OutAlloyCost = 140", "OutEnergyCost = 65", "OutDurationSeconds = 7.0f",
+                        "OutAlloyCost = 190", "OutEnergyCost = 100", "OutAlloyCost = 300",
+                        "OutEnergyCost = 165", "OutAlloyCost = 225", "OutEnergyCost = 145",
+                        "OutAlloyCost = 325", "OutEnergyCost = 155", "OutAlloyCost = 285",
+                        "OutEnergyCost = 175", "OutAlloyCost = 420", "OutEnergyCost = 260"):
+              assert token in production, f"Godot unit recipe was not retained: {token}"
+              assert token in production, f"Production system contract missing: {token}"
+          production_header = (source / "FrontlineProductionSubsystem.h").read_text(encoding="utf-8")
+          for token in ("GetReservedUnitCount", "GetReservedUnitSupply"):
+              assert token in production_header, f"Production reservation API missing: {token}"
+
+          capacity = (source / "FrontlineCapacitySubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GetUnitSupplyCost", "GetArmySupplyCapacity", "GetArmySupplyUsed", "GetBuildingLimit", "CanQueueUnit", "CanBuildBuilding"):
+              assert token in capacity, f"Capacity system contract missing: {token}"
+          capacity_header = (source / "FrontlineCapacitySubsystem.h").read_text(encoding="utf-8")
+          for token in ("MaximumArmySupply = 40", "MaximumFriendlyBuildings = 24", "BaseCommandHubSupply = 12"):
+              assert token in capacity_header, f"Capacity tuning constant missing: {token}"
+          assert "Used + Required > Capacity" in capacity
+          assert "CurrentCount >= MaximumFriendlyBuildings" in capacity
+          assert "TypeCount >= TypeLimit" in capacity
+          assert production.index("CanQueueUnit") < production.index("TrySpendResourceBundle"), "Army supply must be reserved before resource spending"
+          build_capacity = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          assert build_capacity.index("CanBuildBuilding") < build_capacity.index("TrySpendResourceBundle"), "Facility limits must be validated before resource spending"
+          for token in ("EFrontlineUnitRole::Surveyor", "EFrontlineUnitRole::Bulwark", "EFrontlineUnitRole::Wraith", "EFrontlineBuildingType::Workshop", "EFrontlineBuildingType::Hangar", "EFrontlineBuildingType::Warehouse"):
+              assert token in capacity, f"Capacity role/facility mapping missing: {token}"
+
+          economy_sim = (source / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GeneratorEnergyPerSecond", "ExtractorAlloyPerSecond", "WarehouseAlloyCapacityBonus", "FriendlyRelayAlloyPerSecond", "FriendlyRelayEnergyPerSecond", "BaseAlloyIncomePerSecond", "BaseEnergyIncomePerSecond", "UnitEnergyUpkeep", "FractionalEnergyUpkeep", "LastRelayAlloyIncome", "LastRelayEnergyIncome", "TrySellResource", "bTrainingMode", "bPowerShortage"):
+              assert token in economy_sim or token in (source / "FrontlineEconomySimulationSubsystem.h").read_text(encoding="utf-8"), f"Economy simulation contract missing: {token}"
+
+          rival_ai = (source / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("ReplanRivalObjectives", "AssignedUnits", "GetCaptureRadius", "IssueMoveOrder", "HoldPosition"):
+              assert token in rival_ai, f"Rival director contract missing: {token}"
+
+          durability = (source / "FrontlineDurabilityComponent.cpp").read_text(encoding="utf-8")
+          for token in ("ApplyImpact", "RestoreIntegrity", "RestoreSavedIntegrity", "DisableOwner"):
+              assert token in durability, f"Integrity system contract missing: {token}"
+
+          navigation = (source / "FrontlineNavigationSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("FindPath", "BuildBlockedCells", "FindNearestWalkable", "Heuristic", "Blocked.Contains"):
+              assert token in navigation, f"A* navigation contract missing: {token}"
+
+          unit = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          for token in ("FindPath", "MovePathPoints", "PathRetryAccumulator", "IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational", "CalculateVeterancyRank", "AddExperience", "RestoreVeterancy"):
+              assert token in unit, f"Unit engagement/veterancy contract missing: {token}"
+          assert "InExperience >= 600.0f" in unit and "InExperience >= 300.0f" in unit and "InExperience >= 100.0f" in unit
+
+          general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("TryPromote", "TryUseSupplyConvoy", "AwardFirstTimeRelayReward", "GetProductionSpeedMultiplier"):
+              assert token in general, f"General progression contract missing: {token}"
+
+          operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
+          operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
+          for token in ("SELECT OPERATION", "RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "CASUAL", "STANDARD", "VETERAN", "EFrontlineDifficulty::Casual", "EFrontlineDifficulty::Standard", "EFrontlineDifficulty::Veteran", "TEXT(\"RelayBeacon\")", "TEXT(\"Generator\")", "TEXT(\"Surveyor\")", "TEXT(\"Bastion\")", "TEXT(\"ResearchLab\")", "/Game/FRONTLINE/Previews/T_%s.T_%s", "HandleStartOperation"):
+              assert token in operation_widget, f"Operation selection UI missing: {token}"
+          assert "ConfirmOperationSelection" in operation_widget
+          assert "ConfirmOperationSelection" in (source / "FrontlinePlayerController.h").read_text(encoding="utf-8")
+          controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          assert "ShowOperationSelection" in controller and "FInputModeUIOnly" in controller
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert "StartOperation" in game_mode and "bShowOperationSelection" in game_mode
+          assert "SpawnDevelopmentBlockout();" in game_mode
+          objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
+          objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
+          for token in ("/Game/FRONTLINE/Environment/SM_CinderRidge.SM_CinderRidge", "/Game/FRONTLINE/Environment/SM_FrontierTerrain.SM_FrontierTerrain", "/Game/FRONTLINE/Environment/SM_CinderTerrain.SM_CinderTerrain", "/Engine/BasicShapes/Plane.Plane", "UBoxComponent", "GroundCollision->SetBoxExtent", "GroundCollision->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f))", "Collision->SetBoxExtent", "Collision->SetRelativeLocation(FVector(0.0f, 0.0f, CollisionExtent.Z))"):
+              assert token in operation_mode, f"Cinder Basin ridge visual/collision contract missing: {token}"
+          assert "FVector(6100.0f, 1750.0f, -55.0f)" in operation_mode, "Rival-side resource deposit missing"
+          assert "if (Role == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
+          resource_deposit = (source / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
+          assert "/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit" in resource_deposit
+          assert "FVector::OneVector" in resource_deposit and "FVector(0.0f, 0.0f, 35.0f)" in resource_deposit
+          operation_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          assert "StartingOperation" in operation_mode and "ConfigureOperation(StartingOperation, StartingDifficulty)" in operation_mode
+          assert "ConfigureDifficulty(StartingDifficulty, true)" in operation_mode
+          for bonus_role in ("BlackoutProtocol", "SupplyLine", "FrontierHold"):
+              assert f"EFrontlineOperationId::{bonus_role}" in operation_mode
+          for token in ("RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "RivalVictory", "FriendlyVictory", "Draw"):
+              assert token in objective_header, f"Mission/result enum missing: {token}"
+          for token in ("RequiredHoldSeconds = 65.0f", "RequiredHoldSeconds = 80.0f", "RequiredHoldSeconds = 55.0f", "RequiredHoldSeconds = 90.0f", "RequiredHoldSeconds = 180.0f", "MissionTimeLimitSeconds = 900.0f", "MissionTimeLimitSeconds = 960.0f", "MissionTimeLimitSeconds = 720.0f", "MissionTimeLimitSeconds = 1080.0f", "MissionTimeLimitSeconds = 2700.0f", "MissionOpeningSeconds = 420.0f", "bCentralRelayOperation = true", "CentralRelayId = TEXT(\"Relay_02\")"):
+              assert token in objective, f"Mission timing/goal contract missing: {token}"
+          for token in ("MissionElapsedSeconds", "ResolveTimeout", "CalculateTimeoutScore", "FriendlyVictory", "RivalVictory", "EFrontlineOperationResult::Draw", "AwardFirstTimeRelayReward", "IsOperational"):
+              assert token in objective, f"Operation outcome contract missing: {token}"
+          assert "ConfigureOperation" in (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+
+          relay = (source / "FrontlineRelayBeacon.cpp").read_text(encoding="utf-8")
+          relay_header = (source / "FrontlineRelayBeacon.h").read_text(encoding="utf-8")
+          assert "IsContested" in relay or "bContested" in relay
+          assert "CaptureDurationSeconds" in relay_header and "GetCaptureProgress" in relay_header
+
+          surveyor = (source / "FrontlineSurveyorUnit.cpp").read_text(encoding="utf-8")
+          assert "<= 2500.0f" in surveyor and "DropoffInteractionRadius" in surveyor
+          assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
+          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy", "IsFriendly() && General", "The player's General progression must never affect rival-side logistics"):
+              assert token in surveyor, f"Team-aware surveyor logistics missing: {token}"
+          assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
+          assert "StopMovement()" in surveyor
+
+          input_config = (root / "Config" / "DefaultInput.ini").read_text(encoding="utf-8")
+          for action in ('ActionName="FR_Select"', 'ActionName="FR_Context"', 'ActionName="FR_Stop"', 'ActionName="FR_Hold"', 'AxisName="FR_CameraZoom"'):
+              assert action in input_config, f"Missing RTS input mapping: {action}"
+
+          controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          assert '#include "FrontlineProductionWidget.h"' in controller
+          assert '#include "FrontlineGeneralWidget.h"' in controller
+          assert "BindKey(EKeys::P" in controller and "BindKey(EKeys::J" in controller
+          assert "LastPointerScreenPosition = TouchLocation;" in controller
+          assert "LastPointerScreenPosition = Location;" not in controller
+          assert "UpdateBuildPreviewAtScreenPosition(TouchLocation)" in controller
+          for token in ("StoreOrRecallControlGroup", "HandleFormationLinePressed", "HandleFormationColumnPressed", "HandleFormationWedgePressed", "TryFocusMinimapAtScreenPosition", "TryToggleMarketAtScreenPosition", "TryToggleBuildMenuAtScreenPosition", "TryToggleProductionAtScreenPosition", "HandleProductionPressed", "TryToggleGeneralAtScreenPosition", "HandleGeneralPressed", "BeginBuildingPlacement", "TryHandleBuildPlacementActionAtScreenPosition", "TryPlaceBuildingAtScreenPosition", "UpdateBuildPreviewAtScreenPosition", "HandleRotateBuildingPressed", "TryQuickSaveAtScreenPosition", "TryQuickLoadAtScreenPosition", "HandleQuickSavePressed", "HandleQuickLoadPressed", "IssueAttackOrder", "IssueRepairOrder", "HoldPosition", "StopMovement"):
+              assert token in controller, f"RTS control contract missing: {token}"
+
+          fog = (source / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("RecalculateVisibility", "RevealCircle", "IsWorldLocationVisible", "IsWorldLocationDiscovered", "RestoreDiscoveredCells", "SetActorHiddenInGame"):
+
+              assert token in fog, f"Fog-of-war contract missing: {token}"
+
+          save = (source / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
+          assert "SaveCurrentGame" in save and "LoadGame" in save
+          save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
+          for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
+              assert token in save, f"Save subsystem contract missing: {token}"
+          assert "CurrentSaveVersion = 10" in save_data
+          assert "FVector UnitRestoreLocation = Record.Location;" in save
+          assert "UnitRestoreLocation.Z = -55.0f;" in save
+          assert "UnitRestoreLocation," in save
+          assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
+          for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance", "RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
+              assert token in save_data, f"Rival economy save field missing: {token}"
+          assert "RivalEconomy->RestoreEconomyState" in save
+          assert "RivalEconomy->RestoreResearchState" in save
+          assert "RivalEconomy->RestoreResearchState" in save
+          assert "GetFractionalCreditsIncome" in save and "GetFractionalEnergyBalance" in save
+          for token in ("GeneralExperience", "GeneralSkillPoints", "UnlockedGeneralAbilities"):
+              assert token in save_data, f"General progression save field missing: {token}"
+          assert "RestoreMissionState" in save
+          assert "General->RestoreProgression" in save
+          assert "SaveData->SaveVersion < 1" in save and "SaveData->SaveVersion > UFrontlineSaveGame::CurrentSaveVersion" in save
+          assert "FogDiscoveredCells" in save_data and "FogDiscoveredCells" in save
+          assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
+          assert "IsPlacementPreview()" in save
+          assert "Experience" in save_data and "VeterancyRank" in save_data
+          for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
+              assert record in save_data, f"Save record missing: {record}"
+
+          hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
+          for desktop_hint in ("MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "SAVE  F5", "LOAD  F9", "RMB GROUND"):
+              assert desktop_hint not in hud, f"Desktop-only instruction still visible in Android HUD: {desktop_hint}"
+          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
+              assert token in hud, f"HUD presentation contract missing: {token}"
+
+          build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("CanPlaceBuilding", "TryPlaceBuilding", "SnapLocationToBuildGrid", "TryMoveBuilding", "TryDismantleBuilding", "CanBuildBuilding"):
+              assert token in build_system, f"Build subsystem contract missing: {token}"
+          for token in ("OutPlan.AlloyCost = 210", "OutPlan.EnergyCost = 120", "OutPlan.ConstructionSeconds = 12.0f",
+                        "OutPlan.AlloyCost = 115", "OutPlan.EnergyCost = 85", "OutPlan.ConstructionSeconds = 9.0f",
+                        "OutPlan.AlloyCost = 135", "OutPlan.EnergyCost = 45", "OutPlan.AlloyCost = 100",
+                        "OutPlan.EnergyCost = 125", "OutPlan.AlloyCost = 230", "OutPlan.EnergyCost = 150",
+                        "OutPlan.AlloyCost = 210", "OutPlan.EnergyCost = 135", "OutPlan.AlloyCost = 265",
+                        "OutPlan.EnergyCost = 170", "OutPlan.AlloyCost = 190", "OutPlan.EnergyCost = 95"):
+              assert token in build_system, f"Godot building costs were not retained: {token}"
+
+          market = (source / "FrontlineMarketWidget.cpp").read_text(encoding="utf-8")
+          for token in ("TryBuyResourceQuantity", "TrySellResourceQuantity", "GetMarketQuote", "TradeQuantity", "HandleIncreaseQuantity", "HandleDecreaseQuantity", "BUY ALLOY", "SELL ALLOY", "BUY ENERGY", "SELL ENERGY", "HandleClose", "UScrollBox", "ViewportHeight"):
+              assert token in market, f"Market widget contract missing: {token}"
+
+          build_widget = (source / "FrontlineBuildWidget.cpp").read_text(encoding="utf-8")
+          for token in ("HandleGenerator", "HandleExtractor", "HandleWorkshop", "HandleRelay", "HandleWarehouse", "BeginBuildingPlacement", "CanBuildBuilding", "SetIsEnabled", "FACILITIES", "UScrollBox", "ViewportHeight", "AddImageButton", "SetBrushFromTexture", "/Game/FRONTLINE/Previews/T_%s.T_%s"):
+              assert token in build_widget, f"Build catalogue contract missing: {token}"
+
+          production_widget = (source / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
+          assert "AddImageButton" in production_widget and "SetBrushFromTexture" in production_widget
+          assert "/Game/FRONTLINE/Previews/T_%s.T_%s" in production_widget
+          for unit_image in ("Surveyor", "Engineer", "Sentinel", "Bulwark", "Aegis", "Vanguard", "Skyguard", "Wraith"):
+              assert f'TEXT("{unit_image}")' in production_widget
+          assert "ResearchLabRequired" in production_widget and "SetIsEnabled(bHasResearchLab)" in production_widget
+          for token in ("UScrollBox", "ViewportHeight", "TryQueueUnit", "TryCancelQueueItem", "HANGAR  /  AIR PRODUCTION", "WORKSHOP  /  UNIT PRODUCTION", "HandleWraith", "HandleSurveyor", "ArmySupplyUsed", "QueuedUnitCount", "BuildingCount"):
+              assert token in production_widget, f"Production widget contract missing: {token}"
+
+          general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
+          for token in ("TryPromote", "TryUseSupplyConvoy", "TryUnlockAbility", "COMMAND SKILLS", "LOGISTICS EFFICIENCY", "FIELD SERVICE", "INDUSTRIAL PLANNING", "GetGeneralSkillPoints", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK", "ViewportHeight"):
+              assert token in general_widget, f"General widget contract missing: {token}"
+
+          engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
+          assert "GlobalDefaultGameMode=/Script/FRONTLINE.FrontlineGameMode" in engine_config
+          assert "r.CustomDepth=3" in engine_config
+
+          print("FRONTLINE Unreal source contract: PASS")
+          print(f"Verified files: {len(required)}")
+          print(f"Local C++ translation units: {len(cpp_files)}")
+          print(f"UHT headers: {len(header_files)}")
+          build_rules = (root / "Source" / "FRONTLINE" / "FRONTLINE.Build.cs").read_text(encoding="utf-8")
+          for dependency in ('"UMG"', '"Slate"', '"SlateCore"'):
+              assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
+
+          assert "import_preview" in (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
+              assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
+          operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
+          operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          game_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          packaging = (root / "Config" / "DefaultGame.ini").read_text(encoding="utf-8")
+          assert 'DirectoriesToAlwaysCook=(Path="/Game/FRONTLINE")' in packaging
+          player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
+              assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "SelectTheatre", "HandleFrontierTestRange", "HandleCinderBasin"):
+              assert token in operation_widget_header, f"Operation widget header missing: {token}"
+              assert token in operation_widget, f"Operation widget implementation missing: {token}"
+          for token in ("CINDER BASIN", "FRONTIER TEST RANGE"):
+              assert token in operation_widget, f"Theatre display label missing: {token}"
+          for token in ("Rival income 0.78x", "Rival income 1.22x", "Up to 2 Surveyors", "Mission time +15%", "hold time +12%"):
+              assert token in operation_widget, f"Difficulty briefing missing: {token}"
+          for token in ("RIVAL ECONOMY", "THEATRE"):
+              assert token in operation_widget, f"Operation theatre/difficulty label missing: {token}"
+          assert 'TEXT("CinderRidge")' in operation_widget and 'TEXT("FRONTIER TEST RANGE")' in operation_widget
+          assert "DifficultyButtons" in operation_widget_header
+          for token in ("UScrollBox* ScreenScroll", "SetConsumeMouseWheel", "SetDesiredSizeInViewport", "SetAlignmentInViewport"):
+              assert token in operation_widget, f"Responsive mobile deployment panel contract missing: {token}"
+          assert "Cards = Layout" in operation_widget
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
+          relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
+          assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
+          assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
+          game_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          assert "FrontierTestRange" in game_mode_header and "CinderBasin" in game_mode_header
+          for token in ("EFrontlineTheatreId::CinderBasin", "MapPoint", "SpawnRidge", "GetTheatreDisplayName"):
+              assert token in game_mode, f"Two-theatre map implementation missing: {token}"
+          assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
+          assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save
+          assert "TheatreId" in save_data and "SaveData->TheatreId" in save
+          assert "StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre)" in save
+          assert "LoadTheatreMismatch" in save
+          assert "static_cast<uint8>(Objectives->GetDifficultyId())" in save
+          assert "CurrentSaveVersion = 10" in save_data
+          for token in ("RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
+              assert token in save_data, f"Rival research persistence missing: {token}"
+          assert "RivalEconomy->RestoreResearchState" in save
+          player_research_header = (source / "FrontlinePlayerResearchSubsystem.h").read_text(encoding="utf-8")
+          player_research = (source / "FrontlinePlayerResearchSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GetResearchPoints", "GetResearchLabCount", "TryUnlockNext", "GetAlloyYieldMultiplier", "GetPowerDemandMultiplier", "GetSurveyorEfficiencyMultiplier", "GetArmySupplyBonus", "GetConstructionTimeMultiplier", "GetUnitProductionSpeedMultiplier"):
+              assert token in player_research_header, f"Player research API missing: {token}"
+          assert "ResearchPointsPerLabSecond = 0.8f" in player_research_header
+          for token in ("GetResearchLabCount", "TryUnlockNext", "TrySpendResourceBundle", "RestoreResearchState", "AlloyRefinementLevel", "PowerManagementLevel", "LogisticsCoordinationLevel", "IndustrialAutomationLevel"):
+              assert token in player_research, f"Player research behavior missing: {token}"
+          for token in ("PlayerResearchPoints", "PlayerAlloyRefinementResearchLevel", "PlayerPowerManagementResearchLevel", "PlayerLogisticsCoordinationResearchLevel", "PlayerIndustrialAutomationResearchLevel"):
+              assert token in save_data and token in save, f"Player research save field missing: {token}"
+          assert "Research->RestoreResearchState" in save
+          for path, tokens in {
+              "FrontlineEconomySimulationSubsystem.cpp": ("GetAlloyYieldMultiplier", "GetPowerDemandMultiplier"),
+              "FrontlineBuildSubsystem.cpp": ("GetConstructionTimeMultiplier",),
+              "FrontlineProductionSubsystem.cpp": ("GetUnitProductionSpeedMultiplier",),
+              "FrontlineSurveyorUnit.cpp": ("GetSurveyorEfficiencyMultiplier",),
+              "FrontlineCapacitySubsystem.cpp": ("GetArmySupplyBonus",),
+          }.items():
+              implementation = (source / path).read_text(encoding="utf-8")
+              for token in tokens:
+                  assert token in implementation, f"Player research effect missing from {path}: {token}"
+          player_general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
+          for token in ("RESEARCH LAB", "ALLOY REFINEMENT", "POWER MANAGEMENT", "LOGISTICS COORDINATION", "INDUSTRIAL AUTOMATION", "HandleUnlockAlloyResearch", "HandleUnlockPowerResearch", "HandleUnlockLogisticsResearch", "HandleUnlockAutomationResearch", "UScrollBox"):
+              assert token in player_general_widget, f"Player Research Lab UI missing: {token}"
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
+          print("Player and rival research systems, Save v10, operation/difficulty/two-theatre selection, image-first UI, Interchange import and PBR theatre environment contracts: PASS")
+          print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
+          PY
