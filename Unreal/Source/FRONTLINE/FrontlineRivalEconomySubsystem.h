@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "FrontlineBuilding.h"
+#include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineRivalEconomySubsystem.generated.h"
 
 class AFrontlineResourceDeposit;
