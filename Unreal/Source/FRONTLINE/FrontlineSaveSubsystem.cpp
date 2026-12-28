@@ -256,10 +256,34 @@ bool UFrontlineSaveSubsystem::LoadGame(
         return false;
     }
 
+    const EFrontlineOperationId SavedOperation =
+        static_cast<EFrontlineOperationId>(FMath::Min<uint8>(
+            SaveData->OperationId,
+            static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
+    const EFrontlineDifficulty SavedDifficulty =
+        static_cast<EFrontlineDifficulty>(FMath::Min<uint8>(
+            SaveData->DifficultyId,
+            static_cast<uint8>(EFrontlineDifficulty::Veteran)));
+    const EFrontlineTheatreId SavedTheatre =
+        static_cast<EFrontlineTheatreId>(FMath::Min<uint8>(
+            SaveData->TheatreId,
+            static_cast<uint8>(EFrontlineTheatreId::CinderBasin)));
+
     if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
-        GameMode->RestoreSelectedTheatre(static_cast<EFrontlineTheatreId>(
-            FMath::Min<uint8>(SaveData->TheatreId, static_cast<uint8>(EFrontlineTheatreId::CinderBasin))));
+        if (!GameMode->HasStartedOperation())
+        {
+            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre))
+            {
+                OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadStartTheatreFailed", "The saved theatre could not be prepared.");
+                return false;
+            }
+        }
+        else if (GameMode->GetSelectedTheatre() != SavedTheatre)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadTheatreMismatch", "Start the matching theatre before loading this saved operation.");
+            return false;
+        }
     }
 
     // Clear the current blockout/runtime actors before restoring the saved state.
