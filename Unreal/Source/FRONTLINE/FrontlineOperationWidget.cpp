@@ -149,15 +149,95 @@ void UFrontlineOperationWidget::NativeConstruct()
         Veteran->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleVeteranDifficulty);
     }
 
-    UTextBlock* TheatreLabel = WidgetTree->ConstructWidget<UTextBlock>();
-    TheatreLabel->SetText(FText::FromString(TEXT("THEATRE  /  FRONTIER TEST RANGE  /  CURRENT PLAYABLE MAP")));
-    TheatreLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.65f, 0.74f, 0.77f, 1.0f)));
-    TheatreLabel->SetJustification(ETextJustify::Center);
-    TheatreLabel->SetAutoWrapText(true);
-    if (UVerticalBoxSlot* TheatreSlot = Cards->AddChildToVerticalBox(TheatreLabel))
+    UTextBlock* TheatreHeading = WidgetTree->ConstructWidget<UTextBlock>();
+    TheatreHeading->SetText(FText::FromString(TEXT("THEATRE  /  BATTLEFIELD")));
+    TheatreHeading->SetColorAndOpacity(FSlateColor(FLinearColor(0.34f, 0.82f, 0.91f, 1.0f)));
+    TheatreHeading->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* TheatreHeadingSlot = Cards->AddChildToVerticalBox(TheatreHeading))
     {
-        TheatreSlot->SetPadding(FMargin(3.0f, 4.0f));
+        TheatreHeadingSlot->SetPadding(FMargin(4.0f, 7.0f));
     }
+
+    UHorizontalBox* TheatreRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* TheatreRowSlot = Cards->AddChildToVerticalBox(TheatreRow))
+    {
+        TheatreRowSlot->SetPadding(FMargin(0.0f, 3.0f));
+        TheatreRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddTheatreChoice = [this, TheatreRow](
+        const FString& AssetName,
+        const FString& Label,
+        const EFrontlineTheatreId Theatre) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+
+        UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+        USizeBox* ImageFrame = WidgetTree->ConstructWidget<USizeBox>();
+        ImageFrame->SetWidthOverride(132.0f);
+        ImageFrame->SetHeightOverride(62.0f);
+
+        const FString TexturePath = FString::Printf(
+            TEXT("/Game/FRONTLINE/Previews/T_%s.T_%s"),
+            *AssetName, *AssetName);
+        if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *TexturePath))
+        {
+            UImage* Image = WidgetTree->ConstructWidget<UImage>();
+            Image->SetBrushFromTexture(Texture, false);
+            ImageFrame->SetContent(Image);
+        }
+        else
+        {
+            UBorder* Fallback = WidgetTree->ConstructWidget<UBorder>();
+            Fallback->SetBrushColor(FLinearColor(0.09f, 0.20f, 0.25f, 1.0f));
+            UTextBlock* Mark = WidgetTree->ConstructWidget<UTextBlock>();
+            Mark->SetText(FText::FromString(TEXT("MAP")));
+            Mark->SetJustification(ETextJustify::Center);
+            Fallback->SetContent(Mark);
+            ImageFrame->SetContent(Fallback);
+        }
+
+        Column->AddChildToVerticalBox(ImageFrame);
+        UTextBlock* Name = WidgetTree->ConstructWidget<UTextBlock>();
+        Name->SetText(FText::FromString(Label));
+        Name->SetJustification(ETextJustify::Center);
+        Name->SetAutoWrapText(true);
+        Name->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.97f, 0.98f, 1.0f)));
+        if (UVerticalBoxSlot* NameSlot = Column->AddChildToVerticalBox(Name))
+        {
+            NameSlot->SetPadding(FMargin(2.0f, 3.0f));
+        }
+
+        Button->AddChild(Column);
+        if (UHorizontalBoxSlot* Slot = TheatreRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(3.0f, 0.0f));
+        }
+
+        TheatreButtons.Add(Button);
+        if (Theatre == EFrontlineTheatreId::FrontierTestRange)
+        {
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrontierTestRange);
+        }
+        else
+        {
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCinderBasin);
+        }
+        return Button;
+    };
+
+    AddTheatreChoice(
+        TEXT("RelayBeacon"),
+        TEXT("FRONTIER TEST RANGE"),
+        EFrontlineTheatreId::FrontierTestRange);
+    AddTheatreChoice(
+        TEXT("AlloyDeposit"),
+        TEXT("CINDER BASIN"),
+        EFrontlineTheatreId::CinderBasin);
 
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
     StartButton->SetIsFocusable(true);
@@ -209,6 +289,7 @@ void UFrontlineOperationWidget::NativeConstruct()
 
     SelectOperation(EFrontlineOperationId::RelayBelt);
     SelectDifficulty(EFrontlineDifficulty::Standard);
+    SelectTheatre(EFrontlineTheatreId::FrontierTestRange);
 }
 
 void UFrontlineOperationWidget::AddOperationCard(
@@ -358,10 +439,20 @@ void UFrontlineOperationWidget::SelectOperation(const EFrontlineOperationId Oper
         break;
     }
 
+    const TCHAR* TheatreName = TEXT("FRONTIER TEST RANGE");
+    const TCHAR* TheatreBrief = TEXT("Open training ground with a broad approach corridor.");
+    if (SelectedTheatre == EFrontlineTheatreId::CinderBasin)
+    {
+        TheatreName = TEXT("CINDER BASIN");
+        TheatreBrief = TEXT("Narrow ridge passes, relocated resource fields and three separated Relay approaches.");
+    }
+
     if (SelectedSummary)
     {
         SelectedSummary->SetText(FText::FromString(FString::Printf(
-            TEXT("OPERATION  /  %s\n%s\nDIFFICULTY  /  %s\n%s"),
+            TEXT("THEATRE  /  %s\n%s\nOPERATION  /  %s\n%s\nDIFFICULTY  /  %s\n%s"),
+            TheatreName,
+            TheatreBrief,
             OperationName,
             Briefing,
             DifficultyName,
@@ -413,6 +504,24 @@ void UFrontlineOperationWidget::HandleVeteranDifficulty()
     SelectDifficulty(EFrontlineDifficulty::Veteran);
 }
 
+void UFrontlineOperationWidget::SelectTheatre(const EFrontlineTheatreId Theatre)
+{
+    SelectedTheatre = Theatre;
+    for (int32 Index = 0; Index < TheatreButtons.Num(); ++Index)
+    {
+        if (TheatreButtons[Index])
+        {
+            TheatreButtons[Index]->SetBackgroundColor(
+                Index == static_cast<int32>(Theatre)
+                    ? FLinearColor(0.08f, 0.29f, 0.36f, 1.0f)
+                    : FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        }
+    }
+
+    SelectOperation(SelectedOperation);
+}
+
+
 void UFrontlineOperationWidget::HandleRelayBelt()
 {
     SelectOperation(EFrontlineOperationId::RelayBelt);
@@ -438,11 +547,21 @@ void UFrontlineOperationWidget::HandleFrontierSurvey()
     SelectOperation(EFrontlineOperationId::FrontierSurvey);
 }
 
+void UFrontlineOperationWidget::HandleFrontierTestRange()
+{
+    SelectTheatre(EFrontlineTheatreId::FrontierTestRange);
+}
+
+void UFrontlineOperationWidget::HandleCinderBasin()
+{
+    SelectTheatre(EFrontlineTheatreId::CinderBasin);
+}
+
 void UFrontlineOperationWidget::HandleStartOperation()
 {
     if (AFrontlinePlayerController* Controller =
         Cast<AFrontlinePlayerController>(GetOwningPlayer()))
     {
-        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty);
+        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre);
     }
 }
