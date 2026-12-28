@@ -44,6 +44,8 @@ PALETTE = {
     "steel": (0.31, 0.40, 0.47, 1),
     "alloy": (0.57, 0.66, 0.69, 1),
     "ore": (0.20, 0.64, 0.70, 1),
+    "basalt": (0.18, 0.22, 0.24, 1),
+    "ember": (0.78, 0.31, 0.13, 1),
     "sand": (0.66, 0.58, 0.42, 1),
     "olive": (0.31, 0.42, 0.31, 1),
     "hazard": (0.96, 0.64, 0.19, 1),
@@ -495,6 +497,61 @@ def make_alloy_deposit():
         box("AlloyDeposit_PerimeterMarker", (0.0, y, 0.3), (2.8, 0.18, 0.45), "steel", 0.025)
 
 
+def make_cinder_ridge():
+    # Original volcanic basalt ridge with layered shoulders and warm mineral
+    # seams. Its long low silhouette is designed to shape the Cinder Basin pass.
+    box("CinderRidge_Foundation", (0.0, 0.0, 0.48), (18.0, 5.2, 0.95), "dark", 0.10)
+
+    for index, (x, y, sx, sy, sz, angle) in enumerate((
+        (-6.2, 0.2, 5.4, 5.0, 4.2, -8.0),
+        (-2.0, 0.0, 5.6, 4.6, 5.8, 5.0),
+        (2.5, 0.25, 6.2, 5.2, 4.8, -4.0),
+        (6.6, 0.0, 5.0, 4.7, 3.9, 9.0),
+    )):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=2,
+            radius=1.0,
+            location=(x, y, 0.95 + sz * 0.30))
+        rock = bpy.context.object
+        rock.name = "CinderRidge_Basalt_%02d" % index
+        rock.dimensions = (sx, sy, sz)
+        rock.rotation_euler[1] = math.radians(angle)
+        rock.rotation_euler[0] = math.radians((index - 1.5) * 2.0)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(rock, "basalt", 0.0, True)
+
+    for index, (x, y, height, radius) in enumerate((
+        (-5.6, -0.3, 5.2, 2.0),
+        (-1.6, 0.1, 6.6, 2.2),
+        (2.8, -0.2, 5.8, 2.1),
+        (6.3, 0.2, 4.7, 1.8),
+    )):
+        peak = cone(
+            "CinderRidge_Peak_%02d" % index,
+            (x, y, 1.0 + height * 0.47),
+            radius,
+            0.14,
+            height,
+            "basalt",
+            vertices=7)
+        peak.rotation_euler[1] = math.radians((index - 1.5) * 5.0)
+        peak.rotation_euler[0] = math.radians((index % 2 - 0.5) * 6.0)
+
+    # Narrow exposed warm mineral seams provide a visible Cinder Basin identity.
+    for index, x in enumerate((-4.2, 0.5, 4.7)):
+        beam(
+            "CinderRidge_EmberSeam_%02d" % index,
+            (x, -2.35, 1.2),
+            (x + 0.7, -2.0, 2.55 + (index % 2) * 0.4),
+            0.16,
+            "ember",
+            vertices=7)
+
+    for x in (-8.4, 8.4):
+        box("CinderRidge_SignalPost", (x, 0.0, 1.15), (0.24, 0.24, 2.3), "steel", 0.025)
+        box("CinderRidge_HazardMarker", (x, -0.05, 2.0), (0.28, 0.28, 0.17), "hazard", 0.01)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -635,6 +692,7 @@ VEHICLE_GENERATORS = [
 
 ENVIRONMENT_GENERATORS = [
     ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
+    ("CinderRidge", make_cinder_ridge, "Volcanic basalt ridge segment with warm mineral seams for Cinder Basin terrain corridors."),
 ]
 
 
