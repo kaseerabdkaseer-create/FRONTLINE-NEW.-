@@ -163,7 +163,7 @@ jobs:
           rival_economy_header = (source / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
           for token in ("Credits = 1800", "Alloy = 720", "Energy = 520", "GetRivalCredits", "GetRivalAlloy", "GetRivalEnergy"):
               assert token in rival_economy_header, f"Rival economy ledger missing: {token}"
-          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()"):
+          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f"):
               assert token in rival_economy, f"Rival economy simulation missing: {token}"
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
@@ -272,11 +272,12 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 5" in save_data
+          assert "CurrentSaveVersion = 6" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
-          for token in ("RivalCredits", "RivalAlloy", "RivalEnergy"):
+          for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
           assert "RivalEconomy->RestoreEconomyState" in save
+          assert "GetFractionalCreditsIncome" in save and "GetFractionalEnergyBalance" in save
           for token in ("GeneralExperience", "GeneralSkillPoints", "UnlockedGeneralAbilities"):
               assert token in save_data, f"General progression save field missing: {token}"
           assert "RestoreMissionState" in save
