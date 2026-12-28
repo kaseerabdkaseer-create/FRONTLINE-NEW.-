@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "FrontlineObjectiveSubsystem.h"
+#include "FrontlineGameMode.h"
 #include "FrontlineOperationWidget.generated.h"
 
 class UButton;
@@ -27,8 +27,12 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<UButton>> DifficultyButtons;
 
+    UPROPERTY()
+    TArray<TObjectPtr<UButton>> TheatreButtons;
+
     EFrontlineOperationId SelectedOperation = EFrontlineOperationId::RelayBelt;
     EFrontlineDifficulty SelectedDifficulty = EFrontlineDifficulty::Standard;
+    EFrontlineTheatreId SelectedTheatre = EFrontlineTheatreId::FrontierTestRange;
 
     void AddOperationCard(
         const FString& AssetName,
@@ -39,6 +43,7 @@ private:
 
     void SelectOperation(EFrontlineOperationId Operation);
     void SelectDifficulty(EFrontlineDifficulty Difficulty);
+    void SelectTheatre(EFrontlineTheatreId Theatre);
     UFUNCTION()
     void HandleRelayBelt();
     UFUNCTION()
@@ -58,6 +63,12 @@ private:
 
     UFUNCTION()
     void HandleVeteranDifficulty();
+
+    UFUNCTION()
+    void HandleFrontierTestRange();
+
+    UFUNCTION()
+    void HandleCinderBasin();
 
     UFUNCTION()
     void HandleStartOperation();
