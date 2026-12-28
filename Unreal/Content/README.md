@@ -31,4 +31,4 @@ Official references:
 
 ## Visual status
 
-The models are original, stylized industrial mid-poly assets with embedded PBR maps and UV unwraps. They are not yet final high-detail production art. The next asset pass adds refined surface panels, more detailed material/texture work, LODs, collision, lighting turntables and mobile budgets. All GLBs must pass import validation and in-engine camera review before they are described as final.
+The models are original, stylized industrial mid-poly assets with embedded 256×256 Base Color/Roughness/Normal PBR maps and UV unwraps. The current brighter previews use a mid-tone palette, three-point studio lighting and a steel display floor. They are not yet final high-detail production art. Remaining work includes refined surface panels, LODs, collision, animation turntables, environment art and mobile performance budgets. All GLBs must pass import validation and in-engine camera review before they are described as final.
