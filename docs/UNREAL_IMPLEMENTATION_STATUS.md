@@ -119,6 +119,17 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The new image-first UI and source contracts are checked by GitHub Actions. This is still a source-contract check, not an Unreal C++ compilation or device run.
 
 
+
+### Pre-match operation and difficulty selection
+
+- The existing image-first `FrontlineOperationWidget` now presents all five available operation profiles before the development world is spawned.
+- The screen clearly identifies the only currently playable theatre as `FRONTIER TEST RANGE`; it does not display fictional map choices while only one map blockout exists.
+- Added three selectable rival-economy difficulties: Casual, Standard and Veteran.
+- Difficulty is applied before the scenario spawns. It changes objective hold duration and mission time limit, and configures the independent rival economy (income, expansion cadence, starting ledger and logistics Surveyor ceiling).
+- Selected difficulty is persisted and restored in local Save schema v7.
+- The operation selection flow uses one widget and one GameMode start path; no parallel duplicate selection screen remains.
+- GitHub Actions source-contract checks now validate the five operation cards, three difficulty options, theatre label, GameMode start route and v7 save fields. This is still a source-contract check, not an Unreal Editor/runtime test.
+
 ### Rival economy and independent base growth
 
 - Added `UFrontlineRivalEconomySubsystem` as a separate world simulation, not a wrapper around the player's economy.
