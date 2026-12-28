@@ -212,6 +212,11 @@ for _material_name, _material_color in PALETTE.items():
 def unwrap_mesh_objects(mesh_objects):
     """Create UV maps for each component before they are joined into one mesh."""
     for mesh_obj in mesh_objects:
+        # The terrain grid already carries continuous world-aligned UVs. Keep
+        # them intact instead of smart-projecting every quad into separate islands.
+        if mesh_obj.name.endswith("_Terrain") and mesh_obj.data.uv_layers:
+            continue
+
         bpy.ops.object.select_all(action="DESELECT")
         mesh_obj.select_set(True)
         bpy.context.view_layer.objects.active = mesh_obj
