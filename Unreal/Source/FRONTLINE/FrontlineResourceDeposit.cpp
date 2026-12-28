@@ -14,12 +14,26 @@ AFrontlineResourceDeposit::AFrontlineResourceDeposit()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> DepositShape(
         TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 
-    if (DepositShape.Succeeded())
-    {
-        DepositMesh->SetStaticMesh(DepositShape.Object);
-    }
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AlloyOutcrop(
+        TEXT("/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit"));
 
-    DepositMesh->SetRelativeScale3D(FVector(3.8f, 3.8f, 0.7f));
+    if (AlloyOutcrop.Succeeded())
+    {
+        // The procedural GLB has a ground-centred pivot and Unreal-centimetre import scale.
+        DepositMesh->SetStaticMesh(AlloyOutcrop.Object);
+        DepositMesh->SetRelativeLocation(FVector::ZeroVector);
+        DepositMesh->SetRelativeScale3D(FVector::OneVector);
+    }
+    else
+    {
+        // Fallback primitive remains grounded until the Blender asset is imported.
+        if (DepositShape.Succeeded())
+        {
+            DepositMesh->SetStaticMesh(DepositShape.Object);
+        }
+        DepositMesh->SetRelativeScale3D(FVector(3.8f, 3.8f, 0.7f));
+        DepositMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 35.0f));
+    }
 }
 
 void AFrontlineResourceDeposit::BeginPlay()
