@@ -1,10 +1,11 @@
 # FRONTLINE Blender → Unreal content bridge
 
-The cloud Blender workflow creates 18 original, combined GLB Static Meshes, editable per-model `.blend` source projects and PNG previews:
+The cloud Blender workflow creates 19 original, combined GLB Static Meshes, editable per-model `.blend` source projects and PNG previews:
 
 - 10 facilities: CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
 - 8 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
-- 18 editable Blender source files in `blend-sources/`, one for each generated model.
+- 1 environment landmark: AlloyDeposit, used as the visible outcrop for the two finite resource fields on the map.
+- 19 editable Blender source files in `blend-sources/`, one for each generated model.
 
 ## Import path
 
@@ -14,7 +15,8 @@ The cloud Blender workflow creates 18 original, combined GLB Static Meshes, edit
 4. The importer uses the UE Interchange manager and GLB translator, then creates assets under:
    - `/Game/FRONTLINE/Buildings`
    - `/Game/FRONTLINE/Vehicles`
-   - `/Game/FRONTLINE/Previews` (18 Texture2D preview cards)
+   - `/Game/FRONTLINE/Environment` (Alloy resource outcrop)
+   - `/Game/FRONTLINE/Previews` (19 Texture2D preview cards)
    Meshes are normalized to `SM_...` names and previews to `T_...` so C++ and the Android UMG cards resolve stable paths.
 
 The importer verifies that each GLB becomes exactly one Static Mesh before saving. It is an import recipe and has not yet been executed because a full Unreal Engine 5.9 Editor runner is not currently provisioned in this repository.
