@@ -716,9 +716,151 @@ VEHICLE_GENERATORS = [
 ]
 
 
+
+def make_terrain_grid(name, theme):
+    """Build a compact 300m ground mesh with baked material regions and UVs."""
+    divisions = 33
+    half_size = 150.0
+    vertices = []
+    faces = []
+    material_ids = []
+
+    for row in range(divisions + 1):
+        y = -half_size + (2.0 * half_size * row / divisions)
+        for column in range(divisions + 1):
+            x = -half_size + (2.0 * half_size * column / divisions)
+            broad = math.sin(x * 0.028) * math.cos(y * 0.031)
+            fine = math.sin((x + y) * 0.11) * 0.035
+
+            if theme == "cinder":
+                channel_distance = abs(y - 0.22 * x)
+                channel = math.exp(-((channel_distance / 11.5) ** 2))
+                terrace = math.sin(x * 0.055 + y * 0.018) * 0.10
+                z = 0.28 * broad + terrace + fine - channel * 0.42
+            else:
+                channel_distance = abs(y)
+                z = 0.10 * broad + math.sin(y * 0.02) * 0.035 + fine
+
+            vertices.append((x, y, z))
+
+    for row in range(divisions):
+        for column in range(divisions):
+            v0 = row * (divisions + 1) + column
+            v1 = v0 + 1
+            v2 = v1 + divisions + 1
+            v3 = v0 + divisions + 1
+            faces.append((v0, v1, v2, v3))
+
+            center_x = -half_size + (2.0 * half_size * (column + 0.5) / divisions)
+            center_y = -half_size + (2.0 * half_size * (row + 0.5) / divisions)
+
+            if theme == "frontier":
+                # A broad service road crosses the deployment zone.
+                if abs(center_y) < 7.5:
+                    material_ids.append(2)
+                elif abs(center_y) < 10.0 and int((center_x + 150.0) // 15.0) % 2 == 0:
+                    material_ids.append(3)
+                elif (int((center_x + 150.0) // 28.0) + int((center_y + 150.0) // 28.0)) % 7 == 0:
+                    material_ids.append(1)
+                else:
+                    material_ids.append(0)
+            else:
+                channel_distance = abs(center_y - 0.22 * center_x)
+                if channel_distance < 8.0:
+                    material_ids.append(2)
+                elif channel_distance < 15.0:
+                    material_ids.append(1)
+                elif (int((center_x + 150.0) // 24.0) + int((center_y + 150.0) // 24.0)) % 9 == 0:
+                    material_ids.append(3)
+                else:
+                    material_ids.append(0)
+
+    mesh = bpy.data.meshes.new(name + "_TerrainMesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    ground = bpy.data.objects.new(name + "_Terrain", mesh)
+    bpy.context.collection.objects.link(ground)
+
+    material_names = (
+        ("concrete", "sand", "dark", "hazard")
+        if theme == "frontier"
+        else ("basalt", "sand", "dark", "ember")
+    )
+    for material_name in material_names:
+        mesh.materials.append(MATS[material_name])
+
+    for polygon, material_id in zip(mesh.polygons, material_ids):
+        polygon.material_index = material_id
+        polygon.use_smooth = True
+
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    for polygon in mesh.polygons:
+        for loop_index in polygon.loop_indices:
+            vertex_index = mesh.loops[loop_index].vertex_index
+            vx, vy, _ = vertices[vertex_index]
+            uv_layer.data[loop_index].uv = (
+                (vx + half_size) / (2.0 * half_size),
+                (vy + half_size) / (2.0 * half_size),
+            )
+
+    return ground
+
+
+def make_frontier_terrain():
+    # A dusty industrial plateau with a wide service road and worn panel bands.
+    make_terrain_grid("FrontierTerrain", "frontier")
+    box("FrontierTerrain_ServiceRoad", (0.0, 0.0, 0.24), (296.0, 13.5, 0.28), "dark", 0.04)
+    for index, x in enumerate(range(-132, 133, 24)):
+        box(
+            "FrontierTerrain_RoadMarker_%02d" % index,
+            (float(x), 0.0, 0.42),
+            (0.22, 8.5, 0.035),
+            "hazard",
+            0.005,
+        )
+    for index, y in enumerate((-42.0, 42.0)):
+        box(
+            "FrontierTerrain_ConcreteApron_%02d" % index,
+            (0.0, y, 0.12),
+            (286.0, 6.0, 0.20),
+            "steel",
+            0.035,
+        )
+
+
+def make_cinder_terrain():
+    # A dark basalt basin with a shallow ash wash and warm mineral shoulders.
+    make_terrain_grid("CinderTerrain", "cinder")
+    for index, x in enumerate(range(-126, 127, 28)):
+        y = 0.22 * float(x)
+        box(
+            "CinderTerrain_ChannelMarker_%02d" % index,
+            (float(x), y, -0.02),
+            (0.20, 7.5, 0.08),
+            "ember",
+            0.01,
+        )
+    for index, (x, y, sx, sy) in enumerate((
+        (-112.0, -68.0, 14.0, 7.0),
+        (-58.0, 54.0, 12.0, 8.0),
+        (48.0, -92.0, 16.0, 7.0),
+        (106.0, 76.0, 13.0, 9.0),
+    )):
+        box(
+            "CinderTerrain_BasaltApron_%02d" % index,
+            (x, y, 0.06),
+            (sx, sy, 0.16),
+            "basalt",
+            0.04,
+            rotation=(index - 1.5) * 8.0,
+        )
+
+
 ENVIRONMENT_GENERATORS = [
     ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
     ("CinderRidge", make_cinder_ridge, "Volcanic basalt ridge segment with warm mineral seams for Cinder Basin terrain corridors."),
+    ("FrontierTerrain", make_frontier_terrain, "300m dusty industrial plateau tile with service road, concrete aprons and mobile-friendly PBR surface."),
+    ("CinderTerrain", make_cinder_terrain, "300m volcanic basalt terrain tile with ash wash, mineral shoulders and shallow mapped channels."),
 ]
 
 
