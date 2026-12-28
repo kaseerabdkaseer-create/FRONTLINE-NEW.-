@@ -34,10 +34,15 @@ private:
         UVerticalBox* Parent);
 
     void SelectOperation(EFrontlineOperationId Operation);
+    UFUNCTION()
     void HandleRelayBelt();
+    UFUNCTION()
     void HandleBlackoutProtocol();
+    UFUNCTION()
     void HandleSupplyLine();
+    UFUNCTION()
     void HandleFrontierHold();
+    UFUNCTION()
     void HandleFrontierSurvey();
 
     UFUNCTION()
