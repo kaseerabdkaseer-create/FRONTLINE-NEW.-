@@ -60,13 +60,13 @@ public:
     bool IsProductionAvailableForSelection() const { return CanOpenProductionForSelection(); }
     bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
 
-    void LaunchSelectedOperation(EFrontlineOperationId Operation, EFrontlineDifficulty Difficulty);
+
     const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
     const FString& GetOperationStatusMessage() const { return OperationStatusMessage; }
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
-    void ConfirmOperationSelection(EFrontlineOperationId Operation);
+    void ConfirmOperationSelection(EFrontlineOperationId Operation, EFrontlineDifficulty Difficulty);
 
 protected:
     virtual void BeginPlay() override;
@@ -91,9 +91,6 @@ private:
 
     UPROPERTY()
     TObjectPtr<UFrontlineGeneralWidget> GeneralWidget;
-
-    UPROPERTY()
-    TObjectPtr<UFrontlineOperationSelectionWidget> OperationSelectionWidget;
 
     UPROPERTY()
     TObjectPtr<UFrontlineOperationWidget> OperationWidget;
