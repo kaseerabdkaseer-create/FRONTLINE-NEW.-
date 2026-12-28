@@ -5,6 +5,8 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineRivalEconomySubsystem.generated.h"
 
+class AFrontlineResourceDeposit;
+
 /**
  * Independent offline economy for the rival base.
  * This subsystem manages only resource income and facility construction;
