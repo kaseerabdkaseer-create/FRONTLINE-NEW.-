@@ -235,7 +235,7 @@ void UFrontlineOperationWidget::NativeConstruct()
         TEXT("FRONTIER TEST RANGE"),
         EFrontlineTheatreId::FrontierTestRange);
     AddTheatreChoice(
-        TEXT("AlloyDeposit"),
+        TEXT("CinderRidge"),
         TEXT("CINDER BASIN"),
         EFrontlineTheatreId::CinderBasin);
 
