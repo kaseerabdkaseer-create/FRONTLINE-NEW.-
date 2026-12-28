@@ -26,15 +26,38 @@ void AFrontlineGameMode::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (UFrontlineObjectiveSubsystem* Objectives = GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    // The operation-selection widget starts the world only after a player
+    // chooses one of the five operation profiles.
+    if (!bShowOperationSelection)
     {
-        Objectives->ConfigureOperation(StartingOperation);
+        StartOperation(StartingOperation);
     }
+}
+
+bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
+{
+    if (bOperationStarted || !GetWorld())
+    {
+        return false;
+    }
+
+    UFrontlineObjectiveSubsystem* Objectives =
+        GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>();
+    if (!Objectives)
+    {
+        return false;
+    }
+
+    StartingOperation = InOperation;
+    Objectives->ConfigureOperation(StartingOperation);
+    bOperationStarted = true;
 
     if (bSpawnDevelopmentBlockout)
     {
         SpawnDevelopmentBlockout();
     }
+
+    return true;
 }
 
 void AFrontlineGameMode::SpawnDevelopmentBlockout()
