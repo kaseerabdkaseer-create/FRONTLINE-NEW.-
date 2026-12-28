@@ -226,7 +226,7 @@ jobs:
 
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
           operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
-          for token in ("SELECT OPERATION", "RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "T_RelayBeacon", "T_Generator", "T_Surveyor", "T_Bastion", "T_ResearchLab", "HandleStartOperation"):
+          for token in ("SELECT OPERATION", "RelayBelt", "BlackoutProtocol", "SupplyLine", "FrontierHold", "FrontierSurvey", "TEXT(\"RelayBeacon\")", "TEXT(\"Generator\")", "TEXT(\"Surveyor\")", "TEXT(\"Bastion\")", "TEXT(\"ResearchLab\")", "/Game/FRONTLINE/Previews/T_%s.T_%s", "HandleStartOperation"):
               assert token in operation_widget, f"Operation selection UI missing: {token}"
           assert "ConfirmOperationSelection" in operation_widget
           assert "ConfirmOperationSelection" in (source / "FrontlinePlayerController.h").read_text(encoding="utf-8")
