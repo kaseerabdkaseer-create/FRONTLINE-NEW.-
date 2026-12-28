@@ -387,14 +387,19 @@ jobs:
           for token in ("UScrollBox* ScreenScroll", "SetConsumeMouseWheel", "SetDesiredSizeInViewport", "SetAlignmentInViewport"):
               assert token in operation_widget, f"Responsive mobile deployment panel contract missing: {token}"
           assert "Cards = Layout" in operation_widget
-          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty)" in operation_widget
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
           relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
           assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
-          assert "StartSelectedOperation(Operation, Difficulty)" in player_controller
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
           assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
+          for token in ("EFrontlineTheatreId::FrontierTestRange", "EFrontlineTheatreId::CinderBasin", "MapPoint", "SpawnRidge", "GetTheatreDisplayName"):
+              assert token in game_mode, f"Two-theatre map implementation missing: {token}"
           assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
           assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save
+          assert "TheatreId" in save_data and "SaveData->TheatreId" in save
+          assert "StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre)" in save
+          assert "LoadTheatreMismatch" in save
           assert "static_cast<uint8>(Objectives->GetDifficultyId())" in save
-          print("Economy simulation, mission/difficulty selection, rival economy tuning, image-first UI, Interchange asset import and v7 save contracts: PASS")
+          print("Economy simulation, operation/difficulty/two-theatre selection, rival economy tuning, image-first UI, Interchange asset import and v9 theatre-aware save contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
