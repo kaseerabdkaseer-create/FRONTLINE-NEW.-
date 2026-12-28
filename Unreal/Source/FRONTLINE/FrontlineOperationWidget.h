@@ -24,7 +24,11 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<UButton>> OperationButtons;
 
+    UPROPERTY()
+    TArray<TObjectPtr<UButton>> DifficultyButtons;
+
     EFrontlineOperationId SelectedOperation = EFrontlineOperationId::RelayBelt;
+    EFrontlineDifficulty SelectedDifficulty = EFrontlineDifficulty::Standard;
 
     void AddOperationCard(
         const FString& AssetName,
@@ -34,6 +38,7 @@ private:
         UVerticalBox* Parent);
 
     void SelectOperation(EFrontlineOperationId Operation);
+    void SelectDifficulty(EFrontlineDifficulty Difficulty);
     UFUNCTION()
     void HandleRelayBelt();
     UFUNCTION()
@@ -44,6 +49,15 @@ private:
     void HandleFrontierHold();
     UFUNCTION()
     void HandleFrontierSurvey();
+
+    UFUNCTION()
+    void HandleCasualDifficulty();
+
+    UFUNCTION()
+    void HandleStandardDifficulty();
+
+    UFUNCTION()
+    void HandleVeteranDifficulty();
 
     UFUNCTION()
     void HandleStartOperation();
