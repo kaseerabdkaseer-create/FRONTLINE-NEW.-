@@ -382,6 +382,9 @@ jobs:
           for token in ("RIVAL ECONOMY", "THEATRE"):
               assert token in operation_widget, f"Operation theatre/difficulty label missing: {token}"
           assert "DifficultyButtons" in operation_widget_header
+          for token in ("UScrollBox* ScreenScroll", "SetConsumeMouseWheel", "SetDesiredSizeInViewport", "SetAlignmentInViewport"):
+              assert token in operation_widget, f"Responsive mobile deployment panel contract missing: {token}"
+          assert "Cards = Layout" in operation_widget
           assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty)" in operation_widget
           relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
           assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
