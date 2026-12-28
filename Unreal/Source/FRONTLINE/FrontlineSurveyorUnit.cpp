@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 #include "FrontlineRivalEconomySubsystem.h"
 #include "Engine/GameInstance.h"
 #include "FrontlineResourceDeposit.h"
@@ -135,9 +136,16 @@ void AFrontlineSurveyorUnit::TickGathering(const float DeltaSeconds)
             ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
             : nullptr;
     // The player's General progression must never affect rival-side logistics.
-    const float LogisticsMultiplier = IsFriendly() && General
+    const UFrontlinePlayerResearchSubsystem* Research = IsFriendly() && GetWorld()
+        ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>()
+        : nullptr;
+    const float GeneralMultiplier = IsFriendly() && General
         ? General->GetSurveyorEfficiencyMultiplier()
         : 1.0f;
+    const float ResearchMultiplier = Research
+        ? Research->GetSurveyorEfficiencyMultiplier()
+        : 1.0f;
+    const float LogisticsMultiplier = GeneralMultiplier * ResearchMultiplier;
     FractionalGatheredAlloy += GatherRatePerSecond * LogisticsMultiplier * DeltaSeconds;
     const int64 WholeRequested = static_cast<int64>(FractionalGatheredAlloy);
     if (WholeRequested <= 0)
