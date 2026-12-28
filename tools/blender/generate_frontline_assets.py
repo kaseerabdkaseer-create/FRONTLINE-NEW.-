@@ -10,6 +10,7 @@ import sys
 import os
 import json
 import math
+import random
 from mathutils import Vector
 
 # Blender 4+/5 distributes import/export add-ons separately on some builds.
@@ -70,6 +71,77 @@ def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
 MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
                0.34 if k in ("glass", "cyan", "light") else 0.68,
                1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
+
+def create_surface_texture(name, color, size=128):
+    """Create a small packed, tileable surface texture for GLB base-colour maps."""
+    seed = sum((index + 1) * ord(char) for index, char in enumerate(name))
+    rng = random.Random(seed)
+    pixels = []
+    is_hazard = name == "hazard"
+    is_brushed = name in ("steel", "alloy", "dark")
+    is_painted = name in ("olive", "blue", "warm")
+    for y in range(size):
+        for x in range(size):
+            if is_hazard:
+                stripe = ((x + y) // 18) % 2 == 0
+                factor = (1.0 if stripe else 0.18) + rng.uniform(-0.035, 0.035)
+            elif is_brushed:
+                grain = math.sin((x * 0.9) + rng.uniform(-0.25, 0.25)) * 0.025
+                factor = 1.0 + grain + rng.uniform(-0.045, 0.045)
+            elif is_painted:
+                chip = rng.random() < 0.018
+                factor = (0.50 if chip else 1.0) + rng.uniform(-0.055, 0.055)
+            else:
+                factor = 1.0 + rng.uniform(-0.065, 0.065)
+            pixels.extend((
+                max(0.0, min(1.0, color[0] * factor)),
+                max(0.0, min(1.0, color[1] * factor)),
+                max(0.0, min(1.0, color[2] * factor)),
+                1.0,
+            ))
+    image = bpy.data.images.new("FL_Tex_" + name, width=size, height=size, alpha=False)
+    image.pixels = pixels
+    image.pack()
+
+    material = MATS[name]
+    nodes = material.node_tree.nodes
+    shader = nodes.get("Principled BSDF")
+    texture_node = nodes.new("ShaderNodeTexImage")
+    texture_node.name = "FRONTLINE packed surface " + name
+    texture_node.label = "Packed industrial surface texture"
+    texture_node.image = image
+    texture_node.interpolation = "Linear"
+    texture_node.extension = "REPEAT"
+    material.node_tree.links.new(texture_node.outputs["Color"], shader.inputs["Base Color"])
+    texture_node.location = (-360, 120)
+    shader.location = (0, 120)
+
+
+# Exportable image textures add surface variation to the GLB instead of relying
+# only on flat viewport material colours.
+for _material_name, _material_color in PALETTE.items():
+    create_surface_texture(_material_name, _material_color, 128)
+
+
+def unwrap_mesh_objects(mesh_objects):
+    """Create UV maps for each component before they are joined into one mesh."""
+    for mesh_obj in mesh_objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        mesh_obj.select_set(True)
+        bpy.context.view_layer.objects.active = mesh_obj
+        if not mesh_obj.data.uv_layers:
+            mesh_obj.data.uv_layers.new(name="UVMap")
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(
+            angle_limit=math.radians(66.0),
+            island_margin=0.018,
+            area_weight=0.0,
+            correct_aspect=True,
+            scale_to_bounds=True,
+        )
+        bpy.ops.object.mode_set(mode="OBJECT")
+
 
 def clear_scene():
     bpy.ops.object.select_all(action="SELECT")
@@ -476,6 +548,9 @@ def export_asset(name, builder, description, folder):
     mesh_objects = [o for o in created if o.type == "MESH"]
     if not mesh_objects:
         raise RuntimeError("Asset generated no mesh objects: " + name)
+
+    # UV unwrap every component while it is still independently editable.
+    unwrap_mesh_objects(mesh_objects)
 
     # Preserve the editable Blender source before combining it for runtime import.
     blend_source_path = os.path.join(BLEND_SOURCES, name + ".blend")
