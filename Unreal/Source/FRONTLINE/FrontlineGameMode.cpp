@@ -131,13 +131,13 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
     AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        FVector(-500.0f, -1350.0f, -20.0f),
+        FVector(-500.0f, -1350.0f, -55.0f),
         FRotator::ZeroRotator);
 
     // The rival runs its own logistics loop and needs a nearby local field.
     World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        FVector(6100.0f, 1750.0f, -20.0f),
+        FVector(6100.0f, 1750.0f, -55.0f),
         FRotator::ZeroRotator);
 
     const auto SpawnRelay = [World](const FName RelayId, const FVector& Location)
