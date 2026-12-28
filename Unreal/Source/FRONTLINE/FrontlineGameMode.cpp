@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineHUD.h"
 #include "FrontlineObjectiveSubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineRelayBeacon.h"
