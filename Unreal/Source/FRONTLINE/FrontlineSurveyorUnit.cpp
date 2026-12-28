@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "Engine/GameInstance.h"
 #include "FrontlineResourceDeposit.h"
 
@@ -34,7 +35,7 @@ AFrontlineSurveyorUnit::AFrontlineSurveyorUnit()
 
 bool AFrontlineSurveyorUnit::BeginSupplyRun(AFrontlineResourceDeposit* Deposit)
 {
-    if (!IsFriendly() || !IsValid(Deposit) || Deposit->IsDepleted())
+    if (!IsValid(Deposit) || Deposit->IsDepleted())
     {
         return false;
     }
@@ -162,10 +163,14 @@ void AFrontlineSurveyorUnit::TickDropoff(const float DeltaSeconds)
     }
     StateRetryTimer = 0.75f;
 
-    AFrontlineEconomySubsystem* Economy =
-        GetGameInstance() ? GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+    AFrontlineEconomySubsystem* Economy = IsFriendly()
+        ? (GetGameInstance() ? GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr)
+        : nullptr;
+    UFrontlineRivalEconomySubsystem* RivalEconomy = !IsFriendly() && GetWorld()
+        ? GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>()
+        : nullptr;
 
-    if (!Economy)
+    if ((IsFriendly() && !Economy) || (!IsFriendly() && !RivalEconomy))
     {
         LogisticsState = EFrontlineLogisticsState::WaitingForStorage;
         return;
@@ -198,7 +203,9 @@ void AFrontlineSurveyorUnit::TickDropoff(const float DeltaSeconds)
         return;
     }
 
-    const int64 Accepted = Economy->AddResource(EFrontlineResource::Alloy, CargoAlloy);
+    const int64 Accepted = IsFriendly()
+        ? Economy->AddResource(EFrontlineResource::Alloy, CargoAlloy)
+        : RivalEconomy->AddRivalAlloy(CargoAlloy);
     CargoAlloy -= Accepted;
     UpdateCargoVisual();
 
@@ -223,10 +230,17 @@ bool AFrontlineSurveyorUnit::FindNearestValidDropoff(AFrontlineBuilding*& OutBui
 {
     OutBuilding = nullptr;
     const UGameInstance* GameInstance = GetGameInstance();
-    const UFrontlineEconomySubsystem* Economy =
-        GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+    const UFrontlineEconomySubsystem* Economy = IsFriendly()
+        ? (GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr)
+        : nullptr;
+    const UFrontlineRivalEconomySubsystem* RivalEconomy = !IsFriendly() && GetWorld()
+        ? GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>()
+        : nullptr;
+    const int64 AvailableStorage = IsFriendly()
+        ? (Economy ? Economy->GetAvailableStorage(EFrontlineResource::Alloy) : 0)
+        : (RivalEconomy ? RivalEconomy->GetAvailableAlloyStorage() : 0);
 
-    if (!Economy || !GetWorld() || Economy->GetAvailableStorage(EFrontlineResource::Alloy) <= 0)
+    if (!GetWorld() || AvailableStorage <= 0)
     {
         return false;
     }
@@ -236,7 +250,8 @@ bool AFrontlineSurveyorUnit::FindNearestValidDropoff(AFrontlineBuilding*& OutBui
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsOperational() || !Building->IsConstructionComplete())
+        if (!IsValid(Building) || Building->IsFriendly() != IsFriendly() ||
+            !Building->IsOperational() || !Building->IsConstructionComplete())
         {
             continue;
         }
