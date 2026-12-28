@@ -74,55 +74,131 @@ MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
                0.34 if k in ("glass", "cyan", "light") else 0.68,
                1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
 
-def create_surface_texture(name, color, size=128):
-    """Create a small packed, tileable surface texture for GLB base-colour maps."""
+def _packed_image(name, size, pixels, non_color=False):
+    image = bpy.data.images.new(name, width=size, height=size, alpha=False)
+    image.pixels = pixels
+    if non_color:
+        image.colorspace_settings.name = "Non-Color"
+    image.pack()
+    return image
+
+
+def create_surface_texture(name, color, size=256):
+    """Create packed base-colour, roughness and tangent-normal maps for GLB/PBR."""
     seed = sum((index + 1) * ord(char) for index, char in enumerate(name))
     rng = random.Random(seed)
-    pixels = []
+    base_pixels = []
+    roughness_pixels = []
+    height_values = []
     is_hazard = name == "hazard"
     is_brushed = name in ("steel", "alloy", "dark")
     is_painted = name in ("olive", "blue", "warm")
+    shader = MATS[name].node_tree.nodes.get("Principled BSDF")
+    base_roughness = float(shader.inputs["Roughness"].default_value) if shader else 0.68
+
     for y in range(size):
+        row_heights = []
         for x in range(size):
+            noise = rng.uniform(-1.0, 1.0)
             if is_hazard:
                 stripe = ((x + y) // 18) % 2 == 0
-                factor = (1.0 if stripe else 0.18) + rng.uniform(-0.035, 0.035)
+                factor = (1.0 if stripe else 0.18) + noise * 0.035
+                height = 0.5 + (0.055 if stripe else -0.035) + noise * 0.018
             elif is_brushed:
-                grain = math.sin((x * 0.9) + rng.uniform(-0.25, 0.25)) * 0.025
-                factor = 1.0 + grain + rng.uniform(-0.045, 0.045)
+                grain = math.sin((x * 0.20) + math.sin(y * 0.035) * 0.7) * 0.035
+                factor = 1.0 + grain + noise * 0.045
+                height = 0.5 + math.sin(x * 0.20) * 0.045 + noise * 0.025
             elif is_painted:
-                chip = rng.random() < 0.018
-                factor = (0.50 if chip else 1.0) + rng.uniform(-0.055, 0.055)
+                chipped = rng.random() < 0.014
+                factor = (0.50 if chipped else 1.0) + noise * 0.055
+                height = 0.5 + (0.12 if chipped else 0.0) + noise * 0.025
             else:
-                factor = 1.0 + rng.uniform(-0.065, 0.065)
-            pixels.extend((
+                factor = 1.0 + noise * 0.065
+                height = 0.5 + noise * (0.045 if name in ("concrete", "sand") else 0.025)
+
+            base_pixels.extend((
                 max(0.0, min(1.0, color[0] * factor)),
                 max(0.0, min(1.0, color[1] * factor)),
                 max(0.0, min(1.0, color[2] * factor)),
                 1.0,
             ))
-    image = bpy.data.images.new("FL_Tex_" + name, width=size, height=size, alpha=False)
-    image.pixels = pixels
-    image.pack()
+            roughness = max(0.08, min(1.0, base_roughness + noise * 0.085))
+            if is_painted and factor < 0.62:
+                roughness = min(1.0, roughness + 0.16)
+            roughness_pixels.extend((roughness, roughness, roughness, 1.0))
+            row_heights.append(height)
+        height_values.append(row_heights)
+
+    # Convert the deterministic height field into a tangent-space normal map.
+    normal_pixels = []
+    normal_strength = 9.0
+    for y in range(size):
+        for x in range(size):
+            left = height_values[y][(x - 1) % size]
+            right = height_values[y][(x + 1) % size]
+            up = height_values[(y - 1) % size][x]
+            down = height_values[(y + 1) % size][x]
+            nx = -(right - left) * normal_strength
+            ny = -(down - up) * normal_strength
+            nz = 1.0
+            inverse_length = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+            normal_pixels.extend((
+                0.5 + 0.5 * nx * inverse_length,
+                0.5 + 0.5 * ny * inverse_length,
+                0.5 + 0.5 * nz * inverse_length,
+                1.0,
+            ))
+
+    base_image = _packed_image("FL_BaseColor_" + name, size, base_pixels)
+    roughness_image = _packed_image("FL_Roughness_" + name, size, roughness_pixels, True)
+    normal_image = _packed_image("FL_Normal_" + name, size, normal_pixels, True)
 
     material = MATS[name]
     nodes = material.node_tree.nodes
+    links = material.node_tree.links
     shader = nodes.get("Principled BSDF")
-    texture_node = nodes.new("ShaderNodeTexImage")
-    texture_node.name = "FRONTLINE packed surface " + name
-    texture_node.label = "Packed industrial surface texture"
-    texture_node.image = image
-    texture_node.interpolation = "Linear"
-    texture_node.extension = "REPEAT"
-    material.node_tree.links.new(texture_node.outputs["Color"], shader.inputs["Base Color"])
-    texture_node.location = (-360, 120)
-    shader.location = (0, 120)
+    if shader is None:
+        raise RuntimeError("Principled BSDF node missing from material: " + name)
+
+    base_node = nodes.new("ShaderNodeTexImage")
+    base_node.name = "FRONTLINE Base Color " + name
+    base_node.label = "256px packed industrial base colour"
+    base_node.image = base_image
+    base_node.interpolation = "Linear"
+    base_node.extension = "REPEAT"
+    links.new(base_node.outputs["Color"], shader.inputs["Base Color"])
+    base_node.location = (-640, 260)
+
+    roughness_node = nodes.new("ShaderNodeTexImage")
+    roughness_node.name = "FRONTLINE Roughness " + name
+    roughness_node.label = "PBR surface roughness"
+    roughness_node.image = roughness_image
+    roughness_node.interpolation = "Linear"
+    roughness_node.extension = "REPEAT"
+    links.new(roughness_node.outputs["Color"], shader.inputs["Roughness"])
+    roughness_node.location = (-640, 40)
+
+    normal_node = nodes.new("ShaderNodeTexImage")
+    normal_node.name = "FRONTLINE Normal " + name
+    normal_node.label = "Tangent-space micro surface detail"
+    normal_node.image = normal_image
+    normal_node.interpolation = "Linear"
+    normal_node.extension = "REPEAT"
+    normal_node.location = (-640, -190)
+
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    normal_map.name = "FRONTLINE Normal Map " + name
+    normal_map.inputs["Strength"].default_value = 0.85
+    normal_map.location = (-330, -190)
+    links.new(normal_node.outputs["Color"], normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
+    shader.location = (0, 150)
 
 
-# Exportable image textures add surface variation to the GLB instead of relying
-# only on flat viewport material colours.
+# The runtime GLB receives actual PBR texture inputs rather than flat colour
+# alone. The 256px maps keep the first mobile-oriented asset tier lightweight.
 for _material_name, _material_color in PALETTE.items():
-    create_surface_texture(_material_name, _material_color, 128)
+    create_surface_texture(_material_name, _material_color, 256)
 
 
 def unwrap_mesh_objects(mesh_objects):
@@ -152,14 +228,26 @@ def clear_scene():
         # Keep datablocks linked to materials; unused datablocks are purged at file end.
         pass
 
+def apply_runtime_bevels(mesh_objects):
+    """Bake the non-destructive bevels so every joined component keeps its edge treatment."""
+    for mesh_obj in mesh_objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        mesh_obj.select_set(True)
+        bpy.context.view_layer.objects.active = mesh_obj
+        for modifier in list(mesh_obj.modifiers):
+            if modifier.type == "BEVEL":
+                bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
 def finish_obj(obj, material, bevel=0.0, smooth=False):
     if material:
         obj.data.materials.append(MATS[material] if isinstance(material, str) else material)
     if bevel > 0 and obj.type == "MESH":
         mod = obj.modifiers.new("Soft industrial edges", "BEVEL")
         mod.width = bevel
-        mod.segments = 2
+        mod.segments = 3
         mod.limit_method = "ANGLE"
+        mod.harden_normals = True
     if smooth and obj.type == "MESH":
         for p in obj.data.polygons:
             p.use_smooth = True
@@ -639,6 +727,10 @@ def export_asset(name, builder, description, folder):
     blend_source_path = os.path.join(BLEND_SOURCES, name + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_source_path, compress=True)
 
+    # Bake bevel modifiers on each component before joining; otherwise joining
+    # can discard the non-active components' modifier stacks.
+    apply_runtime_bevels(mesh_objects)
+
     # Collapse the kit into one Static Mesh asset while keeping material slots.
     # All parts use a ground-centred world origin, making the result easy to place.
     bpy.ops.object.select_all(action="DESELECT")
@@ -651,6 +743,8 @@ def export_asset(name, builder, description, folder):
     bpy.ops.object.join()
     combined_mesh = bpy.context.object
     combined_mesh.name = "SM_" + name
+    vertex_count = len(combined_mesh.data.vertices)
+    triangle_count = sum(max(0, len(poly.vertices) - 2) for poly in combined_mesh.data.polygons)
     mesh_objects = [combined_mesh]
     combined_mesh.select_set(True)
 
@@ -678,6 +772,11 @@ def export_asset(name, builder, description, folder):
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
         "mesh_object_count": len(mesh_objects),
+        "vertex_count": vertex_count,
+        "triangle_count": triangle_count,
+        "texture_resolution_px": 256,
+        "surface_maps": ["baseColor", "roughness", "normal"],
+        "bevel_segments": 3,
         "format": "glTF Binary",
         "units": "meters",
         "origin": "ground-centred",
