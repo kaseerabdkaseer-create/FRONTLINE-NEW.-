@@ -8,6 +8,7 @@
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
@@ -91,6 +92,16 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalPowerManagementResearchLevel = RivalEconomy->GetPowerManagementLevel();
         SaveData->RivalLogisticsResearchLevel = RivalEconomy->GetLogisticsCoordinationLevel();
         SaveData->RivalIndustrialAutomationResearchLevel = RivalEconomy->GetIndustrialAutomationLevel();
+    }
+
+    if (const UFrontlinePlayerResearchSubsystem* Research =
+        World->GetSubsystem<UFrontlinePlayerResearchSubsystem>())
+    {
+        SaveData->PlayerResearchPoints = Research->GetResearchPoints();
+        SaveData->PlayerAlloyRefinementResearchLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::AlloyRefinement);
+        SaveData->PlayerPowerManagementResearchLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::PowerManagement);
+        SaveData->PlayerLogisticsCoordinationResearchLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::LogisticsCoordination);
+        SaveData->PlayerIndustrialAutomationResearchLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::IndustrialAutomation);
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -339,6 +350,16 @@ bool UFrontlineSaveSubsystem::LoadGame(
             SaveData->RivalFractionalCreditsIncome,
             SaveData->RivalFractionalAlloyIncome,
             SaveData->RivalFractionalEnergyBalance);
+    }
+
+    if (UFrontlinePlayerResearchSubsystem* Research = World->GetSubsystem<UFrontlinePlayerResearchSubsystem>())
+    {
+        Research->RestoreResearchState(
+            SaveData->PlayerResearchPoints,
+            SaveData->PlayerAlloyRefinementResearchLevel,
+            SaveData->PlayerPowerManagementResearchLevel,
+            SaveData->PlayerLogisticsCoordinationResearchLevel,
+            SaveData->PlayerIndustrialAutomationResearchLevel);
     }
 
     if (UFrontlineGeneralSubsystem* General =
