@@ -327,13 +327,15 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalSurveyorCount() const
 
 void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
 {
-    AFrontlineBuilding* Workshop = FindRivalWorkshop();
-    if (!IsValid(Workshop) || GetAvailableAlloyStorage() <= 0)
+    // Existing rival logistics actors can work as soon as the Command Hub is
+    // operational; only creating an additional Surveyor requires a Workshop.
+    AFrontlineBuilding* CommandHub = FindRivalCommandHub();
+    if (!IsValid(CommandHub) || GetAvailableAlloyStorage() <= 0)
     {
         return;
     }
 
-    AFrontlineResourceDeposit* Deposit = FindNearestRivalDeposit(Workshop->GetActorLocation());
+    AFrontlineResourceDeposit* Deposit = FindNearestRivalDeposit(CommandHub->GetActorLocation());
     if (!IsValid(Deposit))
     {
         return;
@@ -354,6 +356,12 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
     }
 
     if (GetRivalSurveyorCount() >= 2)
+    {
+        return;
+    }
+
+    AFrontlineBuilding* Workshop = FindRivalWorkshop();
+    if (!IsValid(Workshop))
     {
         return;
     }
