@@ -675,15 +675,15 @@ def setup_preview(name, objects, output_path):
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = 1.15
+    scene.view_settings.exposure = 2.35
     scene.view_settings.gamma = 1.0
     scene.display.shading.light = "STUDIO"
 
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get("Background")
     if background:
-        background.inputs["Color"].default_value = (0.055, 0.072, 0.085, 1.0)
-        background.inputs["Strength"].default_value = 1.0
+        background.inputs["Color"].default_value = (0.10, 0.13, 0.16, 1.0)
+        background.inputs["Strength"].default_value = 1.8
 
     # A preview-only floor is added after GLB export, so it is not included in
     # the runtime model sent to Unreal.
@@ -695,7 +695,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(camera.location.x * 0.72, camera.location.y * 0.72, target.z + max_dimension * 1.85))
     key = bpy.context.object
-    key.data.energy = 18000
+    key.data.energy = 48000
     key.data.shape = "DISK"
     key.data.size = max_dimension * 1.2
     key_direction = target - key.location
@@ -703,7 +703,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(-max_dimension * 1.6, max_dimension * 0.95, target.z + max_dimension * 0.9))
     fill = bpy.context.object
-    fill.data.energy = 10500
+    fill.data.energy = 28000
     fill.data.shape = "DISK"
     fill.data.size = max_dimension * 1.0
     fill_direction = target - fill.location
@@ -711,7 +711,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(0.0, max_dimension * 1.7, target.z + max_dimension * 1.65))
     rim = bpy.context.object
-    rim.data.energy = 9800
+    rim.data.energy = 24000
     rim.data.shape = "DISK"
     rim.data.size = max_dimension * 0.85
     rim_direction = target - rim.location
@@ -721,7 +721,7 @@ def setup_preview(name, objects, output_path):
     # area-light positions scale differently for small units and large bases.
     bpy.ops.object.light_add(type="SUN", location=(max_dimension * 1.4, -max_dimension * 2.0, max_dimension * 2.8))
     sun = bpy.context.object
-    sun.data.energy = 2.8
+    sun.data.energy = 4.5
     sun.data.angle = math.radians(18.0)
     sun_direction = target - sun.location
     sun.rotation_euler = sun_direction.to_track_quat("-Z", "Y").to_euler()
