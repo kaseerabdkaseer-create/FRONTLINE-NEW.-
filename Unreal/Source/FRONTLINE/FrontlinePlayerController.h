@@ -12,6 +12,8 @@ class UFrontlineMarketWidget;
 class UFrontlineBuildWidget;
 class UFrontlineProductionWidget;
 class UFrontlineGeneralWidget;
+class UFrontlineOperationWidget;
+enum class EFrontlineOperationId : uint8;
 enum class EFrontlineBuildingType : uint8;
 enum class EFrontlineUnitRole : uint8;
 
@@ -62,6 +64,7 @@ public:
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
+    void ConfirmOperationSelection(EFrontlineOperationId Operation);
 
 protected:
     virtual void BeginPlay() override;
@@ -86,6 +89,9 @@ private:
 
     UPROPERTY()
     TObjectPtr<UFrontlineGeneralWidget> GeneralWidget;
+
+    UPROPERTY()
+    TObjectPtr<UFrontlineOperationWidget> OperationWidget;
 
     UPROPERTY()
     TObjectPtr<AFrontlineBuilding> PlacementPreview;
@@ -121,6 +127,8 @@ private:
     float LongPressSeconds = 0.28f;
     float CameraHorizontalInput = 0.0f;
     float CameraVerticalInput = 0.0f;
+
+    void ShowOperationSelection();
 
     void HandleSelectPressed();
     void HandleSelectReleased();
