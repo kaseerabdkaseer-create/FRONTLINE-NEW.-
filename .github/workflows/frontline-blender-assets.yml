@@ -47,8 +47,13 @@ jobs:
           python3 - "$RUNNER_TEMP/frontline-assets" <<'PY'
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
+          from collections import Counter
           manifest = json.loads((root / "asset-manifest.json").read_text())
           assert len(manifest["assets"]) == 22, f"Expected 22 assets, got {len(manifest['assets'])}"
+          counts = Counter(entry["type"] for entry in manifest["assets"])
+          assert counts == {"building": 10, "vehicle": 8, "environment": 4}, f"Unexpected asset groups: {counts}"
+          names = {entry["name"] for entry in manifest["assets"]}
+          assert {"AlloyDeposit", "CinderRidge", "FrontierTerrain", "CinderTerrain"} <= names, "Theatre environment assets are incomplete"
           for entry in manifest["assets"]:
               model = root / entry["file"]
               blend_source = root / entry["blend_source"]
@@ -95,6 +100,10 @@ jobs:
               gltf = json.loads(data[20:20 + json_size].decode("utf-8").rstrip(" \t\r\n\0"))
               assert len(gltf.get("meshes", [])) == 1, (
                   f"{entry['name']}: expected one combined Static Mesh"
+              )
+              primitives = gltf.get("meshes", [{}])[0].get("primitives", [])
+              assert primitives and all("TEXCOORD_0" in primitive.get("attributes", {}) for primitive in primitives), (
+                  f"{entry['name']}: UV coordinates missing from one or more GLB primitives"
               )
               materials = gltf.get("materials", [])
               assert materials and gltf.get("images") and gltf.get("textures"), (
