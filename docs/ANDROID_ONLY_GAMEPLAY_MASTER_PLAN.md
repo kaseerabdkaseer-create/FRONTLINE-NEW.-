@@ -320,6 +320,11 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 
 
+
+### Pre-match deployment flow added
+
+The existing operation screen now includes five image-first operation choices, a clear label for the only playable development theatre, and three opponent-economy difficulty tiers. The selected operation and difficulty are applied before the blockout battlefield is spawned. Difficulty affects mission timer/hold requirements, rival economy income, expansion cadence and logistics ceiling. It is persisted in Save v7. More theatres must be built and tested before being added to this screen.
+
 ### Rival economy foundation added
 
 The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v7. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
