@@ -6,7 +6,8 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 
 - 10 original building/facility meshes
 - 8 original support/vehicle role meshes
-- 1 resource-field landmark (AlloyDeposit)
+- 2 theatre-specific terrain tiles (300m × 300m PBR meshes)
+- 4 environment assets: AlloyDeposit, CinderRidge, FrontierTerrain and CinderTerrain
 - One GLB runtime exchange file per model
 - One editable `.blend` source project per model
 - One PNG preview per model
@@ -29,5 +30,7 @@ Each asset preview uses its own bounding-box camera framing, CPU Cycles with den
 ```bash
 blender --background --factory-startup --python tools/blender/generate_frontline_assets.py -- --output /tmp/frontline-assets
 ```
+
+The terrain tiles use 33×33 grids with low-relief visual height variation. Unreal uses a separate simple box collision slab so path traces stay stable; the flat engine Plane is the fallback until terrain assets are imported.
 
 The workflow validates every GLB, editable Blender source and preview before uploading the `frontline-original-blender-assets` artifact.
