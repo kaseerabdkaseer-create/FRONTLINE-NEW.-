@@ -163,7 +163,7 @@ jobs:
           rival_economy_header = (source / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
           for token in ("Credits = 1800", "Alloy = 720", "Energy = 520", "GetRivalCredits", "GetRivalAlloy", "GetRivalEnergy"):
               assert token in rival_economy_header, f"Rival economy ledger missing: {token}"
-          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f"):
+          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f", "TryProduceRivalSurveyor", "GetRivalSurveyorCount", "AddRivalAlloy", "FindNearestRivalDeposit"):
               assert token in rival_economy, f"Rival economy simulation missing: {token}"
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
@@ -245,6 +245,8 @@ jobs:
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
+          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy"):
+              assert token in surveyor, f"Team-aware surveyor logistics missing: {token}"
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "StopMovement()" in surveyor
 
