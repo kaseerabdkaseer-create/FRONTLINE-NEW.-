@@ -161,9 +161,10 @@ jobs:
 
           rival_economy = (source / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
           rival_economy_header = (source / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
+          assert "class AFrontlineResourceDeposit;" in rival_economy_header
           for token in ("Credits = 1800", "Alloy = 720", "Energy = 520", "GetRivalCredits", "GetRivalAlloy", "GetRivalEnergy"):
               assert token in rival_economy_header, f"Rival economy ledger missing: {token}"
-          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f", "TryProduceRivalSurveyor", "GetRivalSurveyorCount", "AddRivalAlloy", "FindNearestRivalDeposit"):
+          for token in ("SimulateOneSecond", "TryExpandRivalBase", "TryConstructFacility", "TryProduceRivalSurveyor", "FindRivalCommandHub", "GetFacilityLimit", "IsRivalPlacementValid", "GetBuildingPlan", "BuildingEnergyDemand", "ExtractorOutput", "CreditOutput", "FractionalCreditsIncome", "FractionalAlloyIncome", "FractionalEnergyBalance", "TruncToInt", "CachedBuildingCount = CountRivalBuildings()", "TActorIterator<AFrontlineUnit>", "NewHalfX + 140.0f", "TryProduceRivalSurveyor", "GetRivalSurveyorCount", "AddRivalAlloy", "FindNearestRivalDeposit"):
               assert token in rival_economy, f"Rival economy simulation missing: {token}"
           production = (source / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("TryQueueUnit", "TryCancelQueueItem", "GetUnitRecipe", "SpawnCompletedUnit", "GetQueueView", "CanQueueUnit", "GetReservedUnitSupply", "bArmyOverCapacity", "ResearchLabRequired", "GetCurrentProductionRateMultiplier", "GetPowerEfficiencyMultiplier", "ProductionRateMultiplier", "Facility->GetModelHeight", "SpawnLocation.Z = FacilityGroundZ"):
