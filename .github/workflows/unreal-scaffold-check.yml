@@ -358,7 +358,7 @@ jobs:
               assert token in production_widget, f"Production widget contract missing: {token}"
 
           general_widget = (source / "FrontlineGeneralWidget.cpp").read_text(encoding="utf-8")
-          for token in ("TryPromote", "TryUseSupplyConvoy", "TryUnlockAbility", "STRATEGIC SKILL TREE", "LOGISTICS EFFICIENCY", "FIELD SERVICE", "INDUSTRIAL PLANNING", "GetGeneralSkillPoints", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK", "ViewportHeight"):
+          for token in ("TryPromote", "TryUseSupplyConvoy", "TryUnlockAbility", "COMMAND SKILLS", "LOGISTICS EFFICIENCY", "FIELD SERVICE", "INDUSTRIAL PLANNING", "GetGeneralSkillPoints", "GetProductionSpeedMultiplier", "SetIsEnabled", "MAX RANK", "ViewportHeight"):
               assert token in general_widget, f"General widget contract missing: {token}"
 
           engine_config = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
