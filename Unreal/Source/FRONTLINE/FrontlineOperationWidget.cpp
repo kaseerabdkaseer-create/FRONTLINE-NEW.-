@@ -8,6 +8,8 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/SizeBox.h"
@@ -104,6 +106,67 @@ void UFrontlineOperationWidget::NativeConstruct()
         EFrontlineOperationId::FrontierSurvey,
         Cards);
 
+    UTextBlock* DifficultyHeading = WidgetTree->ConstructWidget<UTextBlock>();
+    DifficultyHeading->SetText(FText::FromString(TEXT("RIVAL ECONOMY  /  DIFFICULTY")));
+    DifficultyHeading->SetColorAndOpacity(FSlateColor(FLinearColor(0.34f, 0.82f, 0.91f, 1.0f)));
+    DifficultyHeading->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* DifficultyHeadingSlot = Layout->AddChildToVerticalBox(DifficultyHeading))
+    {
+        DifficultyHeadingSlot->SetPadding(FMargin(4.0f, 7.0f));
+    }
+
+    UHorizontalBox* DifficultyRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* DifficultyRowSlot = Layout->AddChildToVerticalBox(DifficultyRow))
+    {
+        DifficultyRowSlot->SetPadding(FMargin(0.0f, 3.0f));
+        DifficultyRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddDifficultyChoice = [this, DifficultyRow](const FString& Label) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f, 8.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+
+        UTextBlock* Text = WidgetTree->ConstructWidget<UTextBlock>();
+        Text->SetText(FText::FromString(Label));
+        Text->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.97f, 0.98f, 1.0f)));
+        Text->SetJustification(ETextJustify::Center);
+        Button->AddChild(Text);
+
+        if (UHorizontalBoxSlot* Slot = DifficultyRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(3.0f, 0.0f));
+        }
+        DifficultyButtons.Add(Button);
+        return Button;
+    };
+
+    if (UButton* Casual = AddDifficultyChoice(TEXT("CASUAL")))
+    {
+        Casual->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCasualDifficulty);
+    }
+    if (UButton* Standard = AddDifficultyChoice(TEXT("STANDARD")))
+    {
+        Standard->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleStandardDifficulty);
+    }
+    if (UButton* Veteran = AddDifficultyChoice(TEXT("VETERAN")))
+    {
+        Veteran->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleVeteranDifficulty);
+    }
+
+    UTextBlock* TheatreLabel = WidgetTree->ConstructWidget<UTextBlock>();
+    TheatreLabel->SetText(FText::FromString(TEXT("THEATRE  /  FRONTIER TEST RANGE  /  CURRENT PLAYABLE MAP")));
+    TheatreLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.65f, 0.74f, 0.77f, 1.0f)));
+    TheatreLabel->SetJustification(ETextJustify::Center);
+    TheatreLabel->SetAutoWrapText(true);
+    if (UVerticalBoxSlot* TheatreSlot = Layout->AddChildToVerticalBox(TheatreLabel))
+    {
+        TheatreSlot->SetPadding(FMargin(3.0f, 4.0f));
+    }
+
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
     StartButton->SetIsFocusable(true);
     StartButton->SetContentPadding(FMargin(10.0f));
@@ -132,6 +195,7 @@ void UFrontlineOperationWidget::NativeConstruct()
     }
 
     SelectOperation(EFrontlineOperationId::RelayBelt);
+    SelectDifficulty(EFrontlineDifficulty::Standard);
 }
 
 void UFrontlineOperationWidget::AddOperationCard(
@@ -284,6 +348,39 @@ void UFrontlineOperationWidget::SelectOperation(const EFrontlineOperationId Oper
     }
 }
 
+void UFrontlineOperationWidget::SelectDifficulty(const EFrontlineDifficulty Difficulty)
+{
+    SelectedDifficulty = Difficulty;
+
+    for (int32 Index = 0; Index < DifficultyButtons.Num(); ++Index)
+    {
+        if (DifficultyButtons[Index])
+        {
+            DifficultyButtons[Index]->SetBackgroundColor(
+                Index == static_cast<int32>(Difficulty)
+                    ? FLinearColor(0.08f, 0.29f, 0.36f, 1.0f)
+                    : FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        }
+    }
+
+    SelectOperation(SelectedOperation);
+}
+
+void UFrontlineOperationWidget::HandleCasualDifficulty()
+{
+    SelectDifficulty(EFrontlineDifficulty::Casual);
+}
+
+void UFrontlineOperationWidget::HandleStandardDifficulty()
+{
+    SelectDifficulty(EFrontlineDifficulty::Standard);
+}
+
+void UFrontlineOperationWidget::HandleVeteranDifficulty()
+{
+    SelectDifficulty(EFrontlineDifficulty::Veteran);
+}
+
 void UFrontlineOperationWidget::HandleRelayBelt()
 {
     SelectOperation(EFrontlineOperationId::RelayBelt);
@@ -314,6 +411,6 @@ void UFrontlineOperationWidget::HandleStartOperation()
     if (AFrontlinePlayerController* Controller =
         Cast<AFrontlinePlayerController>(GetOwningPlayer()))
     {
-        Controller->ConfirmOperationSelection(SelectedOperation);
+        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty);
     }
 }
