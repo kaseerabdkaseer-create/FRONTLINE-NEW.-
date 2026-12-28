@@ -43,7 +43,8 @@ bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
 
 bool AFrontlineGameMode::StartSelectedOperation(
     const EFrontlineOperationId InOperation,
-    const EFrontlineDifficulty InDifficulty)
+    const EFrontlineDifficulty InDifficulty,
+    const EFrontlineTheatreId InTheatre)
 {
     if (bOperationStarted || !GetWorld())
     {
@@ -59,6 +60,7 @@ bool AFrontlineGameMode::StartSelectedOperation(
 
     StartingOperation = InOperation;
     StartingDifficulty = InDifficulty;
+    StartingTheatre = InTheatre;
     Objectives->ConfigureOperation(StartingOperation, StartingDifficulty);
 
     if (UFrontlineRivalEconomySubsystem* RivalEconomy = GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>())
@@ -73,6 +75,13 @@ bool AFrontlineGameMode::StartSelectedOperation(
     }
 
     return true;
+}
+
+FString AFrontlineGameMode::GetTheatreDisplayName() const
+{
+    return StartingTheatre == EFrontlineTheatreId::CinderBasin
+        ? TEXT("CINDER BASIN")
+        : TEXT("FRONTIER TEST RANGE");
 }
 
 void AFrontlineGameMode::SpawnDevelopmentBlockout()
