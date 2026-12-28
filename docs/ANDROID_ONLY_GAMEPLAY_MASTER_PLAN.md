@@ -334,6 +334,13 @@ The deployment screen now includes five image-first operation choices, three opp
 
 The rival now has an independent Credits/Alloy/Energy wallet, fractional income accounting, team-aware Surveyor gathering and an economic expansion planner that checks grid space and facility limits before constructing Generator, Extractor, Warehouse, Workshop and later support facilities. This ledger is included in save schema v9. The current rival planner is not yet a full unit-producer or technology strategist; those are still Phase A tasks.
 
+
+### Two theatre layouts and rival research — Save v9
+
+The deployment screen now offers **Frontier Test Range** and **Cinder Basin**. Cinder Basin uses a transformed north/south deployment, relocated player/rival Alloy deposits, relocated starting bases/units/Relays and three raised ridge blockout barriers around the central pass. The selected theatre is saved and restored under Save v9. This is a second playable layout/blockout, not a fully authored second terrain: both layouts still share the temporary flat test floor.
+
+The rival's Research Lab now produces Rival Research Points and automatically purchases four economic/logistics tracks with only its own ledger: Alloy Refinement (+12% extractor income per level, two levels), Power Management (-8% energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap), and Industrial Automation (-10% expansion cooldown per level, two levels). Research points and levels persist in Save v9. It still lacks a full rival army supply, broad unit production and advanced strategic adaptation.
+
 ## Current parallel delivery status — Phase A + B
 
 **Phase A:** Power/output affects production speed; General industrial planning is applied; build and production catalogues use image-first cards; building/unit mesh paths and ground pivots are integrated into C++ with fallbacks. A five-operation / three-difficulty / two-theatre Android deployment screen is implemented and applies the selected map layout before starting the world. Rival economic Research Lab upgrades are now implemented and saved in v9. Remaining items include full rival supply/production/technology strategy, production-grade terrain and additional theatres, complete neutral interactions and environmental systems.
