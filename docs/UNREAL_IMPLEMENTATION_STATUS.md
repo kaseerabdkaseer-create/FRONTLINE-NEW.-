@@ -108,14 +108,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `UFrontlineOperationWidget` with five image-first operation cards. It loads the matching Blender Texture2D previews and uses a visual fallback tile until the Unreal Editor asset import is performed.
 - Added three difficulty buttons: Casual, Standard and Veteran. The deployment screen is scrollable and keeps the Deploy button available at the bottom.
 - `AFrontlineGameMode` no longer spawns the development map immediately when selection is enabled. It waits until the player confirms the operation and difficulty, then configures objective rules, sets the rival economic profile and spawns the match.
-- Difficulty is stored in save schema v7 and restored with the mission.
+- Difficulty is stored in save schema v8 and restored with the mission.
 - The deployment UI currently offers one playable theatre, Frontier Test Range. A true multi-map selector with distinct map layouts and preview maps is still pending.
 
 ### Phase A — gameplay and visual UI
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
 - Building and production catalogues now construct image-first rows: preview thumbnail, short name and cost. If the Texture2D has not yet been imported into Unreal, the card shows a compact 3D placeholder rather than a blank area.
 - Unreal's import script now imports PNG previews as Texture2D assets under `/Game/FRONTLINE/Previews`, normalizes building/vehicle mesh names to `SM_...`, and checks that all 19 meshes and 19 preview textures are present.
-- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v7.
+- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v8.
 - The new image-first UI and source contracts are checked by GitHub Actions. This is still a source-contract check, not an Unreal C++ compilation or device run.
 
 
@@ -126,7 +126,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The screen clearly identifies the only currently playable theatre as `FRONTIER TEST RANGE`; it does not display fictional map choices while only one map blockout exists.
 - Added three selectable rival-economy difficulties: Casual, Standard and Veteran.
 - Difficulty is applied before the scenario spawns. It changes objective hold duration and mission time limit, and configures the independent rival economy (income, expansion cadence, starting ledger and logistics Surveyor ceiling).
-- Selected difficulty is persisted and restored in local Save schema v7.
+- Selected difficulty is persisted and restored in local Save schema v8.
 - The operation selection flow uses one widget and one GameMode start path; no parallel duplicate selection screen remains.
 - GitHub Actions source-contract checks now validate the five operation cards, three difficulty options, theatre label, GameMode start route and v7 save fields. This is still a source-contract check, not an Unreal Editor/runtime test.
 
@@ -137,8 +137,20 @@ The market/build/production/General panels, touch placement flow and logistics d
 - It selects the next economic facility from a priority plan (Generator, Extractor, Warehouse, Workshop, Research Lab, Hangar, Trade Exchange, then support/defensive facilities), checks its own per-type and 24-building limits, finds a clear grid location around the rival Command Hub, and starts a visible construction site using the same original building meshes and construction durations.
 - Rival surveyor logistics use finite resource deposits and deliver cargo to the rival ledger and rival Command Hub/Warehouse, never the player's storage. The development map now spawns a second nearby Alloy deposit beside the rival base so rival logistics does not depend on the player's distant resource field. Idle rival Surveyors are reassigned to valid deposits.
 - The rival produces up to two independent Surveyor logistics units from its completed Workshop, paying its own Credits/Alloy/Energy. Player General skill bonuses are explicitly not applied to rival surveyor gathering.
-- Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v7. Loading older saves uses safe zero carry defaults.
+- Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v8. Loading older saves uses safe zero carry defaults.
 - This is an initial economy-and-logistics loop. Casual/Standard/Veteran difficulty profiles now tune rival starting resources, income multiplier, construction cadence and Surveyor cap. Advanced rival unit-production queues, technology/upgrade decisions and full strategic adaptation remain in Phase A.
+
+
+### Rival economic research
+
+- A completed rival Research Lab now accrues its own Research Points. Research progress pauses if the Lab is not operational or the rival has no stored Energy.
+- The rival purchases four economic/logistics upgrade tracks from its own Credits, Alloy, Energy and Research Points:
+  - Alloy Refinement: up to two levels, each increasing Extractor/alloy income by 12%.
+  - Power Management: up to two levels, each reducing facility/unit Energy demand by 8%.
+  - Logistics Coordination: one level, adding one Surveyor to the selected difficulty's logistics cap.
+  - Industrial Automation: up to two levels, reducing the rival's facility expansion cooldown by 10% per level.
+- Upgrades are bought sequentially and wait when the rival cannot afford their full cost. No player wallet or General skills are used.
+- Research points and all four upgrade levels are saved/restored in local Save schema v8.
 
 ### Phase B — original Blender asset kit
 - The cloud Blender workflow has now successfully generated and validated **19 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), plus one Alloy resource outcrop. The outcrop is wired into the world deposit actor with a grounded engine-native fallback.
