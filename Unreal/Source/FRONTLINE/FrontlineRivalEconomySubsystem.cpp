@@ -85,6 +85,53 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     }
 }
 
+void UFrontlineRivalEconomySubsystem::ConfigureDifficulty(
+    const EFrontlineDifficulty InDifficulty,
+    const bool bResetLedger)
+{
+    DifficultyId = InDifficulty;
+
+    switch (DifficultyId)
+    {
+    case EFrontlineDifficulty::Casual:
+        IncomeMultiplier = 0.78f;
+        BuildCooldownSeconds = 28.0f;
+        MaximumSurveyorCount = 1;
+        if (bResetLedger)
+        {
+            Credits = 1400;
+            Alloy = 520;
+            Energy = 420;
+        }
+        break;
+
+    case EFrontlineDifficulty::Veteran:
+        IncomeMultiplier = 1.22f;
+        BuildCooldownSeconds = 14.0f;
+        MaximumSurveyorCount = 3;
+        if (bResetLedger)
+        {
+            Credits = 2200;
+            Alloy = 900;
+            Energy = 700;
+        }
+        break;
+
+    case EFrontlineDifficulty::Standard:
+    default:
+        IncomeMultiplier = 1.0f;
+        BuildCooldownSeconds = 20.0f;
+        MaximumSurveyorCount = 2;
+        if (bResetLedger)
+        {
+            Credits = 1800;
+            Alloy = 720;
+            Energy = 520;
+        }
+        break;
+    }
+}
+
 void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
     const int64 InCredits,
     const int64 InAlloy,
@@ -355,7 +402,7 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
         }
     }
 
-    if (GetRivalSurveyorCount() >= 2)
+    if (GetRivalSurveyorCount() >= MaximumSurveyorCount)
     {
         return;
     }
@@ -482,9 +529,9 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
     }
     const float UnitEnergyDemand = static_cast<float>(RivalUnitCount) * 0.14f;
 
-    const float EnergyOutput =
+    const float EnergyOutput = (
         FrontlineRivalEconomy::PassiveEnergyPerSecond +
-        static_cast<float>(GeneratorCount) * FrontlineRivalEconomy::GeneratorEnergyPerSecond;
+        static_cast<float>(GeneratorCount) * FrontlineRivalEconomy::GeneratorEnergyPerSecond) * IncomeMultiplier;
     const float EnergyDemand = BuildingEnergyDemand + UnitEnergyDemand;
 
     // Stored energy buffers a temporary deficit. The fractional balance is
@@ -512,12 +559,12 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
         : 1.0f;
 
     const float ExtractorOutput =
-        FrontlineRivalEconomy::PassiveAlloyPerSecond +
-        static_cast<float>(ExtractorCount) * FrontlineRivalEconomy::ExtractorAlloyPerSecond;
+        (FrontlineRivalEconomy::PassiveAlloyPerSecond +
+        static_cast<float>(ExtractorCount) * FrontlineRivalEconomy::ExtractorAlloyPerSecond) * IncomeMultiplier;
 
     const float CreditOutput =
-        FrontlineRivalEconomy::PassiveCreditsPerSecond +
-        static_cast<float>(TradeExchangeCount) * FrontlineRivalEconomy::TradeCreditsPerSecond;
+        (FrontlineRivalEconomy::PassiveCreditsPerSecond +
+        static_cast<float>(TradeExchangeCount) * FrontlineRivalEconomy::TradeCreditsPerSecond) * IncomeMultiplier;
 
     const int64 AlloyCapacity =
         FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
