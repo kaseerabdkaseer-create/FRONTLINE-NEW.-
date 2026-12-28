@@ -384,6 +384,7 @@ void UFrontlineOperationWidget::HandleVeteranDifficulty()
 void UFrontlineOperationWidget::HandleRelayBelt()
 {
     SelectOperation(EFrontlineOperationId::RelayBelt);
+    SelectDifficulty(EFrontlineDifficulty::Standard);
 }
 
 void UFrontlineOperationWidget::HandleBlackoutProtocol()
