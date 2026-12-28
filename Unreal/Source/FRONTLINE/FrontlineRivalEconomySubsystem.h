@@ -35,7 +35,17 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Rival Economy")
     bool IsRivalPowerShortageActive() const { return bPowerShortage; }
 
-    void RestoreEconomyState(int64 InCredits, int64 InAlloy, int64 InEnergy);
+    float GetFractionalCreditsIncome() const { return FractionalCreditsIncome; }
+    float GetFractionalAlloyIncome() const { return FractionalAlloyIncome; }
+    float GetFractionalEnergyBalance() const { return FractionalEnergyBalance; }
+
+    void RestoreEconomyState(
+        int64 InCredits,
+        int64 InAlloy,
+        int64 InEnergy,
+        float InFractionalCreditsIncome = 0.0f,
+        float InFractionalAlloyIncome = 0.0f,
+        float InFractionalEnergyBalance = 0.0f);
 
 private:
     int64 Credits = 1800;
