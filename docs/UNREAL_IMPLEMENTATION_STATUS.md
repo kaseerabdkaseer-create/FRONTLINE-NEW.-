@@ -74,12 +74,12 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Starting Relay Belt economy is 1,000 Credits, 620 Alloy and 360 Energy. Base storage is 5,000 Alloy/Energy, each Warehouse adds 1,600. Market starts with 1,200 stock for Alloy and Energy, and stock-sensitive quotes use 50–500 quantity increments in steps of 50. Price curves are based on the audited Godot code.
 - Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
-- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v7 persists the selected difficulty alongside operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
+- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v9 persists the selected operation, difficulty and theatre alongside mission time, building model heights, rival economy ledger, fractional resource carry and four rival research upgrade tracks; older save records receive safe defaults.
 
 - The rival now has a live independent Credits/Alloy/Energy economy, facility-derived income/power demand, grid-checked facility expansion and team-aware Surveyor logistics. The timeout scoreboard still uses configured mission reserve values rather than a full live valuation of every rival asset. Full rival army-supply reservations, broad unit-production queues, research decisions and strategic adaptation remain pending.
 - Added a touch-first Android deployment screen with five image-first operation cards and three difficulty choices (Casual, Standard, Veteran). The world and mission systems start only after the player confirms the selection; difficulty affects objective timing/resources and rival economy growth.
 
-- **Still pending:** choosing between multiple distinct maps (the deployment screen currently labels the single playable theatre, Frontier Test Range); full five-map geometry/art; advanced rival unit queues and research strategy; the full doctrine/research menu and all Godot career/report screens; final production-grade vehicle/building art, animations, sound and localization.
+- **Still pending:** full production-grade theatre terrain for both development layouts, plus the wider multi-map set; advanced rival unit queues, supply-cap strategy and full technology/doctrine tree; all Godot career/report screens; final production-grade vehicle/building art, animations, sound and localization.
 
 ## Latest verification boundary
 
@@ -97,7 +97,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 - Added a separate General Skill Point system alongside Command Points. First-time Relay objective captures grant 100 General XP and one skill point, once per Relay ID; they do not farm from repeated ticks.
 - Added three support ability unlocks: Logistics Efficiency (+25% Surveyor gather rate), Field Service (+25% Engineer repair rate) and Industrial Planning (+10% production speed). The General touch panel shows XP, available skill points, Command Points, active bonuses and unlock states.
-- Save schema v7 persists General XP, skill points, unlocked abilities, building model heights, the independent rival Credits/Alloy/Energy ledger, and fractional income/energy carry. Prior save versions retain safe defaults.
+- Save schema v9 persists General XP, skill points, unlocked abilities, building model heights, the independent rival Credits/Alloy/Energy ledger and fractional carry, rival economic research points and upgrade levels, and selected theatre/operation/difficulty. Prior save versions retain safe defaults.
 - The three support skill unlocks are implemented in source and covered by the latest source-contract workflow; runtime/visual confirmation still needs the full Unreal build.
 
 ## Concurrent Phase A + Phase B progress — 27 Dec 2026
@@ -109,7 +109,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added three difficulty buttons: Casual, Standard and Veteran. The deployment screen is scrollable and keeps the Deploy button available at the bottom.
 - `AFrontlineGameMode` no longer spawns the development map immediately when selection is enabled. It waits until the player confirms the operation and difficulty, then configures objective rules, sets the rival economic profile and spawns the match.
 - Difficulty and theatre are stored in save schema v9 and restored with the mission. Loading a different theatre into an already-started session is rejected to avoid mixing map layouts.
-- The deployment UI now offers two playable development theatres: **Frontier Test Range** (open layout) and **Cinder Basin** (rotated/offset base layout, relocated resource fields and relay positions, plus three ridge barriers that shape the central pass). The theatre ID is saved in schema v9; loading a save from the deployment screen prepares the correct theatre before restoring actors. Both theatres still share a temporary flat development floor and blockout ridge meshes; final terrain art and camera/performance QA remain.
+- The deployment UI now offers two selectable development theatres: **Frontier Test Range** (open layout) and **Cinder Basin** (rotated/offset deployment axis, relocated resource fields and relay positions, plus three ridge barriers that shape the central pass). The theatre ID is saved in schema v9; loading a save from the deployment screen prepares the correct theatre before restoring actors. Both are playable blockout layouts over a temporary flat development floor; Cinder Basin's ridges are engine-native blockout meshes. Final terrain art, navigation/collision review and camera/performance QA remain.
 
 ### Phase A — gameplay and visual UI
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
@@ -126,7 +126,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The screen clearly identifies the only currently playable theatre as `FRONTIER TEST RANGE`; it does not display fictional map choices while only one map blockout exists.
 - Added three selectable rival-economy difficulties: Casual, Standard and Veteran.
 - Difficulty is applied before the scenario spawns. It changes objective hold duration and mission time limit, and configures the independent rival economy (income, expansion cadence, starting ledger and logistics Surveyor ceiling).
-- Selected difficulty is persisted and restored in local Save schema v8.
+- Selected operation, difficulty and theatre are persisted and restored in local Save schema v9.
 - The operation selection flow uses one widget and one GameMode start path; no parallel duplicate selection screen remains.
 - GitHub Actions source-contract checks now validate the five operation cards, three difficulty options, theatre label, GameMode start route and v7 save fields. This is still a source-contract check, not an Unreal Editor/runtime test.
 
