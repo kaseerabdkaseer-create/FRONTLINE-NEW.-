@@ -877,9 +877,14 @@ def setup_preview(name, objects, output_path):
     model = objects[0]
     dimensions = model.dimensions.copy()
     max_dimension = max(float(dimensions.x), float(dimensions.y), float(dimensions.z), 1.0)
-    target = Vector((0.0, 0.0, max(0.65, float(dimensions.z) * 0.43)))
-    camera_distance = max_dimension * 2.8
-    camera_direction = Vector((1.65, -2.35, 1.65)).normalized()
+    bTerrainPreview = name in ("FrontierTerrain", "CinderTerrain")
+    target = Vector((0.0, 0.0, 0.0 if bTerrainPreview else max(0.65, float(dimensions.z) * 0.43)))
+    camera_distance = max_dimension * (2.1 if bTerrainPreview else 2.8)
+    camera_direction = (
+        Vector((1.1, -1.65, 4.2)).normalized()
+        if bTerrainPreview
+        else Vector((1.65, -2.35, 1.65)).normalized()
+    )
 
     bpy.ops.object.camera_add(location=target + camera_direction * camera_distance)
     camera = bpy.context.object
@@ -887,11 +892,15 @@ def setup_preview(name, objects, output_path):
     direction = target - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = max(
-        float(dimensions.x) * 1.52,
-        float(dimensions.y) * 1.50,
-        float(dimensions.z) * 1.65,
-        5.5,
+    camera.data.ortho_scale = (
+        max(float(dimensions.x), float(dimensions.y)) * 1.42
+        if bTerrainPreview
+        else max(
+            float(dimensions.x) * 1.52,
+            float(dimensions.y) * 1.50,
+            float(dimensions.z) * 1.65,
+            5.5,
+        )
     )
     scene.camera = camera
 
@@ -920,8 +929,9 @@ def setup_preview(name, objects, output_path):
 
     # A preview-only floor is added after GLB export, so it is not included in
     # the runtime model sent to Unreal.
-    floor_size = max_dimension * 5.0
-    bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, -0.18))
+    floor_size = max_dimension * (1.08 if bTerrainPreview else 5.0)
+    preview_floor_z = -0.55 if bTerrainPreview else -0.18
+    bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, preview_floor_z))
     preview_floor = bpy.context.object
     preview_floor.name = "PreviewGround"
     finish_obj(preview_floor, "steel", 0.0, False)
