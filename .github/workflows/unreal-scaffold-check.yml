@@ -376,6 +376,8 @@ jobs:
           operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
           game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           game_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          packaging = (root.parent / "Config" / "DefaultGame.ini").read_text(encoding="utf-8")
+          assert 'DirectoriesToAlwaysCook=(Path="/Game/FRONTLINE")' in packaging
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
