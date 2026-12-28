@@ -107,6 +107,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     if (const UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
     {
         SaveData->OperationId = static_cast<uint8>(Objectives->GetOperationId());
+        SaveData->DifficultyId = static_cast<uint8>(Objectives->GetDifficultyId());
         SaveData->MissionElapsedSeconds = Objectives->GetMissionElapsedSeconds();
         SaveData->FriendlyHoldSeconds = Objectives->GetFriendlyHoldSeconds();
         SaveData->RivalHoldSeconds = Objectives->GetRivalHoldSeconds();
@@ -371,12 +372,20 @@ bool UFrontlineSaveSubsystem::LoadGame(
             FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
         const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
             FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
+        const EFrontlineDifficulty Difficulty = static_cast<EFrontlineDifficulty>(
+            FMath::Min<uint8>(SaveData->DifficultyId, static_cast<uint8>(EFrontlineDifficulty::Veteran)));
         Objectives->RestoreMissionState(
             Operation,
             SaveData->MissionElapsedSeconds,
             SaveData->FriendlyHoldSeconds,
             SaveData->RivalHoldSeconds,
-            Result);
+            Result,
+            Difficulty);
+
+        if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+        {
+            RivalEconomy->ConfigureDifficulty(Difficulty, false);
+        }
     }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
