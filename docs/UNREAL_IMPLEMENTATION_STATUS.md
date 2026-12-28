@@ -74,7 +74,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Starting Relay Belt economy is 1,000 Credits, 620 Alloy and 360 Energy. Base storage is 5,000 Alloy/Energy, each Warehouse adds 1,600. Market starts with 1,200 stock for Alloy and Energy, and stock-sensitive quotes use 50–500 quantity increments in steps of 50. Price curves are based on the audited Godot code.
 - Passive income, Generator/Extractor income, per-role unit upkeep, per-building upkeep, Relay Alloy/Energy income and Trade Exchange surplus sale have been aligned to the current source constants. These systems have static/source checks but have not yet been runtime-tested in a full engine build.
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
-- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v5 persists operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
+- The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v6 persists operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
 
 - The timeout score currently uses the mission's configured rival resource reserve as a placeholder; it is not yet a live rival Credits/Alloy/Energy economy. The rival AI does not yet build, trade, reserve army supply, or maintain a full independent resource ledger. Player-side economy and caps are the systems currently connected to gameplay code.
 - Operation profiles are selectable through the GameMode's development setting for testing. A finished Android mission/map/difficulty selection screen has not yet been implemented.
@@ -97,7 +97,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 - Added a separate General Skill Point system alongside Command Points. First-time Relay objective captures grant 100 General XP and one skill point, once per Relay ID; they do not farm from repeated ticks.
 - Added three support ability unlocks: Logistics Efficiency (+25% Surveyor gather rate), Field Service (+25% Engineer repair rate) and Industrial Planning (+10% production speed). The General touch panel shows XP, available skill points, Command Points, active bonuses and unlock states.
-- Save schema v5 persists General XP, skill points, unlocked abilities, building model heights, and the independent rival Credits/Alloy/Energy ledger. Prior save versions retain safe defaults.
+- Save schema v6 persists General XP, skill points, unlocked abilities, building model heights, the independent rival Credits/Alloy/Energy ledger, and fractional income/energy carry. Prior save versions retain safe defaults.
 - The three support skill unlocks are implemented in source and covered by the latest source-contract workflow; runtime/visual confirmation still needs the full Unreal build.
 
 ## Concurrent Phase A + Phase B progress — 27 Dec 2026
@@ -106,7 +106,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
 - Building and production catalogues now construct image-first rows: preview thumbnail, short name and cost. If the Texture2D has not yet been imported into Unreal, the card shows a compact 3D placeholder rather than a blank area.
 - Unreal's import script now imports PNG previews as Texture2D assets under `/Game/FRONTLINE/Previews`, normalizes building/vehicle mesh names to `SM_...`, and checks that all 18 meshes and 18 preview textures are present.
-- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v5.
+- Vehicle and building models use ground-centred pivots. Initial units, factory output and restored units are placed at the same ground plane; cube fallback units are lifted by half their height. Facility model heights are preserved in save schema v6.
 - The new image-first UI and source contracts are checked by GitHub Actions. This is still a source-contract check, not an Unreal C++ compilation or device run.
 
 
@@ -115,13 +115,16 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `UFrontlineRivalEconomySubsystem` as a separate world simulation, not a wrapper around the player's economy.
 - The rival maintains its own Credits, Alloy and Energy balances, storage caps, passive income, Generator output, Extractor yield, Trade Exchange Credits income and power demand.
 - It selects the next economic facility from a priority plan (Generator, Extractor, Warehouse, Workshop, Research Lab, Hangar, Trade Exchange, then support/defensive facilities), checks its own per-type and 24-building limits, finds a clear grid location around the rival Command Hub, and starts a visible construction site using the same original building meshes and construction durations.
-- Its resource balances are stored in local save schema v5. Loading an older save keeps the default rival starting ledger.
-- This is an initial economy-and-expansion loop. The rival does not yet run a full unit-production queue, a full technology/upgrade strategy or difficulty-specific economic profiles; those remain in Phase A.
+- Rival surveyor logistics now use the same finite resource deposits but deliver cargo to the rival ledger and rival Command Hub/Warehouse, never the player's storage. Idle rival Surveyors are reassigned to valid deposits.
+- The rival produces up to two independent Surveyor logistics units from its completed Workshop, paying its own Credits/Alloy/Energy. Player General skill bonuses are explicitly not applied to rival surveyor gathering.
+- Resource balances and fractional credit/Alloy/energy carry are stored in local save schema v6. Loading older saves uses safe zero carry defaults.
+- This is an initial economy-and-logistics loop. The rival does not yet run advanced unit queues, technology/upgrade decisions or difficulty-specific economic profiles; those remain in Phase A.
 
 ### Phase B — original Blender asset kit
 - The cloud Blender workflow has successfully generated **18 original models**: 10 buildings/facilities and 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith).
-- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. Latest verified artifact: 18 GLB + 18 BLEND + 18 PNG + manifest (55 files; approx. 9.6 MB).
-- Materials, procedural hard-surface geometry and CPU-rendered preview images are generated on the hosted runner. These are first-pass stylized industrial assets; they are **not final high-detail production art**. Detailed texture passes, LODs, collision review, animation and mobile performance budgeting remain.
+- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. Latest verified textured artifact: 18 GLB + 18 BLEND + 18 PNG + manifest (55 files; approx. 17.6 MB).
+- Each material now has a packed 128×128 base-colour texture, and each mesh component is smart-UV-unwrapped before export. Preview cameras frame each asset individually, with brighter three-point lighting, denoising and 32 CPU Cycles samples; the refined preview rerun is in progress.
+- These are first-pass stylized industrial assets; they are **not final high-detail production art**. Normal/roughness/AO maps, LODs, collision review, animation, final environment art and mobile performance budgeting remain.
 - The C++ actors now reference stable `SM_...` asset paths and keep a visible blockout fallback when the models are not imported.
 - The UE Interchange importer is ready to bring meshes and preview textures into `/Game/FRONTLINE`. It has **not yet been run in a complete Unreal Engine 5.9 Editor environment**, so no `.uasset` import is claimed yet.
 
