@@ -78,6 +78,9 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalCredits = RivalEconomy->GetRivalCredits();
         SaveData->RivalAlloy = RivalEconomy->GetRivalAlloy();
         SaveData->RivalEnergy = RivalEconomy->GetRivalEnergy();
+        SaveData->RivalFractionalCreditsIncome = RivalEconomy->GetFractionalCreditsIncome();
+        SaveData->RivalFractionalAlloyIncome = RivalEconomy->GetFractionalAlloyIncome();
+        SaveData->RivalFractionalEnergyBalance = RivalEconomy->GetFractionalEnergyBalance();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -291,7 +294,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
         RivalEconomy->RestoreEconomyState(
             SaveData->RivalCredits,
             SaveData->RivalAlloy,
-            SaveData->RivalEnergy);
+            SaveData->RivalEnergy,
+            SaveData->RivalFractionalCreditsIncome,
+            SaveData->RivalFractionalAlloyIncome,
+            SaveData->RivalFractionalEnergyBalance);
     }
 
     if (UFrontlineGeneralSubsystem* General =
