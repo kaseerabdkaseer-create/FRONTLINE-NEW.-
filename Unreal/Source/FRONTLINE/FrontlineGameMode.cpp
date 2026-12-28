@@ -32,13 +32,13 @@ void AFrontlineGameMode::BeginPlay()
     // chooses one of the five operation profiles.
     if (!bShowOperationSelection)
     {
-        StartSelectedOperation(StartingOperation, StartingDifficulty);
+        StartSelectedOperation(StartingOperation, StartingDifficulty, StartingTheatre);
     }
 }
 
 bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
 {
-    return StartSelectedOperation(InOperation, StartingDifficulty);
+    return StartSelectedOperation(InOperation, StartingDifficulty, StartingTheatre);
 }
 
 bool AFrontlineGameMode::StartSelectedOperation(
@@ -92,6 +92,18 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         return;
     }
 
+    const bool bCinderBasin = StartingTheatre == EFrontlineTheatreId::CinderBasin;
+    const auto MapPoint = [bCinderBasin](const FVector& Point) -> FVector
+    {
+        if (bCinderBasin)
+        {
+            // Cinder Basin rotates the deployment axis and offsets the bases
+            // to create a long north/south supply corridor.
+            return FVector(Point.Y + 800.0f, -Point.X + 700.0f, Point.Z);
+        }
+        return Point;
+    };
+
     // Temporary, engine-native test floor; it is replaced by original theatre
     // terrain after the environment and map-content systems are ready.
     if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
@@ -112,7 +124,39 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         }
     }
 
-    const auto SpawnBuilding = [World](
+    if (bCinderBasin)
+    {
+        UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        if (RidgeMesh)
+        {
+            const auto SpawnRidge = [World, RidgeMesh](
+                const FVector& Location,
+                const FVector& Scale,
+                const float Yaw)
+            {
+                const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Location, Scale);
+                if (AStaticMeshActor* Ridge = World->SpawnActor<AStaticMeshActor>(
+                    AStaticMeshActor::StaticClass(), Transform))
+                {
+                    if (UStaticMeshComponent* Mesh = Ridge->GetStaticMeshComponent())
+                    {
+                        Mesh->SetStaticMesh(RidgeMesh);
+                        Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+                        Mesh->SetMobility(EComponentMobility::Static);
+                        Mesh->SetCastShadow(true);
+                    }
+                }
+            };
+
+            // Raised ridge walls shape the central pass and create distinct
+            // route choices without blocking the relay corridor completely.
+            SpawnRidge(FVector(-1750.0f, 900.0f, 70.0f), FVector(10.0f, 2.2f, 2.5f), 18.0f);
+            SpawnRidge(FVector(1750.0f, 250.0f, 70.0f), FVector(9.0f, 2.0f, 2.8f), -20.0f);
+            SpawnRidge(FVector(150.0f, -2250.0f, 55.0f), FVector(13.0f, 1.8f, 2.0f), 4.0f);
+        }
+    }
+
+    const auto SpawnBuilding = [World, MapPoint](
         const FVector& Location,
         const EFrontlineBuildingType Type,
         const bool bFriendly,
@@ -120,7 +164,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const int64 AlloyCost,
         const int64 EnergyCost) -> AFrontlineBuilding*
     {
-        FVector GroundedLocation = Location;
+        FVector GroundedLocation = MapPoint(Location);
         GroundedLocation.Z = -55.0f + AFrontlineBuilding::GetDefaultModelHeight(Type) * 0.5f;
 
         AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
@@ -178,20 +222,20 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
     AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        FVector(-500.0f, -1350.0f, -55.0f),
+        MapPoint(FVector(-500.0f, -1350.0f, -55.0f)),
         FRotator::ZeroRotator);
 
     // The rival runs its own logistics loop and needs a nearby local field.
     World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        FVector(6100.0f, 1750.0f, -55.0f),
+        MapPoint(FVector(6100.0f, 1750.0f, -55.0f)),
         FRotator::ZeroRotator);
 
-    const auto SpawnRelay = [World](const FName RelayId, const FVector& Location)
+    const auto SpawnRelay = [World, MapPoint](const FName RelayId, const FVector& Location)
     {
         if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
             AFrontlineRelayBeacon::StaticClass(),
-            Location,
+            MapPoint(Location),
             FRotator::ZeroRotator))
         {
             Relay->SetRelayId(RelayId);
@@ -202,12 +246,12 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     SpawnRelay(TEXT("Relay_02"), FVector(800.0f, -1200.0f, 105.0f));
     SpawnRelay(TEXT("Relay_03"), FVector(1800.0f, 700.0f, 105.0f));
 
-    const auto SpawnUnit = [World](
+    const auto SpawnUnit = [World, MapPoint](
         const FVector& Location,
         const bool bFriendly,
         const EFrontlineUnitRole Role) -> AFrontlineUnit*
     {
-        FVector GroundedLocation = Location;
+        FVector GroundedLocation = MapPoint(Location);
         GroundedLocation.Z = -55.0f;
 
         AFrontlineUnit* Unit = nullptr;
