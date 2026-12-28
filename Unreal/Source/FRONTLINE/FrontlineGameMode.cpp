@@ -141,7 +141,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
             const auto SpawnRidge = [World, RidgeMesh, bHasOriginalRidge](
                 const FVector& Location,
                 const FRotator& Rotation,
-                const FBoxSphereBounds& CollisionBounds,
+                const FVector& CollisionExtent,
                 const FVector& FallbackScale)
             {
                 const FVector ActorLocation = bHasOriginalRidge
@@ -177,7 +177,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
                             Ridge->AddInstanceComponent(Collision);
                             Collision->SetupAttachment(Ridge->GetRootComponent());
                             Collision->SetRelativeLocation(FVector::ZeroVector);
-                            Collision->SetBoxExtent(CollisionBounds.GetBox().GetExtent());
+                            Collision->SetBoxExtent(CollisionExtent);
                             Collision->SetCollisionProfileName(TEXT("BlockAll"));
                             Collision->SetMobility(EComponentMobility::Static);
                             Collision->RegisterComponent();
@@ -191,17 +191,17 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
             SpawnRidge(
                 FVector(-1750.0f, 900.0f, 0.0f),
                 FRotator(0.0f, 18.0f, 0.0f),
-                FBoxSphereBounds(FBox(FVector(-900.0f, -300.0f, 0.0f), FVector(900.0f, 300.0f, 620.0f))),
+                FVector(900.0f, 300.0f, 620.0f),
                 FVector(10.0f, 2.2f, 2.5f));
             SpawnRidge(
                 FVector(1750.0f, 250.0f, 0.0f),
                 FRotator(0.0f, -20.0f, 0.0f),
-                FBoxSphereBounds(FBox(FVector(-850.0f, -280.0f, 0.0f), FVector(850.0f, 280.0f, 580.0f))),
+                FVector(850.0f, 280.0f, 580.0f),
                 FVector(9.0f, 2.0f, 2.8f));
             SpawnRidge(
                 FVector(150.0f, -2250.0f, 0.0f),
                 FRotator(0.0f, 4.0f, 0.0f),
-                FBoxSphereBounds(FBox(FVector(-920.0f, -270.0f, 0.0f), FVector(920.0f, 270.0f, 500.0f))),
+                FVector(920.0f, 270.0f, 500.0f),
                 FVector(13.0f, 1.8f, 2.0f));
         }
     }
