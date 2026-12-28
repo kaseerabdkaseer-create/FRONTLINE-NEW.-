@@ -224,6 +224,8 @@ jobs:
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
+          assert "FVector(6100.0f, 1750.0f, -20.0f)" in operation_mode, "Rival-side resource deposit missing"
           operation_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
           assert "StartingOperation" in operation_mode and "ConfigureOperation(StartingOperation)" in operation_mode
           for bonus_role in ("BlackoutProtocol", "SupplyLine", "FrontierHold"):
