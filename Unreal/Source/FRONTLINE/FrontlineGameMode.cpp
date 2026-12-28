@@ -105,23 +105,58 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         return Point;
     };
 
-    // Temporary, engine-native test floor; it is replaced by original theatre
-    // terrain after the environment and map-content systems are ready.
-    if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
+    // Select an original per-theatre PBR terrain tile. The flat engine Plane
+    // remains a safe fallback until the Interchange import is run in UE.
+    const TCHAR* TerrainAssetPath = bCinderBasin
+        ? TEXT("/Game/FRONTLINE/Environment/SM_CinderTerrain.SM_CinderTerrain")
+        : TEXT("/Game/FRONTLINE/Environment/SM_FrontierTerrain.SM_FrontierTerrain");
+    UStaticMesh* TerrainMesh = LoadObject<UStaticMesh>(nullptr, TerrainAssetPath);
+    const bool bHasOriginalTerrain = IsValid(TerrainMesh);
+    if (!bHasOriginalTerrain)
+    {
+        TerrainMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+    }
+
+    if (TerrainMesh)
     {
         const FTransform GroundTransform(
             FRotator::ZeroRotator,
             FVector(0.0f, 0.0f, -55.0f),
-            FVector(300.0f, 300.0f, 1.0f));
+            bHasOriginalTerrain ? FVector::OneVector : FVector(300.0f, 300.0f, 1.0f));
 
         if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>(
             AStaticMeshActor::StaticClass(), GroundTransform))
         {
             UStaticMeshComponent* GroundMesh = Ground->GetStaticMeshComponent();
-            GroundMesh->SetStaticMesh(PlaneMesh);
-            GroundMesh->SetCollisionProfileName(TEXT("BlockAll"));
+            GroundMesh->SetStaticMesh(TerrainMesh);
             GroundMesh->SetMobility(EComponentMobility::Static);
             GroundMesh->SetCastShadow(false);
+
+            if (bHasOriginalTerrain)
+            {
+                // A simple flat collision slab keeps RTS movement and traces
+                // stable while the terrain mesh supplies the visual surface.
+                GroundMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                UBoxComponent* GroundCollision = NewObject<UBoxComponent>(
+                    Ground,
+                    UBoxComponent::StaticClass(),
+                    NAME_None,
+                    RF_Transactional);
+                if (GroundCollision)
+                {
+                    Ground->AddInstanceComponent(GroundCollision);
+                    GroundCollision->SetupAttachment(Ground->GetRootComponent());
+                    GroundCollision->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f));
+                    GroundCollision->SetBoxExtent(FVector(15000.0f, 15000.0f, 100.0f));
+                    GroundCollision->SetCollisionProfileName(TEXT("BlockAll"));
+                    GroundCollision->SetMobility(EComponentMobility::Static);
+                    GroundCollision->RegisterComponent();
+                }
+            }
+            else
+            {
+                GroundMesh->SetCollisionProfileName(TEXT("BlockAll"));
+            }
         }
     }
 
