@@ -26,6 +26,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
     EFrontlineOperationId StartingOperation = EFrontlineOperationId::RelayBelt;
 
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
+    EFrontlineDifficulty StartingDifficulty = EFrontlineDifficulty::Standard;
+
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Presentation")
     bool bShowOperationSelection = true;
 
