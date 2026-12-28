@@ -203,6 +203,11 @@ Required genre-level behaviours:
 The current 40-point Army Supply and 24-building ceiling are original FRONTLINE balance choices. Tune them after the full unit/building roster and mission pacing have been playtested.
 
 
+
+### Operation select and opponent difficulty
+
+The pre-match screen uses the existing image-first operation cards for the five operation profiles. It displays the current playable theatre as **FRONTIER TEST RANGE** and does not invent additional maps. Three difficulty choices configure mission timing and the rival's independent economy. Casual: 0.78× rival income, slower expansion and one logistics Surveyor. Standard: 1.0× income, normal expansion and two Surveyors. Veteran: 1.22× income, faster expansion and up to three Surveyors. The selected difficulty is stored in save schema v7.
+
 ### Rival-side economy foundation
 
 The current Unreal branch includes a rival-only economy subsystem with an independent Credits/Alloy/Energy ledger, passive income, facility-derived income/power demand, and grid-validated facility expansion around its Command Hub. It does not spend the player's resources. Its ledger is persisted in save schema v5. This is a first economic-growth loop only; rival unit-production queues, research choices, difficulty profiles and full strategic planning remain future Phase A work.
