@@ -8,8 +8,6 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
-#include "Components/HorizontalBox.h"
-#include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/SizeBox.h"
@@ -32,8 +30,14 @@ void UFrontlineOperationWidget::NativeConstruct()
     Background->SetPadding(FMargin(12.0f));
     WidgetTree->RootWidget = Background;
 
+    UScrollBox* ScreenScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    ScreenScroll->SetScrollBarVisibility(ESlateVisibility::Auto);
+    ScreenScroll->SetAllowOverscroll(true);
+    ScreenScroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
+    Background->SetContent(ScreenScroll);
+
     UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
-    Background->SetContent(Layout);
+    ScreenScroll->AddChild(Layout);
 
     UTextBlock* Header = WidgetTree->ConstructWidget<UTextBlock>();
     Header->SetText(FText::FromString(TEXT("FRONTLINE  /  SELECT OPERATION")));
@@ -55,21 +59,9 @@ void UFrontlineOperationWidget::NativeConstruct()
         SummarySlot->SetPadding(FMargin(4.0f, 3.0f));
     }
 
-    UScrollBox* OperationScroll = WidgetTree->ConstructWidget<UScrollBox>();
-    OperationScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
-    OperationScroll->SetAllowOverscroll(true);
-
-    USizeBox* ScrollFrame = WidgetTree->ConstructWidget<USizeBox>();
-    ScrollFrame->SetHeightOverride(195.0f);
-    ScrollFrame->SetContent(OperationScroll);
-    if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(ScrollFrame))
-    {
-        ScrollSlot->SetSize(FSlateChildSize(1.0f));
-        ScrollSlot->SetPadding(FMargin(0.0f, 5.0f));
-    }
-
-    UVerticalBox* Cards = WidgetTree->ConstructWidget<UVerticalBox>();
-    OperationScroll->AddChild(Cards);
+    // One outer scroll region contains operation cards, difficulty, theatre
+    // and launch controls so the full selection remains reachable on short phones.
+    UVerticalBox* Cards = Layout;
 
     AddOperationCard(
         TEXT("RelayBeacon"),
@@ -193,6 +185,27 @@ void UFrontlineOperationWidget::NativeConstruct()
     {
         FooterSlot->SetPadding(FMargin(3.0f, 3.0f));
     }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    if (APlayerController* Player = GetOwningPlayer())
+    {
+        Player->GetViewportSize(ViewportWidth, ViewportHeight);
+    }
+
+    const float SafeWidth = ViewportWidth > 0
+        ? FMath::Clamp(static_cast<float>(ViewportWidth) - 28.0f, 300.0f, 520.0f)
+        : 360.0f;
+    const float SafeHeight = ViewportHeight > 0
+        ? FMath::Clamp(static_cast<float>(ViewportHeight) - 28.0f, 300.0f, 760.0f)
+        : 560.0f;
+
+    SetDesiredSizeInViewport(FVector2D(SafeWidth, SafeHeight));
+    SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+    SetPositionInViewport(
+        FVector2D(static_cast<float>(ViewportWidth) * 0.5f,
+                  static_cast<float>(ViewportHeight) * 0.5f),
+        false);
 
     SelectOperation(EFrontlineOperationId::RelayBelt);
     SelectDifficulty(EFrontlineDifficulty::Standard);
