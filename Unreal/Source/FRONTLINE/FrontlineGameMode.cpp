@@ -4,6 +4,7 @@
 #include "FrontlineHUD.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineRivalEconomySubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlinePlayerController.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineRelayBeacon.h"
@@ -31,11 +32,18 @@ void AFrontlineGameMode::BeginPlay()
     // chooses one of the five operation profiles.
     if (!bShowOperationSelection)
     {
-        StartOperation(StartingOperation);
+        StartSelectedOperation(StartingOperation, StartingDifficulty);
     }
 }
 
 bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
+{
+    return StartSelectedOperation(InOperation, StartingDifficulty);
+}
+
+bool AFrontlineGameMode::StartSelectedOperation(
+    const EFrontlineOperationId InOperation,
+    const EFrontlineDifficulty InDifficulty)
 {
     if (bOperationStarted || !GetWorld())
     {
@@ -50,9 +58,15 @@ bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
     }
 
     StartingOperation = InOperation;
-    Objectives->ConfigureOperation(StartingOperation);
-    bOperationStarted = true;
+    StartingDifficulty = InDifficulty;
+    Objectives->ConfigureOperation(StartingOperation, StartingDifficulty);
 
+    if (UFrontlineRivalEconomySubsystem* RivalEconomy = GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        RivalEconomy->ConfigureDifficulty(StartingDifficulty, true);
+    }
+
+    bOperationStarted = true;
     if (bSpawnDevelopmentBlockout)
     {
         SpawnDevelopmentBlockout();
