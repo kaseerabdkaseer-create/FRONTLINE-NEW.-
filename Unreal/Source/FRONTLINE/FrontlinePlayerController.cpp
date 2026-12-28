@@ -4,7 +4,6 @@
 #include "FrontlineBuildWidget.h"
 #include "FrontlineProductionWidget.h"
 #include "FrontlineGeneralWidget.h"
-#include "FrontlineOperationSelectionWidget.h"
 #include "FrontlineGameMode.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineOperationWidget.h"
@@ -73,11 +72,12 @@ void AFrontlinePlayerController::ShowOperationSelection()
 }
 
 void AFrontlinePlayerController::ConfirmOperationSelection(
-    const EFrontlineOperationId Operation)
+    const EFrontlineOperationId Operation,
+    const EFrontlineDifficulty Difficulty)
 {
     AFrontlineGameMode* GameMode =
         Cast<AFrontlineGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr);
-    if (!GameMode || !GameMode->StartOperation(Operation))
+    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty))
     {
         return;
     }
@@ -86,59 +86,6 @@ void AFrontlinePlayerController::ConfirmOperationSelection(
     {
         OperationWidget->RemoveFromParent();
         OperationWidget = nullptr;
-    }
-
-    AFrontlineGameMode* GameMode = GetWorld()
-        ? Cast<AFrontlineGameMode>(GetWorld()->GetAuthGameMode())
-        : nullptr;
-
-    if (GameMode && !GameMode->HasStartedOperation())
-    {
-        OperationSelectionWidget = CreateWidget<UFrontlineOperationSelectionWidget>(
-            this,
-            UFrontlineOperationSelectionWidget::StaticClass());
-
-        if (IsValid(OperationSelectionWidget))
-        {
-            OperationSelectionWidget->AddToViewport(100);
-            FInputModeUIOnly InputMode;
-            InputMode.SetWidgetToFocus(OperationSelectionWidget->TakeWidget());
-            InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-            SetInputMode(InputMode);
-            bShowMouseCursor = true;
-        }
-        else
-        {
-            GameMode->StartSelectedOperation(
-                EFrontlineOperationId::RelayBelt,
-                EFrontlineDifficulty::Standard);
-        }
-    }
-    else
-    {
-        FInputModeGameAndUI InputMode;
-        InputMode.SetHideCursorDuringCapture(false);
-        SetInputMode(InputMode);
-    }
-}
-
-void AFrontlinePlayerController::LaunchSelectedOperation(
-    const EFrontlineOperationId Operation,
-    const EFrontlineDifficulty Difficulty)
-{
-    AFrontlineGameMode* GameMode = GetWorld()
-        ? Cast<AFrontlineGameMode>(GetWorld()->GetAuthGameMode())
-        : nullptr;
-
-    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty))
-    {
-        return;
-    }
-
-    if (IsValid(OperationSelectionWidget))
-    {
-        OperationSelectionWidget->RemoveFromParent();
-        OperationSelectionWidget = nullptr;
     }
 
     SetInputMode(FInputModeGameOnly());
