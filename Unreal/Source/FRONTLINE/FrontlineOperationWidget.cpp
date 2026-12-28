@@ -60,7 +60,7 @@ void UFrontlineOperationWidget::NativeConstruct()
     OperationScroll->SetAllowOverscroll(true);
 
     USizeBox* ScrollFrame = WidgetTree->ConstructWidget<USizeBox>();
-    ScrollFrame->SetHeightOverride(286.0f);
+    ScrollFrame->SetHeightOverride(195.0f);
     ScrollFrame->SetContent(OperationScroll);
     if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(ScrollFrame))
     {
@@ -110,13 +110,13 @@ void UFrontlineOperationWidget::NativeConstruct()
     DifficultyHeading->SetText(FText::FromString(TEXT("RIVAL ECONOMY  /  DIFFICULTY")));
     DifficultyHeading->SetColorAndOpacity(FSlateColor(FLinearColor(0.34f, 0.82f, 0.91f, 1.0f)));
     DifficultyHeading->SetJustification(ETextJustify::Center);
-    if (UVerticalBoxSlot* DifficultyHeadingSlot = Layout->AddChildToVerticalBox(DifficultyHeading))
+    if (UVerticalBoxSlot* DifficultyHeadingSlot = Cards->AddChildToVerticalBox(DifficultyHeading))
     {
         DifficultyHeadingSlot->SetPadding(FMargin(4.0f, 7.0f));
     }
 
     UHorizontalBox* DifficultyRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-    if (UVerticalBoxSlot* DifficultyRowSlot = Layout->AddChildToVerticalBox(DifficultyRow))
+    if (UVerticalBoxSlot* DifficultyRowSlot = Cards->AddChildToVerticalBox(DifficultyRow))
     {
         DifficultyRowSlot->SetPadding(FMargin(0.0f, 3.0f));
         DifficultyRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
@@ -162,7 +162,7 @@ void UFrontlineOperationWidget::NativeConstruct()
     TheatreLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.65f, 0.74f, 0.77f, 1.0f)));
     TheatreLabel->SetJustification(ETextJustify::Center);
     TheatreLabel->SetAutoWrapText(true);
-    if (UVerticalBoxSlot* TheatreSlot = Layout->AddChildToVerticalBox(TheatreLabel))
+    if (UVerticalBoxSlot* TheatreSlot = Cards->AddChildToVerticalBox(TheatreLabel))
     {
         TheatreSlot->SetPadding(FMargin(3.0f, 4.0f));
     }
