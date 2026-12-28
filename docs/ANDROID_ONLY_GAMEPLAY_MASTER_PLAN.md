@@ -324,7 +324,7 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 ### Rival Research Lab economic progression added
 
-The rival now earns research points from an operational Research Lab and can buy four economic/logistics tracks with its own resources: Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation. Their modifiers affect Alloy income, Energy demand, Surveyor capacity and base expansion cooldown. Research points/levels are persisted in local save schema v8. Advanced rival unit-production and doctrine/technology strategy remain incomplete.
+The rival now earns Research Points from an operational Research Lab and buys four economic/logistics tracks from its own Credits/Alloy/Energy: Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation. Their modifiers affect Alloy income, Energy demand, Surveyor capacity and expansion cooldown. Research points/levels are persisted in local save schema v9.
 
 ### Pre-match deployment flow added
 
@@ -336,7 +336,7 @@ The rival now has an independent Credits/Alloy/Energy wallet, fractional income 
 
 ## Current parallel delivery status — Phase A + B
 
-**Phase A:** Power/output affects production speed; General industrial planning is applied; build and production catalogues use image-first cards; building/unit mesh paths and ground pivots are integrated into C++ with fallbacks. A five-operation / three-difficulty Android deployment screen is now implemented and starts the world only after confirmation. Remaining items include a true multi-map selector and distinct map layouts, advanced rival production/research, full upgrades and remaining neutral/environment systems.
+**Phase A:** Power/output affects production speed; General industrial planning is applied; build and production catalogues use image-first cards; building/unit mesh paths and ground pivots are integrated into C++ with fallbacks. A five-operation / three-difficulty / two-theatre Android deployment screen is implemented and applies the selected map layout before starting the world. Rival economic Research Lab upgrades are now implemented and saved in v9. Remaining items include full rival supply/production/technology strategy, production-grade terrain and additional theatres, complete neutral interactions and environmental systems.
 
 **Phase B:** The Blender kit contains 19 validated assets (10 buildings + 8 unit roles + 1 Alloy resource outcrop); each is exported as GLB, editable `.blend` source and PNG preview with packed 256×256 Base Color, Roughness and tangent-space Normal maps. A brighter preview rerender is complete, with clearer mid-tone materials, stronger three-point lighting and a lighter ground plane; the 19-image contact sheet was visually inspected. The latest artifact contains 58 files (19 GLB + 19 BLEND + 19 PNG + manifest) and is approximately 54.3 MB for the GLB + editable Blender + brighter preview archive. The UE Interchange import script is ready for the meshes and textures, but has not yet been executed in a full UE 5.9 Editor environment. These are first-pass stylized models; LODs, collision, final detailing/texture passes, animation and mobile camera/performance QA remain. The resource actor loads the imported outcrop model with a grounded cylinder fallback, and both player and rival receive nearby deposits.
 
