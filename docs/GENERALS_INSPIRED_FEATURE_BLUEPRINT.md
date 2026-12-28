@@ -274,7 +274,7 @@ The UE import script creates 19 Static Mesh assets (10 buildings, 8 vehicles/uni
 
 ### Deployment screen acceptance
 
-The Android deployment UI now presents five image-first operation cards and three difficulty choices. The selected profile is applied before the map is spawned. Casual extends mission time and reduces hold duration while weakening rival income/expansion; Veteran shortens mission time and increases the hold requirement while strengthening rival income/expansion. The current build labels its only playable theatre as Frontier Test Range; do not show fictional maps as selectable until their geometry and objective placement exist.
+The Android deployment UI now presents five image-first operation cards and three difficulty choices. The selected profile is applied before the map is spawned. Casual extends mission time and reduces hold duration while weakening rival income/expansion; Veteran shortens mission time and increases the hold requirement while strengthening rival income/expansion. The current build offers two playable development theatres: Frontier Test Range (open blockout layout) and Cinder Basin (rotated/offset layout with distinct resource/Relay positions and three collision ridge segments). Theatre choice is saved in v9 and restored before saved actors are loaded. Both still use a temporary flat floor and blockout ridge geometry, so final terrain materials, landmarks, camera framing and Android performance QA remain.
 
 ## 12. Delivery sequence requested for FRONTLINE
 
