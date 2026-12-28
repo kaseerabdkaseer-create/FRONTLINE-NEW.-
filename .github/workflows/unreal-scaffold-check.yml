@@ -423,7 +423,8 @@ jobs:
           player_research = (source / "FrontlinePlayerResearchSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("GetResearchPoints", "GetResearchLabCount", "TryUnlockNext", "GetAlloyYieldMultiplier", "GetPowerDemandMultiplier", "GetSurveyorEfficiencyMultiplier", "GetArmySupplyBonus", "GetConstructionTimeMultiplier", "GetUnitProductionSpeedMultiplier"):
               assert token in player_research_header, f"Player research API missing: {token}"
-          for token in ("ResearchPointsPerLabSecond = 0.8f", "GetResearchLabCount", "TryUnlockNext", "TrySpendResourceBundle", "RestoreResearchState", "AlloyRefinementLevel", "PowerManagementLevel", "LogisticsCoordinationLevel", "IndustrialAutomationLevel"):
+          assert "ResearchPointsPerLabSecond = 0.8f" in player_research_header
+          for token in ("GetResearchLabCount", "TryUnlockNext", "TrySpendResourceBundle", "RestoreResearchState", "AlloyRefinementLevel", "PowerManagementLevel", "LogisticsCoordinationLevel", "IndustrialAutomationLevel"):
               assert token in player_research, f"Player research behavior missing: {token}"
           for token in ("PlayerResearchPoints", "PlayerAlloyRefinementResearchLevel", "PlayerPowerManagementResearchLevel", "PlayerLogisticsCoordinationResearchLevel", "PlayerIndustrialAutomationResearchLevel"):
               assert token in save_data and token in save, f"Player research save field missing: {token}"
