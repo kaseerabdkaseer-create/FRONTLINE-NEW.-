@@ -3,6 +3,7 @@
 #include "FrontlineCapacitySubsystem.h"
 
 #include "FrontlineEconomySubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineUnit.h"
 
@@ -20,6 +21,13 @@ bool UFrontlineBuildSubsystem::GetBuildingPlan(
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingUnavailable", "This facility is not available for construction.");
         return false;
+    }
+
+    const UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    if (Research)
+    {
+        OutPlan.ConstructionSeconds *= Research->GetConstructionTimeMultiplier();
     }
     return true;
 }
@@ -150,6 +158,12 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
 
     const float SnappedYaw = FMath::GridSnap(FMath::UnwindDegrees(YawDegrees), 90.0f);
     const FVector SnappedLocation = SnapLocationToBuildGrid(WorldLocation);
+    const UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    if (Research)
+    {
+        Plan.ConstructionSeconds *= Research->GetConstructionTimeMultiplier();
+    }
     if (!CanPlaceBuilding(Type, SnappedLocation, SnappedYaw, nullptr, OutFailureReason))
     {
         return nullptr;
