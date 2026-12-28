@@ -72,7 +72,12 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
         SimulateOneSecond();
     }
 
-    if (BuildTimer >= BuildCooldownSeconds)
+    const float AutomationCooldownMultiplier =
+        FMath::Pow(0.90f, static_cast<float>(IndustrialAutomationResearchLevel));
+    const float EffectiveBuildCooldown =
+        BuildCooldownSeconds * AutomationCooldownMultiplier;
+
+    if (BuildTimer >= EffectiveBuildCooldown)
     {
         BuildTimer = 0.0f;
         TryExpandRivalBase();
@@ -96,24 +101,38 @@ void UFrontlineRivalEconomySubsystem::ConfigureDifficulty(
     case EFrontlineDifficulty::Casual:
         IncomeMultiplier = 0.78f;
         BuildCooldownSeconds = 28.0f;
-        MaximumSurveyorCount = 1;
+        BaseMaximumSurveyorCount = 1;
+        MaximumSurveyorCount = BaseMaximumSurveyorCount + LogisticsResearchLevel;
         if (bResetLedger)
         {
             Credits = 1400;
             Alloy = 520;
             Energy = 420;
+            RivalResearchPoints = 0.0f;
+            AlloyRefinementResearchLevel = 0;
+            PowerManagementResearchLevel = 0;
+            LogisticsResearchLevel = 0;
+            IndustrialAutomationResearchLevel = 0;
+            MaximumSurveyorCount = BaseMaximumSurveyorCount;
         }
         break;
 
     case EFrontlineDifficulty::Veteran:
         IncomeMultiplier = 1.22f;
         BuildCooldownSeconds = 14.0f;
-        MaximumSurveyorCount = 3;
+        BaseMaximumSurveyorCount = 3;
+        MaximumSurveyorCount = BaseMaximumSurveyorCount + LogisticsResearchLevel;
         if (bResetLedger)
         {
             Credits = 2200;
             Alloy = 900;
             Energy = 700;
+            RivalResearchPoints = 0.0f;
+            AlloyRefinementResearchLevel = 0;
+            PowerManagementResearchLevel = 0;
+            LogisticsResearchLevel = 0;
+            IndustrialAutomationResearchLevel = 0;
+            MaximumSurveyorCount = BaseMaximumSurveyorCount;
         }
         break;
 
@@ -121,15 +140,37 @@ void UFrontlineRivalEconomySubsystem::ConfigureDifficulty(
     default:
         IncomeMultiplier = 1.0f;
         BuildCooldownSeconds = 20.0f;
-        MaximumSurveyorCount = 2;
+        BaseMaximumSurveyorCount = 2;
+        MaximumSurveyorCount = BaseMaximumSurveyorCount + LogisticsResearchLevel;
         if (bResetLedger)
         {
             Credits = 1800;
             Alloy = 720;
             Energy = 520;
+            RivalResearchPoints = 0.0f;
+            AlloyRefinementResearchLevel = 0;
+            PowerManagementResearchLevel = 0;
+            LogisticsResearchLevel = 0;
+            IndustrialAutomationResearchLevel = 0;
+            MaximumSurveyorCount = BaseMaximumSurveyorCount;
         }
         break;
     }
+}
+
+void UFrontlineRivalEconomySubsystem::RestoreResearchState(
+    const float InResearchPoints,
+    const int32 InAlloyRefinementLevel,
+    const int32 InPowerManagementLevel,
+    const int32 InLogisticsResearchLevel,
+    const int32 InIndustrialAutomationLevel)
+{
+    RivalResearchPoints = FMath::Clamp(InResearchPoints, 0.0f, 500.0f);
+    AlloyRefinementResearchLevel = FMath::Clamp(InAlloyRefinementLevel, 0, 2);
+    PowerManagementResearchLevel = FMath::Clamp(InPowerManagementLevel, 0, 2);
+    LogisticsResearchLevel = FMath::Clamp(InLogisticsResearchLevel, 0, 1);
+    IndustrialAutomationResearchLevel = FMath::Clamp(InIndustrialAutomationLevel, 0, 2);
+    MaximumSurveyorCount = BaseMaximumSurveyorCount + LogisticsResearchLevel;
 }
 
 void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
@@ -463,6 +504,7 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
     int32 ExtractorCount = 0;
     int32 TradeExchangeCount = 0;
     int32 WarehouseCount = 0;
+    int32 ResearchLabCount = 0;
     float BuildingEnergyDemand = 0.12f;
 
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
@@ -500,6 +542,7 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
             BuildingEnergyDemand += 0.65f;
             break;
         case EFrontlineBuildingType::ResearchLab:
+            ++ResearchLabCount;
             BuildingEnergyDemand += 0.72f;
             break;
         case EFrontlineBuildingType::Hangar:
@@ -532,7 +575,12 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
     const float EnergyOutput = (
         FrontlineRivalEconomy::PassiveEnergyPerSecond +
         static_cast<float>(GeneratorCount) * FrontlineRivalEconomy::GeneratorEnergyPerSecond) * IncomeMultiplier;
-    const float EnergyDemand = BuildingEnergyDemand + UnitEnergyDemand;
+    const float EnergyDemand =
+        (BuildingEnergyDemand + UnitEnergyDemand) *
+        FMath::Clamp(
+            1.0f - 0.08f * static_cast<float>(PowerManagementResearchLevel),
+            0.70f,
+            1.0f);
 
     // Stored energy buffers a temporary deficit. The fractional balance is
     // retained so 0.4 energy/s drains correctly instead of rounding to zero.
@@ -560,7 +608,9 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
 
     const float ExtractorOutput =
         (FrontlineRivalEconomy::PassiveAlloyPerSecond +
-        static_cast<float>(ExtractorCount) * FrontlineRivalEconomy::ExtractorAlloyPerSecond) * IncomeMultiplier;
+        static_cast<float>(ExtractorCount) * FrontlineRivalEconomy::ExtractorAlloyPerSecond) *
+        IncomeMultiplier *
+        (1.0f + 0.12f * static_cast<float>(AlloyRefinementResearchLevel));
 
     const float CreditOutput =
         (FrontlineRivalEconomy::PassiveCreditsPerSecond +
@@ -583,7 +633,120 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
     FractionalAlloyIncome -= static_cast<float>(WholeAlloy);
     Alloy = FMath::Min<int64>(AlloyCapacity, Alloy + WholeAlloy);
 
+    TryAdvanceEconomicResearch(ResearchLabCount);
     CachedBuildingCount = CountRivalBuildings();
+}
+
+void UFrontlineRivalEconomySubsystem::TryAdvanceEconomicResearch(const int32 ResearchLabCount)
+{
+    if (ResearchLabCount <= 0 || !GetWorld())
+    {
+        return;
+    }
+
+    AFrontlineBuilding* ResearchLab = nullptr;
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Candidate = *It;
+        if (IsValid(Candidate) &&
+            !Candidate->IsFriendly() &&
+            !Candidate->IsPlacementPreview() &&
+            Candidate->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+            Candidate->IsOperational() &&
+            Candidate->IsConstructionComplete())
+        {
+            ResearchLab = Candidate;
+            break;
+        }
+    }
+
+    if (!IsValid(ResearchLab) || Energy <= 0)
+    {
+        return;
+    }
+
+    // Research is deliberately economic/logistics-only: it improves extraction,
+    // power efficiency, delivery capacity and construction automation.
+    RivalResearchPoints = FMath::Min(
+        500.0f,
+        RivalResearchPoints + 0.65f * static_cast<float>(ResearchLabCount) * IncomeMultiplier);
+
+    // Prioritise a balanced development path. Each level consumes both stored
+    // research points and the rival's own ledger; unaffordable upgrades wait.
+    if (AlloyRefinementResearchLevel < 2)
+    {
+        const int32 NextLevel = AlloyRefinementResearchLevel + 1;
+        const float ResearchCost = NextLevel == 1 ? 45.0f : 85.0f;
+        const int64 CreditCost = NextLevel == 1 ? 220 : 380;
+        const int64 AlloyCost = NextLevel == 1 ? 120 : 220;
+        const int64 EnergyCost = NextLevel == 1 ? 40 : 75;
+        if (RivalResearchPoints >= ResearchCost &&
+            Credits >= CreditCost && Alloy >= AlloyCost && Energy >= EnergyCost)
+        {
+            RivalResearchPoints -= ResearchCost;
+            Credits -= CreditCost;
+            Alloy -= AlloyCost;
+            Energy -= EnergyCost;
+            AlloyRefinementResearchLevel = NextLevel;
+        }
+        return;
+    }
+
+    if (PowerManagementResearchLevel < 2)
+    {
+        const int32 NextLevel = PowerManagementResearchLevel + 1;
+        const float ResearchCost = NextLevel == 1 ? 50.0f : 90.0f;
+        const int64 CreditCost = NextLevel == 1 ? 200 : 360;
+        const int64 AlloyCost = NextLevel == 1 ? 110 : 200;
+        const int64 EnergyCost = NextLevel == 1 ? 60 : 100;
+        if (RivalResearchPoints >= ResearchCost &&
+            Credits >= CreditCost && Alloy >= AlloyCost && Energy >= EnergyCost)
+        {
+            RivalResearchPoints -= ResearchCost;
+            Credits -= CreditCost;
+            Alloy -= AlloyCost;
+            Energy -= EnergyCost;
+            PowerManagementResearchLevel = NextLevel;
+        }
+        return;
+    }
+
+    if (LogisticsResearchLevel < 1)
+    {
+        constexpr float ResearchCost = 65.0f;
+        constexpr int64 CreditCost = 330;
+        constexpr int64 AlloyCost = 170;
+        constexpr int64 EnergyCost = 90;
+        if (RivalResearchPoints >= ResearchCost &&
+            Credits >= CreditCost && Alloy >= AlloyCost && Energy >= EnergyCost)
+        {
+            RivalResearchPoints -= ResearchCost;
+            Credits -= CreditCost;
+            Alloy -= AlloyCost;
+            Energy -= EnergyCost;
+            LogisticsResearchLevel = 1;
+            MaximumSurveyorCount = BaseMaximumSurveyorCount + LogisticsResearchLevel;
+        }
+        return;
+    }
+
+    if (IndustrialAutomationResearchLevel < 2)
+    {
+        const int32 NextLevel = IndustrialAutomationResearchLevel + 1;
+        const float ResearchCost = NextLevel == 1 ? 75.0f : 120.0f;
+        const int64 CreditCost = NextLevel == 1 ? 450 : 650;
+        const int64 AlloyCost = NextLevel == 1 ? 230 : 350;
+        const int64 EnergyCost = NextLevel == 1 ? 120 : 180;
+        if (RivalResearchPoints >= ResearchCost &&
+            Credits >= CreditCost && Alloy >= AlloyCost && Energy >= EnergyCost)
+        {
+            RivalResearchPoints -= ResearchCost;
+            Credits -= CreditCost;
+            Alloy -= AlloyCost;
+            Energy -= EnergyCost;
+            IndustrialAutomationResearchLevel = NextLevel;
+        }
+    }
 }
 
 bool UFrontlineRivalEconomySubsystem::IsRivalPlacementValid(
