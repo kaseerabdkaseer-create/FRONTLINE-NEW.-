@@ -264,7 +264,12 @@ The game must read as a game at first glance:
 
 The first Blender kit has been generated and validated on the cloud runner: 10 facility models + 8 unit/vehicle role models, each with a GLB mesh, editable `.blend` source and PNG preview. The current assets are original stylized industrial models, not final AAA-quality art. The Android build/production panels now use image-first card layouts with the matching preview Texture2D path; until the Unreal Editor import is executed, the card displays a compact fallback tile.
 
-The UE import script creates the 18 Static Mesh assets and 18 Texture2D previews in `/Game/FRONTLINE`. This import is prepared but not yet run because a full Unreal Engine 5.9 Editor environment is not provisioned. The C++ source references the future asset paths and uses temporary mesh fallbacks until import succeeds.
+The UE import script creates 19 Static Mesh assets (10 buildings, 8 vehicles/units, 1 resource outcrop) and 19 Texture2D previews in `/Game/FRONTLINE`. This import is prepared but not yet run because a full Unreal Engine 5.9 Editor environment is not provisioned. The C++ source references the future asset paths and uses temporary mesh fallbacks until import succeeds.
+
+
+### Deployment screen acceptance
+
+The Android deployment UI now presents five image-first operation cards and three difficulty choices. The selected profile is applied before the map is spawned. Casual extends mission time and reduces hold duration while weakening rival income/expansion; Veteran shortens mission time and increases the hold requirement while strengthening rival income/expansion. The current build labels its only playable theatre as Frontier Test Range; do not show fictional maps as selectable until their geometry and objective placement exist.
 
 ## 12. Delivery sequence requested for FRONTLINE
 
@@ -294,7 +299,7 @@ Last phase: an original mobile-friendly site with screenshots/trailer, version n
 
 Already present in the Unreal branch: an initial economy, market UI, construction placement, production queue logic, General subsystem, Fog of War, minimap, unit roles, local saves, operation subsystem, player-side supply caps and first-pass HUD/panels.
 
-Still missing or not proven: the complete Android match/operation/map selection flow; full rival economy/build/queue/capacity parity; the full building/unit asset roster; original three doctrine profiles; complete technology/upgrade UI; several civilian/neutral capture interactions; all five full maps; comprehensive art/audio/animation; a complete C++ build against Unreal Engine; runtime playtesting; and the APK.
+Still missing or not proven: a multi-map Android theatre selector (the operation/difficulty deployment screen exists, but only Frontier Test Range is currently playable); full rival army-supply reservation, broad unit-production and technology strategy; the full doctrine/research menu; several neutral/civilian capture interactions; distinct map geometry for all planned theatres; final art/audio/animation; a complete C++ build against Unreal Engine; runtime playtesting; and the APK.
 
 A source-contract workflow passing does not prove that the Unreal game module compiles or that the game is playable. Phase A is not complete until the gate above passes.
 
