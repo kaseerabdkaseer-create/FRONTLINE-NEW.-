@@ -2,6 +2,7 @@
 
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -9,6 +10,7 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -103,9 +105,8 @@ void UFrontlineGeneralWidget::NativeConstruct()
     Background->SetContent(Layout);
 
     FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("COMMAND  /  GENERAL"), 3.0f);
-    SummaryText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Loading command status..."), 10.0f);
-    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Promotions improve production speed and increase Command Point capacity."), 7.0f);
-    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("First-time Relay captures award Command Points."), 5.0f);
+    SummaryText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Loading command status..."), 7.0f);
+    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Promotions improve production speed and increase Command Point capacity."), 5.0f);
 
     PromoteButton = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("PROMOTE GENERAL"));
     if (PromoteButton)
@@ -118,29 +119,72 @@ void UFrontlineGeneralWidget::NativeConstruct()
         SupplyConvoyButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleSupplyConvoy);
     }
 
-    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("STRATEGIC SKILL TREE  /  1 POINT EACH"), 8.0f);
+    UScrollBox* ProgressionScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    ProgressionScroll->SetScrollBarVisibility(ESlateVisibility::Collapsed);
+    ProgressionScroll->SetAllowOverscroll(false);
+    if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(ProgressionScroll))
+    {
+        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetPadding(FMargin(0.0f, 4.0f));
+    }
+
+    UVerticalBox* ProgressionContent = WidgetTree->ConstructWidget<UVerticalBox>();
+    ProgressionScroll->AddChild(ProgressionContent);
+
+    FrontlineGeneralUI::AddLabel(WidgetTree, ProgressionContent, TEXT("COMMAND SKILLS  /  1 POINT EACH"), 6.0f);
     LogisticsAbilityButton = FrontlineGeneralUI::AddAbilityButton(
-        WidgetTree, Layout, TEXT("LOGISTICS EFFICIENCY  |  +25%"), LogisticsAbilityLabel);
+        WidgetTree, ProgressionContent, TEXT("LOGISTICS EFFICIENCY  |  +25%"), LogisticsAbilityLabel);
     if (LogisticsAbilityButton)
     {
         LogisticsAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockLogistics);
     }
 
     FieldServiceAbilityButton = FrontlineGeneralUI::AddAbilityButton(
-        WidgetTree, Layout, TEXT("FIELD SERVICE  |  +25% REPAIR"), FieldServiceAbilityLabel);
+        WidgetTree, ProgressionContent, TEXT("FIELD SERVICE  |  +25% REPAIR"), FieldServiceAbilityLabel);
     if (FieldServiceAbilityButton)
     {
         FieldServiceAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockFieldService);
     }
 
     IndustrialAbilityButton = FrontlineGeneralUI::AddAbilityButton(
-        WidgetTree, Layout, TEXT("INDUSTRIAL PLANNING  |  +10%"), IndustrialAbilityLabel);
+        WidgetTree, ProgressionContent, TEXT("INDUSTRIAL PLANNING  |  +10%"), IndustrialAbilityLabel);
     if (IndustrialAbilityButton)
     {
         IndustrialAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning);
     }
 
-    StatusText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 9.0f);
+    FrontlineGeneralUI::AddLabel(WidgetTree, ProgressionContent, TEXT("RESEARCH LAB  /  TECHNOLOGY"), 10.0f);
+    ResearchSummaryText = FrontlineGeneralUI::AddLabel(WidgetTree, ProgressionContent, TEXT("Research requires a completed Research Lab."), 4.0f);
+
+    AlloyResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, ProgressionContent, TEXT("ALLOY REFINEMENT  /  +12% EXTRACTOR YIELD"), AlloyResearchLabel);
+    if (AlloyResearchButton)
+    {
+        AlloyResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockAlloyResearch);
+    }
+
+    PowerResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, ProgressionContent, TEXT("POWER MANAGEMENT  /  -8% ENERGY UPKEEP"), PowerResearchLabel);
+    if (PowerResearchButton)
+    {
+        PowerResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockPowerResearch);
+    }
+
+    LogisticsResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, ProgressionContent, TEXT("LOGISTICS COORDINATION  /  +10% SURVEYOR"), LogisticsResearchLabel);
+    if (LogisticsResearchButton)
+    {
+        LogisticsResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockLogisticsResearch);
+    }
+
+    AutomationResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, ProgressionContent, TEXT("INDUSTRIAL AUTOMATION  /  -10% BUILD TIME"), AutomationResearchLabel);
+    if (AutomationResearchButton)
+    {
+        AutomationResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockAutomationResearch);
+    }
+
+    StatusText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 6.0f);
     if (UButton* Button = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
     {
         Button->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleClose);
@@ -178,8 +222,10 @@ void UFrontlineGeneralWidget::UpdateSummary()
         GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
     const UFrontlineEconomySubsystem* Economy =
         GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+    const UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
 
-    if (!SummaryText || !General || !Economy)
+    if (!SummaryText || !General || !Economy || !Research)
     {
         if (SummaryText)
         {
@@ -207,6 +253,45 @@ void UFrontlineGeneralWidget::UpdateSummary()
         General->GetGeneralRank() >= 3
             ? TEXT("MAX RANK")
             : *FString::Printf(TEXT("%lld AL / %lld EN"), AlloyPromotionCost, EnergyPromotionCost))));
+
+    const int32 AlloyLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::AlloyRefinement);
+    const int32 PowerLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::PowerManagement);
+    const int32 LogisticsLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::LogisticsCoordination);
+    const int32 AutomationLevel = Research->GetResearchLevel(EFrontlinePlayerResearch::IndustrialAutomation);
+    const bool bHasResearchLab = Research->HasOperationalResearchLab();
+
+    if (ResearchSummaryText)
+    {
+        ResearchSummaryText->SetText(FText::FromString(FString::Printf(
+            TEXT("RESEARCH POINTS  %.0f / 500    LABS  %d\nEXTRACTOR  +%d%%   ENERGY UPKEEP  -%d%%\nSURVEYOR  +%d%%   BUILD TIME  -%d%%"),
+            Research->GetResearchPoints(),
+            Research->GetResearchLabCount(),
+            FMath::RoundToInt((Research->GetAlloyYieldMultiplier() - 1.0f) * 100.0f),
+            FMath::RoundToInt((1.0f - Research->GetPowerDemandMultiplier()) * 100.0f),
+            FMath::RoundToInt((Research->GetSurveyorEfficiencyMultiplier() - 1.0f) * 100.0f),
+            FMath::RoundToInt((1.0f - Research->GetConstructionTimeMultiplier()) * 100.0f))));
+    }
+
+    if (AlloyResearchButton)
+    {
+        AlloyResearchButton->SetIsEnabled(bHasResearchLab && AlloyLevel < Research->GetMaximumResearchLevel(EFrontlinePlayerResearch::AlloyRefinement));
+        AlloyResearchLabel->SetText(FText::FromString(FString::Printf(TEXT("ALLOY REFINEMENT  /  LEVEL %d/2  /  +12%% YIELD"), AlloyLevel)));
+    }
+    if (PowerResearchButton)
+    {
+        PowerResearchButton->SetIsEnabled(bHasResearchLab && PowerLevel < Research->GetMaximumResearchLevel(EFrontlinePlayerResearch::PowerManagement));
+        PowerResearchLabel->SetText(FText::FromString(FString::Printf(TEXT("POWER MANAGEMENT  /  LEVEL %d/2  /  -8%% UPKEEP"), PowerLevel)));
+    }
+    if (LogisticsResearchButton)
+    {
+        LogisticsResearchButton->SetIsEnabled(bHasResearchLab && LogisticsLevel < Research->GetMaximumResearchLevel(EFrontlinePlayerResearch::LogisticsCoordination));
+        LogisticsResearchLabel->SetText(FText::FromString(FString::Printf(TEXT("LOGISTICS COORDINATION  /  LEVEL %d/2  /  +10%% SURVEYOR"), LogisticsLevel)));
+    }
+    if (AutomationResearchButton)
+    {
+        AutomationResearchButton->SetIsEnabled(bHasResearchLab && AutomationLevel < Research->GetMaximumResearchLevel(EFrontlinePlayerResearch::IndustrialAutomation));
+        AutomationResearchLabel->SetText(FText::FromString(FString::Printf(TEXT("INDUSTRIAL AUTOMATION  /  LEVEL %d/2  /  -10%% BUILD TIME"), AutomationLevel)));
+    }
 
     if (PromoteButton)
     {
@@ -325,6 +410,66 @@ void UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning()
         StatusText->SetText(bUnlocked
             ? FText::FromString(TEXT("INDUSTRIAL PLANNING UNLOCKED  /  PRODUCTION +10%"))
             : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockAlloyResearch()
+{
+    UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = Research && Research->TryUnlockNext(EFrontlinePlayerResearch::AlloyRefinement, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("ALLOY REFINEMENT UPGRADED  /  EXTRACTOR YIELD +12%"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockPowerResearch()
+{
+    UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = Research && Research->TryUnlockNext(EFrontlinePlayerResearch::PowerManagement, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("POWER MANAGEMENT UPGRADED  /  ENERGY UPKEEP -8%"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockLogisticsResearch()
+{
+    UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = Research && Research->TryUnlockNext(EFrontlinePlayerResearch::LogisticsCoordination, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("LOGISTICS COORDINATION UPGRADED  /  SURVEYORS +10%  /  SUPPLY +2"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleUnlockAutomationResearch()
+{
+    UFrontlinePlayerResearchSubsystem* Research =
+        GetWorld() ? GetWorld()->GetSubsystem<UFrontlinePlayerResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bUnlocked = Research && Research->TryUnlockNext(EFrontlinePlayerResearch::IndustrialAutomation, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bUnlocked
+            ? FText::FromString(TEXT("INDUSTRIAL AUTOMATION UPGRADED  /  BUILD TIME -10%  /  PRODUCTION +5%"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
     }
     UpdateSummary();
 }
