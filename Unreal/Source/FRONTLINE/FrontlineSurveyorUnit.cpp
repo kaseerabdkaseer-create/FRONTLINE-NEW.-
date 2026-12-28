@@ -134,7 +134,10 @@ void AFrontlineSurveyorUnit::TickGathering(const float DeltaSeconds)
         GetWorld() && GetWorld()->GetGameInstance()
             ? GetWorld()->GetGameInstance()->GetSubsystem<UFrontlineGeneralSubsystem>()
             : nullptr;
-    const float LogisticsMultiplier = General ? General->GetSurveyorEfficiencyMultiplier() : 1.0f;
+    // The player's General progression must never affect rival-side logistics.
+    const float LogisticsMultiplier = IsFriendly() && General
+        ? General->GetSurveyorEfficiencyMultiplier()
+        : 1.0f;
     FractionalGatheredAlloy += GatherRatePerSecond * LogisticsMultiplier * DeltaSeconds;
     const int64 WholeRequested = static_cast<int64>(FractionalGatheredAlloy);
     if (WholeRequested <= 0)
