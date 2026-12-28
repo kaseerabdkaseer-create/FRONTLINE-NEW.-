@@ -13,15 +13,23 @@ class FRONTLINE_API AFrontlineGameMode : public AGameModeBase
 public:
     AFrontlineGameMode();
 
+    bool RequiresOperationSelection() const { return bShowOperationSelection && !bOperationStarted; }
+    bool IsOperationStarted() const { return bOperationStarted; }
+    bool StartOperation(EFrontlineOperationId InOperation);
+
 protected:
     virtual void BeginPlay() override;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
     EFrontlineOperationId StartingOperation = EFrontlineOperationId::RelayBelt;
 
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Presentation")
+    bool bShowOperationSelection = true;
+
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Development")
     bool bSpawnDevelopmentBlockout = true;
 
 private:
+    bool bOperationStarted = false;
     void SpawnDevelopmentBlockout();
 };
