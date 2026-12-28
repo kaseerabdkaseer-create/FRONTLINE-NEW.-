@@ -341,12 +341,31 @@ void UFrontlineOperationWidget::SelectOperation(const EFrontlineOperationId Oper
         break;
     }
 
+    const TCHAR* DifficultyName = TEXT("STANDARD");
+    const TCHAR* DifficultyBrief = TEXT("Rival income 1.0x. Base expansion every 20s. Up to 2 Surveyors. Mission rules unchanged.");
+    switch (SelectedDifficulty)
+    {
+    case EFrontlineDifficulty::Casual:
+        DifficultyName = TEXT("CASUAL");
+        DifficultyBrief = TEXT("Rival income 0.78x. Expansion every 28s. Up to 1 Surveyor. Mission time +15%, hold time -10%.");
+        break;
+    case EFrontlineDifficulty::Veteran:
+        DifficultyName = TEXT("VETERAN");
+        DifficultyBrief = TEXT("Rival income 1.22x. Expansion every 14s. Up to 3 Surveyors. Mission time -10%, hold time +12%.");
+        break;
+    case EFrontlineDifficulty::Standard:
+    default:
+        break;
+    }
+
     if (SelectedSummary)
     {
         SelectedSummary->SetText(FText::FromString(FString::Printf(
-            TEXT("SELECTED  /  %s\n%s"),
+            TEXT("OPERATION  /  %s\n%s\nDIFFICULTY  /  %s\n%s"),
             OperationName,
-            Briefing)));
+            Briefing,
+            DifficultyName,
+            DifficultyBrief)));
     }
 
     for (int32 Index = 0; Index < OperationButtons.Num(); ++Index)
@@ -397,7 +416,6 @@ void UFrontlineOperationWidget::HandleVeteranDifficulty()
 void UFrontlineOperationWidget::HandleRelayBelt()
 {
     SelectOperation(EFrontlineOperationId::RelayBelt);
-    SelectDifficulty(EFrontlineDifficulty::Standard);
 }
 
 void UFrontlineOperationWidget::HandleBlackoutProtocol()
