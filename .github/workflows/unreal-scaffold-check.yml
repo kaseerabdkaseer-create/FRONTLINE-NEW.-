@@ -376,9 +376,11 @@ jobs:
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
-          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "SelectTheatre", "HandleFrontierTestRange", "HandleCinderBasin", "CINDER BASIN", "FRONTIER TEST RANGE"):
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "SelectTheatre", "HandleFrontierTestRange", "HandleCinderBasin"):
               assert token in operation_widget_header, f"Operation widget header missing: {token}"
               assert token in operation_widget, f"Operation widget implementation missing: {token}"
+          for token in ("CINDER BASIN", "FRONTIER TEST RANGE"):
+              assert token in operation_widget, f"Theatre display label missing: {token}"
           for token in ("Rival income 0.78x", "Rival income 1.22x", "Up to 2 Surveyors", "Mission time +15%", "hold time +12%"):
               assert token in operation_widget, f"Difficulty briefing missing: {token}"
           for token in ("RIVAL ECONOMY", "THEATRE"):
@@ -400,6 +402,12 @@ jobs:
           assert "StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre)" in save
           assert "LoadTheatreMismatch" in save
           assert "static_cast<uint8>(Objectives->GetDifficultyId())" in save
-          print("Economy simulation, operation/difficulty/two-theatre selection, rival economy tuning, image-first UI, Interchange asset import and v9 theatre-aware save contracts: PASS")
+          assert "CurrentSaveVersion = 9" in save_data
+          for token in ("RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
+              assert token in save_data, f"Rival research persistence missing: {token}"
+          assert "RivalEconomy->RestoreResearchState" in save
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
+          print("Economy simulation, research v8, operation/difficulty/two-theatre v9 selection, image-first UI and Interchange import contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
