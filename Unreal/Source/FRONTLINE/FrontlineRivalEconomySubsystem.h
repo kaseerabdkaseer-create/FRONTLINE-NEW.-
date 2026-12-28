@@ -48,6 +48,19 @@ public:
     float GetFractionalAlloyIncome() const { return FractionalAlloyIncome; }
     float GetFractionalEnergyBalance() const { return FractionalEnergyBalance; }
 
+    float GetRivalResearchPoints() const { return RivalResearchPoints; }
+    int32 GetAlloyRefinementLevel() const { return AlloyRefinementResearchLevel; }
+    int32 GetPowerManagementLevel() const { return PowerManagementResearchLevel; }
+    int32 GetLogisticsCoordinationLevel() const { return LogisticsResearchLevel; }
+    int32 GetIndustrialAutomationLevel() const { return IndustrialAutomationResearchLevel; }
+
+    void RestoreResearchState(
+        float InResearchPoints,
+        int32 InAlloyRefinementLevel,
+        int32 InPowerManagementLevel,
+        int32 InLogisticsResearchLevel,
+        int32 InIndustrialAutomationLevel);
+
     void ConfigureDifficulty(EFrontlineDifficulty InDifficulty, bool bResetLedger);
     EFrontlineDifficulty GetDifficulty() const { return DifficultyId; }
 
@@ -73,7 +86,14 @@ private:
     float LogisticsProductionTimer = 0.0f;
     float IncomeMultiplier = 1.0f;
     int32 MaximumSurveyorCount = 2;
+    int32 BaseMaximumSurveyorCount = 2;
     EFrontlineDifficulty DifficultyId = EFrontlineDifficulty::Standard;
+
+    float RivalResearchPoints = 0.0f;
+    int32 AlloyRefinementResearchLevel = 0;
+    int32 PowerManagementResearchLevel = 0;
+    int32 LogisticsResearchLevel = 0;
+    int32 IndustrialAutomationResearchLevel = 0;
     bool bPowerShortage = false;
     int32 CachedBuildingCount = 0;
     int32 CandidateCursor = 0;
@@ -85,6 +105,7 @@ private:
 
     AFrontlineBuilding* FindRivalCommandHub() const;
     void SimulateOneSecond();
+    void TryAdvanceEconomicResearch(int32 ResearchLabCount);
     void TryExpandRivalBase();
     bool TryConstructFacility(EFrontlineBuildingType Type, const FVector& HubLocation);
     bool IsRivalPlacementValid(
