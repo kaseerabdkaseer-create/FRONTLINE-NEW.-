@@ -30,9 +30,10 @@ def cli_output():
 OUT = cli_output()
 BUILDINGS = os.path.join(OUT, "buildings")
 VEHICLES = os.path.join(OUT, "vehicles")
+ENVIRONMENT = os.path.join(OUT, "environment")
 PREVIEWS = os.path.join(OUT, "previews")
 BLEND_SOURCES = os.path.join(OUT, "blend-sources")
-for folder in (BUILDINGS, VEHICLES, PREVIEWS, BLEND_SOURCES):
+for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES):
     os.makedirs(folder, exist_ok=True)
 
 PALETTE = {
@@ -40,6 +41,7 @@ PALETTE = {
     "dark": (0.055, 0.085, 0.105, 1),
     "steel": (0.18, 0.26, 0.31, 1),
     "alloy": (0.42, 0.53, 0.57, 1),
+    "ore": (0.12, 0.52, 0.58, 1),
     "sand": (0.52, 0.45, 0.31, 1),
     "olive": (0.20, 0.29, 0.23, 1),
     "hazard": (0.92, 0.56, 0.12, 1),
@@ -352,6 +354,57 @@ def make_warehouse():
             box("Warehouse_crate", (x, y, 1.2), (2.1, 1.5, 1.6), "olive", 0.06)
             box("Warehouse_crate_band", (x, y-0.77, 1.2), (1.9, 0.06, 1.3), "alloy", 0.01)
 
+def make_alloy_deposit():
+    # A readable surface resource landmark: layered stone, exposed alloy seams,
+    # crystal shards and small logistics markers; no gameplay collision geometry.
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0.0, 0.0, 0.9))
+    core = bpy.context.object
+    core.name = "AlloyDeposit_StoneCore"
+    core.dimensions = (9.0, 7.2, 2.4)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    finish_obj(core, "concrete", 0.12, True)
+
+    for index, (x, y, sx, sy, sz) in enumerate((
+        (-2.8, -1.4, 2.4, 1.8, 1.1),
+        (2.6, -0.8, 2.1, 1.7, 1.0),
+        (-1.6, 2.0, 2.6, 1.8, 1.2),
+        (2.4, 2.0, 1.9, 1.5, 0.9),
+    )):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=1,
+            radius=1.0,
+            location=(x, y, 0.75 + sz * 0.34))
+        rock = bpy.context.object
+        rock.name = "AlloyDeposit_Rock_%02d" % index
+        rock.dimensions = (sx, sy, sz)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, True)
+
+    for index, (x, y, height, radius) in enumerate((
+        (-2.5, -0.6, 3.6, 0.85),
+        (0.0, -1.6, 4.5, 0.95),
+        (2.6, 0.6, 3.2, 0.75),
+        (-0.4, 2.2, 3.5, 0.8),
+    )):
+        crystal = cone(
+            "AlloyDeposit_Crystal_%02d" % index,
+            (x, y, 0.85 + height * 0.5),
+            radius,
+            0.10,
+            height,
+            "ore",
+            vertices=7)
+        crystal.rotation_euler[0] = math.radians((index - 1.5) * 8.0)
+        crystal.rotation_euler[1] = math.radians((index % 2) * 10.0)
+
+    for x in (-5.2, 5.2):
+        box("AlloyDeposit_Stakes", (x, 0.0, 0.85), (0.24, 0.24, 1.7), "dark", 0.025)
+        box("AlloyDeposit_HazardBand", (x, -0.03, 1.5), (0.28, 0.28, 0.16), "hazard", 0.01)
+
+    for y in (-3.7, 3.7):
+        box("AlloyDeposit_PerimeterMarker", (0.0, y, 0.3), (2.8, 0.18, 0.45), "steel", 0.025)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -489,6 +542,12 @@ VEHICLE_GENERATORS = [
     ("Wraith", make_wraith, "Low-profile reconnaissance vehicle with optical sensor bars."),
 ]
 
+
+ENVIRONMENT_GENERATORS = [
+    ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
+]
+
+
 def setup_preview(name, objects, output_path):
     scene = bpy.context.scene
     if not objects:
@@ -613,7 +672,7 @@ def export_asset(name, builder, description, folder):
     bpy.ops.object.delete(use_global=False)
     return {
         "name": name,
-        "type": "building" if folder == BUILDINGS else "vehicle",
+        "type": "building" if folder == BUILDINGS else ("vehicle" if folder == VEHICLES else "environment"),
         "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
         "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
@@ -635,6 +694,8 @@ for name, builder, description in BUILDING_GENERATORS:
     manifest["assets"].append(export_asset(name, builder, description, BUILDINGS))
 for name, builder, description in VEHICLE_GENERATORS:
     manifest["assets"].append(export_asset(name, builder, description, VEHICLES))
+for name, builder, description in ENVIRONMENT_GENERATORS:
+    manifest["assets"].append(export_asset(name, builder, description, ENVIRONMENT))
 
 with open(os.path.join(OUT, "asset-manifest.json"), "w", encoding="utf-8") as handle:
     json.dump(manifest, handle, indent=2, ensure_ascii=False)
