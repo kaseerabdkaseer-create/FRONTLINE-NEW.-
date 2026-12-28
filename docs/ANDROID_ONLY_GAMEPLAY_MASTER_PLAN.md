@@ -321,6 +321,11 @@ Workshop ينتج وحدات الأرض، وHangar ينتج وحدات الجو.
 
 
 
+
+### Rival Research Lab economic progression added
+
+The rival now earns research points from an operational Research Lab and can buy four economic/logistics tracks with its own resources: Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation. Their modifiers affect Alloy income, Energy demand, Surveyor capacity and base expansion cooldown. Research points/levels are persisted in local save schema v8. Advanced rival unit-production and doctrine/technology strategy remain incomplete.
+
 ### Pre-match deployment flow added
 
 The existing operation screen now includes five image-first operation choices, a clear label for the only playable development theatre, and three opponent-economy difficulty tiers. The selected operation and difficulty are applied before the blockout battlefield is spawned. Difficulty affects mission timer/hold requirements, rival economy income, expansion cadence and logistics ceiling. It is persisted in Save v7. More theatres must be built and tested before being added to this screen.
