@@ -48,6 +48,33 @@ private:
     UPROPERTY()
     TObjectPtr<UTextBlock> IndustrialAbilityLabel;
 
+    UPROPERTY()
+    TObjectPtr<UTextBlock> ResearchSummaryText;
+
+    UPROPERTY()
+    TObjectPtr<UButton> AlloyResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> PowerResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> LogisticsResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> AutomationResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> AlloyResearchLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> PowerResearchLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> LogisticsResearchLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> AutomationResearchLabel;
+
     UFUNCTION()
     void HandlePromote();
 
@@ -62,6 +89,18 @@ private:
 
     UFUNCTION()
     void HandleUnlockIndustrialPlanning();
+
+    UFUNCTION()
+    void HandleUnlockAlloyResearch();
+
+    UFUNCTION()
+    void HandleUnlockPowerResearch();
+
+    UFUNCTION()
+    void HandleUnlockLogisticsResearch();
+
+    UFUNCTION()
+    void HandleUnlockAutomationResearch();
 
     UFUNCTION()
     void HandleClose();
