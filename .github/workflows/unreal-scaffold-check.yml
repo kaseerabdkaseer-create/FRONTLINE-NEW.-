@@ -296,7 +296,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 8" in save_data
+          assert "CurrentSaveVersion = 9" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance", "RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
               assert token in save_data, f"Rival economy save field missing: {token}"
@@ -376,7 +376,7 @@ jobs:
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
-          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty"):
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "SelectTheatre", "HandleFrontierTestRange", "HandleCinderBasin", "CINDER BASIN", "FRONTIER TEST RANGE"):
               assert token in operation_widget_header, f"Operation widget header missing: {token}"
               assert token in operation_widget, f"Operation widget implementation missing: {token}"
           for token in ("Rival income 0.78x", "Rival income 1.22x", "Up to 2 Surveyors", "Mission time +15%", "hold time +12%"):
