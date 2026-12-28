@@ -1,4 +1,5 @@
 #include "FrontlineProductionSubsystem.h"
+#include "FrontlinePlayerResearchSubsystem.h"
 
 #include "FrontlineBuilding.h"
 #include "FrontlineEconomySubsystem.h"
@@ -368,7 +369,16 @@ float UFrontlineProductionSubsystem::GetCurrentProductionRateMultiplier() const
         ? General->GetProductionSpeedMultiplier()
         : 1.0f;
 
-    return FMath::Clamp(PowerEfficiency * GeneralMultiplier, 0.25f, 2.0f);
+    const UFrontlinePlayerResearchSubsystem* Research =
+        World->GetSubsystem<UFrontlinePlayerResearchSubsystem>();
+    const float ResearchMultiplier = Research
+        ? Research->GetUnitProductionSpeedMultiplier()
+        : 1.0f;
+
+    return FMath::Clamp(
+        PowerEfficiency * GeneralMultiplier * ResearchMultiplier,
+        0.25f,
+        2.25f);
 }
 
 void UFrontlineProductionSubsystem::Tick(const float DeltaTime)
