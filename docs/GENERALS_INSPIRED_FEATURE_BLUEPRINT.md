@@ -206,12 +206,12 @@ The current 40-point Army Supply and 24-building ceiling are original FRONTLINE 
 
 ### Operation select and opponent difficulty
 
-The pre-match screen uses the existing image-first operation cards for the five operation profiles. It displays the current playable theatre as **FRONTIER TEST RANGE** and does not invent additional maps. Three difficulty choices configure mission timing and the rival's independent economy. Casual: 0.78× rival income, slower expansion and one logistics Surveyor. Standard: 1.0× income, normal expansion and two Surveyors. Veteran: 1.22× income, faster expansion and up to three Surveyors. The selected difficulty is stored in save schema v7.
+The pre-match screen uses image-first cards for the five operation profiles and two selectable development theatres: **FRONTIER TEST RANGE** (open deployment layout) and **CINDER BASIN** (rotated deployment axis, moved resource/relay points and three ridge barriers around the central pass). Both are still blockout environments sharing a temporary flat floor; only their layout and ridge barriers differ so far. The screen also provides three difficulty choices that configure mission timing and rival economy. Casual: 0.78× income, 28-second expansion cadence and one Surveyor; Standard: 1.0×, 20 seconds and two Surveyors; Veteran: 1.22×, 14 seconds and up to three Surveyors. Difficulty and theatre are stored in save schema v9.
 
 
 ### Rival Research Lab and economic upgrades
 
-The rival's completed Research Lab now generates its own Research Points and spends only its own resource ledger. It prioritises Alloy Refinement (+12% Alloy income per level, two levels), Power Management (-8% Energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap) and Industrial Automation (-10% expansion cooldown per level, two levels). Purchases wait until both Research Points and Credits/Alloy/Energy costs are affordable. These abstract economic upgrades are saved in schema v8; advanced rival unit-production and technology strategy remain future work.
+The rival's completed Research Lab now generates its own Research Points and spends only its own resource ledger. It prioritises Alloy Refinement (+12% Alloy income per level, two levels), Power Management (-8% Energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap) and Industrial Automation (-10% expansion cooldown per level, two levels). Purchases wait until both Research Points and Credits/Alloy/Energy costs are affordable. These abstract economic upgrades are saved in schema v9 together with the selected theatre; advanced rival unit-production and technology strategy remain future work.
 
 ### Rival-side economy foundation
 
@@ -304,7 +304,7 @@ Last phase: an original mobile-friendly site with screenshots/trailer, version n
 
 Already present in the Unreal branch: an initial economy, market UI, construction placement, production queue logic, General subsystem, Fog of War, minimap, unit roles, local saves, operation subsystem, player-side supply caps and first-pass HUD/panels.
 
-Still missing or not proven: a multi-map Android theatre selector (the operation/difficulty deployment screen exists, but only Frontier Test Range is currently playable); full rival army-supply reservation, broad unit-production and technology strategy; the full doctrine/research menu; several neutral/civilian capture interactions; distinct map geometry for all planned theatres; final art/audio/animation; a complete C++ build against Unreal Engine; runtime playtesting; and the APK.
+Still missing or not proven: production-grade terrain/art for both development theatres and additional distinct theatres beyond the two blockouts; full rival army-supply reservation and broad unit-production strategy; player-facing doctrine/research menu; several neutral/civilian capture interactions; final art/audio/animation; a complete C++ build against Unreal Engine; runtime playtesting; and the APK.
 
 A source-contract workflow passing does not prove that the Unreal game module compiles or that the game is playable. Phase A is not complete until the gate above passes.
 
