@@ -97,9 +97,33 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
     }
 }
 
-void UFrontlineObjectiveSubsystem::ConfigureOperation(const EFrontlineOperationId InOperation)
+void UFrontlineObjectiveSubsystem::ApplyDifficultyRules()
 {
+    switch (DifficultyId)
+    {
+    case EFrontlineDifficulty::Casual:
+        MissionTimeLimitSeconds *= 1.15f;
+        RequiredHoldSeconds *= 0.90f;
+        break;
+
+    case EFrontlineDifficulty::Veteran:
+        MissionTimeLimitSeconds *= 0.90f;
+        RequiredHoldSeconds *= 1.12f;
+        break;
+
+    case EFrontlineDifficulty::Standard:
+    default:
+        break;
+    }
+}
+
+void UFrontlineObjectiveSubsystem::ConfigureOperation(
+    const EFrontlineOperationId InOperation,
+    const EFrontlineDifficulty InDifficulty)
+{
+    DifficultyId = InDifficulty;
     ApplyOperationRules(InOperation, true);
+    ApplyDifficultyRules();
     FriendlyHoldSeconds = 0.0f;
     RivalHoldSeconds = 0.0f;
     MissionElapsedSeconds = 0.0f;
@@ -322,9 +346,12 @@ void UFrontlineObjectiveSubsystem::RestoreMissionState(
     const float InElapsedSeconds,
     const float InFriendlyHoldSeconds,
     const float InRivalHoldSeconds,
-    const EFrontlineOperationResult InResult)
+    const EFrontlineOperationResult InResult,
+    const EFrontlineDifficulty InDifficulty)
 {
+    DifficultyId = InDifficulty;
     ApplyOperationRules(InOperation, false);
+    ApplyDifficultyRules();
     MissionElapsedSeconds = FMath::Clamp(InElapsedSeconds, 0.0f, MissionTimeLimitSeconds);
     FriendlyHoldSeconds = FMath::Clamp(InFriendlyHoldSeconds, 0.0f, RequiredHoldSeconds);
     RivalHoldSeconds = FMath::Clamp(InRivalHoldSeconds, 0.0f, RequiredHoldSeconds);
