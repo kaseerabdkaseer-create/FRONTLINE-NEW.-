@@ -206,12 +206,12 @@ The current 40-point Army Supply and 24-building ceiling are original FRONTLINE 
 
 ### Operation select and opponent difficulty
 
-The pre-match screen uses image-first cards for the five operation profiles and two selectable development theatres: **FRONTIER TEST RANGE** (open deployment layout) and **CINDER BASIN** (rotated deployment axis, moved resource/relay points and three ridge barriers around the central pass). Both are still blockout environments sharing a temporary flat floor; only their layout and ridge barriers differ so far. The screen also provides three difficulty choices that configure mission timing and rival economy. Casual: 0.78× income, 28-second expansion cadence and one Surveyor; Standard: 1.0×, 20 seconds and two Surveyors; Veteran: 1.22×, 14 seconds and up to three Surveyors. Difficulty and theatre are stored in save schema v9.
+The pre-match screen uses image-first cards for the five operation profiles and two selectable development theatres: **FRONTIER TEST RANGE** (open deployment layout) and **CINDER BASIN** (rotated deployment axis, moved resource/relay points and three ridge barriers around the central pass). Both are still blockout environments sharing a temporary flat floor; only their layout and ridge barriers differ so far. The screen also provides three difficulty choices that configure mission timing and rival economy. Casual: 0.78× income, 28-second expansion cadence and one Surveyor; Standard: 1.0×, 20 seconds and two Surveyors; Veteran: 1.22×, 14 seconds and up to three Surveyors. Difficulty and theatre are stored in save schema v10.
 
 
 ### Rival Research Lab and economic upgrades
 
-The rival's completed Research Lab now generates its own Research Points and spends only its own resource ledger. It prioritises Alloy Refinement (+12% Alloy income per level, two levels), Power Management (-8% Energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap) and Industrial Automation (-10% expansion cooldown per level, two levels). Purchases wait until both Research Points and Credits/Alloy/Energy costs are affordable. These abstract economic upgrades are saved in schema v9 together with the selected theatre; advanced rival unit-production and technology strategy remain future work.
+The rival's completed Research Lab now generates its own Research Points and spends only its own resource ledger. It prioritises Alloy Refinement (+12% Alloy income per level, two levels), Power Management (-8% Energy demand per level, two levels), Logistics Coordination (+1 Surveyor cap) and Industrial Automation (-10% expansion cooldown per level, two levels). Purchases wait until both Research Points and Credits/Alloy/Energy costs are affordable. These abstract economic upgrades are saved in schema v10 together with the selected theatre; advanced rival unit-production and technology strategy remain future work.
 
 ### Rival-side economy foundation
 
