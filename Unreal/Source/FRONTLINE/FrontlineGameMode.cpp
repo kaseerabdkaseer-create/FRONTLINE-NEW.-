@@ -135,7 +135,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         FRotator::ZeroRotator);
 
     // The rival runs its own logistics loop and needs a nearby local field.
-    AFrontlineResourceDeposit* RivalAlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
+    World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
         FVector(6100.0f, 1750.0f, -20.0f),
         FRotator::ZeroRotator);
