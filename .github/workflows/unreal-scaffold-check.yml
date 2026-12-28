@@ -374,13 +374,15 @@ jobs:
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
-          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty"):
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "Rival income 0.78x", "Rival income 1.22x", "Up to 2 Surveyors", "Mission time +15%", "hold time +12%"):
               assert token in operation_widget_header, f"Operation widget header missing: {token}"
               assert token in operation_widget, f"Operation widget implementation missing: {token}"
           for token in ("RIVAL ECONOMY", "THEATRE"):
               assert token in operation_widget, f"Operation theatre/difficulty label missing: {token}"
           assert "DifficultyButtons" in operation_widget_header
           assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty)" in operation_widget
+          relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
+          assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
           assert "StartSelectedOperation(Operation, Difficulty)" in player_controller
           assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
           assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
