@@ -230,7 +230,11 @@ jobs:
               assert token in operation_widget, f"Operation selection UI missing: {token}"
           assert "ConfirmOperationSelection" in operation_widget
           assert "ConfirmOperationSelection" in (source / "FrontlinePlayerController.h").read_text(encoding="utf-8")
-          assert "StartOperation" in (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          assert "ShowOperationSelection" in controller and "FInputModeUIOnly" in controller
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert "StartOperation" in game_mode and "bShowOperationSelection" in game_mode
+          assert "SpawnDevelopmentBlockout();" in game_mode
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
@@ -291,7 +295,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 6" in save_data
+          assert "CurrentSaveVersion = 7" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
