@@ -164,7 +164,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         GroundedLocation.Z = -55.0f;
 
         AFrontlineUnit* Unit = nullptr;
-        if (bFriendly && Role == EFrontlineUnitRole::Surveyor)
+        if (Role == EFrontlineUnitRole::Surveyor)
         {
             Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
                 AFrontlineSurveyorUnit::StaticClass(),
