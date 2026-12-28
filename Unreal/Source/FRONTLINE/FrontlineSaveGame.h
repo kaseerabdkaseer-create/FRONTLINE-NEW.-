@@ -145,7 +145,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 8;
+    static constexpr int32 CurrentSaveVersion = 9;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -236,6 +236,9 @@ public:
 
     UPROPERTY()
     uint8 DifficultyId = 1;
+
+    UPROPERTY()
+    uint8 TheatreId = 0;
 
     UPROPERTY()
     float MissionElapsedSeconds = 0.0f;
