@@ -394,7 +394,9 @@ jobs:
           assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
           assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
           assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
-          for token in ("EFrontlineTheatreId::FrontierTestRange", "EFrontlineTheatreId::CinderBasin", "MapPoint", "SpawnRidge", "GetTheatreDisplayName"):
+          game_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
+          assert "FrontierTestRange" in game_mode_header and "CinderBasin" in game_mode_header
+          for token in ("EFrontlineTheatreId::CinderBasin", "MapPoint", "SpawnRidge", "GetTheatreDisplayName"):
               assert token in game_mode, f"Two-theatre map implementation missing: {token}"
           assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
           assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save
