@@ -4,6 +4,8 @@
 #include "FrontlineBuildWidget.h"
 #include "FrontlineProductionWidget.h"
 #include "FrontlineGeneralWidget.h"
+#include "FrontlineOperationWidget.h"
+#include "FrontlineGameMode.h"
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
@@ -29,6 +31,59 @@ void AFrontlinePlayerController::BeginPlay()
 {
     Super::BeginPlay();
     CachedCameraPawn = Cast<AFrontlineRTSCameraPawn>(GetPawn());
+
+    FInputModeGameAndUI InputMode;
+    InputMode.SetHideCursorDuringCapture(false);
+    SetInputMode(InputMode);
+
+    if (const AFrontlineGameMode* GameMode =
+        Cast<AFrontlineGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
+    {
+        if (GameMode->RequiresOperationSelection())
+        {
+            ShowOperationSelection();
+        }
+    }
+}
+
+void AFrontlinePlayerController::ShowOperationSelection()
+{
+    if (IsValid(OperationWidget))
+    {
+        return;
+    }
+
+    OperationWidget = CreateWidget<UFrontlineOperationWidget>(
+        this,
+        UFrontlineOperationWidget::StaticClass());
+    if (!OperationWidget)
+    {
+        return;
+    }
+
+    OperationWidget->AddToViewport(100);
+    bShowMouseCursor = true;
+
+    FInputModeUIOnly InputMode;
+    InputMode.SetWidgetToFocus(OperationWidget->TakeWidget());
+    SetInputMode(InputMode);
+}
+
+void AFrontlinePlayerController::ConfirmOperationSelection(
+    const EFrontlineOperationId Operation)
+{
+    AFrontlineGameMode* GameMode =
+        Cast<AFrontlineGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr);
+    if (!GameMode || !GameMode->StartOperation(Operation))
+    {
+        return;
+    }
+
+    if (IsValid(OperationWidget))
+    {
+        OperationWidget->RemoveFromParent();
+        OperationWidget = nullptr;
+    }
 
     FInputModeGameAndUI InputMode;
     InputMode.SetHideCursorDuringCapture(false);
