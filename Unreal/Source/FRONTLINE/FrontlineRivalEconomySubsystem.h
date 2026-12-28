@@ -35,6 +35,11 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Rival Economy")
     bool IsRivalPowerShortageActive() const { return bPowerShortage; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Rival Economy")
+    int64 GetAvailableAlloyStorage() const;
+
+    int64 AddRivalAlloy(int64 RequestedAmount);
+
     float GetFractionalCreditsIncome() const { return FractionalCreditsIncome; }
     float GetFractionalAlloyIncome() const { return FractionalAlloyIncome; }
     float GetFractionalEnergyBalance() const { return FractionalEnergyBalance; }
@@ -58,6 +63,7 @@ private:
     float TickAccumulator = 0.0f;
     float BuildCooldownSeconds = 7.0f;
     float BuildTimer = 0.0f;
+    float LogisticsProductionTimer = 0.0f;
     bool bPowerShortage = false;
     int32 CachedBuildingCount = 0;
     int32 CandidateCursor = 0;
@@ -79,4 +85,8 @@ private:
     int32 GetFacilityLimit(EFrontlineBuildingType Type) const;
     EFrontlineBuildingType ChooseNextFacility() const;
     int64 GetCreditsCost(const FFrontlineBuildingPlan& Plan) const;
+    AFrontlineBuilding* FindRivalWorkshop() const;
+    AFrontlineResourceDeposit* FindNearestRivalDeposit(const FVector& Origin) const;
+    int32 GetRivalSurveyorCount() const;
+    void TryProduceRivalSurveyor();
 };
