@@ -299,6 +299,9 @@ jobs:
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
           assert "CurrentSaveVersion = 9" in save_data
+          assert "FVector UnitRestoreLocation = Record.Location;" in save
+          assert "UnitRestoreLocation.Z = -55.0f;" in save
+          assert "UnitRestoreLocation," in save
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance", "RivalResearchPoints", "RivalAlloyRefinementResearchLevel", "RivalPowerManagementResearchLevel", "RivalLogisticsResearchLevel", "RivalIndustrialAutomationResearchLevel"):
               assert token in save_data, f"Rival economy save field missing: {token}"
