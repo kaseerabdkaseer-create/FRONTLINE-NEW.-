@@ -245,7 +245,7 @@ jobs:
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
-          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy"):
+          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy", "IsFriendly() && General", "The player's General progression must never affect rival-side logistics"):
               assert token in surveyor, f"Team-aware surveyor logistics missing: {token}"
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "StopMovement()" in surveyor
