@@ -81,6 +81,11 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalFractionalCreditsIncome = RivalEconomy->GetFractionalCreditsIncome();
         SaveData->RivalFractionalAlloyIncome = RivalEconomy->GetFractionalAlloyIncome();
         SaveData->RivalFractionalEnergyBalance = RivalEconomy->GetFractionalEnergyBalance();
+        SaveData->RivalResearchPoints = RivalEconomy->GetRivalResearchPoints();
+        SaveData->RivalAlloyRefinementResearchLevel = RivalEconomy->GetAlloyRefinementLevel();
+        SaveData->RivalPowerManagementResearchLevel = RivalEconomy->GetPowerManagementLevel();
+        SaveData->RivalLogisticsResearchLevel = RivalEconomy->GetLogisticsCoordinationLevel();
+        SaveData->RivalIndustrialAutomationResearchLevel = RivalEconomy->GetIndustrialAutomationLevel();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -385,6 +390,12 @@ bool UFrontlineSaveSubsystem::LoadGame(
         if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
         {
             RivalEconomy->ConfigureDifficulty(Difficulty, false);
+            RivalEconomy->RestoreResearchState(
+                SaveData->RivalResearchPoints,
+                SaveData->RivalAlloyRefinementResearchLevel,
+                SaveData->RivalPowerManagementResearchLevel,
+                SaveData->RivalLogisticsResearchLevel,
+                SaveData->RivalIndustrialAutomationResearchLevel);
         }
     }
 
