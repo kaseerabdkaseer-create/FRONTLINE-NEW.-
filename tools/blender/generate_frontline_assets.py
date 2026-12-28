@@ -44,8 +44,8 @@ PALETTE = {
     "steel": (0.31, 0.40, 0.47, 1),
     "alloy": (0.57, 0.66, 0.69, 1),
     "ore": (0.20, 0.64, 0.70, 1),
-    "basalt": (0.18, 0.22, 0.24, 1),
-    "ember": (0.78, 0.31, 0.13, 1),
+    "basalt": (0.34, 0.39, 0.42, 1),
+    "ember": (0.94, 0.42, 0.18, 1),
     "sand": (0.66, 0.58, 0.42, 1),
     "olive": (0.31, 0.42, 0.31, 1),
     "hazard": (0.96, 0.64, 0.19, 1),
@@ -538,13 +538,20 @@ def make_cinder_ridge():
         peak.rotation_euler[0] = math.radians((index % 2 - 0.5) * 6.0)
 
     # Narrow exposed warm mineral seams provide a visible Cinder Basin identity.
-    for index, x in enumerate((-4.2, 0.5, 4.7)):
+    for index, x in enumerate((-5.8, -2.3, 1.4, 5.2)):
         beam(
             "CinderRidge_EmberSeam_%02d" % index,
-            (x, -2.35, 1.2),
-            (x + 0.7, -2.0, 2.55 + (index % 2) * 0.4),
-            0.16,
+            (x, -2.42, 1.35),
+            (x + 0.9, -2.05, 2.8 + (index % 2) * 0.45),
+            0.22,
             "ember",
+            vertices=7)
+        beam(
+            "CinderRidge_UpperMineralVein_%02d" % index,
+            (x + 0.25, -2.0, 2.9),
+            (x + 0.8, -1.6, 3.35),
+            0.11,
+            "ore",
             vertices=7)
 
     for x in (-8.4, 8.4):
