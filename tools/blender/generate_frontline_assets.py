@@ -491,51 +491,75 @@ VEHICLE_GENERATORS = [
 
 def setup_preview(name, objects, output_path):
     scene = bpy.context.scene
-    bpy.ops.object.camera_add(location=(13, -17, 12))
+    if not objects:
+        raise RuntimeError("Cannot render preview without mesh objects: " + name)
+
+    model = objects[0]
+    dimensions = model.dimensions.copy()
+    max_dimension = max(float(dimensions.x), float(dimensions.y), float(dimensions.z), 1.0)
+    target = Vector((0.0, 0.0, max(0.65, float(dimensions.z) * 0.43)))
+    camera_distance = max_dimension * 2.8
+    camera_direction = Vector((1.65, -2.35, 1.65)).normalized()
+
+    bpy.ops.object.camera_add(location=target + camera_direction * camera_distance)
     camera = bpy.context.object
     camera.name = "PreviewCamera"
-    target = Vector((0, 0, 3.2))
     direction = target - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 21.0
+    camera.data.ortho_scale = max(
+        float(dimensions.x) * 1.52,
+        float(dimensions.y) * 1.50,
+        float(dimensions.z) * 1.65,
+        5.5,
+    )
     scene.camera = camera
 
-    # CPU Cycles avoids the EGL/OpenGL dependency that makes Blender's
-    # Workbench renderer abort on minimal headless Linux runners.
+    # CPU Cycles with denoising avoids EGL/OpenGL dependencies on headless runners.
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 8
-    scene.render.resolution_x = 512
-    scene.render.resolution_y = 384
+    scene.cycles.samples = 32
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = 768
+    scene.render.resolution_y = 576
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = output_path
     scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.display.shading.light = "STUDIO"
+
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get("Background")
     if background:
-        background.inputs["Color"].default_value = (0.025, 0.038, 0.052, 1.0)
-        background.inputs["Strength"].default_value = 0.7
+        background.inputs["Color"].default_value = (0.055, 0.072, 0.085, 1.0)
+        background.inputs["Strength"].default_value = 0.85
 
-    # A neutral preview floor is added after GLB export, so it is not included
-    # in the production mesh sent to Unreal.
-    bpy.ops.mesh.primitive_plane_add(size=90.0, location=(0.0, 0.0, -0.18))
+    # A preview-only floor is added after GLB export, so it is not included in
+    # the runtime model sent to Unreal.
+    floor_size = max_dimension * 5.0
+    bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, -0.18))
     preview_floor = bpy.context.object
     preview_floor.name = "PreviewGround"
     finish_obj(preview_floor, "dark", 0.0, False)
 
-    bpy.ops.object.light_add(type="AREA", location=(3, -6, 16))
+    bpy.ops.object.light_add(type="AREA", location=(camera.location.x * 0.72, camera.location.y * 0.72, target.z + max_dimension * 1.85))
     key = bpy.context.object
-    key.data.energy = 2200
+    key.data.energy = 5200
     key.data.shape = "DISK"
-    key.data.size = 10.0
+    key.data.size = max_dimension * 1.2
 
-    bpy.ops.object.light_add(type="AREA", location=(-10, 4, 9))
+    bpy.ops.object.light_add(type="AREA", location=(-max_dimension * 1.6, max_dimension * 0.95, target.z + max_dimension * 0.9))
     fill = bpy.context.object
-    fill.data.energy = 900
+    fill.data.energy = 2600
     fill.data.shape = "DISK"
-    fill.data.size = 8.0
+    fill.data.size = max_dimension * 1.0
+
+    bpy.ops.object.light_add(type="AREA", location=(0.0, max_dimension * 1.7, target.z + max_dimension * 1.65))
+    rim = bpy.context.object
+    rim.data.energy = 3600
+    rim.data.shape = "DISK"
+    rim.data.size = max_dimension * 0.85
 
     bpy.ops.render.render(write_still=True)
 
