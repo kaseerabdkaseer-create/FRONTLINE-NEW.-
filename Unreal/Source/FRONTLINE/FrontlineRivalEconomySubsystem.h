@@ -52,6 +52,11 @@ private:
     int32 CachedBuildingCount = 0;
     int32 CandidateCursor = 0;
 
+    // Fractional carry prevents sub-one-per-second rates being rounded up.
+    float FractionalCreditsIncome = 0.0f;
+    float FractionalAlloyIncome = 0.0f;
+    float FractionalEnergyBalance = 0.0f;
+
     AFrontlineBuilding* FindRivalCommandHub() const;
     void SimulateOneSecond();
     void TryExpandRivalBase();
