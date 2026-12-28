@@ -239,6 +239,8 @@ jobs:
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
+          for token in ("/Game/FRONTLINE/Environment/SM_CinderRidge.SM_CinderRidge", "/Engine/BasicShapes/Cube.Cube", "UBoxComponent", "Collision->SetBoxExtent"):
+              assert token in operation_mode, f"Cinder Basin ridge visual/collision contract missing: {token}"
           assert "FVector(6100.0f, 1750.0f, -55.0f)" in operation_mode, "Rival-side resource deposit missing"
           assert "if (Role == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
           resource_deposit = (source / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
@@ -411,6 +413,6 @@ jobs:
           assert "RivalEconomy->RestoreResearchState" in save
           assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
           assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
-          print("Economy simulation, research v8, operation/difficulty/two-theatre v9 selection, image-first UI and Interchange import contracts: PASS")
+          print("Economy simulation, rival Research Lab, operation/difficulty/two-theatre v9 selection, image-first UI, Interchange import and Cinder Ridge environment contracts: PASS")
           print("Note: this is a source contract check, not a C++ or Unreal Engine compile.")
           PY
