@@ -108,8 +108,8 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `UFrontlineOperationWidget` with five image-first operation cards. It loads the matching Blender Texture2D previews and uses a visual fallback tile until the Unreal Editor asset import is performed.
 - Added three difficulty buttons: Casual, Standard and Veteran. The deployment screen is scrollable and keeps the Deploy button available at the bottom.
 - `AFrontlineGameMode` no longer spawns the development map immediately when selection is enabled. It waits until the player confirms the operation and difficulty, then configures objective rules, sets the rival economic profile and spawns the match.
-- Difficulty is stored in save schema v8 and restored with the mission.
-- The deployment UI currently offers one playable theatre, Frontier Test Range. A true multi-map selector with distinct map layouts and preview maps is still pending.
+- Difficulty and theatre are stored in save schema v9 and restored with the mission. Loading a different theatre into an already-started session is rejected to avoid mixing map layouts.
+- The deployment UI now offers two playable development theatres: **Frontier Test Range** (open layout) and **Cinder Basin** (rotated/offset base layout, relocated resource fields and relay positions, plus three ridge barriers that shape the central pass). The theatre ID is saved in schema v9; loading a save from the deployment screen prepares the correct theatre before restoring actors. Both theatres still share a temporary flat development floor and blockout ridge meshes; final terrain art and camera/performance QA remain.
 
 ### Phase A — gameplay and visual UI
 - Power is now a live output-versus-demand balance, not only a warning. A shortage reduces the production rate; the Industrial Planning support unlock is applied to the same production-rate calculation. Queue time remaining uses the current combined multiplier.
@@ -161,7 +161,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The UE Interchange importer is ready to bring meshes and preview textures into `/Game/FRONTLINE`. It has **not yet been run in a complete Unreal Engine 5.9 Editor environment**, so no `.uasset` import is claimed yet.
 
 ### Current verification
-- Latest source-contract workflow: PASS, including the five-operation / three-difficulty deployment screen.
+- Latest source-contract workflow: PASS, including the five-operation / three-difficulty / two-theatre deployment and theatre-aware save flow.
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
