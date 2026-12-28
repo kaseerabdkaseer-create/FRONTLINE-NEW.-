@@ -227,6 +227,7 @@ jobs:
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
           assert "FVector(6100.0f, 1750.0f, -55.0f)" in operation_mode, "Rival-side resource deposit missing"
+          assert "if (Role == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
           resource_deposit = (source / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
           assert "/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit" in resource_deposit
           assert "FVector::OneVector" in resource_deposit and "FVector(0.0f, 0.0f, 35.0f)" in resource_deposit
