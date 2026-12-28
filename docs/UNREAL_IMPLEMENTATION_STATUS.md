@@ -121,8 +121,8 @@ The market/build/production/General panels, touch placement flow and logistics d
 - This is an initial economy-and-logistics loop. The rival does not yet run advanced unit queues, technology/upgrade decisions or difficulty-specific economic profiles; those remain in Phase A.
 
 ### Phase B — original Blender asset kit
-- The Blender kit now targets **19 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), plus one Alloy resource outcrop. The resource outcrop is wired into the world deposit actor with an engine-native fallback; the expanded 19-model build is awaiting its next CI artifact validation.
-- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The last fully verified textured artifact contained 18 GLB + 18 BLEND + 18 PNG + manifest; the new 19th outcrop asset is being validated now.
+- The cloud Blender workflow has now successfully generated and validated **19 original models**: 10 buildings/facilities, 8 unit/vehicle roles (Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith), plus one Alloy resource outcrop. The outcrop is wired into the world deposit actor with a grounded engine-native fallback.
+- Each model is shipped as a GLB runtime interchange mesh, an editable `.blend` source project, and a PNG preview. The latest verified artifact contains 19 GLB + 19 editable BLEND + 19 PNG + manifest (58 files, 25,194,302 bytes).
 - Each material now has a packed 128×128 base-colour texture, and each mesh component is smart-UV-unwrapped before export. Preview cameras frame each asset individually, with brighter three-point lighting, denoising and 32 CPU Cycles samples; the refined preview rerun is in progress.
 - These are first-pass stylized industrial assets; they are **not final high-detail production art**. Normal/roughness/AO maps, LODs, collision review, animation, final environment art and mobile performance budgeting remain.
 - The C++ actors now reference stable `SM_...` asset paths and keep a visible blockout fallback when the models are not imported.
@@ -133,5 +133,5 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Latest Android toolchain presence preflight: PASS.
 - Latest hosted-runner preflight: PASS.
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
-- Latest Blender generation and artifact validation: PASS.
+- Latest 19-model Blender generation and artifact validation: PASS (58-file archive).
 - Not yet done: full Unreal Engine 5.9 module compilation, Editor Interchange import, runtime playtest, real Android device test, or APK packaging.
