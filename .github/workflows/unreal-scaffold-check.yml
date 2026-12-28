@@ -373,6 +373,7 @@ jobs:
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
           operation_widget_header = (source / "FrontlineOperationWidget.h").read_text(encoding="utf-8")
           game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          game_mode_header = (source / "FrontlineGameMode.h").read_text(encoding="utf-8")
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
