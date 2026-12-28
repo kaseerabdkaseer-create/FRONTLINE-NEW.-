@@ -65,7 +65,13 @@ def import_one(manager, asset_root, record):
     if not os.path.isfile(source_path):
         raise FileNotFoundError(source_path)
 
-    category = "Buildings" if record["type"] == "building" else "Vehicles"
+    category = {
+        "building": "Buildings",
+        "vehicle": "Vehicles",
+        "environment": "Environment",
+    }.get(record["type"])
+    if not category:
+        raise RuntimeError(f"Unknown FRONTLINE asset category: {record['type']}")
     content_path = f"/Game/FRONTLINE/{category}"
     asset_name = f"SM_{record['name']}"
 
@@ -137,8 +143,8 @@ def main():
         manifest = json.load(handle)
 
     records = manifest.get("assets", [])
-    if len(records) != 18:
-        raise RuntimeError(f"Expected 18 generated assets, found {len(records)}")
+    if len(records) != 19:
+        raise RuntimeError(f"Expected 19 generated assets, found {len(records)}")
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
@@ -147,7 +153,7 @@ def main():
     if manager is None:
         raise RuntimeError("Could not obtain the Interchange Manager.")
 
-    for category in ("Buildings", "Vehicles", "Previews"):
+    for category in ("Buildings", "Vehicles", "Environment", "Previews"):
         unreal.EditorAssetLibrary.make_directory(f"/Game/FRONTLINE/{category}")
 
     imported_paths = []
@@ -156,10 +162,10 @@ def main():
         imported_paths.append(import_one(manager, asset_root, record))
         preview_paths.append(import_preview(asset_root, record))
 
-    if len(imported_paths) != 18 or len(preview_paths) != 18:
+    if len(imported_paths) != 19 or len(preview_paths) != 19:
         raise RuntimeError(
-            f"Imported {len(imported_paths)} of 18 Static Meshes and "
-            f"{len(preview_paths)} of 18 preview textures."
+            f"Imported {len(imported_paths)} of 19 Static Meshes and "
+            f"{len(preview_paths)} of 19 preview textures."
         )
 
     unreal.EditorAssetLibrary.save_directory(
