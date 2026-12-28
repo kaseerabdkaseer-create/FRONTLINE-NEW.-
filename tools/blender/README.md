@@ -6,16 +6,19 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 
 - 10 original building/facility meshes
 - 8 original support/vehicle role meshes
+- 1 resource-field landmark (AlloyDeposit)
 - One GLB runtime exchange file per model
 - One editable `.blend` source project per model
 - One PNG preview per model
-- One asset manifest
+- One manifest with mesh complexity and surface-map metadata
 
-## Material and UV pipeline
+## Material, geometry and UV pipeline
 
-Each named industrial material receives a packed 128×128 base-colour texture. The pattern is generated deterministically by material family (brushed metal, painted panels, hazard stripes, concrete/sand grain, glass/signal colours). All component meshes are smart-unwrapped before they are joined into the single ground-pivot Static Mesh exported to GLB.
+The current asset pass gives each used industrial material three packed 256×256 maps: base colour, roughness and tangent-space normal. Their deterministic surface patterns distinguish brushed metal, painted panels, hazard stripes, concrete/sand grain, glass and signal materials. The normal map is built from a repeatable height field, and the roughness map varies by material family.
 
-The first-pass maps intentionally stay small for mobile asset budgets. They are base-colour variation maps, not a final multi-channel 4K PBR library. Later art passes can add baked normal/roughness/AO maps, modular LODs, simplified collision hulls, decals and higher-detail hero meshes where the camera needs them.
+Component meshes are smart-unwrapped before they are joined. Bevel modifiers use three segments and are baked onto each component before joining, so the final combined GLB does not lose edge geometry from non-active Blender objects. The manifest records vertex and triangle counts to help enforce Android mesh budgets.
+
+This is an improved stylized mid-poly pass, not final AAA art. Ambient-occlusion maps, true distance-based LOD chains, collision simplification, decals, animation and high-detail hero assets remain later production gates. The 256px maps are deliberately a mobile-friendly first PBR tier; they are not a 4K texture library.
 
 ## Preview pipeline
 
