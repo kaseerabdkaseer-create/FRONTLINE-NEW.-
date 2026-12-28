@@ -48,7 +48,7 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
-          assert len(manifest["assets"]) == 19, f"Expected 19 assets, got {len(manifest['assets'])}"
+          assert len(manifest["assets"]) == 20, f"Expected 20 assets, got {len(manifest['assets'])}"
           for entry in manifest["assets"]:
               model = root / entry["file"]
               blend_source = root / entry["blend_source"]
